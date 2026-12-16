@@ -60,7 +60,7 @@ public:
     const Settings& settings() const { return settings_; }
     bool settings_changed() const { return changed_; }  // the ini should be written
     // Counts up when pictures of earlier scenes are gone: a renderer then forgets its textures.
-    int generation() const { return generation_; }
+    int generation() const { return generation_ + (voyage_ ? voyage_->generation() : 0); }
     const std::vector<MenuItem>& items() const { return items_; }
     int selected() const { return selected_; }
     Voyage* voyage() { return voyage_.get(); }  // nullptr before the first flight

@@ -1,0 +1,124 @@
+#include "game/visit.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <stdexcept>
+
+#include "core/text.h"
+
+namespace fl {
+namespace {
+
+constexpr int kEnter = 0x0D, kLeft = 0x25, kRight = 0x27;
+constexpr float kTop = 0.9f, kHigh = 0.065f, kWide = 0.17f, kGap = 0.008f;
+
+// Our own names for the rooms; a room of another name keeps that.
+std::string room_label(const std::string& room, bool german) {
+    struct Name {
+        const char* room;
+        const char* english;
+        const char* german;
+    };
+    static const Name names[] = {
+        {"Bar", "Bar", "Bar"},
+        {"Trader", "Trader", "Händler"},
+        {"ShipDealer", "Ships", "Schiffe"},
+        {"Equipment", "Equipment", "Ausrüstung"},
+        {"Cityscape", "City", "Stadt"},
+        {"Planetscape", "Outside", "Draußen"},
+        {"Deck", "Deck", "Deck"},
+    };
+    for (const Name& name : names) {
+        if (same_name(room, name.room)) return german ? name.german : name.english;
+    }
+    return room;
+}
+
+}  // namespace
+
+Visit::Visit(const Install& install, const std::string& base, bool german)
+    : install_(install), german_(german), rooms_(load_base_rooms(install, base)) {
+    const Room* start = rooms_.room(rooms_.start);
+    if (!start) throw std::runtime_error("no start room on " + base);
+    enter(*start);
+}
+
+void Visit::enter(const Room& room) {
+    view_ = std::make_unique<RoomView>(install_, room);
+    room_ = room.nickname;
+    buttons_ = {{"", german_ ? "Start" : "Launch"}};
+    for (const Hotspot& hotspot : room.hotspots) {
+        if (!same_name(hotspot.behavior, "ExitDoor") || same_name(hotspot.room, room_)) continue;
+        const Room* target = rooms_.room(hotspot.room);
+        const bool listed = std::any_of(buttons_.begin(), buttons_.end(),
+                                        [&](const Button& b) { return same_name(b.room, hotspot.room); });
+        if (target && !listed) buttons_.push_back({target->nickname, room_label(target->nickname, german_)});
+    }
+    chosen_ = 0;
+}
+
+Visit::Step Visit::take(size_t index) {
+    if (index >= buttons_.size()) return Step::Stay;
+    if (buttons_[index].room.empty()) return Step::Launch;
+    const Room* target = rooms_.room(buttons_[index].room);
+    if (!target) return Step::Stay;
+    try {
+        enter(*target);
+    } catch (const std::exception& error) {
+        // A room that cannot be built leaves the player where they are.
+        std::printf("room %s: %s\n", target->nickname.c_str(), error.what());
+        return Step::Stay;
+    }
+    return Step::Room;
+}
+
+Visit::Step Visit::press(int code) {
+    const size_t count = buttons_.size();
+    if (code == kLeft) chosen_ = (chosen_ + count - 1) % count;
+    if (code == kRight) chosen_ = (chosen_ + 1) % count;
+    if (code == kEnter) return take(chosen_);
+    if (code >= '1' && code <= '9') return take(static_cast<size_t>(code - '1'));
+    return Step::Stay;
+}
+
+Box Visit::place(size_t index) const {
+    const float count = static_cast<float>(buttons_.size());
+    const float wide = std::min(kWide, (1.0f - kGap * count) / count);
+    const float left = 0.5f - (count * wide + (count - 1) * kGap) / 2;
+    return {left + static_cast<float>(index) * (wide + kGap), kTop, wide, kHigh};
+}
+
+int Visit::button_at(Point share) const {
+    for (size_t i = 0; i < buttons_.size(); ++i) {
+        const Box box = place(i);
+        if (share.x >= box.x && share.x < box.x + box.w && share.y >= box.y && share.y < box.y + box.h)
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+void Visit::point(Point share) {
+    const int found = button_at(share);
+    if (found >= 0) chosen_ = static_cast<size_t>(found);
+}
+
+Visit::Step Visit::click(Point share) {
+    const int found = button_at(share);
+    return found < 0 ? Step::Stay : take(static_cast<size_t>(found));
+}
+
+void Visit::draw(Painter& painter) const {
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    const int size = static_cast<int>(0.032f * h);
+    for (size_t i = 0; i < buttons_.size(); ++i) {
+        const Box box = place(i);
+        const bool chosen = i == chosen_;
+        painter.fill({box.x * w, box.y * h, box.w * w, box.h * h}, chosen ? 0xD0204878u : 0xA0101828u);
+        const std::string& label = buttons_[i].label;
+        painter.text({(box.x + box.w / 2) * w - painter.text_width(label, size) / 2,
+                      (box.y + box.h / 2) * h - static_cast<float>(size) / 2},
+                     label, size, chosen ? 0xFFFFFFFFu : 0xFF90B8E0u);
+    }
+}
+
+}  // namespace fl

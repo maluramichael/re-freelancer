@@ -210,7 +210,14 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
     check(front->screen() == fl::Screen::Menu, "a greyed entry does nothing");
     click_item(*front, 0, 640, 360);
     check(front->screen() == fl::Screen::Space, "new game, by the mouse");
-    check(front->voyage() && front->voyage()->docked().empty(), "the ship is in space");
+    check(front->voyage() && !front->voyage()->docked().empty(), "a new game stands on the planet");
+    keep(*front, "new-game");
+    const int pictures = front->generation();
+    front->key('2');
+    check(front->generation() != pictures, "the second button leads to another room");
+    keep(*front, "room");
+    front->key(kEnter);  // the chosen button launches
+    check(front->voyage()->docked().empty(), "the ship is in space");
     front->key(kEscape);
     check(front->screen() == fl::Screen::Menu, "back to the menu");
     front->key(kEscape);

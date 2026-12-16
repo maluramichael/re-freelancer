@@ -6,6 +6,7 @@
 #include "data/install.h"
 #include "data/room.h"
 #include "data/stage.h"
+#include "data/universe.h"
 #include "game/room_view.h"
 #include "re/test.h"
 #include "render/soft_renderer.h"
@@ -42,5 +43,25 @@ RE_TEST_DATA(data_rooms_of_manhattan_show_something) {
         fl::write_bmp(".local/shots/room-" + room.nickname + ".bmp", picture);
         check(lit * 2 > picture.pixels.size(), room.nickname + " lit pixels: " + std::to_string(lit));
     }
+}
+// The mining platforms use a set without a room model, and the three intro bases name no room files: placeholders.
+RE_TEST_DATA(data_rooms_of_every_base_load) {
+    const fl::Install install = fl::open_install(game_dir);
+    size_t rooms = 0;
+    size_t empty = 0;
+    std::string broken;
+    for (const auto& entry : fl::load_bases(install)) {
+        if (entry.first.compare(0, 5, "intro") == 0) continue;
+        try {
+            for (const fl::Room& room : fl::load_base_rooms(install, entry.first).rooms) {
+                ++rooms;
+                empty += fl::load_stage(install, room).models.empty();
+            }
+        } catch (const std::exception& error) {
+            broken += " " + entry.first + " (" + error.what() + ")";
+        }
+    }
+    check(broken.empty(), "broken rooms:" + broken.substr(0, 900));
+    check(rooms > 400 && empty < 25, std::to_string(rooms) + " rooms, without a model: " + std::to_string(empty));
 }
 #endif

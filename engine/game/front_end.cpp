@@ -219,7 +219,7 @@ void FrontEnd::activate() {
         enter(item.leads_to);
 }
 
-// A new game begins where the story does: in front of Planet Manhattan.
+// A new game begins where the story does: on Planet Manhattan.
 void FrontEnd::new_game() {
     fly({});
 }
@@ -227,6 +227,7 @@ void FrontEnd::new_game() {
 void FrontEnd::fly(const FlightStart& start) {
     auto voyage = std::make_unique<Voyage>(install_, names_, german_);
     voyage->launch(start.place.empty() ? "Li01_01_Base" : start.place);
+    if (start.place.empty()) voyage->land("Li01_01_Base");
     if (!start.autopilot.empty()) voyage->fly_to(start.autopilot);
     voyage->set_time_factor(start.time_factor);
     voyage_ = std::move(voyage);
@@ -343,6 +344,7 @@ void FrontEnd::move(int x, int y) {
         const float half = static_cast<float>(height_) / 2;
         voyage_->point((static_cast<float>(x) - static_cast<float>(width_) / 2) / half,
                        static_cast<float>(y) / half - 1);
+        voyage_->hover({static_cast<float>(x) / static_cast<float>(width_), static_cast<float>(y) / half / 2});
     }
     if (screen_ == Screen::Menu) select(item_at(x, y));
     if (screen_ != Screen::Options || !canvas_.text_width) return;
@@ -358,7 +360,11 @@ void FrontEnd::click(int x, int y) {
         end_film();
     else if (screen_ == Screen::Space) {
         move(x, y);
-        voyage_->button(true);
+        if (voyage_->docked().empty())
+            voyage_->button(true);
+        else
+            voyage_->pick({static_cast<float>(x) / static_cast<float>(width_),
+                           static_cast<float>(y) / static_cast<float>(height_)});
     } else if (screen_ == Screen::Menu && item_at(x, y) >= 0 && items_[item_at(x, y)].enabled) {
         select(item_at(x, y));
         activate();

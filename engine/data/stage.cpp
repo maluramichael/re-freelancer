@@ -30,6 +30,12 @@ std::string text_of(const ScriptValue* table, const char* key) {
     return found ? found->text : std::string();
 }
 
+// Kinds are written as a constant's name or, in other scripts, as its number (docs/formate.md).
+bool is_kind(const ScriptValue* value, const char* name, int number) {
+    if (!value) return false;
+    return value->text.empty() ? value->number == number : same_name(value->text, name);
+}
+
 // The rows of "orient" are the entity's own axes: only so do the cameras of the sets stand upright.
 Mat4 placed(const ScriptValue* spatial) {
     Mat4 out = translation(vector_of(spatial, "pos", {}));
@@ -46,23 +52,23 @@ Mat4 placed(const ScriptValue* spatial) {
 void take_light(StageLight& light, const ScriptValue* props) {
     const std::string on = text_of(props, "on");
     if (!on.empty()) light.on = same_name(on, "Y");
-    const std::string type = text_of(props, "type");
-    if (!type.empty()) light.directional = same_name(type, "L_DIRECT");
+    const ScriptValue* type = props ? props->find("type") : nullptr;
+    if (type) light.directional = is_kind(type, "L_DIRECT", 3);
     light.color = vector_of(props, "diffuse", light.color);
     light.attenuation = vector_of(props, "atten", light.attenuation);
     light.range = number_of(props, "range", light.range);
 }
 
 void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
-    const std::string type = text_of(&entity, "type");
+    const ScriptValue* type = entity.find("type");
     const std::string name = text_of(&entity, "entity_name");
     const ScriptValue* spatial = entity.find("spatialprops");
-    if (same_name(type, "COMPOUND")) {
+    if (is_kind(type, "COMPOUND", 1)) {
         stage.models.push_back({name, lower(text_of(&entity, "template_name")), placed(spatial)});
-    } else if (same_name(type, "SCENE")) {
+    } else if (is_kind(type, "SCENE", 9)) {
         const Vec3 ambient = vector_of(&entity, "ambient", {});
         stage.ambient = stage.ambient + ambient * (1.0f / 255.0f);
-    } else if (same_name(type, "CAMERA") && same_name(name, room.camera)) {
+    } else if (is_kind(type, "CAMERA", 3) && same_name(name, room.camera)) {
         const ScriptValue* props = entity.find("cameraprops");
         StageCamera& camera = stage.camera;
         camera.world = placed(spatial);
@@ -70,7 +76,7 @@ void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
         camera.aspect = number_of(props, "hvaspect", camera.aspect);
         camera.near_plane = number_of(props, "nearplane", camera.near_plane);
         camera.far_plane = number_of(props, "farplane", camera.far_plane);
-    } else if (same_name(type, "LIGHT")) {
+    } else if (is_kind(type, "LIGHT", 5)) {
         const ScriptValue* props = entity.find("lightprops");
         const Mat4 world = placed(spatial);
         StageLight light;
@@ -82,22 +88,22 @@ void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
     }
 }
 
-// An event is { time, kind, { entity names }, { properties } }. Only what holds from the start is taken.
+// An event is { time, kind, { entity names }, { properties } }. Only what holds from the start is taken, and what
+// an event is about shows in its properties.
 void take_event(Stage& stage, const ScriptValue& event) {
     if (event.items.size() < 4 || event.items[0].number > 0) return;
-    const std::string& kind = event.items[1].text;
     const ScriptValue& props = event.items[3];
-    if (same_name(kind, "START_FOG_PROP_ANIM")) {
-        const ScriptValue* fog = props.find("fogprops");
+    if (const ScriptValue* fog = props.find("fogprops")) {
         if (!same_name(text_of(fog, "fogon"), "Y")) return;
         stage.fog.color = vector_of(fog, "fogcolor", {}) * (1.0f / 255.0f);
         stage.fog.from = number_of(fog, "fogstart", 0);
         stage.fog.to = number_of(fog, "fogend", 0);
-    } else if (same_name(kind, "START_LIGHT_PROP_ANIM") && !event.items[2].items.empty()) {
-        // the first name is the light, a second one the light it is animated towards
-        for (StageLight& light : stage.lights) {
-            if (same_name(light.name, event.items[2].items[0].text)) take_light(light, props.find("lightprops"));
-        }
+    }
+    const ScriptValue* light_props = props.find("lightprops");
+    if (!light_props || event.items[2].items.empty()) return;
+    // the first name is the light, a second one the light it is animated towards
+    for (StageLight& light : stage.lights) {
+        if (same_name(light.name, event.items[2].items[0].text)) take_light(light, light_props);
     }
 }
 

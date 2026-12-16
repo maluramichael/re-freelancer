@@ -12,6 +12,7 @@
 #include "game/flight_view.h"
 #include "game/pilot.h"
 #include "game/space.h"
+#include "game/visit.h"
 #include "ui/painter.h"
 
 namespace fl {
@@ -24,6 +25,13 @@ public:
     // Starts at the dock of a base, or in front of an object (its nickname begins with the system's).
     // Throws std::runtime_error if there is no such place.
     void launch(const std::string& place);
+    // Stands on a base of the system one is in, in the room one lands in.
+    void land(const std::string& base);
+    // On a base the mouse chooses and takes its buttons; `share` of the picture from the top left.
+    void hover(Point share);
+    void pick(Point share);
+    // Counts up when the pictures of a room are gone.
+    int generation() const { return pictures_; }
     // Lets the autopilot fly to a base.
     void fly_to(const std::string& base);
 
@@ -37,7 +45,7 @@ public:
     bool cancel();
 
     void advance(double seconds);
-    Scene show(float aspect) { return view_.show(space_, aspect); }
+    Scene show(float aspect) { return visit_ ? visit_->scene(aspect) : view_.show(space_, aspect); }
     void draw_hud(Painter& painter) const;
 
     void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
@@ -49,6 +57,7 @@ private:
     void tick();
     void hear(const SpaceEvent& event);
     void undock();
+    void step(Visit::Step step);
     std::string place_name(const std::string& base) const;
     std::string object_name(const Thing& thing) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
@@ -67,6 +76,8 @@ private:
     float pointer_x_ = 0, pointer_y_ = 0;
     bool mouse_flight_ = false, button_ = false;
     std::string docked_;
+    std::unique_ptr<Visit> visit_;  // while docked
+    int pictures_ = 0;
     std::string message_;
     double message_until_ = 0;
     double pending_ = 0;  // time not yet simulated

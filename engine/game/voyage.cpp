@@ -52,6 +52,8 @@ void Voyage::launch(const std::string& place) {
     const std::string system = base != bases_.end() ? base->second.system : place.substr(0, place.find('_'));
     space_.enter(system);
     docked_.clear();
+    visit_.reset();
+    ++pictures_;
     if (base != bases_.end()) {
         const int dock = space_.sector().find_base(place);
         if (dock < 0) throw std::runtime_error("no dock for " + place);
@@ -67,11 +69,40 @@ void Voyage::launch(const std::string& place) {
     space_.select(found);
 }
 
+// Without rooms (a damaged or unknown set) one still stands there and can launch.
+void Voyage::land(const std::string& base) {
+    docked_ = base;
+    ++pictures_;
+    try {
+        visit_ = std::make_unique<Visit>(install_, base, german_);
+    } catch (const std::exception& error) {
+        std::printf("rooms of %s: %s\n", base.c_str(), error.what());
+        visit_.reset();
+    }
+}
+
+void Voyage::step(Visit::Step step) {
+    if (step == Visit::Step::Room) ++pictures_;
+    if (step == Visit::Step::Launch) undock();
+}
+
+void Voyage::hover(Point share) {
+    if (visit_) visit_->point(share);
+}
+
+void Voyage::pick(Point share) {
+    if (visit_) step(visit_->click(share));
+}
+
 void Voyage::fly_to(const std::string& base) {
     pilot_ = std::make_unique<Pilot>(install_, base);
 }
 
 void Voyage::press(int code) {
+    if (visit_ && code != kF5 && code != kF9) {
+        step(visit_->press(code));
+        return;
+    }
     held_.insert(code);
     const bool shift = held_.count(kShift) > 0;
     if (code == 'W' && shift) once_.toggle_cruise = true;
@@ -87,6 +118,8 @@ void Voyage::press(int code) {
         space_.select(snapshot_.target);
         space_.ship() = snapshot_.ship;
         docked_.clear();
+        visit_.reset();
+        ++pictures_;
     }
 }
 
@@ -147,7 +180,7 @@ std::string Voyage::object_name(const Thing& thing) const {
 void Voyage::hear(const SpaceEvent& event) {
     message_until_ = space_.time() + kMessageSeconds;
     if (event.type == SpaceEvent::Type::Docked) {
-        docked_ = event.name;
+        land(event.name);
         message_ = word("Docked: ", "Angedockt: ") + place_name(event.name);
         if (pilot_ && same_name(pilot_->base(), event.name)) pilot_.reset();
     } else if (event.type == SpaceEvent::Type::Jumped) {
@@ -165,6 +198,8 @@ void Voyage::undock() {
     const int dock = space_.sector().find_base(docked_);
     if (dock >= 0) space_.undock(dock);
     docked_.clear();
+    visit_.reset();
+    ++pictures_;
     message_.clear();
 }
 
@@ -233,6 +268,11 @@ void Voyage::draw_status(Painter& painter) const {
 void Voyage::draw_hud(Painter& painter) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const int size = static_cast<int>(0.028f * h);
+    if (visit_) {
+        painter.text({0.01f * w, 0.01f * h}, place_name(docked_), size, 0xFFC0D8F0u);
+        visit_->draw(painter);
+        return;
+    }
     draw_target(painter);
     draw_status(painter);
     if (mouse_flight_ || button_) {

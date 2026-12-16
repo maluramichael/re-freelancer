@@ -1,6 +1,7 @@
 // The flight as a screen: what the player holds becomes controls, the space runs in ticks, the HUD shows what matters.
 // The autopilot and the developer tools (time factor, snapshot, start anywhere) sit here too.
 #pragma once
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
@@ -59,6 +60,11 @@ public:
     void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
     Space& space() { return space_; }
     const std::string& docked() const { return docked_; }  // the base, "" in flight
+    // For the sounds: the thruster key, and what is chosen on a base (button, person, ware).
+    bool thrusting() const { return held_.count(0x09) > 0; }
+    std::array<int, 3> choice() const {
+        return {visit_ ? visit_->chosen() : 0, talk_ ? talk_->chosen() : -1, trade_ ? trade_->chosen() : 0};
+    }
 
 private:
     Controls controls() const;

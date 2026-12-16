@@ -1,5 +1,6 @@
 // What a ship can do in flight: shiparch.ini, plus engine and thruster of a loadout from DATA/EQUIPMENT.
 #pragma once
+#include <set>
 #include <string>
 
 #include "core/math.h"
@@ -22,6 +23,9 @@ struct FlightStats {
     float camera_up = 6, camera_back = 22;  // the chase camera behind the ship
     int hold = 0;                           // room for goods
 };
+
+// What a loadout of ships/loadouts.ini mounts, nicknames in lower case. Throws std::runtime_error if it is unknown.
+std::set<std::string> loadout_equipment(const Install& install, const std::string& nickname);
 
 // Throws std::runtime_error for an unknown ship or loadout.
 FlightStats load_flight_stats(const Install& install, const std::string& ship, const std::string& loadout);

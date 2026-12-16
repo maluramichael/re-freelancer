@@ -47,6 +47,7 @@ The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with
 | `game/space` | the player's ship in a sector: orders (goto, dock), trade lanes, jumps, collisions, events |
 | `game/pilot` | the autopilot: a route across systems, given as the orders a player would give |
 | `game/flight_view` | chase camera, sky, fog, sun glow |
+| `data/sounds`, `game/flight_sound` | which sound belongs to what; watches the voyage and plays into the mixer |
 | `game/voyage` | keys and mouse to controls, fixed ticks, HUD, developer tools |
 
 ## Bases

@@ -26,6 +26,7 @@ public:
     void point(Point share);  // of the picture, 0..1 from the top left
     Step click(Point share);
     const std::string& room() const { return room_; }  // its nickname
+    int chosen() const { return static_cast<int>(chosen_); }
 
 private:
     struct Button {

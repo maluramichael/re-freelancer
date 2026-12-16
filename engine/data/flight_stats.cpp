@@ -32,6 +32,18 @@ IniSection find_data(const Install& install, const char* key, const std::string&
     throw std::runtime_error("unknown " + std::string(key) + ": " + nickname);
 }
 
+void apply_equipment(const IniSection& section, FlightStats& stats) {
+    if (same_name(section.name, "Engine")) {
+        stats.thrust = value_of(section, "max_force", stats.thrust);
+        stats.drag += value_of(section, "linear_drag", 0);
+        stats.reverse_share = value_of(section, "reverse_fraction", stats.reverse_share);
+        stats.cruise_charge = value_of(section, "cruise_charge_time", stats.cruise_charge);
+    }
+    if (same_name(section.name, "Thruster")) stats.boost = value_of(section, "max_force", 0);
+}
+
+}  // namespace
+
 std::set<std::string> loadout_equipment(const Install& install, const std::string& nickname) {
     const std::string path = resolve(install.data_dir, "ships/loadouts.ini");
     if (path.empty()) throw std::runtime_error("missing game file: ships/loadouts.ini");
@@ -44,18 +56,6 @@ std::set<std::string> loadout_equipment(const Install& install, const std::strin
     }
     throw std::runtime_error("unknown loadout: " + nickname);
 }
-
-void apply_equipment(const IniSection& section, FlightStats& stats) {
-    if (same_name(section.name, "Engine")) {
-        stats.thrust = value_of(section, "max_force", stats.thrust);
-        stats.drag += value_of(section, "linear_drag", 0);
-        stats.reverse_share = value_of(section, "reverse_fraction", stats.reverse_share);
-        stats.cruise_charge = value_of(section, "cruise_charge_time", stats.cruise_charge);
-    }
-    if (same_name(section.name, "Thruster")) stats.boost = value_of(section, "max_force", 0);
-}
-
-}  // namespace
 
 FlightStats load_flight_stats(const Install& install, const std::string& ship, const std::string& loadout) {
     FlightStats stats;

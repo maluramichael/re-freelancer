@@ -21,6 +21,7 @@ public:
     bool click(Point share);
     void draw(Painter& painter) const;
     size_t size() const { return tales_.size(); }
+    int chosen() const { return chosen_; }
 
 private:
     struct Tale {

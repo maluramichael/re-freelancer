@@ -74,6 +74,23 @@ Schiffe stehen in `DATA/SHIPS/shiparch.ini`: `DA_archetype` ist das Modell, `mat
 | Hintergrund des Menüs | Szenenskripte `DATA/SCRIPTS/INTRO/*.thn`, übersetztes Lua 3.2 | offen: bis dahin kreist die Kamera im Startsystem (Welle 5) |
 | Hardpoints | je Teil `Hardpoints/Fixed/<Name>` und `Revolute/<Name>` mit `Position` (3 Gleitkomma) und `Orientation` (3x3, zeilenweise) | belegt: 2612 Stück auf 62 Schiffsmodellen, alle Drehungen mit Länge 1 |
 
+## Klänge im Flug und auf der Basis
+
+Leser: `engine/data/sounds.cpp`, gespielt wird in `engine/game/flight_sound.cpp`.
+
+| Was | Aufbau | Stand |
+|---|---|---|
+| Liste der Klänge | `EXE/Freelancer.ini`, `[Data]`, Einträge `sounds`; darin `[Sound]` mit `nickname`, `file` (relativ zu `DATA`), `attenuation`, `range`, `is_2d`, `pitch_bendable`, `crv_pitch`, `type` | belegt: die genannten Dateien lassen sich dekodieren |
+| Antrieb | `[Engine]` in der Ausrüstung: `character_start_sound`, `character_loop_sound`, `rumble_sound`, `engine_kill_sound`, `cruise_start_sound`, `cruise_loop_sound`, `cruise_stop_sound` | Felder belegt, Zeitpunkt nach dem Namen vermutet |
+| Lautstärke | `attenuation` und `rumble_atten_range` (Leerlauf, Vollschub) in Dezibel | vermutet, ebenso der gleichmäßige Übergang nach dem Schub |
+| Waffen | `[Gun]`, `[MineDropper]`, `[CounterMeasureDropper]`: `projectile_archetype` nennt die Munition, diese `one_shot_sound`; `dry_fire_sound` an der Waffe | belegt: jede Waffe mit Munition hat so einen Klang. Der Aufruf kommt mit dem Kampf |
+| Ringe und Tore | `open_sound` im Solar-Archetyp, gespielt beim Befehl zum Andocken | Feld belegt, Zeitpunkt vermutet |
+| Handelsroute, Sprung | feste Nicknames `tl_enter`, `tl_wind_int`, `tl_leave_successful`, `jump_out` | vermutet |
+| Ziel, Start, Landung, Nachbrenner | feste Nicknames `ui_target_change`, `engine_playership_launch`, `engine_playership_land`, `interior_thruster_sound` | vermutet |
+| Basis | feste Nicknames `ui_select_confirm` (Raumwechsel), `ui_rollover` (Knopf), `ui_select_item` (Person, Ware), `ui_execute_transaction` (Kauf), `ui_receive_money` (Verkauf) | vermutet |
+
+Offen: Tonhöhe (`character_pitch_range`, `rumble_pitch_range`, `crv_pitch`), Entfernung und Richtung (`range`, Schallkegel; alles klingt wie am eigenen Schiff), `close_sound`, Cruise-Störung und Fehlzündung, das Vorbeirauschen der Routenringe, Umgebungsklänge und Musik im All.
+
 ## Basen (Welle 5)
 
 | Was | Aufbau | Stand |

@@ -1,6 +1,7 @@
 // Sound, films, settings and the way from the start of the program through the menu. Nothing opens a window or makes a
 // sound: the mixer is read by the test, keys and clicks go straight into the front end.
 #ifdef _WIN32
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -249,6 +250,9 @@ RE_TEST_DATA(data_front_end_flies) {
     check(std::abs(space.time() - 40.0) < 0.1, "five seconds of pictures, eight times as much flight");
     check(space.current_order() != fl::Order::None, "the autopilot has given an order");
     keep(*front, "flight");
+    std::vector<std::int16_t> heard(8820);
+    mixer.mix(heard.data(), heard.size() / 2);  // the music of the menu has stopped
+    check(std::any_of(heard.begin(), heard.end(), [](std::int16_t s) { return s != 0; }), "the flight is heard");
     front->key(kF5);
     const fl::Vec3 kept = space.ship().position;
     for (int frame = 0; frame < 20; ++frame) front->frame(0.1, 640, 360);

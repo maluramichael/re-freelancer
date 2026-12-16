@@ -200,6 +200,7 @@ void FrontEnd::enter(Screen screen) {
     if (menu && !mixer_.playing(music_voice_))
         music_voice_ = mixer_.play(music_, static_cast<float>(settings_.music_volume) / 100.0f, true);
     if (screen == Screen::Space) mixer_.stop(music_voice_);
+    if (screen != Screen::Space && flight_sound_) flight_sound_->silence();
 }
 
 void FrontEnd::select(int item) {
@@ -268,6 +269,7 @@ void FrontEnd::start(std::unique_ptr<Voyage> voyage) {
             std::printf("cannot write %s\n", save_file_.c_str());
     });
     voyage_ = std::move(voyage);
+    flight_sound_ = std::make_unique<FlightSound>(install_, mixer_);
     ++generation_;  // the pictures of an earlier flight are gone
     skip_films();
     enter(Screen::Space);
@@ -464,6 +466,7 @@ void FrontEnd::draw_options(Painter& painter) {
 
 Scene FrontEnd::flight(double seconds, float aspect) {
     voyage_->advance(seconds);
+    flight_sound_->update(observe(*voyage_), static_cast<float>(settings_.sound_volume) / 100.0f);
     // The HUD changes its numbers all the time: their pictures must not pile up.
     if (texts_.size() > 600) {
         texts_.clear();

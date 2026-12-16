@@ -30,6 +30,7 @@ public:
     // Of the picture, 0..1 from the top left. true if the point is inside the list.
     bool click(Point share, PlayerState& player);
     void draw(Painter& painter, const PlayerState& player) const;
+    int chosen() const { return chosen_; }
 
 private:
     std::vector<const Ware*> rows(const PlayerState& player) const;

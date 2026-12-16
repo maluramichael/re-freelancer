@@ -11,6 +11,7 @@
 #include "data/install.h"
 #include "data/scenery.h"
 #include "data/texts.h"
+#include "game/flight_sound.h"
 #include "game/voyage.h"
 #include "re/menu.h"
 #include "ui/painter.h"
@@ -94,6 +95,7 @@ private:
     Texts names_;
     bool german_ = false;
     std::unique_ptr<Voyage> voyage_;
+    std::unique_ptr<FlightSound> flight_sound_;  // with the voyage
     std::string save_file_;
     IniFile& ini_;
     Settings settings_;

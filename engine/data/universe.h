@@ -16,6 +16,11 @@ struct SystemObject {
     Vec3 position;
     Vec3 rotation;  // degrees around x, y, z
     std::uint32_t name = 0;
+    float atmosphere = 0;  // atmosphere_range of planets and suns
+    // What can be done there; names as written, "" if not.
+    std::string dock_with;                 // the base behind a docking ring or a station
+    std::string goto_system, goto_object;  // where a jump gate or hole leads
+    std::string prev_ring, next_ring;      // the chain of a trade lane
 };
 
 struct StarSystem {
@@ -24,10 +29,19 @@ struct StarSystem {
     std::vector<SystemObject> objects;
 };
 
+// A place of a model to dock at: "ring", "berth", "jump", "moor_medium" ...
+struct DockPoint {
+    std::string kind;
+    std::string hardpoint;
+    float radius = 0;
+};
+
 struct Archetype {
     std::string type;                    // for example "PLANET" or "STATION"
     std::string model;                   // as written, relative to DATA
     std::vector<std::string> materials;  // as written, relative to DATA
+    float solar_radius = 0;
+    std::vector<DockPoint> docks;
 };
 
 // All systems of the universe file, without their objects.

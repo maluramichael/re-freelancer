@@ -27,8 +27,31 @@ std::uint32_t id_value(const IniSection& section, const char* name) {
 }
 
 SystemObject read_object(const IniSection& section) {
-    return {text_value(section, "nickname"), lower(text_value(section, "archetype")), vector_value(section, "pos"),
-            vector_value(section, "rotate"), id_value(section, "ids_name")};
+    SystemObject object{text_value(section, "nickname"), lower(text_value(section, "archetype")),
+                        vector_value(section, "pos"), vector_value(section, "rotate"), id_value(section, "ids_name")};
+    if (const IniEntry* atmosphere = find_entry(section, "atmosphere_range"))
+        if (!atmosphere->values.empty()) object.atmosphere = number(atmosphere->values[0]);
+    object.dock_with = text_value(section, "dock_with");
+    object.prev_ring = text_value(section, "prev_ring");
+    object.next_ring = text_value(section, "next_ring");
+    if (const IniEntry* jump = find_entry(section, "goto"))
+        if (jump->values.size() >= 2) {
+            object.goto_system = jump->values[0].text;
+            object.goto_object = jump->values[1].text;
+        }
+    return object;
+}
+
+Archetype read_archetype(const IniSection& section) {
+    Archetype archetype{text_value(section, "type"), text_value(section, "DA_archetype"), {}, 0, {}};
+    for (const IniEntry& entry : section.entries) {
+        if (entry.values.empty()) continue;
+        if (same_name(entry.name, "material_library")) archetype.materials.push_back(entry.values[0].text);
+        if (same_name(entry.name, "solar_radius")) archetype.solar_radius = number(entry.values[0]);
+        if (same_name(entry.name, "docking_sphere") && entry.values.size() >= 3)
+            archetype.docks.push_back({entry.values[0].text, entry.values[1].text, number(entry.values[2])});
+    }
+    return archetype;
 }
 
 }  // namespace
@@ -60,11 +83,7 @@ std::map<std::string, Archetype> load_archetypes(const Install& install) {
     std::map<std::string, Archetype> archetypes;
     for (const IniSection& section : parse_ini(read_file(data_file(install, "solar")))) {
         if (!same_name(section.name, "Solar")) continue;
-        Archetype archetype{text_value(section, "type"), text_value(section, "DA_archetype"), {}};
-        for (const IniEntry& entry : section.entries)
-            if (same_name(entry.name, "material_library") && !entry.values.empty())
-                archetype.materials.push_back(entry.values[0].text);
-        archetypes.emplace(lower(text_value(section, "nickname")), std::move(archetype));
+        archetypes.emplace(lower(text_value(section, "nickname")), read_archetype(section));
     }
     return archetypes;
 }

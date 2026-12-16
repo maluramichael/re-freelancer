@@ -1,8 +1,8 @@
-// freelancer [-data <game folder>] [-system <nickname>] [-at <object>] [-ship <nickname>]
-//            [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-check]
-// There is no menu yet: the program shows the system the story begins in, the camera circling its planet. -ship shows
-// one ship instead. Escape closes, Alt+Enter switches between window and full screen. -shot writes one picture without
-// a window, -check reads the whole installation. Without -data the game folder is the folder of the program.
+// freelancer [-data <game folder>] [-skipintro] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-check]
+//            [-system <nickname>] [-at <object>] [-ship <nickname>]
+// Without switches: the films of the original, then the main menu. Without -data the game folder is the folder of the
+// program. -system, -at and -ship show one system or ship instead (Escape closes). Alt+Enter switches between window
+// and full screen. -shot writes one picture without a window, -check reads the whole installation.
 #include <cstdio>
 #include <exception>
 #include <string>
@@ -16,6 +16,7 @@
 #include "data/scenery.h"
 #include "data/ships.h"
 #include "data/texts.h"
+#include "play.h"
 #include "render/model_scene.h"
 #include "render/soft_renderer.h"
 #include "render/system_scene.h"
@@ -25,12 +26,14 @@ namespace {
 
 struct Options {
     std::string game;
-    std::string system = "Li01";  // where the story begins
-    std::string at;               // object to look at, "" for the largest planet
+    std::string program;  // folder of the program
+    std::string system;
+    std::string at;  // object to look at, "" for the largest planet
     std::string ship;
-    std::string renderer = "auto";
+    std::string renderer;
     std::string shot;
     bool check = false;
+    bool skip_films = false;
 };
 
 std::string folder_of(const std::string& program) {
@@ -49,10 +52,12 @@ void set_option(Options& options, const std::string& name, const std::string& va
 
 Options read_options(int argc, char** argv) {
     Options options;
-    options.game = folder_of(argc > 0 ? argv[0] : "");
+    options.program = folder_of(argc > 0 ? argv[0] : "");
+    options.game = options.program;
     for (int i = 1; i < argc; ++i) {
         const std::string name = argv[i];
         if (name == "-check") options.check = true;
+        if (name == "-skipintro") options.skip_films = true;
         if (i + 1 < argc) set_option(options, name, argv[i + 1]);
     }
     return options;
@@ -78,7 +83,8 @@ int show_ship(const Options& options, const fl::Install& install) {
 }
 
 int show_system(const Options& options, const fl::Install& install) {
-    const fl::StarSystem system = fl::load_system(install, options.system);
+    // Li01: where the story begins.
+    const fl::StarSystem system = fl::load_system(install, options.system.empty() ? "Li01" : options.system);
     const fl::Scenery scenery = fl::load_scenery(install, system);
     const size_t focus = fl::focus_body(scenery, options.at);
     const std::string name = fl::load_texts(install).name(system.name);
@@ -89,6 +95,8 @@ int show_system(const Options& options, const fl::Install& install) {
 }
 
 int show(const Options& options) {
+    if (options.ship.empty() && options.system.empty() && options.at.empty())
+        return fl::play({options.game, options.program, options.renderer, options.shot, options.skip_films});
     const fl::Install install = fl::open_install(options.game);
     return options.ship.empty() ? show_system(options, install) : show_ship(options, install);
 }

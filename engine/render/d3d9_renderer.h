@@ -27,6 +27,8 @@ public:
     // Draws into a back buffer of the given size and shows it in the window. With `picture` the back buffer is also
     // read back. false while the device is lost. The textures of the scene must live as long as the renderer.
     bool draw(const Scene& scene, int width, int height, Image* picture = nullptr);
+    // Forgets all textures. Call it before pictures of an earlier scene are freed.
+    void forget_textures();
 
 private:
     D3d9Renderer() = default;
@@ -34,13 +36,19 @@ private:
     IDirect3DTexture9* texture(const Image* image);
     void set_state(const Scene& scene, int width, int height);
     void draw_one(const Draw& item);
+    void draw_overlay(const Scene& scene, int width, int height);
     bool read_back(int width, int height, Image& picture);
 
     HMODULE library_ = nullptr;
     IDirect3D9* direct3d_ = nullptr;
     IDirect3DDevice9* device_ = nullptr;
     D3DPRESENT_PARAMETERS present_{};
-    std::map<const Image*, IDirect3DTexture9*> textures_;  // managed pool: they survive a reset
+    struct Texture {
+        IDirect3DTexture9* handle = nullptr;
+        unsigned revision = 0;
+        int width = 0, height = 0;
+    };
+    std::map<const Image*, Texture> textures_;  // managed pool: they survive a reset
 };
 
 }  // namespace fl

@@ -1,0 +1,406 @@
+#include "game/front_end.h"
+
+#include <algorithm>
+#include <cstdio>
+
+#include "assets/ini.h"
+#include "assets/texture.h"
+#include "core/files.h"
+#include "core/text.h"
+#include "data/texts.h"
+#include "data/universe.h"
+#include "render/system_scene.h"
+
+namespace fl {
+namespace {
+
+// Virtual key codes, so that the logic also builds without windows.h.
+constexpr int kBackspace = 0x08, kTab = 0x09, kEnter = 0x0D, kEscape = 0x1B, kSpace = 0x20, kPageUp = 0x21,
+              kPageDown = 0x22, kLeft = 0x25, kUp = 0x26, kRight = 0x27, kDown = 0x28, kF10 = 0x79;
+
+// The labels of the original main menu, by their numbers in resources.dll.
+constexpr std::uint32_t kNewGame = 1268, kLoadGame = 1269, kMultiplayer = 1270, kOptions = 1272, kExit = 1273;
+// The tabs of the options menu of the original.
+constexpr std::uint32_t kGeneral = 1901, kAudio = 1905, kVideo = 1906;
+
+// Assumption: which piece the original plays in its menu is not known to us (docs/formate.md).
+constexpr char kMenuMusic[] = "audio/music/music_awe_and_wonderment.wav";
+constexpr char kRollover[] = "audio/sounds/ui/ui_rollover.wav";
+constexpr char kConfirm[] = "audio/sounds/ui/ui_select_confirm.wav";
+
+constexpr float kFilmAspect = 4.0f / 3.0f;
+constexpr float kOptionsHeight = 360.0f;  // virtual pixels of the options menu
+
+constexpr const char* kWindowModes[] = {"windowed", "borderless"};
+constexpr const char* kRenderers[] = {"auto", "gdi"};
+
+std::shared_ptr<const Clip> load_sound(const Install& install, const char* name) {
+    const std::string path = resolve(install.data_dir, name);
+    if (path.empty()) return nullptr;
+    try {
+        const Bytes bytes = read_file(path);
+        return std::make_shared<const Clip>(decode_wave({bytes.data(), bytes.size()}));
+    } catch (const std::exception& error) {
+        std::printf("%s: %s\n", name, error.what());
+        return nullptr;
+    }
+}
+
+// The films the original shows at its start: [Startup] movie_file in EXE/Freelancer.ini.
+std::vector<std::string> startup_films(const Install& install) {
+    std::vector<std::string> films;
+    const std::string ini = resolve(install.root, "EXE/Freelancer.ini");
+    for (const IniSection& section : parse_ini(read_file(ini))) {
+        if (!same_name(section.name, "Startup")) continue;
+        for (const IniEntry& entry : section.entries) {
+            if (!same_name(entry.name, "movie_file") || entry.values.empty()) continue;
+            const std::string path = resolve(install.data_dir, entry.values.front().text);
+            if (!path.empty()) films.push_back(path);
+        }
+    }
+    return films;
+}
+
+std::vector<re::menu::Entry> option_entries(const char* video, const char* audio, const char* game) {
+    using re::menu::Kind;
+    return {
+        {"window", video, Kind::Choice, "display", "window", 0, 0, 1, 1, kWindowModes},
+        {"width", video, Kind::Number, "display", "width", 1280, 640, 7680, 160},
+        {"height", video, Kind::Number, "display", "height", 720, 360, 4320, 90},
+        {"renderer", video, Kind::Choice, "display", "renderer", 0, 0, 1, 1, kRenderers},
+        {"music", audio, Kind::Number, "audio", "music", 70, 0, 100, 10},
+        {"sound", audio, Kind::Number, "audio", "sound", 100, 0, 100, 10},
+        {"skip_intro", game, Kind::Toggle, "game", "skip_intro", 1},
+    };
+}
+
+std::string option_label(std::string_view id, bool german) {
+    static constexpr struct {
+        const char* id;
+        const char* english;
+        const char* german;
+    } kLabels[] = {{"window", "Window", "Fenster"},
+                   {"width", "Window width", "Fensterbreite"},
+                   {"height", "Window height", "Fensterhöhe"},
+                   {"renderer", "Renderer", "Darstellung"},
+                   {"music", "Music", "Musik"},
+                   {"sound", "Sounds", "Geräusche"},
+                   {"skip_intro", "Skip intro films", "Vorspann überspringen"},
+                   {"windowed", "windowed", "Fenster"},
+                   {"borderless", "full screen", "Vollbild"},
+                   {"on", "on", "an"},
+                   {"off", "off", "aus"}};
+    for (const auto& label : kLabels)
+        if (id == label.id) return german ? label.german : label.english;
+    return std::string(id);
+}
+
+}  // namespace
+
+FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts)
+    : ini_(ini), settings_(read_settings(ini)), mixer_(mixer), texts_(std::move(texts)) {
+    build_menu(install);
+    load_assets(install);
+    if (!settings_.skip_intro) films_ = startup_films(install);
+    start_film();
+}
+
+// Entries and option rows, with the labels of the game.
+void FrontEnd::build_menu(const Install& install) {
+    const Texts names = load_texts(install);
+    const auto name = [&](std::uint32_t id, const char* fallback) {
+        const std::string text = names.name(id);
+        return text.empty() ? std::string(fallback) : text;
+    };
+    // ponytail: our own option rows know German and English; the data tells which one.
+    const bool german = names.name(kNewGame) == "NEUES SPIEL";
+
+    items_ = {{Screen::Space, name(kNewGame, "NEW GAME"), true},
+              {Screen::Menu, name(kLoadGame, "LOAD GAME"), false},  // saves come with wave 5
+              {Screen::Menu, name(kMultiplayer, "MULTIPLAYER"), false},
+              {Screen::Options, name(kOptions, "OPTIONS"), true},
+              {Screen::Quit, name(kExit, "EXIT"), true}};
+    for (size_t i = 0; i < items_.size(); ++i) {
+        MenuItem& item = items_[i];
+        item.left = 0.66f;
+        item.right = 0.96f;
+        item.top = 0.50f + 0.085f * static_cast<float>(i);
+        item.bottom = item.top + 0.07f;
+    }
+
+    tabs_ = {name(kVideo, "VIDEO"), name(kAudio, "AUDIO"), name(kGeneral, "GENERAL")};
+    re::menu::Hooks hooks;
+    hooks.label = [german](std::string_view id) { return option_label(id, german); };
+    hooks.changed = [this](const char*, int) { options_changed(); };
+    options_ = std::make_unique<re::menu::Menu>(option_entries(tabs_[0].c_str(), tabs_[1].c_str(), tabs_[2].c_str()),
+                                                std::move(hooks));
+}
+
+void FrontEnd::load_assets(const Install& install) {
+    scenery_ = load_scenery(install, load_system(install, "Li01"));
+    focus_ = focus_body(scenery_, "");
+    const std::string logo = resolve(install.data_dir, "interface/intro/images/front_freelancerlogo.tga");
+    if (!logo.empty()) {
+        const Bytes bytes = read_file(logo);
+        logo_ = decode_texture({bytes.data(), bytes.size()});
+    }
+    music_ = load_sound(install, kMenuMusic);
+    rollover_ = load_sound(install, kRollover);
+    confirm_ = load_sound(install, kConfirm);
+}
+
+void FrontEnd::sound(const std::shared_ptr<const Clip>& clip) {
+    mixer_.play(clip, static_cast<float>(settings_.sound_volume) / 100.0f, false);
+}
+
+// The next film that can be played; without one the menu.
+void FrontEnd::start_film() {
+#ifdef _WIN32
+    while (!films_.empty()) {
+        std::string why;
+        movie_ = Movie::open(films_.front(), why);
+        films_.erase(films_.begin());
+        if (!movie_) {
+            std::printf("film skipped: %s\n", why.c_str());
+            continue;
+        }
+        screen_ = Screen::Film;
+        film_time_ = 0;
+        film_picture_ = {0, 0, {}, film_picture_.revision};
+        if (movie_->sound_rate())
+            film_voice_ = mixer_.open_stream(movie_->sound_rate(), movie_->sound_channels(),
+                                             static_cast<float>(settings_.sound_volume) / 100.0f);
+        return;
+    }
+#endif
+    enter(Screen::Menu);
+}
+
+void FrontEnd::end_film() {
+#ifdef _WIN32
+    movie_.reset();
+#endif
+    mixer_.stop(film_voice_);
+    start_film();
+}
+
+void FrontEnd::skip_films() {
+    films_.clear();
+    if (screen_ == Screen::Film) end_film();
+}
+
+void FrontEnd::enter(Screen screen) {
+    screen_ = screen;
+    const bool menu = screen == Screen::Menu || screen == Screen::Options;
+    if (menu && !mixer_.playing(music_voice_))
+        music_voice_ = mixer_.play(music_, static_cast<float>(settings_.music_volume) / 100.0f, true);
+    if (screen == Screen::Space) mixer_.stop(music_voice_);
+}
+
+void FrontEnd::select(int item) {
+    if (item < 0 || item >= static_cast<int>(items_.size()) || item == selected_ || !items_[item].enabled) return;
+    selected_ = item;
+    sound(rollover_);
+}
+
+void FrontEnd::activate() {
+    const MenuItem& item = items_[static_cast<size_t>(selected_)];
+    if (!item.enabled) return;
+    sound(confirm_);
+    if (item.leads_to == Screen::Options)
+        open_options();
+    else
+        enter(item.leads_to);
+}
+
+void FrontEnd::open_options() {
+    behind_options_ = screen_;
+    options_->load({[this](const char* s, const char* k) -> std::optional<std::string> {
+                        std::string value = ini_.read(s, k);
+                        if (value.empty()) return std::nullopt;
+                        return value;
+                    },
+                    {}});
+    options_->open(true);
+    enter(Screen::Options);
+}
+
+void FrontEnd::options_changed() {
+    options_->save({{}, [this](const char* s, const char* k, const std::string& value) { ini_.write(s, k, value); }});
+    settings_ = read_settings(ini_);
+    changed_ = true;
+    mixer_.set_volume(music_voice_, static_cast<float>(settings_.music_volume) / 100.0f);
+    sound(rollover_);
+}
+
+void FrontEnd::menu_key(int code) {
+    const int step = code == kUp ? -1 : code == kDown ? 1 : 0;
+    if (step) {
+        const int count = static_cast<int>(items_.size());
+        for (int i = 1; i < count; ++i) {
+            const int next = (selected_ + step * i + count * count) % count;
+            if (!items_[next].enabled) continue;
+            select(next);
+            break;
+        }
+    }
+    if (code == kEnter) activate();
+}
+
+void FrontEnd::options_key(int code) {
+    using re::menu::Nav;
+    static constexpr struct {
+        int code;
+        Nav nav;
+    } kKeys[] = {{kUp, Nav::Up},          {kDown, Nav::Down},        {kLeft, Nav::Left},
+                 {kRight, Nav::Right},    {kEnter, Nav::Activate},   {kEscape, Nav::Back},
+                 {kPageUp, Nav::PrevTab}, {kPageDown, Nav::NextTab}, {kTab, Nav::NextTab}};
+    if (code == kBackspace) options_->backspace();
+    if (code >= '0' && code <= '9') options_->type(static_cast<char>(code));
+    for (const auto& key : kKeys)
+        if (key.code == code) options_->nav(key.nav);
+    if (code == kF10) options_->close();
+    if (!options_->is_open()) enter(behind_options_);
+}
+
+void FrontEnd::key(int code) {
+    switch (screen_) {
+        case Screen::Film:
+            if (code == kEscape || code == kEnter || code == kSpace) end_film();
+            break;
+        case Screen::Menu:
+            if (code == kF10)
+                open_options();
+            else
+                menu_key(code);
+            break;
+        case Screen::Options:
+            options_key(code);
+            break;
+        case Screen::Space:
+            if (code == kEscape) enter(Screen::Menu);
+            if (code == kF10) open_options();
+            break;
+        case Screen::Quit:
+            break;
+    }
+}
+
+int FrontEnd::item_at(int x, int y) const {
+    const float fx = static_cast<float>(x) / static_cast<float>(width_);
+    const float fy = static_cast<float>(y) / static_cast<float>(height_);
+    for (size_t i = 0; i < items_.size(); ++i)
+        if (fx >= items_[i].left && fx < items_[i].right && fy >= items_[i].top && fy < items_[i].bottom)
+            return static_cast<int>(i);
+    return -1;
+}
+
+void FrontEnd::move(int x, int y) {
+    if (screen_ == Screen::Menu) select(item_at(x, y));
+    if (screen_ != Screen::Options || !canvas_.text_width) return;
+    const float scale = static_cast<float>(height_) / kOptionsHeight;
+    const re::menu::Style style{{0, 0, static_cast<int>(static_cast<float>(width_) / scale), 360}, 420, 20, 12, 0};
+    const re::menu::Hit hit =
+        re::menu::hit(options_->layout(canvas_, style), static_cast<int>(x / scale), static_cast<int>(y / scale));
+    if (hit.area == re::menu::Hit::Area::Row) options_->select(options_->tab(), hit.index);
+}
+
+void FrontEnd::click(int x, int y) {
+    if (screen_ == Screen::Film)
+        end_film();
+    else if (screen_ == Screen::Menu && item_at(x, y) >= 0 && items_[item_at(x, y)].enabled) {
+        select(item_at(x, y));
+        activate();
+    } else if (screen_ == Screen::Options && canvas_.text_width) {
+        const float scale = static_cast<float>(height_) / kOptionsHeight;
+        const re::menu::Style style{{0, 0, static_cast<int>(static_cast<float>(width_) / scale), 360}, 420, 20, 12, 0};
+        const re::menu::Layout layout = options_->layout(canvas_, style);
+        const int vx = static_cast<int>(x / scale);
+        const re::menu::Hit hit = re::menu::hit(layout, vx, static_cast<int>(y / scale));
+        if (hit.area == re::menu::Hit::Area::Tab) options_->select(hit.index, 0);
+        if (hit.area == re::menu::Hit::Area::Row && options_->select(options_->tab(), hit.index)) {
+            // Left half of the row: down, right half: up.
+            options_->nav(vx < layout.window.x + layout.window.w / 2 ? re::menu::Nav::Left : re::menu::Nav::Right);
+        }
+        if (hit.area == re::menu::Hit::Area::Outside) options_->close();
+        if (!options_->is_open()) enter(behind_options_);
+    }
+}
+
+void FrontEnd::draw_menu(Painter& painter) const {
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    if (logo_.width > 0) {
+        const float wide = 0.55f * w;
+        const float high = wide * static_cast<float>(logo_.height) / static_cast<float>(logo_.width);
+        painter.picture({0.04f * w, 0.05f * h, wide, high}, logo_);
+    }
+    const int size = static_cast<int>(0.05f * h);
+    for (size_t i = 0; i < items_.size(); ++i) {
+        const MenuItem& item = items_[i];
+        const bool chosen = static_cast<int>(i) == selected_;
+        painter.fill({item.left * w, item.top * h, (item.right - item.left) * w, (item.bottom - item.top) * h},
+                     chosen ? 0xC0204878u : 0x80101828u);
+        const std::uint32_t color = !item.enabled ? 0xFF606878u : chosen ? 0xFFFFFFFFu : 0xFF90B8E0u;
+        const float x = (item.left + item.right) * 0.5f * w - painter.text_width(item.label, size) * 0.5f;
+        const float y = item.top * h + ((item.bottom - item.top) * h - static_cast<float>(size)) * 0.5f;
+        painter.text({x, y}, item.label, size, color);
+    }
+    painter.text({0.01f * w, 0.965f * h}, "re-freelancer", static_cast<int>(0.028f * h), 0xFF707880u);
+}
+
+void FrontEnd::draw_options(Painter& painter) {
+    const float scale = static_cast<float>(painter.height()) / kOptionsHeight;
+    const int size = static_cast<int>(16 * scale);
+    canvas_.char_h = 16;
+    canvas_.text_width = [this, scale, size](const std::string& text) {
+        return static_cast<int>(static_cast<float>(texts_.get(text, size).width) / scale);
+    };
+    canvas_.fill = [&painter, scale](int x, int y, int w, int h, std::uint32_t argb) {
+        painter.fill({x * scale, y * scale, w * scale, h * scale}, argb);
+    };
+    canvas_.text = [&painter, scale, size](int x, int y, const std::string& text, std::uint32_t argb) {
+        painter.text({x * scale, y * scale}, text, size, argb);
+    };
+    const re::menu::Style style{
+        {0, 0, static_cast<int>(static_cast<float>(painter.width()) / scale), 360}, 420, 20, 12, 0};
+    options_->draw(canvas_, style);
+    canvas_.fill = {};
+    canvas_.text = {};
+}
+
+Scene FrontEnd::frame(double seconds, int width, int height) {
+    if (height != height_) {
+        texts_.clear();  // letters in other sizes
+        ++generation_;
+    }
+    width_ = std::max(1, width);
+    height_ = std::max(1, height);
+    const float aspect = static_cast<float>(width_) / static_cast<float>(height_);
+    time_ += seconds;
+
+#ifdef _WIN32
+    if (screen_ == Screen::Film && movie_) {
+        film_time_ += seconds;
+        std::vector<std::int16_t> samples;
+        const bool more = movie_->advance(film_time_, film_picture_, samples);
+        mixer_.push(film_voice_, samples);
+        if (!more) end_film();
+    }
+#endif
+    Scene scene;
+    Painter painter(scene, texts_, width_, height_);
+    if (screen_ == Screen::Film) {
+        // Black bars keep the shape of the film.
+        const float wide = std::min(1.0f, kFilmAspect / aspect), high = std::min(1.0f, aspect / kFilmAspect);
+        if (film_picture_.width > 0)
+            scene.overlay.push_back(
+                {(1 - wide) / 2, (1 - high) / 2, (1 + wide) / 2, (1 + high) / 2, &film_picture_, 0xFFFFFFFFu});
+        return scene;
+    }
+    scene = show_system(scenery_, focus_, static_cast<float>(time_ * 0.05), aspect);
+    if (screen_ == Screen::Menu) draw_menu(painter);
+    if (screen_ == Screen::Options) draw_options(painter);
+    return scene;
+}
+
+}  // namespace fl

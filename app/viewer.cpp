@@ -46,6 +46,10 @@ int run_viewer(const std::string& title, const SceneAt& scene_at, const std::str
     }
     const DWORD start = GetTickCount();
     while (window.pump()) {
+        bool escape = false;
+        for (const Event& event : window.take_events())
+            escape = escape || (event.type == Event::Type::Key && event.key == VK_ESCAPE);
+        if (escape) break;
         int width = 0, height = 0;
         if (drawing_area(window, width, height)) {
             const float aspect = static_cast<float>(width) / static_cast<float>(height);

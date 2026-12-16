@@ -3,18 +3,25 @@
 ## Layers
 
 ```
-app/      freelancer(.exe): command line, the viewer window, -check
+app/      freelancer(.exe): command line, the game loop, the viewer window, -check
+launcher/ re-freelancer-launcher(.exe): every setting and switch as a control
 engine/   library without any dependency upwards
   core/     files, path lookup, bounds-checked byte views, vector math, BMP output
   assets/   one reader per file format (UTF, INI, mesh, model, sphere, material, texture, resource DLL)
   data/     what the game is made of, built from assets (installation, ships, texts, universe, scenery)
   render/   a scene (list of draws, built from a model or a star system) and two renderers for it: software and Direct3D 9
-  platform/ the window (Win32)
+  platform/ the window and text drawn by the system (Win32)
+  audio/    software mixer and the sound card (waveOut)
+  video/    films through the Windows Media Format SDK
+  config/   freelancer.ini next to the program, the table of the launcher
+  ui/       flat pictures and text over a scene
+  game/     the front end: films, main menu, options, the way into the game
+third_party/ minimp3
 tests/    freelancer_test, format cases without game data and data cases with it
 tools/    build and check scripts
 ```
 
-Dependencies point downwards only: `render` and `data` use `assets`, `assets` uses `core`, `platform` uses the image type of `assets`. Shared code of the sister projects comes from [anvil](https://github.com/maluramichael/anvil), pinned to a tag in `CMakeLists.txt`.
+Dependencies point downwards only: `render` and `data` use `assets`, `assets` uses `core`, `platform` uses the image type of `assets`; `audio`, `video` and `ui` sit beside `render` on `assets`, and `game` puts them together. Shared code of the sister projects comes from [anvil](https://github.com/maluramichael/anvil), pinned to a tag in `CMakeLists.txt`.
 
 ## Data flow
 
@@ -25,6 +32,10 @@ Dependencies point downwards only: `render` and `data` use `assets`, `assets` us
 `model_scene` turns a model and its materials into a `Scene`: vertices, indices, texture, colour and world matrix per draw, one view, one projection, one light. `system_scene` puts all bodies of a `Scenery` into one scene, placed in the world, with the sun at the origin as the light. A planet is built by `load_sphere` as an ordinary model, so nothing downstream knows about planets. Both renderers take the same scene, so a test compares their pictures pixel by pixel with a small tolerance. The software renderer is the fallback with GDI output and the reference that runs everywhere. `d3d9.dll` is loaded at run time.
 
 The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with window messages.
+
+## Front end
+
+`FrontEnd` has no window and no sound card: keys, clicks and elapsed time go in, a `Scene` with flat quads on top comes out, sound goes into the `Mixer`. `app/play.cpp` connects it to the window, a renderer and the sound card; tests drive it directly. Unattended runs open no sound card and neither read nor write `freelancer.ini`.
 
 ## Choices
 

@@ -6,10 +6,14 @@
 
 #include "assets/material.h"
 #include "assets/model.h"
+#include "audio/mixer.h"
+#include "config/settings.h"
 #include "core/files.h"
 #include "data/install.h"
 #include "data/scenery.h"
 #include "data/ships.h"
+#include "game/front_end.h"
+#include "platform/text.h"
 #include "platform/window.h"
 #include "re/test.h"
 #include "render/d3d9_renderer.h"
@@ -57,8 +61,17 @@ RE_TEST(window_alt_enter_and_escape) {
     check(!window.fullscreen(), "and back to the window");
     check(GetForegroundWindow() != window.handle(), "never in the foreground");
 
-    SendMessageA(window.handle(), WM_KEYDOWN, VK_ESCAPE, 0);
-    check(!window.pump(), "Escape closes");
+    window.take_events();
+    PostMessageA(window.handle(), WM_KEYDOWN, VK_ESCAPE, 0);
+    PostMessageA(window.handle(), WM_KEYDOWN, VK_ESCAPE, kRepeat);
+    PostMessageA(window.handle(), WM_LBUTTONDOWN, 0, MAKELPARAM(30, 40));
+    check(window.pump(), "Escape is a key for the program, the window stays");
+    const std::vector<fl::Event> events = window.take_events();
+    check(events.size() == 2 && events[0].key == VK_ESCAPE, "one event for a held key");
+    check(events.size() == 2 && events[1].type == fl::Event::Type::Click && events[1].x == 30 && events[1].y == 40,
+          "a click with its place");
+    SendMessageA(window.handle(), WM_CLOSE, 0, 0);
+    check(!window.pump(), "closing the window ends the program");
 }
 
 // Direct3D 9 draws nearly the same picture as the software renderer. Without a device there is nothing to compare.
@@ -104,5 +117,27 @@ RE_TEST_DATA(data_d3d9_matches_software_in_space) {
     check(renderer->draw(scene, 1920, 1080, &picture), "drawn and read back");
     const double share = difference(picture, fl::render_software(scene, 1920, 1080));
     check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
+}
+
+// The menu with its flat pictures and text over the scene, also after the textures were forgotten.
+RE_TEST_DATA(data_d3d9_matches_software_in_the_menu) {
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    fl::FrontEnd front(fl::open_install(game_dir), ini, mixer,
+                       [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
+    const fl::Window window("test", 640, 360, kHidden);
+    std::string why;
+    const auto renderer = fl::D3d9Renderer::create(window.handle(), why);
+    if (!renderer) {
+        std::printf("     no comparison: %s\n", why.c_str());
+        return;
+    }
+    const fl::Scene scene = front.frame(0.0, 1280, 720);
+    fl::Image picture, again;
+    check(renderer->draw(scene, 1280, 720, &picture), "drawn and read back");
+    const double share = difference(picture, fl::render_software(scene, 1280, 720));
+    check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
+    renderer->forget_textures();
+    check(renderer->draw(scene, 1280, 720, &again) && again.pixels == picture.pixels, "the same after forgetting");
 }
 #endif

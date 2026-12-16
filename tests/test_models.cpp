@@ -1,5 +1,6 @@
 // Models, materials and the first picture, checked against the real game. Skipped without game data.
 #include <algorithm>
+#include <cmath>
 #include <exception>
 #include <string>
 
@@ -148,4 +149,28 @@ RE_TEST_DATA(data_all_ships_load) {
     }
     check(total > 0 && good == total, "ships: " + std::to_string(good) + " of " + std::to_string(total));
     re::test::progress("ships", good, total);
+}
+
+// Guns, engines and docking points of the ships: every one has a place and a proper rotation.
+RE_TEST_DATA(data_hardpoints_of_all_ships) {
+    const fl::Install install = fl::open_install(game_dir);
+    size_t hardpoints = 0, models = 0, broken = 0;
+    for (const std::string& path : fl::list_files(fl::resolve(install.data_dir, "ships"))) {
+        if (fl::extension(path) != ".cmp") continue;
+        const fl::Utf utf = fl::Utf::parse(fl::read_file(path));
+        const fl::Model model = fl::load_model(utf);
+        models += model.hardpoints.empty() ? 0 : 1;
+        for (const fl::Hardpoint& point : model.hardpoints) {
+            const fl::Vec3 axis = fl::transform_direction(point.transform, {1, 0, 0});
+            broken += std::abs(fl::length(axis) - 1.0f) > 0.01f ? 1 : 0;
+            ++hardpoints;
+        }
+    }
+    check(models > 40 && hardpoints > 1000 && broken == 0, std::to_string(hardpoints) + " hardpoints on " +
+                                                               std::to_string(models) + " ship models, " +
+                                                               std::to_string(broken) + " broken");
+    const Ship ship = load_ship(game_dir, "li_fighter");
+    check(std::any_of(ship.model.hardpoints.begin(), ship.model.hardpoints.end(),
+                      [](const fl::Hardpoint& p) { return p.name.find("HpWeapon") == 0; }),
+          "the player's ship has gun mounts");
 }

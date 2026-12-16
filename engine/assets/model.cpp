@@ -98,6 +98,27 @@ std::vector<MeshRef> read_levels(const UtfNode& node) {
     return levels;
 }
 
+// Hardpoints/Fixed and /Revolute of one part: a position and a 3x3 orientation in rows, relative to the part.
+void add_hardpoints(const UtfNode& file, const Mat4& part, Model& model) {
+    const UtfNode* folder = file.child("Hardpoints");
+    if (!folder) return;
+    for (const char* kind : {"Fixed", "Revolute"}) {
+        const UtfNode* group = folder->child(kind);
+        if (!group) continue;
+        for (const UtfNode& entry : group->children) {
+            const UtfNode* position = entry.child("Position");
+            const UtfNode* orientation = entry.child("Orientation");
+            if (!position || !orientation) continue;
+            Mat4 turn;
+            for (int row = 0; row < 3; ++row)
+                for (int column = 0; column < 3; ++column)
+                    turn.m[row][column] = orientation->data.read<float>(static_cast<size_t>(row * 3 + column) * 4);
+            model.hardpoints.push_back(
+                {entry.name, part * translation(read_vec3(position->data, 0)) * turn, kind[0] == 'R'});
+        }
+    }
+}
+
 // Every triangle of the reference must exist, so that drawing needs no further checks.
 void validate(const Model& model, const MeshRef& ref) {
     const auto found = model.meshes.find(ref.mesh);
@@ -135,6 +156,7 @@ void add_compound(const UtfNode& root, const UtfNode& compound, Model& model) {
         if (object.empty() || !file) continue;  // the joint list, or a camera
         add_meshes(*file, model);
         model.parts.push_back({object, resolve(joints, object), read_levels(*file)});
+        add_hardpoints(*file, model.parts.back().transform, model);
     }
 }
 
@@ -144,10 +166,12 @@ Model load_model(const Utf& utf) {
     Model model;
     const UtfNode& root = utf.root();
     add_meshes(root, model);
-    if (const UtfNode* compound = root.child("Cmpnd"))
+    if (const UtfNode* compound = root.child("Cmpnd")) {
         add_compound(root, *compound, model);
-    else
+    } else {
         model.parts.push_back({"Root", Mat4{}, read_levels(root)});
+        add_hardpoints(root, Mat4{}, model);
+    }
     for (const ModelPart& part : model.parts)
         for (const MeshRef& ref : part.levels) validate(model, ref);
     return model;

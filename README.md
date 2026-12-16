@@ -6,12 +6,12 @@
 
 An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later, with a native macOS build planned. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
 
-There is nothing to play yet. The program opens a window and shows the system the story begins in: the camera circles its planet, with stations and other objects where the game places them, drawn with Direct3D 9 (GDI as fallback). Suns, atmospheres, nebulae and asteroid fields are not drawn yet.
+There is nothing to play yet. The program starts into the main menu with music, can show the intro films, and has an options screen and a launcher. "New game" shows the system the story begins in: the camera circles its planet, with stations and other objects where the game places them, drawn with Direct3D 9 (GDI as fallback). Flight, bases and combat do not exist yet; suns, atmospheres, nebulae and asteroid fields are not drawn.
 
 ## Status
 
 <!-- status:start -->
-**Features: 11 of 46 (24 %).** Data 7/9, Graphics 3/7, Front end 0/5, Space 1/8, Bases 0/6, Combat 0/4, Story 0/3, Extras 0/4. As of 2026-12-16 16:18, details in [docs/progress.md](docs/progress.md).
+**Features: 19 of 50 (38 %).** Data 9/11, Graphics 4/8, Front end 4/6, Space 1/8, Bases 0/6, Combat 0/4, Story 0/3, Extras 1/4. As of 2026-12-16 21:22, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
@@ -19,8 +19,9 @@ There is nothing to play yet. The program opens a window and shows the system th
 <!-- gallery:start -->
 | | |
 |---|---|
-| ![The system the story begins in](docs/images/start-system.jpg)<br>The system the story begins in | ![Another system: planet and station](docs/images/second-system.jpg)<br>Another system: planet and station |
-| ![A station seen from close by](docs/images/station.jpg)<br>A station seen from close by | ![A ship, textured and lit](docs/images/ship.jpg)<br>A ship, textured and lit |
+| ![The main menu](docs/images/menu.jpg)<br>The main menu | ![The system the story begins in](docs/images/start-system.jpg)<br>The system the story begins in |
+| ![Another system: planet and station](docs/images/second-system.jpg)<br>Another system: planet and station | ![A station seen from close by](docs/images/station.jpg)<br>A station seen from close by |
+| ![A ship, textured and lit](docs/images/ship.jpg)<br>A ship, textured and lit |  |
 <!-- gallery:end -->
 
 The pictures are drawn by this engine from the original game data. The art in them belongs to the rights holders of the game.
@@ -37,12 +38,21 @@ pwsh -File tools/build.ps1 -Game "<game folder>"
 .local/bin/freelancer.exe -data "<game folder>"
 ```
 
-Without `-data` the program looks for the game in its own folder. Escape closes it, Alt+Enter switches between window and full screen.
+Without `-data` the program looks for the game in its own folder. `re-freelancer-launcher.exe`, next to it, offers every setting and option as a control and writes `freelancer.ini`.
+
+| Key | Effect |
+|---|---|
+| Up, Down, Enter or the mouse | choose in the menu |
+| F10 | options: window, size, renderer, music, sounds, intro films |
+| Esc, Enter, Space or a click | skip an intro film |
+| Esc | close the options, leave the game view |
+| Alt+Enter | window or full screen |
 
 | Option | Effect |
 |---|---|
-| `-system <nickname>` | another star system from `DATA/UNIVERSE/universe.ini` (default `Li01`) |
-| `-at <nickname>` | look at another object of that system |
+| `-skipintro` | no intro films (also the default setting) |
+| `-system <nickname>` | show a star system from `DATA/UNIVERSE/universe.ini` instead of the menu |
+| `-at <nickname>` | look at one object of that system (of `Li01` without `-system`) |
 | `-ship <nickname>` | show one ship from `DATA/SHIPS/shiparch.ini` instead |
 | `-renderer d3d9` or `gdi` | force a renderer |
 | `-shot <file.bmp>` | write one picture in 1920x1080 without a window |

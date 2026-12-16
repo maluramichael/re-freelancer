@@ -4,6 +4,10 @@
 
 Fetched at build time, https://github.com/maluramichael/anvil, Apache-2.0.
 
+## minimp3
+
+In `third_party/minimp3`, https://github.com/lieff/minimp3, commit `71eb11b5cd7c22f33204188610ace5fdcb92e6c3`, CC0 1.0 (public domain), see `third_party/minimp3/LICENSE`. Decodes the sounds and the music of the game.
+
 ## Librelancer
 
 The layout of the UTF container, the binary INI format, meshes and materials, the numbering of the resource texts and the sides of a planet follow what Librelancer reads and draws. The code in `engine/` is written for this project.

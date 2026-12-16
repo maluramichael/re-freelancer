@@ -1,0 +1,250 @@
+// Sound, films, settings and the way from the start of the program through the menu. Nothing opens a window or makes a
+// sound: the mixer is read by the test, keys and clicks go straight into the front end.
+#ifdef _WIN32
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "assets/wave.h"
+#include "audio/mixer.h"
+#include "config/settings.h"
+#include "core/bmp.h"
+#include "core/files.h"
+#include "core/text.h"
+#include "data/install.h"
+#include "game/front_end.h"
+#include "platform/text.h"
+#include "re/test.h"
+#include "render/soft_renderer.h"
+#include "video/movie.h"
+
+namespace {
+
+using re::test::check;
+
+constexpr int kEnter = 0x0D, kEscape = 0x1B, kUp = 0x26, kRight = 0x27, kDown = 0x28, kF10 = 0x79;
+
+fl::Clip load(const std::string& path) {
+    const fl::Bytes bytes = fl::read_file(path);
+    return fl::decode_wave({bytes.data(), bytes.size()});
+}
+
+std::unique_ptr<fl::FrontEnd> front_end(const std::string& game, fl::IniFile& ini, fl::Mixer& mixer) {
+    return std::make_unique<fl::FrontEnd>(fl::open_install(game), ini, mixer, [](const std::string& text, int height) {
+        return fl::render_text(text, height, "Arial");
+    });
+}
+
+void click_item(fl::FrontEnd& front, size_t index, int width, int height) {
+    const fl::MenuItem& item = front.items()[index];
+    const int x = static_cast<int>((item.left + item.right) * 0.5f * static_cast<float>(width));
+    const int y = static_cast<int>((item.top + item.bottom) * 0.5f * static_cast<float>(height));
+    front.move(x, y);
+    front.click(x, y);
+}
+
+// With FREELANCER_PICTURES=<folder> the pictures of a test are written there, to look at them.
+void keep(fl::FrontEnd& front, const char* name) {
+    const char* folder = std::getenv("FREELANCER_PICTURES");
+    if (!folder) return;
+    fl::write_bmp(std::string(folder) + "/" + name + ".bmp",
+                  fl::render_software(front.frame(0.0, 1280, 720), 1280, 720));
+}
+
+}  // namespace
+
+RE_TEST(mixer_resamples_loops_and_ends) {
+    const auto tone = std::make_shared<fl::Clip>(fl::Clip{22050, 1, {1000, 2000, 3000, 4000}});
+    fl::Mixer mixer;
+    constexpr bool kOnce = false, kLoop = true;
+    const int once = mixer.play(tone, 1.0f, kOnce);
+    std::vector<std::int16_t> out(24, -1);
+    mixer.mix(out.data(), 12);
+    check(out[0] == 1000 && out[1] == 1000, "mono on both sides");
+    check(out[2] == 1500 && out[4] == 2000, "half the rate: every second sample between two");
+    check(out[18] == 0 && !mixer.playing(once), "silence after the end, the voice is gone");
+
+    const int loop = mixer.play(tone, 0.5f, kLoop);
+    mixer.mix(out.data(), 12);
+    check(out[16] == 500 && mixer.playing(loop), "a loop starts again, at half the volume");
+    mixer.stop(loop);
+
+    const int stream = mixer.open_stream(44100, 2, 1.0f);
+    mixer.push(stream, {10, 20, 30, 40});
+    mixer.mix(out.data(), 4);
+    check(out[0] == 10 && out[1] == 20 && out[2] == 30 && out[4] == 0, "a stream plays what came, then waits");
+    mixer.push(stream, {50, 60});
+    mixer.mix(out.data(), 1);
+    check(out[0] == 50 && out[1] == 60, "and goes on with what comes later");
+}
+
+RE_TEST(wave_rejects_damaged_files) {
+    for (const std::string& text : {std::string(""), std::string("RIFF"), std::string("RIFF\4\0\0\0WAVE", 12)}) {
+        bool thrown = false;
+        try {
+            fl::decode_wave({reinterpret_cast<const std::uint8_t*>(text.data()), text.size()});
+        } catch (const std::exception&) {
+            thrown = true;
+        }
+        check(thrown, "an exception, not a read outside the data");
+    }
+}
+
+RE_TEST(settings_keep_what_they_do_not_know) {
+    fl::IniFile ini("; mine\r\n[display]\r\nwidth = 1600\r\ncolour = blue\r\n[other]\r\nx=1\r\n");
+    fl::Settings s = fl::read_settings(ini);
+    check(s.width == 1600 && s.height == 720 && !s.borderless && s.skip_intro, "values and defaults");
+    ini.write("Display", "Width", "1920");
+    ini.write("display", "window", "borderless");
+    ini.write("game", "skip_intro", "0");
+    s = fl::read_settings(fl::IniFile(ini.text()));
+    check(s.width == 1920 && s.borderless && !s.skip_intro, "written values come back");
+    check(ini.text().find("; mine") == 0 && ini.text().find("colour = blue") != std::string::npos &&
+              ini.text().find("x=1") != std::string::npos,
+          "unknown lines stay");
+    check(fl::read_settings(fl::IniFile("[audio]\nmusic = loud\nsound = 900\n")).music_volume == 70,
+          "nonsense is the default");
+}
+
+// Every sound of the game decodes; the lengths follow the chunks of the files.
+RE_TEST_DATA(data_all_sounds_decode) {
+    const fl::Install install = fl::open_install(game_dir);
+    int total = 0, bad = 0;
+    for (const std::string& path : fl::list_files(fl::resolve(install.data_dir, "audio"))) {
+        if (fl::extension(path) != ".wav") continue;
+        ++total;
+        try {
+            if (!load(path).frames()) ++bad;
+        } catch (const std::exception& error) {
+            std::printf("     %s: %s\n", path.c_str(), error.what());
+            ++bad;
+        }
+    }
+    std::printf("     %d of %d sounds\n", total - bad, total);
+    check(total > 1500 && bad == 0, "all sounds");
+    const fl::Clip rollover = load(fl::resolve(install.data_dir, "audio/sounds/ui/ui_rollover.wav"));
+    check(rollover.rate == 22050 && rollover.channels == 1 && rollover.frames() == 4337, "cut to the length of fact");
+}
+
+// The three films of the start, read to their end.
+RE_TEST_DATA(data_films_decode) {
+    const fl::Install install = fl::open_install(game_dir);
+    // What ffmpeg 7.1.1 decodes from the files. Their headers promise about 6 seconds more for the two logos. Windows
+    // fills gaps between pictures of the second film, ffmpeg does not: between 450 and 487.
+    static constexpr struct {
+        const char* name;
+        int width;
+        double seconds;
+        int fewest, most;
+    } kFilms[] = {{"movies/mgs_logo_final.wmv", 640, 10.08, 300, 304},
+                  {"movies/da_logo_final.wmv", 720, 16.25, 450, 490},
+                  {"movies/fl_intro.wmv", 720, 227.23, 6600, 6616}};
+    for (const auto& film : kFilms) {
+        std::string why;
+        const auto movie = fl::Movie::open(fl::resolve(install.data_dir, film.name), why);
+        if (!movie) {
+            std::printf("     no film: %s\n", why.c_str());
+            return;  // a Windows without the Media Player
+        }
+        fl::Image picture;
+        std::vector<std::int16_t> sound;
+        size_t samples = 0;
+        double at = 0;
+        for (bool more = true; more && at < film.seconds + 10; at += 0.5) {
+            sound.clear();
+            more = movie->advance(at, picture, sound);
+            samples += sound.size();
+        }
+        const double heard = static_cast<double>(samples) / movie->sound_channels() / movie->sound_rate();
+        std::printf("     %s: %d pictures, %.2f s of sound\n", film.name, movie->frames_read(), heard);
+        check(movie->width() == film.width && picture.width == film.width && picture.height == 480, "size");
+        check(movie->frames_read() >= film.fewest && movie->frames_read() <= film.most, "all pictures");
+        check(std::abs(heard - film.seconds) < 1.0, "all of the sound");
+    }
+}
+
+// Films, menu, options, the game and back, only with keys and clicks.
+RE_TEST_DATA(data_front_end_leads_through_the_menu) {
+    fl::IniFile ini("[game]\nskip_intro = 0\n");
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    int films = 0;
+    for (; front->screen() == fl::Screen::Film && films < 5; ++films) {
+        front->frame(0.1, 640, 360);
+        if (films == 2) {
+            front->frame(40.0, 1280, 720);  // somewhere in the intro
+            keep(*front, "film");
+            front->frame(0.0, 640, 360);
+        }
+        front->key(kEscape);
+    }
+    check(films == 3 && front->screen() == fl::Screen::Menu, "three films, each skipped by a key, then the menu");
+    check(front->items().size() == 5 && front->items()[0].label == "NEUES SPIEL", "the labels of the game");
+
+    check(front->selected() == 0, "new game is chosen");
+    front->key(kDown);
+    check(front->selected() == 3, "greyed entries are passed over");
+    front->key(kEnter);
+    check(front->screen() == fl::Screen::Options, "options");
+    keep(*front, "options");
+    front->frame(0.0, 640, 360);
+    front->key(kDown);
+    front->key(kDown);
+    front->key(kDown);
+    front->key(kDown);
+    front->key(kEscape);
+    check(front->screen() == fl::Screen::Menu, "Escape leads back");
+
+    front->key(kF10);
+    check(front->screen() == fl::Screen::Options, "F10 opens the options");
+    front->key(kRight);  // window: windowed -> borderless
+    check(front->settings_changed() && front->settings().borderless, "a change reaches the settings");
+    check(ini.read("display", "window") == "borderless", "and the ini");
+    front->key(kF10);
+
+    front->frame(0.0, 640, 360);
+    click_item(*front, 1, 640, 360);
+    check(front->screen() == fl::Screen::Menu, "a greyed entry does nothing");
+    click_item(*front, 0, 640, 360);
+    check(front->screen() == fl::Screen::Space, "new game, by the mouse");
+    front->key(kEscape);
+    check(front->screen() == fl::Screen::Menu, "back to the menu");
+    front->key(kUp);
+    front->key(kEnter);
+    check(front->screen() == fl::Screen::Quit, "exit");
+}
+
+RE_TEST_DATA(data_front_end_skip_films_by_switch) {
+    fl::IniFile ini("[game]\nskip_intro = 0\n");
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->skip_films();
+    check(front->screen() == fl::Screen::Menu, "-skipintro leads to the menu");
+}
+
+// The default: no film, straight into the menu, with its music and a picture that shows the entries.
+RE_TEST_DATA(data_front_end_starts_in_the_menu) {
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    check(front->screen() == fl::Screen::Menu, "no switch, no ini: the menu");
+    std::vector<std::int16_t> out(44100);
+    mixer.mix(out.data(), 22050);
+    size_t loud = 0;
+    for (const std::int16_t s : out) loud += s != 0;
+    check(loud > out.size() / 2, "the music plays");
+
+    const fl::Scene scene = front->frame(0.0, 640, 360);
+    const fl::Image with = fl::render_software(scene, 640, 360);
+    fl::Scene bare = scene;
+    bare.overlay.clear();
+    const fl::Image without = fl::render_software(bare, 640, 360);
+    size_t drawn = 0;
+    for (size_t i = 0; i < with.pixels.size(); ++i) drawn += with.pixels[i] != without.pixels[i];
+    check(drawn > with.pixels.size() / 20, "logo and entries lie over the scene");
+}
+
+#endif

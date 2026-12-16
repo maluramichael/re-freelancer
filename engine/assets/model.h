@@ -16,9 +16,17 @@ struct ModelPart {
     std::vector<MeshRef> levels;  // levels of detail, the finest first; empty for parts without a surface
 };
 
+// A named place on a model where something is mounted or happens: guns, engines, docking points.
+struct Hardpoint {
+    std::string name;
+    Mat4 transform;      // to model space
+    bool turns = false;  // a "Revolute" hardpoint, for example a turret mount
+};
+
 struct Model {
     std::map<std::uint32_t, VMesh> meshes;  // by name_crc
     std::vector<ModelPart> parts;
+    std::vector<Hardpoint> hardpoints;
 };
 
 // Throws std::runtime_error on damaged data, or if a part refers to triangles outside its mesh.

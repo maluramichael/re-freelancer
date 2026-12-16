@@ -11,20 +11,24 @@ Data | Load every ship with its material libraries | data_all_ships_load
 Data | Decode every texture | data_all_textures_decode
 Data | Names and texts from the resource libraries | resource_dll_strings,data_names_resolve
 Data | Collision surfaces | -
-Data | Sounds and voices | -
+Data | Decode every sound and music file | data_all_sounds_decode
+Data | Hardpoints of the models | data_hardpoints_of_all_ships
+Data | Voices | -
 
 Graphics | Textured and lit ship | data_ship_loads,data_ship_picture
 Graphics | Direct3D 9 renderer that matches the software renderer | data_d3d9_matches_software
 Graphics | Window with a full screen toggle | window_alt_enter_and_escape
+Graphics | Menu and text over the scene, the same in both renderers | data_d3d9_matches_software_in_the_menu
 Graphics | Animated parts and characters | -
 Graphics | Levels of detail | -
 Graphics | Effects and particles | -
 Graphics | Nebulae, asteroid fields, sky and lights | -
 
-Front end | Intro films, can be skipped | -
-Front end | Main menu | -
-Front end | Settings for video, sound and controls | -
-Front end | Music | -
+Front end | Intro films, can be skipped | data_films_decode,data_front_end_leads_through_the_menu
+Front end | Main menu | data_front_end_starts_in_the_menu,data_front_end_leads_through_the_menu
+Front end | Settings for video and sound | settings_keep_what_they_do_not_know,data_front_end_leads_through_the_menu
+Front end | Settings for controls | -
+Front end | Music | data_front_end_starts_in_the_menu
 Front end | Save and load | -
 
 Space | Star systems with their objects | data_all_systems_load,data_system_picture
@@ -52,7 +56,7 @@ Story | New game up to the first launch | -
 Story | Story missions in order | -
 Story | Free play after the campaign | -
 
-Extras | Launcher | -
+Extras | Launcher | launcher_covers_every_switch_and_setting,launcher_arguments_survive_the_command_line
 Extras | Installer | -
 Extras | Autopilot from start to credits | -
 Extras | Native macOS build | -

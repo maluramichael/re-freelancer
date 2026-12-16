@@ -10,6 +10,13 @@ namespace {
 using CreateFunction = IDirect3D9*(WINAPI*)(UINT);
 
 constexpr DWORD kVertexFormat = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;  // the first 32 bytes of fl::Vertex
+constexpr DWORD kFlatFormat = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+
+struct FlatVertex {
+    float x, y, z, rhw;
+    D3DCOLOR color;
+    float u, v;
+};
 
 D3DMATRIX to_d3d(const Mat4& m) {
     D3DMATRIX out;
@@ -65,7 +72,7 @@ std::unique_ptr<D3d9Renderer> D3d9Renderer::create(HWND window, std::string& why
 }
 
 D3d9Renderer::~D3d9Renderer() {
-    for (auto& entry : textures_) release(entry.second);
+    forget_textures();
     release(device_);
     release(direct3d_);
     if (library_) FreeLibrary(library_);
@@ -82,23 +89,34 @@ bool D3d9Renderer::prepare(int width, int height) {
     return SUCCEEDED(device_->Reset(&present_));
 }
 
+void D3d9Renderer::forget_textures() {
+    for (auto& entry : textures_) release(entry.second.handle);
+    textures_.clear();
+}
+
 IDirect3DTexture9* D3d9Renderer::texture(const Image* image) {
-    if (!image) return nullptr;
-    const auto found = textures_.find(image);
-    if (found != textures_.end()) return found->second;
-    IDirect3DTexture9* created = nullptr;
+    if (!image || image->width <= 0 || image->height <= 0) return nullptr;
+    Texture& entry = textures_[image];
+    const bool fits = entry.handle && entry.width == image->width && entry.height == image->height;
+    if (fits && entry.revision == image->revision) return entry.handle;
+    if (!fits) {
+        release(entry.handle);
+        if (FAILED(device_->CreateTexture(image->width, image->height, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED,
+                                          &entry.handle, nullptr)))
+            return entry.handle = nullptr;
+        entry.width = image->width;
+        entry.height = image->height;
+    }
     D3DLOCKED_RECT locked{};
-    if (SUCCEEDED(device_->CreateTexture(image->width, image->height, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &created,
-                                         nullptr)) &&
-        SUCCEEDED(created->LockRect(0, &locked, nullptr, 0))) {
+    if (SUCCEEDED(entry.handle->LockRect(0, &locked, nullptr, 0))) {
         for (int y = 0; y < image->height; ++y)
             std::memcpy(static_cast<std::uint8_t*>(locked.pBits) + static_cast<size_t>(y) * locked.Pitch,
                         image->pixels.data() + static_cast<size_t>(y) * image->width,
                         static_cast<size_t>(image->width) * 4);
-        created->UnlockRect(0);
+        entry.handle->UnlockRect(0);
     }
-    textures_[image] = created;
-    return created;
+    entry.revision = image->revision;
+    return entry.handle;
 }
 
 // The same light and sampling rules as the software renderer.
@@ -117,6 +135,10 @@ void D3d9Renderer::set_state(const Scene& scene, int width, int height) {
     device_->SetRenderState(D3DRS_COLORVERTEX, FALSE);
     device_->SetRenderState(D3DRS_DITHERENABLE, FALSE);
     device_->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    device_->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    device_->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    device_->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    device_->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
     device_->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESS);
 
     D3DLIGHT9 light{};
@@ -150,6 +172,40 @@ void D3d9Renderer::draw_one(const Draw& item) {
     device_->DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST, 0, static_cast<UINT>(item.vertex_count),
                                     static_cast<UINT>(item.index_count / 3), item.indices, D3DFMT_INDEX16,
                                     item.vertices, sizeof(Vertex));
+}
+
+// The flat layer: no light, no depth, alpha blended.
+void D3d9Renderer::draw_overlay(const Scene& scene, int width, int height) {
+    if (scene.overlay.empty()) return;
+    device_->SetRenderState(D3DRS_LIGHTING, FALSE);
+    device_->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    device_->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    device_->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device_->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    device_->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device_->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    device_->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    device_->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    device_->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    device_->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    device_->SetFVF(kFlatFormat);
+    for (const Quad& quad : scene.overlay) {
+        IDirect3DTexture9* picture = texture(quad.texture);
+        device_->SetTexture(0, picture);
+        const DWORD operation = picture ? D3DTOP_MODULATE : D3DTOP_SELECTARG2;
+        device_->SetTextureStageState(0, D3DTSS_COLOROP, operation);
+        device_->SetTextureStageState(0, D3DTSS_ALPHAOP, operation);
+        // Direct3D 9 has its pixel centres at whole numbers.
+        const float left = quad.left * static_cast<float>(width) - 0.5f;
+        const float right = quad.right * static_cast<float>(width) - 0.5f;
+        const float top = quad.top * static_cast<float>(height) - 0.5f;
+        const float bottom = quad.bottom * static_cast<float>(height) - 0.5f;
+        const FlatVertex corners[4] = {{left, top, 0, 1, quad.color, 0, 0},
+                                       {right, top, 0, 1, quad.color, 1, 0},
+                                       {left, bottom, 0, 1, quad.color, 0, 1},
+                                       {right, bottom, 0, 1, quad.color, 1, 1}};
+        device_->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, corners, sizeof(FlatVertex));
+    }
 }
 
 bool D3d9Renderer::read_back(int width, int height, Image& picture) {
@@ -186,6 +242,7 @@ bool D3d9Renderer::draw(const Scene& scene, int width, int height, Image* pictur
     if (FAILED(device_->BeginScene())) return false;
     set_state(scene, width, height);
     for (const Draw& item : scene.draws) draw_one(item);
+    draw_overlay(scene, width, height);
     device_->EndScene();
     const bool read = !picture || read_back(width, height, *picture);
     device_->Present(nullptr, nullptr, nullptr, nullptr);

@@ -1,0 +1,44 @@
+// freelancer.ini next to the program: our own settings, not the files of the game. Lines the engine does not know are
+// kept when it writes (playbook section 10).
+#pragma once
+#include <string>
+#include <vector>
+
+namespace fl {
+
+class IniFile {
+public:
+    // Text of a whole file; "" for none.
+    explicit IniFile(const std::string& text = "");
+
+    // "" if there is no such entry. Section and key ignore case.
+    std::string read(const std::string& section, const std::string& key) const;
+    void write(const std::string& section, const std::string& key, const std::string& value);
+    std::string text() const;
+
+private:
+    // Index of the line with the key, or of the place to put it (`found` false).
+    size_t find(const std::string& section, const std::string& key, bool& found) const;
+
+    std::vector<std::string> lines_;
+};
+
+// What IniFile holds, with the defaults for what is missing or unreadable.
+struct Settings {
+    bool borderless = false;  // [display] window = windowed|borderless
+    int width = 1280;         // [display] width, height of the window
+    int height = 720;
+    bool gdi = false;       // [display] renderer = auto|gdi
+    int music_volume = 70;  // [audio] music, sound: 0..100
+    int sound_volume = 100;
+    bool skip_intro = true;  // [game] skip_intro = 0|1
+};
+
+Settings read_settings(const IniFile& ini);
+
+// "" for a missing file.
+IniFile load_ini(const std::string& path);
+// false if the file cannot be written.
+bool save_ini(const std::string& path, const IniFile& ini);
+
+}  // namespace fl

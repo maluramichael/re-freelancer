@@ -49,7 +49,12 @@ LRESULT Window::on_message(UINT message, WPARAM wparam, LPARAM lparam) {
             closed_ = true;
             return 0;
         case WM_KEYDOWN:
-            if (wparam == VK_ESCAPE) closed_ = true;
+            if (!(lparam & kWasDown)) events_.push_back({Event::Type::Key, static_cast<int>(wparam), 0, 0});
+            break;
+        case WM_MOUSEMOVE:
+        case WM_LBUTTONDOWN:
+            events_.push_back({message == WM_MOUSEMOVE ? Event::Type::Move : Event::Type::Click, 0,
+                               static_cast<short>(LOWORD(lparam)), static_cast<short>(HIWORD(lparam))});
             break;
         case WM_SYSKEYDOWN:
             if (wparam == VK_RETURN && (lparam & kAltDown)) {
@@ -85,6 +90,15 @@ void Window::toggle_fullscreen() {
     }
 }
 
+void Window::set_mode(bool borderless, int width, int height) {
+    if (borderless != fullscreen_) toggle_fullscreen();
+    if (fullscreen_) return;
+    RECT area{0, 0, width, height};
+    AdjustWindowRect(&area, kStyle, FALSE);
+    SetWindowPos(handle_, nullptr, 0, 0, area.right - area.left, area.bottom - area.top,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 void Window::set_title(const std::string& utf8) {  // NOLINT(readability-make-member-function-const)
     std::wstring wide(utf8.size() + 1, L'\0');
     MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, &wide[0], static_cast<int>(wide.size()));
@@ -99,6 +113,12 @@ bool Window::pump() {  // NOLINT(readability-make-member-function-const)
         DispatchMessageA(&message);
     }
     return !closed_;
+}
+
+std::vector<Event> Window::take_events() {
+    std::vector<Event> events;
+    events.swap(events_);
+    return events;
 }
 
 void Window::client_size(int& width, int& height) const {

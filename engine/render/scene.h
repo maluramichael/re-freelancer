@@ -21,8 +21,16 @@ struct Draw {
     Mat4 world;
 };
 
+// A flat rectangle over the scene: menus, text and films. Positions are shares of the picture, 0..1 from the top left.
+struct Quad {
+    float left = 0, top = 0, right = 1, bottom = 1;
+    const Image* texture = nullptr;     // nullptr: the colour alone
+    std::uint32_t color = 0xFFFFFFFFu;  // multiplies the texture; its alpha blends
+};
+
 struct Scene {
     std::vector<Draw> draws;
+    std::vector<Quad> overlay;  // drawn after `draws`, in order
     Mat4 view;
     Mat4 projection;
     Vec3 to_light{0, 1, 0};  // unit vector towards the only light, world space

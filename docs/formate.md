@@ -26,8 +26,8 @@ Text-INI: `;` leitet einen Kommentar ein, `[;Name]` schaltet einen ganzen Abschn
 
 | Format | Stand | Welle |
 |---|---|---|
-| Hardpoints (`Hardpoints` in CMP und 3DB) | nicht gelesen | 3 |
-| Längere Beschreibungen (XML) | als Text gelesen, Auszeichnung nicht ausgewertet | 3 |
+| Längere Beschreibungen (XML) | als Text gelesen, Auszeichnung nicht ausgewertet | 5 |
+| Sprachausgabe (`DATA/AUDIO/*.utf`) | nicht untersucht | 5 |
 | SUR | nur an der Kennung unterschieden | 4 |
 | THN (Lua 3.2) | nur an der Kennung unterschieden | 5 |
 | ALE | Container gelesen | 6 |
@@ -61,3 +61,16 @@ Schiffe stehen in `DATA/SHIPS/shiparch.ini`: `DA_archetype` ist das Modell, `mat
 | Planet (`.sph`) | Ordner `Sphere`: `Radius`, `M0` bis `M5` Materialnamen der sechs Würfelseiten (+Z, +X, -Z, -X, +Y, -Y), `M6` Atmosphäre | Aufbau belegt; Ausrichtung der Seiten am Bild ohne sichtbare Naht, nicht mit dem Original verglichen. Atmosphäre wird noch nicht gezeichnet |
 | Sonnen | `type = SUN`, im Spiel Effekte | noch nicht gezeichnet, nur als Lichtquelle im Ursprung angenommen (vermutet) |
 
+## Ton, Filme, Menü, Hardpoints (Welle 3)
+
+| Was | Aufbau | Stand |
+|---|---|---|
+| Klänge (`DATA/AUDIO/*.wav`) | RIFF mit MP3 (Format `0x55`, Blöcke `fmt`, `fact`, `trim`, `data`) oder PCM 8/16 Bit. Leser: `engine/assets/wave.cpp`, MP3 über minimp3 | belegt: 1716 von 1716 dekodiert |
+| `fact`, `trim` | `fact` = Länge in Samples, `trim` = Vorlauf des MP3-Kodierers, der weggeschnitten wird | vermutet, die Längen passen zu den Dateigrößen |
+| Filme (`DATA/MOVIES/*.wmv`) | WMV2 und WMAv2 44,1 kHz Stereo. Gelesen mit dem Windows Media Format SDK (`wmvcore.dll`, zur Laufzeit geladen) | belegt: alle drei Vorspannfilme. Die Köpfe der zwei Logofilme nennen rund 6 s mehr, als in den Dateien steckt (ffmpeg liest dasselbe) |
+| Liste der Vorspannfilme | `EXE/Freelancer.ini`, `[Startup]`, `movie_file` | belegt |
+| Menütexte | Nummern in `EXE/resources.dll`: 1268 bis 1273 Hauptmenü, 1901 bis 1906 Reiter der Optionen | belegt an der deutschen Fassung |
+| Klänge der Oberfläche | `AUDIO/SOUNDS/UI/ui_rollover.wav`, `ui_select_confirm.wav` | Zuordnung nach dem Namen vermutet |
+| Menümusik | `music_awe_and_wonderment` | vermutet, das Original ließ sich nicht abhören |
+| Hintergrund des Menüs | Szenenskripte `DATA/SCRIPTS/INTRO/*.thn`, übersetztes Lua 3.2 | offen: bis dahin kreist die Kamera im Startsystem (Welle 5) |
+| Hardpoints | je Teil `Hardpoints/Fixed/<Name>` und `Revolute/<Name>` mit `Position` (3 Gleitkomma) und `Orientation` (3x3, zeilenweise) | belegt: 2612 Stück auf 62 Schiffsmodellen, alle Drehungen mit Länge 1 |

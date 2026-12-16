@@ -140,6 +140,50 @@ void render_draw(Target& target, Projector& projector, const Draw& draw) {
     }
 }
 
+std::uint32_t blend(std::uint32_t under, std::uint32_t over, std::uint32_t color) {
+    const float alpha = static_cast<float>((over >> 24) * (color >> 24)) / (255.0f * 255.0f);
+    std::uint32_t out = 0xFF000000u;
+    for (int shift = 0; shift < 24; shift += 8) {
+        const float top =
+            static_cast<float>((over >> shift) & 255u) * static_cast<float>((color >> shift) & 255u) / 255.0f;
+        const float value = top * alpha + static_cast<float>((under >> shift) & 255u) * (1 - alpha);
+        out |= static_cast<std::uint32_t>(std::lround(value)) << shift;
+    }
+    return out;
+}
+
+// Keeps the sample inside the picture: a film must not take its edge from the other side.
+float inside(float value, int size) {
+    const float half = 0.5f / static_cast<float>(size);
+    return std::min(std::max(value, half), 1.0f - half);
+}
+
+void draw_quad(Image& image, const Quad& quad) {
+    const float left = quad.left * static_cast<float>(image.width),
+                right = quad.right * static_cast<float>(image.width);
+    const float top = quad.top * static_cast<float>(image.height);
+    const float bottom = quad.bottom * static_cast<float>(image.height);
+    if (right <= left || bottom <= top) return;
+    // The pixels whose centre is inside, as Direct3D does.
+    const int first_x = std::max(0, static_cast<int>(std::ceil(left - 0.5f)));
+    const int end_x = std::min(image.width, static_cast<int>(std::ceil(right - 0.5f)));
+    const int first_y = std::max(0, static_cast<int>(std::ceil(top - 0.5f)));
+    const int end_y = std::min(image.height, static_cast<int>(std::ceil(bottom - 0.5f)));
+    const Image* texture = quad.texture;
+    for (int y = first_y; y < end_y; ++y) {
+        for (int x = first_x; x < end_x; ++x) {
+            std::uint32_t texel = 0xFFFFFFFFu;
+            if (texture) {
+                const float u = (static_cast<float>(x) + 0.5f - left) / (right - left);
+                const float v = (static_cast<float>(y) + 0.5f - top) / (bottom - top);
+                texel = sample(*texture, inside(u, texture->width), inside(v, texture->height));
+            }
+            std::uint32_t& pixel = image.pixels[static_cast<size_t>(y) * image.width + x];
+            pixel = blend(pixel, texel, quad.color);
+        }
+    }
+}
+
 }  // namespace
 
 Image render_software(const Scene& scene, int width, int height) {
@@ -147,6 +191,7 @@ Image render_software(const Scene& scene, int width, int height) {
     Target target{{width, height, std::vector<std::uint32_t>(size, scene.background)}, std::vector<float>(size, 1.0f)};
     Projector projector{scene, {}, width, height};
     for (const Draw& draw : scene.draws) render_draw(target, projector, draw);
+    for (const Quad& quad : scene.overlay) draw_quad(target.image, quad);
     return std::move(target.image);
 }
 

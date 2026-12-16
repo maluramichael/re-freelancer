@@ -1,4 +1,4 @@
-# Builds freelancer.exe and freelancer_test.exe (Release, Win32, v141_xp) into .local/bin and runs the tests.
+# Builds freelancer.exe, re-freelancer-launcher.exe and freelancer_test.exe (Release, Win32, v141_xp) into .local/bin and runs the tests.
 #   pwsh -File tools/build.ps1 [-NoTest] [-Game <game folder>] [-BuildTimeout 1800] [-TestTimeout 1200]
 # Needs Visual Studio 2022 with "MSVC v141 x86/x64 (14.16)" and "C++ Windows XP Support for VS 2017 (v141)".
 param([switch]$NoTest, [string]$Game = "", [int]$BuildTimeout = 1800, [int]$TestTimeout = 1200)
@@ -43,10 +43,10 @@ try {
 finally { $null = $gate.Release(); $gate.Dispose() }
 
 New-Item -ItemType Directory -Force $bin | Out-Null
-foreach ($exe in "app/Release/freelancer.exe", "tests/Release/freelancer_test.exe") {
+foreach ($exe in "app/Release/freelancer.exe", "launcher/Release/re-freelancer-launcher.exe", "tests/Release/freelancer_test.exe") {
 	Copy-Item (Join-Path $build $exe) $bin -Force
 }
-Write-Host "built: $bin/freelancer.exe, $bin/freelancer_test.exe"
+Write-Host "built: $bin/freelancer.exe, $bin/re-freelancer-launcher.exe, $bin/freelancer_test.exe"
 
 if (-not $NoTest) {
 	$env:FREELANCER_BACKGROUND = "1"

@@ -1,0 +1,106 @@
+// From the start of the program to the game: the films of [Startup], the main menu of the original and the options.
+// Knows no window: keys and the mouse come in, a scene comes out. The space behind "new game" is the view of the
+// starting system until flight is built (wave 4).
+#pragma once
+#include <array>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "audio/mixer.h"
+#include "config/settings.h"
+#include "data/install.h"
+#include "data/scenery.h"
+#include "re/menu.h"
+#include "ui/painter.h"
+#ifdef _WIN32
+#include "video/movie.h"
+#endif
+
+namespace fl {
+
+enum class Screen { Film, Menu, Options, Space, Quit };
+
+struct MenuItem {
+    Screen leads_to = Screen::Menu;
+    std::string label;
+    bool enabled = false;
+    float left = 0, top = 0, right = 0, bottom = 0;  // shares of the picture
+};
+
+class FrontEnd {
+public:
+    // The mixer and the ini must live as long as the front end.
+    FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts);
+
+    // Virtual key codes of Windows, mouse positions in pixels of the last picture.
+    // Goes to the menu without the remaining films, whatever the ini says (-skipintro).
+    void skip_films();
+    void key(int code);
+    void move(int x, int y);
+    void click(int x, int y);
+
+    // Advances by `seconds` and gives the picture for this size.
+    Scene frame(double seconds, int width, int height);
+
+    Screen screen() const { return screen_; }
+    const Settings& settings() const { return settings_; }
+    bool settings_changed() const { return changed_; }  // the ini should be written
+    // Counts up when pictures of earlier scenes are gone: a renderer then forgets its textures.
+    int generation() const { return generation_; }
+    const std::vector<MenuItem>& items() const { return items_; }
+    int selected() const { return selected_; }
+    // The films of EXE/Freelancer.ini that are left to play.
+    size_t films_left() const { return films_.size(); }
+
+private:
+    void build_menu(const Install& install);
+    void load_assets(const Install& install);
+    void start_film();
+    void end_film();
+    void enter(Screen screen);
+    void activate();
+    void open_options();
+    void select(int item);
+    void menu_key(int code);
+    void options_key(int code);
+    void options_changed();
+    int item_at(int x, int y) const;
+    void draw_menu(Painter& painter) const;
+    void draw_options(Painter& painter);
+    void sound(const std::shared_ptr<const Clip>& clip);
+
+    IniFile& ini_;
+    Settings settings_;
+    Mixer& mixer_;
+    TextCache texts_;
+    bool changed_ = false;
+    int generation_ = 0;
+
+    Screen screen_ = Screen::Menu;
+    Screen behind_options_ = Screen::Menu;
+    std::vector<std::string> films_;  // full paths
+#ifdef _WIN32
+    std::unique_ptr<Movie> movie_;
+#endif
+    Image film_picture_;
+    double film_time_ = 0;
+    int film_voice_ = 0;
+
+    Scenery scenery_;
+    size_t focus_ = 0;
+    double time_ = 0;  // of the camera circling the planet
+    Image logo_;
+    std::vector<MenuItem> items_;
+    int selected_ = 0;
+
+    std::array<std::string, 3> tabs_;  // re::menu keeps pointers to them
+    std::unique_ptr<re::menu::Menu> options_;
+    re::menu::Canvas canvas_;  // set while the options are drawn; the mouse needs its text widths
+
+    std::shared_ptr<const Clip> music_, rollover_, confirm_;
+    int music_voice_ = 0;
+    int width_ = 1280, height_ = 720;
+};
+
+}  // namespace fl

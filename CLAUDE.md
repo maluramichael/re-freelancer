@@ -19,7 +19,7 @@ Aufbau, Werkzeuge und Regeln nach dem Playbook im Nachbarordner `../re-playbook`
 | | |
 |---|---|
 | Plan, Quellen, Formate, Stand | Index `docs/README.md` |
-| Engine | `engine/` (`core`, `assets`, `data`), `app/` (freelancer.exe), `tests/` (freelancer_test.exe), Schichten in `docs/architecture.md` |
+| Engine | `engine/`, `app/` (freelancer.exe), `launcher/` (re-freelancer-launcher.exe), `tests/` (freelancer_test.exe), Schichten in `docs/architecture.md` |
 | Gemeinsamer Code | anvil, per FetchContent auf festem Tag in `CMakeLists.txt`, nie auf master (`tools/anvil_bump.py`) |
 | Bauen und testen | `pwsh -File tools/build.ps1` (VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, Tests gegen `.local/game` |
 | Prüfen | `pwsh -File tools/check.ps1 -Full` (Format, Lint, ASan, Lecks), `uv run --no-project python -I tools/sauber.py` |

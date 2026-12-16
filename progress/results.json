@@ -15,6 +15,8 @@
   "data_d3d9_matches_software_in_space",
   "data_d3d9_matches_software_in_the_cockpit",
   "data_d3d9_matches_software_in_the_menu",
+  "data_effect_files_play",
+  "data_effects_named_by_the_ini_files",
   "data_engine_and_weapons_name_sounds_that_decode",
   "data_fields_of_new_york",
   "data_films_decode",
@@ -25,6 +27,7 @@
   "data_front_end_skip_films_by_switch",
   "data_front_end_starts_in_the_menu",
   "data_front_end_trades_and_loads",
+  "data_guns_have_speed_range_damage_and_effects",
   "data_hardpoints_of_all_ships",
   "data_ini_files_parse",
   "data_listed_files_exist",
@@ -32,6 +35,7 @@
   "data_nav_map_docks",
   "data_nav_map_sets_the_target",
   "data_new_player_and_market_of_manhattan",
+  "data_picture_of_engine_and_gun_effects",
   "data_program_takes_the_folder_from_its_ini",
   "data_rooms_of_every_base_load",
   "data_rooms_of_manhattan_show_something",
@@ -45,8 +49,12 @@
   "data_the_people_of_manhattan_stand_and_move",
   "data_utf_files_parse",
   "data_voyage_is_heard",
+  "effect_file_is_read_and_played",
+  "effect_names_are_case_exact_crcs",
+  "effect_values_follow_their_keys",
   "flight_speeds_of_the_starting_ship",
   "flight_turns_the_way_of_the_stick",
+  "gun_range_counts_the_motor",
   "ini_reads_binary",
   "ini_reads_text",
   "launcher_arguments_survive_the_command_line",
@@ -72,6 +80,34 @@
   "zones_know_what_they_hold"
  ],
  "progress": {
+  "ale_files": [
+   596,
+   596
+  ],
+  "effect_nodes": [
+   5505,
+   5505
+  ],
+  "effect_textures": [
+   2522,
+   2587
+  ],
+  "effects_drawing_in_a_second": [
+   1186,
+   1213
+  ],
+  "gun_flashes": [
+   442,
+   513
+  ],
+  "gun_projectiles_shown": [
+   510,
+   513
+  ],
+  "guns_armed": [
+   513,
+   513
+  ],
   "ini_files": [
    1255,
    1255
@@ -103,6 +139,10 @@
   "utf_files": [
    3072,
    3072
+  ],
+  "vis_effects": [
+   1210,
+   1218
   ]
  }
 }

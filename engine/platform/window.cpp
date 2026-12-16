@@ -1,0 +1,119 @@
+#ifdef _WIN32
+#include "platform/window.h"
+
+#include <stdexcept>
+
+namespace fl {
+namespace {
+
+constexpr char kClassName[] = "re-freelancer";
+constexpr DWORD kStyle = WS_OVERLAPPEDWINDOW;
+
+}  // namespace
+
+Window::Window(const char* title, int width, int height, bool background) : background_(background) {
+    WNDCLASSA window_class{};
+    window_class.lpfnWndProc = &Window::procedure;
+    window_class.hInstance = GetModuleHandleA(nullptr);
+    window_class.hCursor = LoadCursorA(nullptr, MAKEINTRESOURCEA(32512));  // IDC_ARROW
+    window_class.lpszClassName = kClassName;
+    RegisterClassA(&window_class);  // fails harmlessly when a second window registers it again
+
+    RECT area{0, 0, width, height};
+    AdjustWindowRect(&area, kStyle, FALSE);
+    handle_ = CreateWindowExA(0, kClassName, title, kStyle, CW_USEDEFAULT, CW_USEDEFAULT, area.right - area.left,
+                              area.bottom - area.top, nullptr, nullptr, window_class.hInstance, this);
+    if (!handle_) throw std::runtime_error("cannot create the window");
+    if (!background_) ShowWindow(handle_, SW_SHOW);
+}
+
+Window::~Window() {
+    if (handle_) DestroyWindow(handle_);
+}
+
+LRESULT CALLBACK Window::procedure(HWND handle, UINT message, WPARAM wparam, LPARAM lparam) {
+    if (message == WM_NCCREATE) {
+        auto* create = reinterpret_cast<CREATESTRUCTA*>(lparam);
+        auto* window = static_cast<Window*>(create->lpCreateParams);
+        SetWindowLongPtrA(handle, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(window));
+        window->handle_ = handle;
+    }
+    auto* window = reinterpret_cast<Window*>(GetWindowLongPtrA(handle, GWLP_USERDATA));
+    return window ? window->on_message(message, wparam, lparam) : DefWindowProcA(handle, message, wparam, lparam);
+}
+
+LRESULT Window::on_message(UINT message, WPARAM wparam, LPARAM lparam) {
+    constexpr LPARAM kAltDown = 1 << 29, kWasDown = 1 << 30;
+    switch (message) {
+        case WM_CLOSE:
+            closed_ = true;
+            return 0;
+        case WM_KEYDOWN:
+            if (wparam == VK_ESCAPE) closed_ = true;
+            break;
+        case WM_SYSKEYDOWN:
+            if (wparam == VK_RETURN && (lparam & kAltDown)) {
+                if (!(lparam & kWasDown)) toggle_fullscreen();
+                return 0;
+            }
+            break;
+        case WM_SYSCHAR:
+            if (wparam == VK_RETURN) return 0;  // no beep
+            break;
+        default:
+            break;
+    }
+    return DefWindowProcA(handle_, message, wparam, lparam);
+}
+
+void Window::toggle_fullscreen() {
+    fullscreen_ = !fullscreen_;
+    if (background_) return;
+    if (fullscreen_) {
+        MONITORINFO monitor{};
+        monitor.cbSize = sizeof(monitor);
+        placement_.length = sizeof(placement_);
+        GetWindowPlacement(handle_, &placement_);
+        GetMonitorInfoA(MonitorFromWindow(handle_, MONITOR_DEFAULTTONEAREST), &monitor);
+        const RECT& r = monitor.rcMonitor;
+        SetWindowLongPtrA(handle_, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+        SetWindowPos(handle_, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_FRAMECHANGED);
+    } else {
+        SetWindowLongPtrA(handle_, GWL_STYLE, kStyle | WS_VISIBLE);
+        SetWindowPlacement(handle_, &placement_);
+        SetWindowPos(handle_, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+    }
+}
+
+// Not const: the messages it dispatches change the window.
+bool Window::pump() {  // NOLINT(readability-make-member-function-const)
+    MSG message;
+    while (PeekMessageA(&message, nullptr, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&message);
+        DispatchMessageA(&message);
+    }
+    return !closed_;
+}
+
+void Window::client_size(int& width, int& height) const {
+    RECT area{};
+    GetClientRect(handle_, &area);
+    width = area.right;
+    height = area.bottom;
+}
+
+void Window::present(const Image& image) {
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(info.bmiHeader);
+    info.bmiHeader.biWidth = image.width;
+    info.bmiHeader.biHeight = -image.height;  // the top row first
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    HDC context = GetDC(handle_);
+    StretchDIBits(context, 0, 0, image.width, image.height, 0, 0, image.width, image.height, image.pixels.data(), &info,
+                  DIB_RGB_COLORS, SRCCOPY);
+    ReleaseDC(handle_, context);
+}
+
+}  // namespace fl
+#endif

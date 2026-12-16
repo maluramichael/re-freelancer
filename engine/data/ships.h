@@ -1,0 +1,19 @@
+// Ship archetypes from DATA/SHIPS/shiparch.ini.
+#pragma once
+#include <string>
+#include <vector>
+
+#include "data/install.h"
+
+namespace fl {
+
+struct ShipArch {
+    std::string nickname;
+    std::string model;                   // resolved path of the .cmp
+    std::vector<std::string> materials;  // resolved paths of the material libraries
+};
+
+// Throws std::runtime_error if the game has no such ship or a file of it is missing.
+ShipArch find_ship(const Install& install, const std::string& nickname);
+
+}  // namespace fl

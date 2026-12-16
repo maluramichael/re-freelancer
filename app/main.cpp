@@ -1,79 +1,76 @@
-// freelancer [-data <game folder>]
-// First milestone: there is no window yet. The program reads the installation and reports what it can and cannot load.
-// Without arguments the game folder is the folder of the program.
+// freelancer [-data <game folder>] [-ship <nickname>] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-check]
+// There is no menu yet: the program shows the player's first ship, turning. Escape closes, Alt+Enter switches between
+// window and full screen. -shot writes one picture without a window, -check reads the whole installation.
+// Without -data the game folder is the folder of the program.
 #include <cstdio>
 #include <exception>
 #include <string>
 
-#include "assets/ini.h"
-#include "assets/utf.h"
+#include "assets/material.h"
+#include "assets/model.h"
+#include "check.h"
+#include "core/bmp.h"
 #include "core/files.h"
 #include "data/install.h"
+#include "data/ships.h"
+#include "render/model_scene.h"
+#include "render/soft_renderer.h"
+#include "viewer.h"
 
 namespace {
+
+struct Options {
+    std::string game;
+    std::string ship = "li_fighter";  // the ship the story begins with
+    std::string renderer = "auto";
+    std::string shot;
+    bool check = false;
+};
 
 std::string folder_of(const std::string& program) {
     const size_t slash = program.find_last_of("\\/");
     return slash == std::string::npos ? "." : program.substr(0, slash);
 }
 
-bool is_utf(const fl::Bytes& bytes) {
-    return bytes.size() >= 4 && bytes[0] == 'U' && bytes[1] == 'T' && bytes[2] == 'F' && bytes[3] == ' ';
-}
-
-int report_missing(const fl::Install& install) {
-    int missing = 0;
-    for (const fl::DataFile& file : install.data_files)
-        if (file.path.empty() && file.key != "fonts_dir") {
-            std::printf("missing: %s (%s)\n", file.name.c_str(), file.key.c_str());
-            ++missing;
-        }
-    return missing;
-}
-
-struct Tally {
-    int ini = 0;
-    int utf = 0;
-    int broken = 0;
-};
-
-void read_one(const std::string& path, Tally& tally) {
-    try {
-        fl::Bytes bytes = fl::read_file(path);
-        if (fl::extension(path) == ".ini") {
-            fl::parse_ini(bytes);
-            ++tally.ini;
-        } else if (is_utf(bytes)) {
-            fl::Utf::parse(std::move(bytes));
-            ++tally.utf;
-        }
-    } catch (const std::exception& error) {
-        std::printf("unreadable: %s: %s\n", path.c_str(), error.what());
-        ++tally.broken;
+Options read_options(int argc, char** argv) {
+    Options options;
+    options.game = folder_of(argc > 0 ? argv[0] : "");
+    for (int i = 1; i < argc; ++i) {
+        const std::string name = argv[i];
+        if (name == "-check") options.check = true;
+        if (i + 1 >= argc) continue;
+        if (name == "-data") options.game = argv[i + 1];
+        if (name == "-ship") options.ship = argv[i + 1];
+        if (name == "-renderer") options.renderer = argv[i + 1];
+        if (name == "-shot") options.shot = argv[i + 1];
     }
+    return options;
 }
 
-int report(const std::string& game) {
-    const fl::Install install = fl::open_install(game);
-    const int missing = report_missing(install);
-    Tally tally;
-    for (const std::string& path : fl::list_files(install.data_dir)) read_one(path, tally);
-    std::printf("data files listed: %zu (%d missing), INI read: %d, UTF read: %d, unreadable: %d\n",
-                install.data_files.size(), missing, tally.ini, tally.utf, tally.broken);
-    return tally.broken ? 1 : 0;
+int show_ship(const Options& options) {
+    const fl::Install install = fl::open_install(options.game);
+    const fl::ShipArch arch = fl::find_ship(install, options.ship);
+    const fl::Utf utf = fl::Utf::parse(fl::read_file(arch.model));
+    const fl::Model model = fl::load_model(utf);
+    fl::MaterialLibrary materials;
+    materials.add(utf);
+    for (const std::string& path : arch.materials) materials.add(fl::Utf::parse(fl::read_file(path)));
+
+    if (options.shot.empty()) return fl::run_viewer(model, materials, options.renderer);
+    const fl::Scene scene = fl::show_model(model, materials, 0.6f, 16.0f / 9.0f);
+    fl::write_bmp(options.shot, fl::render_software(scene, 1920, 1080));
+    return 0;
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-    std::string game = folder_of(argc > 0 ? argv[0] : "");
-    for (int i = 1; i + 1 < argc; ++i)
-        if (std::string(argv[i]) == "-data") game = argv[i + 1];
-
+    const Options options = read_options(argc, argv);
     try {
-        return report(game);
+        return options.check ? fl::check_installation(options.game) : show_ship(options);
     } catch (const std::exception& error) {
         std::printf("%s\n", error.what());
+        fl::show_error(error.what());
         return 2;
     }
 }

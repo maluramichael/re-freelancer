@@ -1,0 +1,103 @@
+// Small vector and matrix math. Right-handed, +Y up, column vectors: p' = M * p, so A * B applies B first.
+// The game's models look along -Z.
+#pragma once
+#include <cmath>
+
+namespace fl {
+
+struct Vec3 {
+    float x = 0, y = 0, z = 0;
+};
+
+inline Vec3 operator+(Vec3 a, Vec3 b) {
+    return {a.x + b.x, a.y + b.y, a.z + b.z};
+}
+inline Vec3 operator-(Vec3 a, Vec3 b) {
+    return {a.x - b.x, a.y - b.y, a.z - b.z};
+}
+inline Vec3 operator*(Vec3 a, float s) {
+    return {a.x * s, a.y * s, a.z * s};
+}
+inline float dot(Vec3 a, Vec3 b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+inline Vec3 cross(Vec3 a, Vec3 b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+inline float length(Vec3 a) {
+    return std::sqrt(dot(a, a));
+}
+inline Vec3 normalize(Vec3 a) {
+    const float len = length(a);
+    return len > 0 ? a * (1.0f / len) : a;
+}
+
+struct Mat4 {
+    float m[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
+};
+
+inline Mat4 operator*(const Mat4& a, const Mat4& b) {
+    Mat4 r;
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j)
+            r.m[i][j] = a.m[i][0] * b.m[0][j] + a.m[i][1] * b.m[1][j] + a.m[i][2] * b.m[2][j] + a.m[i][3] * b.m[3][j];
+    return r;
+}
+
+inline Vec3 transform_point(const Mat4& t, Vec3 p) {
+    return {t.m[0][0] * p.x + t.m[0][1] * p.y + t.m[0][2] * p.z + t.m[0][3],
+            t.m[1][0] * p.x + t.m[1][1] * p.y + t.m[1][2] * p.z + t.m[1][3],
+            t.m[2][0] * p.x + t.m[2][1] * p.y + t.m[2][2] * p.z + t.m[2][3]};
+}
+
+// For directions such as normals. Model transforms are rotation plus translation, so no inverse transpose is needed.
+inline Vec3 transform_direction(const Mat4& t, Vec3 d) {
+    return {t.m[0][0] * d.x + t.m[0][1] * d.y + t.m[0][2] * d.z, t.m[1][0] * d.x + t.m[1][1] * d.y + t.m[1][2] * d.z,
+            t.m[2][0] * d.x + t.m[2][1] * d.y + t.m[2][2] * d.z};
+}
+
+inline Mat4 translation(Vec3 v) {
+    Mat4 r;
+    r.m[0][3] = v.x;
+    r.m[1][3] = v.y;
+    r.m[2][3] = v.z;
+    return r;
+}
+
+inline Mat4 rotation_y(float angle) {
+    Mat4 r;
+    r.m[0][0] = r.m[2][2] = std::cos(angle);
+    r.m[0][2] = std::sin(angle);
+    r.m[2][0] = -std::sin(angle);
+    return r;
+}
+
+inline Mat4 look_at(Vec3 eye, Vec3 target, Vec3 up) {
+    const Vec3 back = normalize(eye - target);
+    const Vec3 right = normalize(cross(up, back));
+    const Vec3 top = cross(back, right);
+    const Vec3 rows[3] = {right, top, back};
+    Mat4 r;
+    for (int i = 0; i < 3; ++i) {
+        r.m[i][0] = rows[i].x;
+        r.m[i][1] = rows[i].y;
+        r.m[i][2] = rows[i].z;
+        r.m[i][3] = -dot(rows[i], eye);
+    }
+    return r;
+}
+
+// Clip space as Direct3D has it: -w..w in x and y, 0..w in z; w is the distance in front of the camera.
+inline Mat4 perspective(float fov_y, float aspect, float near_plane, float far_plane) {
+    const float y = 1.0f / std::tan(fov_y / 2.0f);
+    Mat4 r;
+    r.m[0][0] = y / aspect;
+    r.m[1][1] = y;
+    r.m[2][2] = far_plane / (near_plane - far_plane);
+    r.m[2][3] = near_plane * far_plane / (near_plane - far_plane);
+    r.m[3][2] = -1;
+    r.m[3][3] = 0;
+    return r;
+}
+
+}  // namespace fl

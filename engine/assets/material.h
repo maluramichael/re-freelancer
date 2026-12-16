@@ -1,0 +1,31 @@
+// Material and texture libraries (.mat, .txm, also inside .cmp and .3db).
+#pragma once
+#include <cstdint>
+#include <map>
+#include <string>
+
+#include "assets/texture.h"
+#include "assets/utf.h"
+
+namespace fl {
+
+struct Material {
+    std::string name;
+    std::string type;     // for example "DcDt": diffuse colour and diffuse texture
+    std::string texture;  // diffuse texture, lower case; "" without one
+    std::uint32_t color = 0xFFFFFFFFu;
+    bool two_sided = false;
+};
+
+// Collects the libraries of several files. The first definition of a name wins.
+struct MaterialLibrary {
+    std::map<std::uint32_t, Material> materials;  // by name_crc
+    std::map<std::string, Image> textures;        // by lower-case name
+
+    void add(const Utf& utf);
+    // nullptr if unknown.
+    const Material* material(std::uint32_t crc) const;
+    const Image* texture(const std::string& name) const;
+};
+
+}  // namespace fl

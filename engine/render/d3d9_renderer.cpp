@@ -1,0 +1,196 @@
+#ifdef _WIN32
+#include "render/d3d9_renderer.h"
+
+#include <cmath>
+#include <cstring>
+
+namespace fl {
+namespace {
+
+using CreateFunction = IDirect3D9*(WINAPI*)(UINT);
+
+constexpr DWORD kVertexFormat = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;  // the first 32 bytes of fl::Vertex
+
+D3DMATRIX to_d3d(const Mat4& m) {
+    D3DMATRIX out;
+    for (int row = 0; row < 4; ++row)
+        for (int column = 0; column < 4; ++column) out.m[row][column] = m.m[column][row];  // row vectors there
+    return out;
+}
+
+D3DCOLORVALUE to_color(std::uint32_t argb) {
+    return {static_cast<float>((argb >> 16) & 255u) / 255.0f, static_cast<float>((argb >> 8) & 255u) / 255.0f,
+            static_cast<float>(argb & 255u) / 255.0f, 1.0f};
+}
+
+template <class T>
+void release(T*& object) {
+    if (object) object->Release();
+    object = nullptr;
+}
+
+}  // namespace
+
+std::unique_ptr<D3d9Renderer> D3d9Renderer::create(HWND window, std::string& why) {
+    std::unique_ptr<D3d9Renderer> renderer(new D3d9Renderer);
+    renderer->library_ = LoadLibraryA("d3d9.dll");
+    if (!renderer->library_) {
+        why = "d3d9.dll is missing";
+        return nullptr;
+    }
+    const auto make = reinterpret_cast<CreateFunction>(GetProcAddress(renderer->library_, "Direct3DCreate9"));
+    renderer->direct3d_ = make ? make(D3D_SDK_VERSION) : nullptr;
+    if (!renderer->direct3d_) {
+        why = "Direct3D 9 does not start";
+        return nullptr;
+    }
+    D3DPRESENT_PARAMETERS& present = renderer->present_;
+    present.Windowed = TRUE;
+    present.SwapEffect = D3DSWAPEFFECT_DISCARD;
+    present.BackBufferFormat = D3DFMT_UNKNOWN;
+    present.BackBufferWidth = present.BackBufferHeight = 16;
+    present.EnableAutoDepthStencil = TRUE;
+    present.AutoDepthStencilFormat = D3DFMT_D24X8;
+    present.hDeviceWindow = window;
+    present.PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
+    for (const DWORD processing : {D3DCREATE_HARDWARE_VERTEXPROCESSING, D3DCREATE_SOFTWARE_VERTEXPROCESSING}) {
+        // FPU_PRESERVE: otherwise every double computation loses precision.
+        if (SUCCEEDED(renderer->direct3d_->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, window,
+                                                        processing | D3DCREATE_FPU_PRESERVE, &present,
+                                                        &renderer->device_)))
+            return renderer;
+    }
+    why = "no Direct3D 9 device";
+    return nullptr;
+}
+
+D3d9Renderer::~D3d9Renderer() {
+    for (auto& entry : textures_) release(entry.second);
+    release(device_);
+    release(direct3d_);
+    if (library_) FreeLibrary(library_);
+}
+
+// Resets the device after a change of size or a loss.
+bool D3d9Renderer::prepare(int width, int height) {
+    const HRESULT state = device_->TestCooperativeLevel();
+    if (state == D3DERR_DEVICELOST) return false;
+    const auto w = static_cast<UINT>(width), h = static_cast<UINT>(height);
+    if (state == D3D_OK && present_.BackBufferWidth == w && present_.BackBufferHeight == h) return true;
+    present_.BackBufferWidth = w;
+    present_.BackBufferHeight = h;
+    return SUCCEEDED(device_->Reset(&present_));
+}
+
+IDirect3DTexture9* D3d9Renderer::texture(const Image* image) {
+    if (!image) return nullptr;
+    const auto found = textures_.find(image);
+    if (found != textures_.end()) return found->second;
+    IDirect3DTexture9* created = nullptr;
+    D3DLOCKED_RECT locked{};
+    if (SUCCEEDED(device_->CreateTexture(image->width, image->height, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &created,
+                                         nullptr)) &&
+        SUCCEEDED(created->LockRect(0, &locked, nullptr, 0))) {
+        for (int y = 0; y < image->height; ++y)
+            std::memcpy(static_cast<std::uint8_t*>(locked.pBits) + static_cast<size_t>(y) * locked.Pitch,
+                        image->pixels.data() + static_cast<size_t>(y) * image->width,
+                        static_cast<size_t>(image->width) * 4);
+        created->UnlockRect(0);
+    }
+    textures_[image] = created;
+    return created;
+}
+
+// The same light and sampling rules as the software renderer.
+void D3d9Renderer::set_state(const Scene& scene, int width, int height) {
+    Mat4 half_pixel;  // Direct3D 9 has its pixel centres at whole numbers
+    half_pixel.m[0][3] = -1.0f / static_cast<float>(width);
+    half_pixel.m[1][3] = 1.0f / static_cast<float>(height);
+    const D3DMATRIX view = to_d3d(scene.view), projection = to_d3d(half_pixel * scene.projection);
+    device_->SetTransform(D3DTS_VIEW, &view);
+    device_->SetTransform(D3DTS_PROJECTION, &projection);
+
+    const auto level = static_cast<DWORD>(std::lround(scene.ambient * 255.0f));
+    device_->SetRenderState(D3DRS_AMBIENT, D3DCOLOR_XRGB(level, level, level));
+    device_->SetRenderState(D3DRS_LIGHTING, TRUE);
+    device_->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
+    device_->SetRenderState(D3DRS_COLORVERTEX, FALSE);
+    device_->SetRenderState(D3DRS_DITHERENABLE, FALSE);
+    device_->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    device_->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESS);
+
+    D3DLIGHT9 light{};
+    light.Type = D3DLIGHT_DIRECTIONAL;
+    const float share = 1.0f - scene.ambient;
+    light.Diffuse = {share, share, share, 1.0f};
+    light.Direction = {-scene.to_light.x, -scene.to_light.y, -scene.to_light.z};
+    device_->SetLight(0, &light);
+    device_->LightEnable(0, TRUE);
+
+    device_->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    device_->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    device_->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    device_->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    device_->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    device_->SetFVF(kVertexFormat);
+}
+
+// ponytail: the vertices go to the card with every draw. Vertex buffers once whole systems are on screen (wave 3).
+void D3d9Renderer::draw_one(const Draw& item) {
+    D3DMATERIAL9 material{};
+    material.Diffuse = material.Ambient = to_color(item.color);
+    device_->SetMaterial(&material);
+    device_->SetTexture(0, texture(item.texture));
+    // Without a texture the colour alone.
+    device_->SetTextureStageState(0, D3DTSS_COLOROP, item.texture ? D3DTOP_MODULATE : D3DTOP_SELECTARG2);
+    device_->SetRenderState(D3DRS_CULLMODE, item.two_sided ? D3DCULL_NONE : D3DCULL_CW);
+    const D3DMATRIX world = to_d3d(item.world);
+    // The macro of the SDK casts 256 to the enum.
+    device_->SetTransform(D3DTS_WORLD, &world);  // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+    device_->DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST, 0, static_cast<UINT>(item.vertex_count),
+                                    static_cast<UINT>(item.index_count / 3), item.indices, D3DFMT_INDEX16,
+                                    item.vertices, sizeof(Vertex));
+}
+
+bool D3d9Renderer::read_back(int width, int height, Image& picture) {
+    IDirect3DSurface9* target = nullptr;
+    IDirect3DSurface9* copy = nullptr;
+    D3DSURFACE_DESC description{};
+    D3DLOCKED_RECT locked{};
+    const bool ok =
+        SUCCEEDED(device_->GetRenderTarget(0, &target)) && SUCCEEDED(target->GetDesc(&description)) &&
+        (description.Format == D3DFMT_X8R8G8B8 || description.Format == D3DFMT_A8R8G8B8) &&
+        SUCCEEDED(device_->CreateOffscreenPlainSurface(description.Width, description.Height, description.Format,
+                                                       D3DPOOL_SYSTEMMEM, &copy, nullptr)) &&
+        SUCCEEDED(device_->GetRenderTargetData(target, copy)) &&
+        SUCCEEDED(copy->LockRect(&locked, nullptr, D3DLOCK_READONLY));
+    if (ok) {
+        picture = {width, height, {}};
+        picture.pixels.resize(static_cast<size_t>(width) * static_cast<size_t>(height));
+        for (int y = 0; y < height; ++y) {
+            std::uint32_t* row = picture.pixels.data() + static_cast<size_t>(y) * width;
+            std::memcpy(row, static_cast<const std::uint8_t*>(locked.pBits) + static_cast<size_t>(y) * locked.Pitch,
+                        static_cast<size_t>(width) * 4);
+            for (int x = 0; x < width; ++x) row[x] |= 0xFF000000u;
+        }
+        copy->UnlockRect();
+    }
+    release(copy);
+    release(target);
+    return ok;
+}
+
+bool D3d9Renderer::draw(const Scene& scene, int width, int height, Image* picture) {
+    if (width <= 0 || height <= 0 || !prepare(width, height)) return false;
+    device_->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, scene.background, 1.0f, 0);
+    if (FAILED(device_->BeginScene())) return false;
+    set_state(scene, width, height);
+    for (const Draw& item : scene.draws) draw_one(item);
+    device_->EndScene();
+    const bool read = !picture || read_back(width, height, *picture);
+    device_->Present(nullptr, nullptr, nullptr, nullptr);
+    return read;
+}
+
+}  // namespace fl
+#endif

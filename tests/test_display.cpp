@@ -1,0 +1,88 @@
+// Window and Direct3D 9, invisible: the window stays hidden and keys arrive as window messages (playbook section 22).
+#ifdef _WIN32
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+
+#include "assets/material.h"
+#include "assets/model.h"
+#include "core/files.h"
+#include "data/install.h"
+#include "data/ships.h"
+#include "platform/window.h"
+#include "re/test.h"
+#include "render/d3d9_renderer.h"
+#include "render/model_scene.h"
+#include "render/soft_renderer.h"
+
+namespace {
+
+using re::test::check;
+
+constexpr bool kHidden = true;  // background mode
+
+// Share of the pixels where one colour channel differs by more than a little.
+double difference(const fl::Image& a, const fl::Image& b) {
+    if (a.pixels.size() != b.pixels.size() || a.pixels.empty()) return 1.0;
+    size_t different = 0;
+    for (size_t i = 0; i < a.pixels.size(); ++i)
+        for (int shift = 0; shift < 24; shift += 8)
+            if (std::abs(static_cast<int>((a.pixels[i] >> shift) & 255u) -
+                         static_cast<int>((b.pixels[i] >> shift) & 255u)) > 12) {
+                ++different;
+                break;
+            }
+    return static_cast<double>(different) / static_cast<double>(a.pixels.size());
+}
+
+}  // namespace
+
+RE_TEST(window_alt_enter_and_escape) {
+    fl::Window window("test", 640, 480, kHidden);
+    check(window.pump() && !IsWindowVisible(window.handle()), "the window stays hidden");
+    int width = 0, height = 0;
+    window.client_size(width, height);
+    check(width == 640 && height == 480, "drawing area as asked");
+
+    constexpr LPARAM kAlt = 1 << 29, kRepeat = 1 << 30;
+    SendMessageA(window.handle(), WM_SYSKEYDOWN, VK_RETURN, kAlt);
+    check(window.fullscreen(), "Alt+Enter switches to the full screen");
+    SendMessageA(window.handle(), WM_SYSKEYDOWN, VK_RETURN, kAlt | kRepeat);
+    check(window.fullscreen(), "a held key does not switch again");
+    SendMessageA(window.handle(), WM_KEYDOWN, VK_RETURN, 0);
+    check(window.fullscreen(), "Enter alone is a normal key");
+    SendMessageA(window.handle(), WM_SYSKEYDOWN, VK_RETURN, kAlt);
+    check(!window.fullscreen(), "and back to the window");
+    check(GetForegroundWindow() != window.handle(), "never in the foreground");
+
+    SendMessageA(window.handle(), WM_KEYDOWN, VK_ESCAPE, 0);
+    check(!window.pump(), "Escape closes");
+}
+
+// Direct3D 9 draws nearly the same picture as the software renderer. Without a device there is nothing to compare.
+RE_TEST_DATA(data_d3d9_matches_software) {
+    const fl::ShipArch arch = fl::find_ship(fl::open_install(game_dir), "li_fighter");
+    const fl::Utf utf = fl::Utf::parse(fl::read_file(arch.model));
+    const fl::Model model = fl::load_model(utf);
+    fl::MaterialLibrary materials;
+    materials.add(utf);
+    for (const std::string& path : arch.materials) materials.add(fl::Utf::parse(fl::read_file(path)));
+    const fl::Scene scene = fl::show_model(model, materials, 0.6f, 16.0f / 9.0f);
+
+    const fl::Window window("test", 640, 360, kHidden);
+    std::string why;
+    const auto renderer = fl::D3d9Renderer::create(window.handle(), why);
+    if (!renderer) {
+        std::printf("     no comparison: %s\n", why.c_str());
+        return;
+    }
+    fl::Image picture;
+    check(renderer->draw(scene, 1920, 1080, &picture), "drawn and read back");
+    const double share = difference(picture, fl::render_software(scene, 1920, 1080));
+    check(share < 0.01, "differing pixels: " + std::to_string(share * 100) + " %");
+
+    fl::Image after_reset;
+    check(renderer->draw(scene, 640, 360) && renderer->draw(scene, 1920, 1080, &after_reset), "drawn after two resets");
+    check(after_reset.pixels == picture.pixels, "textures and picture survive a reset");
+}
+#endif

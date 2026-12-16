@@ -8,12 +8,14 @@
 #include "assets/model.h"
 #include "core/files.h"
 #include "data/install.h"
+#include "data/scenery.h"
 #include "data/ships.h"
 #include "platform/window.h"
 #include "re/test.h"
 #include "render/d3d9_renderer.h"
 #include "render/model_scene.h"
 #include "render/soft_renderer.h"
+#include "render/system_scene.h"
 
 namespace {
 
@@ -84,5 +86,23 @@ RE_TEST_DATA(data_d3d9_matches_software) {
     fl::Image after_reset;
     check(renderer->draw(scene, 640, 360) && renderer->draw(scene, 1920, 1080, &after_reset), "drawn after two resets");
     check(after_reset.pixels == picture.pixels, "textures and picture survive a reset");
+}
+
+// The same for a star system: many objects, planets, far distances.
+RE_TEST_DATA(data_d3d9_matches_software_in_space) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Scenery scenery = fl::load_scenery(install, fl::load_system(install, "Li01"));
+    const fl::Scene scene = fl::show_system(scenery, fl::focus_body(scenery, ""), 0.0f, 16.0f / 9.0f);
+    const fl::Window window("test", 640, 360, kHidden);
+    std::string why;
+    const auto renderer = fl::D3d9Renderer::create(window.handle(), why);
+    if (!renderer) {
+        std::printf("     no comparison: %s\n", why.c_str());
+        return;
+    }
+    fl::Image picture;
+    check(renderer->draw(scene, 1920, 1080, &picture), "drawn and read back");
+    const double share = difference(picture, fl::render_software(scene, 1920, 1080));
+    check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
 }
 #endif

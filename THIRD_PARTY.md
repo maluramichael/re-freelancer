@@ -6,7 +6,7 @@ Fetched at build time, https://github.com/maluramichael/anvil, Apache-2.0.
 
 ## Librelancer
 
-The layout of the UTF container and of the binary INI format follows what Librelancer reads. The readers in `engine/assets/` are written for this project.
+The layout of the UTF container, the binary INI format, meshes and materials, the numbering of the resource texts and the sides of a planet follow what Librelancer reads and draws. The code in `engine/` is written for this project.
 
 MIT License
 Copyright (c) Callum McGing, Librelancer Contributors 2013-2026

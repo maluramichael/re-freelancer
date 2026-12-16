@@ -8,8 +8,8 @@ Data | Read every INI file, binary and text | data_ini_files_parse
 Data | Find every data file the installation lists | data_listed_files_exist
 Data | Load every model with its parts and joints | data_all_models_load
 Data | Load every ship with its material libraries | data_all_ships_load
-Data | Decode every texture | -
-Data | Names and texts from the resource libraries | -
+Data | Decode every texture | data_all_textures_decode
+Data | Names and texts from the resource libraries | resource_dll_strings,data_names_resolve
 Data | Collision surfaces | -
 Data | Sounds and voices | -
 
@@ -27,7 +27,7 @@ Front end | Settings for video, sound and controls | -
 Front end | Music | -
 Front end | Save and load | -
 
-Space | Star systems with their objects | -
+Space | Star systems with their objects | data_all_systems_load,data_system_picture
 Space | Flight with mouse and keyboard | -
 Space | Camera and cockpit views | -
 Space | Head-up display | -

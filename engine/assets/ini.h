@@ -32,4 +32,11 @@ std::vector<IniSection> parse_ini(const Bytes& bytes);
 
 bool is_bini(const Bytes& bytes);
 
+// First entry of that name, ignoring case. nullptr if there is none.
+const IniEntry* find_entry(const IniSection& section, const char* name);
+// Text of the first value of that entry, "" if there is none.
+std::string text_value(const IniSection& section, const char* name);
+// A value as a number, whether the file is binary or text. 0 for other text.
+float number(const IniValue& value);
+
 }  // namespace fl

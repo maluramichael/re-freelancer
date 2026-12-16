@@ -2,6 +2,10 @@
 // of the game (tests/test_data.cpp).
 #include "assets/ini.h"
 
+#include <cstdlib>
+
+#include "core/text.h"
+
 #include <cstring>
 #include <stdexcept>
 #include <utility>
@@ -122,6 +126,23 @@ bool is_bini(const Bytes& bytes) {
 std::vector<IniSection> parse_ini(const Bytes& bytes) {
     if (is_bini(bytes)) return parse_binary(bytes);
     return parse_text(std::string(bytes.begin(), bytes.end()));
+}
+
+const IniEntry* find_entry(const IniSection& section, const char* name) {
+    for (const IniEntry& entry : section.entries)
+        if (same_name(entry.name, name)) return &entry;
+    return nullptr;
+}
+
+std::string text_value(const IniSection& section, const char* name) {
+    const IniEntry* entry = find_entry(section, name);
+    return entry && !entry->values.empty() ? entry->values[0].text : std::string();
+}
+
+float number(const IniValue& value) {
+    if (value.type == IniValue::Type::Float) return value.real;
+    if (value.type != IniValue::Type::String) return static_cast<float>(value.integer);
+    return std::strtof(value.text.c_str(), nullptr);
 }
 
 }  // namespace fl

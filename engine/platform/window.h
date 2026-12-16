@@ -4,6 +4,8 @@
 #ifdef _WIN32
 #include <windows.h>
 
+#include <string>
+
 #include "assets/texture.h"
 
 namespace fl {
@@ -18,6 +20,7 @@ public:
     Window(Window&&) = delete;
     Window& operator=(Window&&) = delete;
 
+    void set_title(const std::string& utf8);
     // Handles the waiting messages. false once the window was closed.
     bool pump();
     // Draws the picture unscaled into the drawing area (the fallback without Direct3D).

@@ -1,18 +1,13 @@
 // Node names taken from Librelancer (MIT, Utf/Mat/Material.cs, TxmFile.cs).
 #include "assets/material.h"
 
-#include <cctype>
 #include <cmath>
 
 #include "assets/mesh.h"
+#include "core/text.h"
 
 namespace fl {
 namespace {
-
-std::string lower(std::string text) {
-    for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return text;
-}
 
 std::string text_of(const UtfNode& node, const char* child) {
     const UtfNode* leaf = node.child(child);
@@ -46,6 +41,12 @@ Material read_material(const UtfNode& node) {
 
 }  // namespace
 
+const UtfNode* texture_data(const UtfNode& texture) {
+    for (const char* name : {"MIPS", "MIP0", "MIPU"})
+        if (const UtfNode* data = texture.child(name)) return data;
+    return nullptr;
+}
+
 void MaterialLibrary::add(const Utf& utf) {
     if (const UtfNode* library = utf.root().child("material library"))
         for (const UtfNode& node : library->children)
@@ -53,9 +54,7 @@ void MaterialLibrary::add(const Utf& utf) {
     const UtfNode* library = utf.root().child("texture library");
     if (!library) return;
     for (const UtfNode& node : library->children) {
-        const UtfNode* data = node.child("MIPS");
-        if (!data) data = node.child("MIP0");
-        if (!data) data = node.child("MIPU");
+        const UtfNode* data = texture_data(node);
         const std::string name = lower(node.name);
         if (data && !textures.count(name)) textures.emplace(name, decode_texture(data->data));
     }

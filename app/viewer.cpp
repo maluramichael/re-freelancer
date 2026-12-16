@@ -8,7 +8,6 @@
 #include "platform/window.h"
 #include "re/background.h"
 #include "render/d3d9_renderer.h"
-#include "render/model_scene.h"
 #include "render/soft_renderer.h"
 #endif
 
@@ -18,7 +17,6 @@ namespace fl {
 namespace {
 
 constexpr char kBackgroundVariable[] = "FREELANCER_BACKGROUND";
-constexpr double kTurnPerSecond = 0.5;  // radians
 
 // false for a minimised window: there is nothing to draw on.
 bool drawing_area(const Window& window, int& width, int& height) {
@@ -37,8 +35,9 @@ void show(Window& window, D3d9Renderer* d3d9, const Scene& scene) {
 
 }  // namespace
 
-int run_viewer(const Model& model, const MaterialLibrary& materials, const std::string& renderer) {
+int run_viewer(const std::string& title, const SceneAt& scene_at, const std::string& renderer) {
     Window window("re-freelancer", 1280, 720, re::background_mode(kBackgroundVariable));
+    window.set_title(title);
     std::unique_ptr<D3d9Renderer> d3d9;
     if (renderer != "gdi") {
         std::string why;
@@ -47,11 +46,10 @@ int run_viewer(const Model& model, const MaterialLibrary& materials, const std::
     }
     const DWORD start = GetTickCount();
     while (window.pump()) {
-        const double angle = 0.6 + (GetTickCount() - start) / 1000.0 * kTurnPerSecond;
         int width = 0, height = 0;
         if (drawing_area(window, width, height)) {
             const float aspect = static_cast<float>(width) / static_cast<float>(height);
-            show(window, d3d9.get(), show_model(model, materials, static_cast<float>(angle), aspect));
+            show(window, d3d9.get(), scene_at((GetTickCount() - start) / 1000.0, aspect));
         }
         Sleep(10);
     }
@@ -62,7 +60,7 @@ void show_error(const char* text) {
     if (!re::background_mode(kBackgroundVariable)) MessageBoxA(nullptr, text, "re-freelancer", MB_OK | MB_ICONERROR);
 }
 #else
-int run_viewer(const Model&, const MaterialLibrary&, const std::string&) {
+int run_viewer(const std::string&, const SceneAt&, const std::string&) {
     std::printf("there is no window on this platform yet, use -shot or -check\n");
     return 1;
 }

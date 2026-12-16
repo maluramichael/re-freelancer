@@ -17,6 +17,9 @@ struct Material {
     bool two_sided = false;
 };
 
+// The finest picture of one node of a texture library, nullptr if it has none.
+const UtfNode* texture_data(const UtfNode& texture);
+
 // Collects the libraries of several files. The first definition of a name wins.
 struct MaterialLibrary {
     std::map<std::uint32_t, Material> materials;  // by name_crc

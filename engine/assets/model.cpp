@@ -2,9 +2,9 @@
 // A joint record is two 64-byte names (parent, child), the origin, for the moving kinds an offset, a 3x3 rotation in
 // rows and the limits of the movement.
 #include "assets/model.h"
+#include "core/text.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdlib>
 #include <stdexcept>
 
@@ -26,11 +26,6 @@ struct Joint {
     std::string child;
     Mat4 local;
 };
-
-std::string lower(std::string text) {
-    for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return text;
-}
 
 Vec3 read_vec3(ByteView data, size_t offset) {
     return {data.read<float>(offset), data.read<float>(offset + 4), data.read<float>(offset + 8)};

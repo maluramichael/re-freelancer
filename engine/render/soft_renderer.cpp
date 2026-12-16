@@ -124,7 +124,7 @@ void render_draw(Target& target, Projector& projector, const Draw& draw) {
     projector.to_clip = projector.scene.projection * projector.scene.view * draw.world;
     for (size_t i = 0; i + 2 < draw.index_count; i += 3) {
         Corner corner[3];
-        // ponytail: triangles that cross the camera plane are dropped. Clip them once the camera can fly (wave 3).
+        // ponytail: triangles that cross the camera plane are dropped. Clip them once the camera can fly (wave 4).
         if (!projector.project(draw, draw.vertices[draw.indices[i]], corner[0]) ||
             !projector.project(draw, draw.vertices[draw.indices[i + 1]], corner[1]) ||
             !projector.project(draw, draw.vertices[draw.indices[i + 2]], corner[2]))

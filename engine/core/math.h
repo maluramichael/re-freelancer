@@ -72,6 +72,21 @@ inline Mat4 rotation_y(float angle) {
     return r;
 }
 
+inline Mat4 rotation_x(float angle) {
+    Mat4 m;
+    m.m[1][1] = m.m[2][2] = std::cos(angle);
+    m.m[2][1] = std::sin(angle);
+    m.m[1][2] = -std::sin(angle);
+    return m;
+}
+
+inline Mat4 rotation_z(float angle) {
+    Mat4 m;
+    m.m[0][0] = m.m[1][1] = std::cos(angle);
+    m.m[1][0] = std::sin(angle);
+    m.m[0][1] = -std::sin(angle);
+    return m;
+}
 inline Mat4 look_at(Vec3 eye, Vec3 target, Vec3 up) {
     const Vec3 back = normalize(eye - target);
     const Vec3 right = normalize(cross(up, back));

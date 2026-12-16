@@ -1,20 +1,13 @@
 #include "data/install.h"
 
-#include <cctype>
 #include <stdexcept>
 
 #include "assets/ini.h"
 #include "core/files.h"
+#include "core/text.h"
 
 namespace fl {
-namespace {
-
-std::string lower(std::string s) {
-    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return s;
-}
-
-}  // namespace
+namespace {}  // namespace
 
 Install open_install(const std::string& root) {
     Install install;

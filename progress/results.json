@@ -2,17 +2,23 @@
  "cases": [
   "data_all_models_load",
   "data_all_ships_load",
+  "data_all_systems_load",
+  "data_all_textures_decode",
   "data_d3d9_matches_software",
+  "data_d3d9_matches_software_in_space",
   "data_ini_files_parse",
   "data_listed_files_exist",
+  "data_names_resolve",
   "data_ship_loads",
   "data_ship_model_tree",
   "data_ship_picture",
+  "data_system_picture",
   "data_utf_files_parse",
   "ini_reads_binary",
   "ini_reads_text",
   "mesh_name_crc",
   "render_light_depth_and_culling",
+  "resource_dll_strings",
   "texture_decodes_dds_and_tga",
   "utf_reads_tree",
   "utf_rejects_damage",
@@ -31,9 +37,21 @@
    1852,
    1852
   ],
+  "names": [
+   2804,
+   2804
+  ],
   "ships": [
    115,
    115
+  ],
+  "systems": [
+   53,
+   53
+  ],
+  "textures": [
+   6847,
+   6847
   ],
   "utf_files": [
    3072,

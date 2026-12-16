@@ -37,7 +37,9 @@ private:
         std::vector<std::pair<double, std::string>> cues;  // when which motion begins, lower case
         double length = 0;                                 // of the script, then it starts over
     };
-    void add_part(Actor& actor, const std::string& path, const char* joint);
+    static void add_part(Actor& actor, const std::string& path, const char* joint);
+    std::vector<Layer> begun(const Actor& actor, double seconds) const;  // the motions running by then
+    static void draw_part(Scene& scene, Part& part, const Mat4& place, std::uint32_t shade);
     void light(const Stage& stage, const Actor& actor);
 
     std::vector<Actor> actors_;

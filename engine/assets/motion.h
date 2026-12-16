@@ -15,7 +15,7 @@ struct Quat {
     float w = 1, x = 0, y = 0, z = 0;
 };
 
-Mat4 to_matrix(Quat turn);
+Mat4 to_matrix(Quat q);
 
 struct Key {
     double time = 0;  // seconds

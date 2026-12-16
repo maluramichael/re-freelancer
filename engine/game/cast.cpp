@@ -79,16 +79,41 @@ void Cast::light(const Stage& stage, const Actor& actor) {
     shades_.push_back(light_at(stage, point, towards));
 }
 
+std::vector<Layer> Cast::begun(const Actor& actor, double seconds) const {
+    const double time = actor.length > 0 ? std::fmod(seconds, actor.length) : 0;
+    // ponytail: every motion that has begun, without blending one into the next.
+    std::vector<Layer> layers;
+    for (const auto& cue : actor.cues) {
+        const auto found = motions_.find(cue.second);
+        if (cue.first <= time && found != motions_.end()) layers.push_back({&found->second, time - cue.first});
+    }
+    return layers;
+}
+
+void Cast::draw_part(Scene& scene, Part& part, const Mat4& place, std::uint32_t shade) {
+    for (Vertex& vertex : part.posed) vertex.color = shade;
+    for (const FigureGroup& group : part.figure.groups) {
+        if (group.indices.empty()) continue;
+        Draw draw;
+        draw.vertices = part.posed.data();
+        draw.vertex_count = part.posed.size();
+        draw.indices = group.indices.data();
+        draw.index_count = group.indices.size();
+        draw.world = place;
+        draw.two_sided = true;
+        draw.prelit = true;
+        if (const Material* material = part.materials.material(group.material)) {
+            draw.texture = part.materials.texture(material->texture);
+            draw.color = material->color;
+        }
+        scene.draws.push_back(draw);
+    }
+}
+
 void Cast::add(Scene& scene, double seconds) {
     for (size_t i = 0; i < actors_.size(); ++i) {
         Actor& actor = actors_[i];
-        const double time = actor.length > 0 ? std::fmod(seconds, actor.length) : 0;
-        // ponytail: every motion that has begun, without blending one into the next.
-        std::vector<Layer> layers;
-        for (const auto& cue : actor.cues) {
-            const auto found = motions_.find(cue.second);
-            if (cue.first <= time && found != motions_.end()) layers.push_back({&found->second, time - cue.first});
-        }
+        const std::vector<Layer> layers = begun(actor, seconds);
         std::vector<Mat4> body;
         for (const auto& part : actor.parts) {
             Mat4 place = actor.place;
@@ -103,23 +128,7 @@ void Cast::add(Scene& scene, double seconds) {
                 place = actor.place * there * inverse_rigid(here);
             }
             skin(part->figure, bones, part->posed);
-            for (const FigureGroup& group : part->figure.groups) {
-                if (group.indices.empty()) continue;
-                Draw draw;
-                draw.vertices = part->posed.data();
-                draw.vertex_count = part->posed.size();
-                draw.indices = group.indices.data();
-                draw.index_count = group.indices.size();
-                draw.world = place;
-                draw.two_sided = true;
-                draw.prelit = true;
-                if (const Material* material = part->materials.material(group.material)) {
-                    draw.texture = part->materials.texture(material->texture);
-                    draw.color = material->color;
-                }
-                for (Vertex& vertex : part->posed) vertex.color = argb(shades_[i]);
-                scene.draws.push_back(draw);
-            }
+            draw_part(scene, *part, place, argb(shades_[i]));
         }
     }
 }

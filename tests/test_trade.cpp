@@ -11,21 +11,21 @@ namespace {
 
 using re::test::check;
 
-const std::vector<fl::Ware> kMarket = {{"gold", "Gold", 100, 1, true}, {"scrap", "Scrap", 10, 2, false}};
+const std::vector<fl::Ware> shop = {{"gold", "Gold", 100, 1, true}, {"scrap", "Scrap", 10, 2, false}};
 
 }  // namespace
 
 RE_TEST(trading_needs_money_room_and_goods) {
     fl::PlayerState player;
     player.money = 350;
-    check(!fl::buy(player, kMarket, "scrap", 1, 10), "a base does not sell what it only buys");
-    check(fl::buy(player, kMarket, "gold", 10, 10) && player.money == 50, "buys what the money allows");
+    check(!fl::buy(player, shop, {"scrap", 1}, 10), "a base does not sell what it only buys");
+    check(fl::buy(player, shop, {"gold", 10}, 10) && player.money == 50, "buys what the money allows");
     check(player.cargo["gold"] == 3, "three units in the hold");
-    check(!fl::buy(player, kMarket, "gold", 1, 10), "no money, no trade");
+    check(!fl::buy(player, shop, {"gold", 1}, 10), "no money, no trade");
     player.money = 10000;
-    check(fl::buy(player, kMarket, "gold", 100, 10) && player.cargo["gold"] == 10, "the hold is the limit");
-    check(fl::sell(player, kMarket, "gold", 100) && !player.cargo.count("gold"), "sells what is there");
-    check(!fl::sell(player, kMarket, "gold", 1), "nothing left to sell");
+    check(fl::buy(player, shop, {"gold", 100}, 10) && player.cargo["gold"] == 10, "the hold is the limit");
+    check(fl::sell(player, shop, {"gold", 100}) && !player.cargo.count("gold"), "sells what is there");
+    check(!fl::sell(player, shop, {"gold", 1}), "nothing left to sell");
 }
 
 RE_TEST(a_save_comes_back_as_written) {

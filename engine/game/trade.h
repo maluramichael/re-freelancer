@@ -9,9 +9,15 @@
 
 namespace fl {
 
+// How many units of which ware.
+struct Deal {
+    std::string nickname;
+    int count = 0;
+};
+
 // false if there is no money, no room or nothing to trade; then nothing changes.
-bool buy(PlayerState& player, const std::vector<Ware>& market, const std::string& nickname, int count, int hold);
-bool sell(PlayerState& player, const std::vector<Ware>& market, const std::string& nickname, int count);
+bool buy(PlayerState& player, const std::vector<Ware>& market, const Deal& deal, int hold);
+bool sell(PlayerState& player, const std::vector<Ware>& market, const Deal& deal);
 // The room in the hold that commodities take.
 int held_volume(const PlayerState& player, const std::vector<Ware>& market);
 

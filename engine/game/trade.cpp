@@ -38,25 +38,25 @@ int held_volume(const PlayerState& player, const std::vector<Ware>& market) {
     return volume;
 }
 
-bool buy(PlayerState& player, const std::vector<Ware>& market, const std::string& nickname, int count, int hold) {
-    const Ware* ware = find(market, nickname);
-    if (!ware || !ware->sold || count <= 0) return false;
-    const int room = ware->volume > 0 ? (hold - held_volume(player, market)) / ware->volume : count;
-    const int affordable = ware->price > 0 ? player.money / ware->price : count;
-    const int taken = std::min({count, room, affordable});
+bool buy(PlayerState& player, const std::vector<Ware>& market, const Deal& deal, int hold) {
+    const Ware* ware = find(market, deal.nickname);
+    if (!ware || !ware->sold || deal.count <= 0) return false;
+    const int room = ware->volume > 0 ? (hold - held_volume(player, market)) / ware->volume : deal.count;
+    const int affordable = ware->price > 0 ? player.money / ware->price : deal.count;
+    const int taken = std::min({deal.count, room, affordable});
     if (taken <= 0) return false;
     player.money -= taken * ware->price;
-    player.cargo[nickname] += taken;
+    player.cargo[deal.nickname] += taken;
     return true;
 }
 
-bool sell(PlayerState& player, const std::vector<Ware>& market, const std::string& nickname, int count) {
-    const Ware* ware = find(market, nickname);
-    const int given = std::min(count, held(player, nickname));
+bool sell(PlayerState& player, const std::vector<Ware>& market, const Deal& deal) {
+    const Ware* ware = find(market, deal.nickname);
+    const int given = std::min(deal.count, held(player, deal.nickname));
     if (!ware || given <= 0) return false;
     player.money += given * ware->price;
-    player.cargo[nickname] -= given;
-    if (player.cargo[nickname] <= 0) player.cargo.erase(nickname);
+    player.cargo[deal.nickname] -= given;
+    if (player.cargo[deal.nickname] <= 0) player.cargo.erase(deal.nickname);
     return true;
 }
 
@@ -69,9 +69,9 @@ std::vector<const Ware*> Trade::rows(const PlayerState& player) const {
 
 void Trade::trade(PlayerState& player, const std::string& nickname, int count) {
     if (count > 0)
-        buy(player, market_, nickname, count, hold_);
+        buy(player, market_, {nickname, count}, hold_);
     else
-        sell(player, market_, nickname, -count);
+        sell(player, market_, {nickname, -count});
 }
 
 bool Trade::press(int code, PlayerState& player) {

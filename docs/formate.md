@@ -74,6 +74,13 @@ Schiffe stehen in `DATA/SHIPS/shiparch.ini`: `DA_archetype` ist das Modell, `mat
 | Hintergrund des Menüs | Szenenskripte `DATA/SCRIPTS/INTRO/*.thn`, übersetztes Lua 3.2 | offen: bis dahin kreist die Kamera im Startsystem (Welle 5) |
 | Hardpoints | je Teil `Hardpoints/Fixed/<Name>` und `Revolute/<Name>` mit `Position` (3 Gleitkomma) und `Orientation` (3x3, zeilenweise) | belegt: 2612 Stück auf 62 Schiffsmodellen, alle Drehungen mit Länge 1 |
 
+## Basen (Welle 5)
+
+| Was | Aufbau | Stand |
+|---|---|---|
+| Szenenskripte `.thn` | setzen `duration`, `entities`, `events`. Meist übersetztes Lua 3.2 (Kopf `ESC Lua 32`, Zahlen als Text), davon nur 16 Befehle; 10 Dateien liegen als Lua-Text vor. Leser: `engine/data/script.cpp` | belegt: alle 1433 Dateien laden, 42234 Objekte |
+| Konstanten darin | `CAMERA`, `SCENE`, `LIT_DYNAMIC` usw. sind Namen ohne Wert in den Daten; addierte Schalter bleiben als `A+B` erhalten | eigene Lösung |
+
 ## Weltraum (Welle 4)
 
 | Was | Aufbau | Stand |

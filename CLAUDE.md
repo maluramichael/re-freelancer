@@ -24,4 +24,6 @@ Aufbau, Werkzeuge und Regeln nach dem Playbook im Nachbarordner `../re-playbook`
 | Bauen und testen | `pwsh -File tools/build.ps1` (VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, Tests gegen `.local/game` |
 | Prüfen | `pwsh -File tools/check.ps1 -Full` (Format, Lint, ASan, Lecks), `uv run --no-project python -I tools/sauber.py` |
 | Fortschritt | `progress/features.txt`, nach einer Welle `uv run --no-project python -I tools/progress.py --run` |
+| Galerie im README | Liste `docs/images/shots.txt`, nach einer sichtbaren Welle `pwsh -File tools/shots.ps1` (braucht Spieldaten) |
+| Öffentlich | github.com/maluramichael/re-freelancer; `origin` hat zwei Push-Adressen, ganze Wellen erst nach Freigabe pushen |
 | Spieldaten lokal | `.local/game/` (`DATA`, `EXE`, `DLLS`), Herkunft und Aufbau in `docs/spieldaten.md` |

@@ -81,6 +81,13 @@ Schiffe stehen in `DATA/SHIPS/shiparch.ini`: `DA_archetype` ist das Modell, `mat
 | Szenenskripte `.thn` | setzen `duration`, `entities`, `events`. Meist übersetztes Lua 3.2 (Kopf `ESC Lua 32`, Zahlen als Text), davon nur 16 Befehle; 10 Dateien liegen als Lua-Text vor. Leser: `engine/data/script.cpp` | belegt: alle 1433 Dateien laden, 42234 Objekte |
 | Konstanten darin | `CAMERA`, `SCENE`, `LIT_DYNAMIC` usw. sind Namen ohne Wert in den Daten; addierte Schalter bleiben als `A+B` erhalten | eigene Lösung |
 
+### Handel und Spielstand
+
+- Belegt: `EXE/NewPlayer.FL` ist die Vorlage eines neuen Spiels (500 Credits, Schiff `ge_fighter`). Die Datei beginnt mit `FLS1`, danach steht jedes Byte XOR `(("Gene"[i % 4] + i) % 256) | 0x80`; entschlüsselt ist sie eine INI.
+- Belegt: `market_commodities.ini` listet je Basis `MarketGood = Ware, Rang, Ruf, Bestand von, Bestand bis, Art, Preisfaktor`. Art 0 kommt nur mit Bestand vor (die Basis verkauft), Art 1 nur ohne (die Basis kauft nur). Der Grundpreis steht in `goods.ini`, der Laderaum in `shiparch.ini` (`hold_size`).
+- Vermutet: Preis = Grundpreis mal Faktor, gerundet; An- und Verkauf kosten an einer Basis gleich viel.
+- Unser Spielstand ist dieselbe INI im Klartext (`autosave.fl` neben dem Programm), mit `money`, `base`, `ship_archetype` und `cargo`.
+
 ## Weltraum (Welle 4)
 
 | Was | Aufbau | Stand |

@@ -46,6 +46,8 @@ public:
     void skip_films();
     // Leaves films and menu behind. Throws std::runtime_error for an unknown place or base.
     void fly(const FlightStart& start);
+    // Where the game is kept: written on landing and launching, read by "load game".
+    void set_save_file(const std::string& path);
     void key(int code);
     void release(int code);
     void button_up();
@@ -73,6 +75,8 @@ private:
     void start_film();
     Scene flight(double seconds, float aspect);
     void new_game();
+    void load_game();
+    void start(std::unique_ptr<Voyage> voyage);  // takes the screen with a flight
     void end_film();
     void enter(Screen screen);
     void activate();
@@ -90,6 +94,7 @@ private:
     Texts names_;
     bool german_ = false;
     std::unique_ptr<Voyage> voyage_;
+    std::string save_file_;
     IniFile& ini_;
     Settings settings_;
     Mixer& mixer_;

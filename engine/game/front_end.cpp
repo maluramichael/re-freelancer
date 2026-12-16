@@ -27,6 +27,7 @@ constexpr char kMenuMusic[] = "audio/music/music_awe_and_wonderment.wav";
 constexpr char kRollover[] = "audio/sounds/ui/ui_rollover.wav";
 constexpr char kConfirm[] = "audio/sounds/ui/ui_select_confirm.wav";
 
+constexpr int kLoadItem = 1;  // in the main menu
 constexpr float kFilmAspect = 4.0f / 3.0f;
 constexpr float kOptionsHeight = 360.0f;  // virtual pixels of the options menu
 
@@ -120,7 +121,7 @@ void FrontEnd::build_menu() {
     const bool german = german_;
 
     items_ = {{Screen::Space, name(kNewGame, "NEW GAME"), true},
-              {Screen::Menu, name(kLoadGame, "LOAD GAME"), false},  // saves come with wave 5
+              {Screen::Menu, name(kLoadGame, "LOAD GAME"), false},  // once there is a save
               {Screen::Menu, name(kMultiplayer, "MULTIPLAYER"), false},
               {Screen::Options, name(kOptions, "OPTIONS"), true},
               {Screen::Quit, name(kExit, "EXIT"), true}};
@@ -213,6 +214,8 @@ void FrontEnd::activate() {
     sound(confirm_);
     if (item.leads_to == Screen::Options)
         open_options();
+    else if (selected_ == kLoadItem)
+        load_game();
     else if (item.leads_to == Screen::Space)
         new_game();
     else
@@ -230,6 +233,40 @@ void FrontEnd::fly(const FlightStart& start) {
     if (start.place.empty()) voyage->land("Li01_01_Base");
     if (!start.autopilot.empty()) voyage->fly_to(start.autopilot);
     voyage->set_time_factor(start.time_factor);
+    this->start(std::move(voyage));
+}
+
+void FrontEnd::set_save_file(const std::string& path) {
+    save_file_ = path;
+    try {
+        items_[kLoadItem].enabled = !parse_player(read_file(path)).base.empty();
+    } catch (const std::exception&) {
+        items_[kLoadItem].enabled = false;  // nothing saved yet
+    }
+}
+
+// Stands where the game was saved.
+void FrontEnd::load_game() {
+    try {
+        const PlayerState player = parse_player(read_file(save_file_));
+        auto voyage = std::make_unique<Voyage>(install_, names_, german_);
+        voyage->set_player(player);
+        voyage->launch(player.base);
+        voyage->land(player.base);
+        start(std::move(voyage));
+    } catch (const std::exception& error) {
+        std::printf("cannot load %s: %s\n", save_file_.c_str(), error.what());
+    }
+}
+
+void FrontEnd::start(std::unique_ptr<Voyage> voyage) {
+    voyage->on_save([this](const PlayerState& player) {
+        if (save_file_.empty()) return;
+        if (write_player(save_file_, player))
+            items_[kLoadItem].enabled = true;
+        else
+            std::printf("cannot write %s\n", save_file_.c_str());
+    });
     voyage_ = std::move(voyage);
     ++generation_;  // the pictures of an earlier flight are gone
     skip_films();

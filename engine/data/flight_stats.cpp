@@ -63,6 +63,7 @@ FlightStats load_flight_stats(const Install& install, const std::string& ship, c
     stats.mass = value_of(arch, "mass", stats.mass);
     stats.drag = value_of(arch, "linear_drag", 1);
     stats.strafe = value_of(arch, "strafe_force", stats.strafe);
+    stats.hold = static_cast<int>(value_of(arch, "hold_size", 0));
     stats.torque = vector_of(arch, "steering_torque", stats.torque);
     stats.angular_drag = vector_of(arch, "angular_drag", stats.angular_drag);
     stats.inertia = vector_of(arch, "rotation_inertia", stats.inertia);

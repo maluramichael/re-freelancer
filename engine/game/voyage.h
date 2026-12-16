@@ -1,17 +1,20 @@
 // The flight as a screen: what the player holds becomes controls, the space runs in ticks, the HUD shows what matters.
 // The autopilot and the developer tools (time factor, snapshot, start anywhere) sit here too.
 #pragma once
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
 #include <string>
 
 #include "data/install.h"
+#include "data/save.h"
 #include "data/texts.h"
 #include "data/universe.h"
 #include "game/flight_view.h"
 #include "game/pilot.h"
 #include "game/space.h"
+#include "game/trade.h"
 #include "game/visit.h"
 #include "ui/painter.h"
 
@@ -32,6 +35,10 @@ public:
     void pick(Point share);
     // Counts up when the pictures of a room are gone.
     int generation() const { return pictures_; }
+    const PlayerState& player() const { return player_; }
+    void set_player(PlayerState player) { player_ = std::move(player); }
+    // Called with the state to keep whenever one lands or takes off.
+    void on_save(std::function<void(const PlayerState&)> save) { save_ = std::move(save); }
     // Lets the autopilot fly to a base.
     void fly_to(const std::string& base);
 
@@ -58,6 +65,8 @@ private:
     void hear(const SpaceEvent& event);
     void undock();
     void step(Visit::Step step);
+    void open_trade();  // in the room of the trader
+    void save() const;
     std::string place_name(const std::string& base) const;
     std::string object_name(const Thing& thing) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
@@ -77,6 +86,9 @@ private:
     bool mouse_flight_ = false, button_ = false;
     std::string docked_;
     std::unique_ptr<Visit> visit_;  // while docked
+    std::unique_ptr<Trade> trade_;  // while in the trader's room
+    PlayerState player_;
+    std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;
     std::string message_;
     double message_until_ = 0;

@@ -283,3 +283,37 @@ RE_TEST_DATA(data_front_end_starts_in_the_menu) {
 }
 
 #endif
+
+// Buys at the trader of Manhattan; a second start loads that game.
+RE_TEST_DATA(data_front_end_trades_and_loads) {
+    constexpr int kPadPlus = 0x6B;
+    const std::string save = "freelancer-test-save.fl";
+    std::remove(save.c_str());
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    int money = 0;
+    {
+        const auto front = front_end(game_dir, ini, mixer);
+        front->skip_films();
+        front->set_save_file(save);
+        check(!front->items()[1].enabled, "nothing to load yet");
+        front->key(kEnter);
+        check(front->voyage()->player().money == 500, "the money of a new game");
+        for (int button = '2'; button <= '6' && front->voyage()->player().money == 500; ++button) {
+            front->key(button);
+            front->key(kPadPlus);
+        }
+        money = front->voyage()->player().money;
+        check(money < 500, "one unit bought at the trader");
+        keep(*front, "trader");
+    }
+    const auto front = front_end(game_dir, ini, mixer);
+    front->skip_films();
+    front->set_save_file(save);
+    check(front->items()[1].enabled, "there is a game to load");
+    front->frame(0.0, 640, 360);
+    click_item(*front, 1, 640, 360);
+    check(front->screen() == fl::Screen::Space && front->voyage()->player().money == money, "the money is kept");
+    check(!front->voyage()->docked().empty() && !front->voyage()->player().cargo.empty(), "docked, with cargo");
+    std::remove(save.c_str());
+}

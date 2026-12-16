@@ -45,7 +45,8 @@ Voyage::Voyage(const Install& install, const Texts& texts, bool german)
       german_(german),
       bases_(load_bases(install)),
       space_(install, load_flight_stats(install, "ge_fighter", "msn_playerloadout")),
-      view_(install, "ge_fighter") {}
+      view_(install, "ge_fighter"),
+      player_(load_new_player(install)) {}
 
 void Voyage::launch(const std::string& place) {
     const auto base = bases_.find(lower(place));
@@ -53,6 +54,7 @@ void Voyage::launch(const std::string& place) {
     space_.enter(system);
     docked_.clear();
     visit_.reset();
+    trade_.reset();
     ++pictures_;
     if (base != bases_.end()) {
         const int dock = space_.sector().find_base(place);
@@ -79,10 +81,31 @@ void Voyage::land(const std::string& base) {
         std::printf("rooms of %s: %s\n", base.c_str(), error.what());
         visit_.reset();
     }
+    player_.base = base;
+    open_trade();
+    save();
+}
+
+void Voyage::save() const {
+    if (save_) save_(player_);
+}
+
+void Voyage::open_trade() {
+    trade_.reset();
+    if (!visit_ || !same_name(visit_->room(), "Trader")) return;
+    try {
+        const int hold = load_flight_stats(install_, player_.ship, "msn_playerloadout").hold;
+        trade_ = std::make_unique<Trade>(load_market(install_, texts_, docked_), hold, german_);
+    } catch (const std::exception& error) {
+        std::printf("trader of %s: %s\n", docked_.c_str(), error.what());
+    }
 }
 
 void Voyage::step(Visit::Step step) {
-    if (step == Visit::Step::Room) ++pictures_;
+    if (step == Visit::Step::Room) {
+        ++pictures_;
+        open_trade();
+    }
     if (step == Visit::Step::Launch) undock();
 }
 
@@ -91,6 +114,10 @@ void Voyage::hover(Point share) {
 }
 
 void Voyage::pick(Point share) {
+    if (trade_ && trade_->click(share, player_)) {
+        save();
+        return;
+    }
     if (visit_) step(visit_->click(share));
 }
 
@@ -100,7 +127,10 @@ void Voyage::fly_to(const std::string& base) {
 
 void Voyage::press(int code) {
     if (visit_ && code != kF5 && code != kF9) {
-        step(visit_->press(code));
+        if (trade_ && trade_->press(code, player_))
+            save();
+        else
+            step(visit_->press(code));
         return;
     }
     held_.insert(code);
@@ -119,6 +149,7 @@ void Voyage::press(int code) {
         space_.ship() = snapshot_.ship;
         docked_.clear();
         visit_.reset();
+        trade_.reset();
         ++pictures_;
     }
 }
@@ -197,8 +228,10 @@ void Voyage::hear(const SpaceEvent& event) {
 void Voyage::undock() {
     const int dock = space_.sector().find_base(docked_);
     if (dock >= 0) space_.undock(dock);
+    save();
     docked_.clear();
     visit_.reset();
+    trade_.reset();
     ++pictures_;
     message_.clear();
 }
@@ -270,6 +303,7 @@ void Voyage::draw_hud(Painter& painter) const {
     const int size = static_cast<int>(0.028f * h);
     if (visit_) {
         painter.text({0.01f * w, 0.01f * h}, place_name(docked_), size, 0xFFC0D8F0u);
+        if (trade_) trade_->draw(painter, player_);
         visit_->draw(painter);
         return;
     }

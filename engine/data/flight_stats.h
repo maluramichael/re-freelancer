@@ -20,6 +20,7 @@ struct FlightStats {
     Vec3 angular_drag{15000, 15000, 35000};
     Vec3 inertia{2800, 2800, 1000};
     float camera_up = 6, camera_back = 22;  // the chase camera behind the ship
+    int hold = 0;                           // room for goods
 };
 
 // Throws std::runtime_error for an unknown ship or loadout.

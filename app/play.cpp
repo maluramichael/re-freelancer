@@ -89,6 +89,8 @@ int run(const PlayOptions& options, const Install& install) {
     Settings shown = read_settings(ini);
     Display display(shown, background, options.renderer);
     FrontEnd front(install, ini, mixer, text_picture);
+    // An unattended run does not touch the player's save either.
+    if (!background) front.set_save_file(options.program + "/autosave.fl");
     if (options.skip_films) front.skip_films();
     if (flies(options)) front.fly(options.flight);
 

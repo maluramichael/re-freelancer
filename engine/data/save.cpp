@@ -1,0 +1,59 @@
+#include "data/save.h"
+
+#include <algorithm>
+#include <fstream>
+#include <stdexcept>
+
+#include "assets/ini.h"
+#include "core/text.h"
+
+namespace fl {
+
+// The scheme is the one flcodec and the modding tools use (docs/quellen.md): XOR with a key that counts up.
+Bytes decode_save(Bytes bytes) {
+    constexpr char kMagic[] = "FLS1", kKey[] = "Gene";
+    if (bytes.size() < 4 || !std::equal(kMagic, kMagic + 4, bytes.begin())) return bytes;
+    bytes.erase(bytes.begin(), bytes.begin() + 4);
+    for (size_t i = 0; i < bytes.size(); ++i)
+        bytes[i] ^= static_cast<std::uint8_t>(((static_cast<unsigned>(kKey[i % 4]) + i) % 256) | 0x80);
+    return bytes;
+}
+
+PlayerState parse_player(const Bytes& bytes) {
+    PlayerState player;
+    for (const IniSection& section : parse_ini(decode_save(bytes))) {
+        if (!same_name(section.name, "Player")) continue;
+        for (const IniEntry& entry : section.entries) {
+            if (entry.values.empty()) continue;
+            const IniValue& first = entry.values[0];
+            if (same_name(entry.name, "money")) player.money = static_cast<int>(number(first));
+            if (same_name(entry.name, "ship_archetype")) player.ship = first.text;
+            if (same_name(entry.name, "base")) player.base = first.text;
+            if (same_name(entry.name, "cargo") && entry.values.size() >= 2)
+                player.cargo[lower(first.text)] += static_cast<int>(number(entry.values[1]));
+        }
+    }
+    return player;
+}
+
+std::string player_text(const PlayerState& player) {
+    std::string text = "[Player]\nmoney = " + std::to_string(player.money) + "\nship_archetype = " + player.ship + "\n";
+    if (!player.base.empty()) text += "base = " + player.base + "\n";
+    for (const auto& good : player.cargo) text += "cargo = " + good.first + ", " + std::to_string(good.second) + "\n";
+    return text;
+}
+
+PlayerState load_new_player(const Install& install) {
+    const std::string path = resolve(install.root, "EXE/NewPlayer.FL");
+    if (path.empty()) throw std::runtime_error("EXE/NewPlayer.FL is missing");
+    return parse_player(read_file(path));
+}
+
+bool write_player(const std::string& path, const PlayerState& player) {
+    std::ofstream file(path, std::ios::binary);
+    file << player_text(player);
+    file.close();
+    return !file.fail();
+}
+
+}  // namespace fl

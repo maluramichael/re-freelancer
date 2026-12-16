@@ -160,7 +160,7 @@ void D3d9Renderer::set_state(const Scene& scene, int width, int height) {
 // Vertex fog along the view, as the software renderer has it. The backdrop gets one share of it: a ramp so long that
 // the few metres the sky spans do not matter.
 void D3d9Renderer::set_fog(const Draw& item, const Fog& fog) {
-    const bool on = item.backdrop ? fog.sky > 0 : fog.to > fog.from;
+    const bool on = item.backdrop ? fog.sky > 0 : !item.front && fog.to > fog.from;
     device_->SetRenderState(D3DRS_FOGENABLE, on ? TRUE : FALSE);
     if (!on) return;
     constexpr float kRamp = 1e7f, kSkyAway = 1000;
@@ -270,7 +270,10 @@ bool D3d9Renderer::draw(const Scene& scene, int width, int height, Image* pictur
     device_->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, scene.background, 1.0f, 0);
     if (FAILED(device_->BeginScene())) return false;
     set_state(scene, width, height);
+    bool in_front = false;
     for (const Draw& item : scene.draws) {
+        if (item.front && !in_front) device_->Clear(0, nullptr, D3DCLEAR_ZBUFFER, 0, 1.0f, 0);
+        in_front = in_front || item.front;
         set_fog(item, scene.fog);
         draw_one(item);
     }

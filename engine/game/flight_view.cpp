@@ -42,8 +42,7 @@ Mat4 scaled(float factor) {
     return m;
 }
 
-std::unique_ptr<Asset> load_player(const Install& install, const std::string& nickname) {
-    const ShipArch arch = find_ship(install, nickname);
+std::unique_ptr<Asset> load_player(const ShipArch& arch) {
     const Utf utf = Utf::parse(read_file(arch.model));
     auto asset = std::make_unique<Asset>();
     asset->model = load_model(utf);
@@ -77,8 +76,15 @@ bool hidden(const Space& space, Vec3 from, Vec3 to) {
 
 }  // namespace
 
-FlightView::FlightView(const Install& install, const std::string& ship)
-    : install_(install), ship_(load_player(install, ship)), glow_(make_glow()) {}
+FlightView::FlightView(const Install& install, const std::string& ship) : install_(install), glow_(make_glow()) {
+    const ShipArch arch = find_ship(install, ship);
+    ship_ = load_player(arch);
+    try {
+        cockpit_ = Cockpit::load(install, arch, ship_->model);
+    } catch (const std::exception& error) {
+        std::printf("no cockpit: %s\n", error.what());
+    }
+}
 
 // [Background] of the system file: the star spheres.
 void FlightView::load_sky(const std::string& system) {
@@ -108,6 +114,7 @@ bool FlightView::project(Vec3 point, float& x, float& y) const {
     return true;
 }
 
+// ponytail: the glow lies over the cockpit too, like a glare on the canopy.
 void FlightView::add_sun(Scene& scene, const Space& space) const {
     for (const Thing& thing : space.sector().things) {
         if (!same_name(thing.type, "SUN")) continue;
@@ -130,7 +137,9 @@ Scene FlightView::show(const Space& space, float aspect) {
     Scene scene;
     const Vec3 up = transform_direction(ship.rotation, {0, 1, 0});
     const Vec3 nose = forward_of(ship);
-    const Vec3 eye = ship.position - nose * stats.camera_back + up * stats.camera_up;
+    const Mat4 hull = translation(ship.position) * ship.rotation;
+    const Vec3 eye = inside_ ? transform_point(hull, cockpit_->eye())
+                             : ship.position - nose * stats.camera_back + up * stats.camera_up;
     scene.view = look_at(eye, eye + nose, up);
     scene.projection = perspective(kFov, aspect, kNear, kFar);
     scene.to_light = length(ship.position) > 1 ? normalize(ship.position * -1.0f) : Vec3{0, 1, 0};
@@ -153,7 +162,10 @@ Scene FlightView::show(const Space& space, float aspect) {
         add_model(scene, body.asset->model, body.asset->materials, body.world);
     for (const PlacedRock& rock : rocks_near(space.sector(), eye, kRockView))
         add_model(scene, rock.kind->asset->model, rock.kind->asset->materials, rock.world);
-    add_model(scene, ship_->model, ship_->materials, translation(ship.position) * ship.rotation);
+    if (inside_)
+        cockpit_->add(scene, hull);
+    else
+        add_model(scene, ship_->model, ship_->materials, hull);
     scene.fog = fog_at(space.sector().fields, eye);
     if (scene.fog.sky < 0.5f) add_sun(scene, space);
     if (scene.fog.sky > 0) scene.background = scene.fog.color;

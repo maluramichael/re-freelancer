@@ -30,4 +30,4 @@ Quer dazu, ab Welle 2: Setup, CI, Icon, `progress/features.txt` mit Fortschritts
 - **Schriften:** Zielordner des Original-Installers ungeprüft ([spieldaten.md](spieldaten.md)).
 - **macOS:** Die CMake-Dateien haben einen Zweig dafür, gebaut wurde dort noch nicht.
 - **XP:** Die Exe ist statisch geprüft (`tools/xp_check.py`), auf einem XP-Testrechner gelaufen ist sie nicht.
-- **Flug:** Reise- und Routengeschwindigkeit sind Annahmen. Wolken der Nebel, Asteroiden-Billboards, Navigationskarte und Cockpitsicht fehlen ([formate.md](formate.md)).
+- **Flug:** Reise- und Routengeschwindigkeit sind Annahmen. Wolken der Nebel und Asteroiden-Billboards fehlen. In der Cockpitsicht kann man sich nicht umsehen, die Karte kennt nur das System, in dem man ist ([formate.md](formate.md)).

@@ -116,7 +116,7 @@ void paint(Target& target, const Draw& draw, const Spot& spot, size_t index) {
         target.depth[index] = z;
         if (draw.prelit) colour = tinted(colour, {part(&Corner::red), part(&Corner::green), part(&Corner::blue), 1});
         // distance is that along the view, as Direct3D's vertex fog has it
-        const bool foggy = fog.to > fog.from;
+        const bool foggy = !draw.front && fog.to > fog.from;
         pixel = foggy ? fogged(colour, fog.color, (distance - fog.from) / (fog.to - fog.from)) : colour;
         return;
     }
@@ -292,7 +292,12 @@ Image render_software(const Scene& scene, int width, int height) {
     Target target{
         {width, height, std::vector<std::uint32_t>(size, scene.background)}, std::vector<float>(size, 1.0f), scene.fog};
     Projector projector{scene, {}, width, height};
-    for (const Draw& draw : scene.draws) render_draw(target, projector, draw);
+    bool in_front = false;
+    for (const Draw& draw : scene.draws) {
+        if (draw.front && !in_front) std::fill(target.depth.begin(), target.depth.end(), 1.0f);
+        in_front = in_front || draw.front;
+        render_draw(target, projector, draw);
+    }
     for (const Quad& quad : scene.overlay) draw_quad(target.image, quad);
     return std::move(target.image);
 }

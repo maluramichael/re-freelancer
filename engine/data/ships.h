@@ -11,6 +11,7 @@ struct ShipArch {
     std::string nickname;
     std::string model;                   // resolved path of the .cmp
     std::vector<std::string> materials;  // resolved paths of the material libraries
+    std::string cockpit;                 // resolved path of the cockpit's .ini, "" if the ship has none
 };
 
 // Throws std::runtime_error if the game has no such ship or a file of it is missing.

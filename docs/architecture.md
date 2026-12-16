@@ -33,6 +33,8 @@ Dependencies point downwards only: `render` and `data` use `assets`, `assets` us
 
 The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with window messages.
 
+A draw marked `front` (the cockpit) comes after the world: both renderers clear the depth once before it and leave the fog off. So the cockpit can be grown around the eye, clear of the near plane, without anything outside cutting into it.
+
 ## Front end
 
 `FrontEnd` has no window and no sound card: keys, clicks and elapsed time go in, a `Scene` with flat quads on top comes out, sound goes into the `Mixer`. `app/play.cpp` connects it to the window, a renderer and the sound card; tests drive it directly. Unattended runs open no sound card and neither read nor write `freelancer.ini`.
@@ -46,7 +48,9 @@ The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with
 | `game/field` | the rocks around a place: a field's cube repeated on a grid, the same every time |
 | `game/space` | the player's ship in a sector: orders (goto, dock), trade lanes, jumps, collisions, events |
 | `game/pilot` | the autopilot: a route across systems, given as the orders a player would give |
-| `game/flight_view` | chase camera, sky, fog, sun glow |
+| `game/flight_view` | chase camera or cockpit view, sky, fog, sun glow |
+| `game/cockpit` | the cockpit model of the ship from its ini, and the eye at the camera node inside it |
+| `game/nav_map` | the map of a system, our own drawing: places seen from above and as a list; a chosen one becomes the target |
 | `data/sounds`, `game/flight_sound` | which sound belongs to what; watches the voyage and plays into the mixer |
 | `game/voyage` | keys and mouse to controls, fixed ticks, HUD, developer tools |
 

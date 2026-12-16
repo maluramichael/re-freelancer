@@ -10,8 +10,8 @@ namespace fl {
 namespace {
 
 // Virtual key codes, so that the logic also builds without windows.h. The keys are those of the original.
-constexpr int kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kSpace = 0x20, kLeft = 0x25, kUp = 0x26, kRight = 0x27,
-              kDown = 0x28, kF2 = 0x71, kF3 = 0x72, kF5 = 0x74, kF9 = 0x78;
+constexpr int kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kControl = 0x11, kSpace = 0x20, kLeft = 0x25, kUp = 0x26,
+              kRight = 0x27, kDown = 0x28, kF2 = 0x71, kF3 = 0x72, kF5 = 0x74, kF6 = 0x75, kF9 = 0x78;
 constexpr float kMouseReach = 0.6f;  // this far from the middle the ship turns at full rate
 constexpr float kDeadZone = 0.04f;
 constexpr double kMessageSeconds = 6;
@@ -74,6 +74,7 @@ void Voyage::launch(const std::string& place) {
 // Without rooms (a damaged or unknown set) one still stands there and can launch.
 void Voyage::land(const std::string& base) {
     docked_ = base;
+    map_.close();
     ++pictures_;
     try {
         visit_ = std::make_unique<Visit>(install_, base, german_);
@@ -121,6 +122,10 @@ void Voyage::hover(Point share) {
 }
 
 void Voyage::pick(Point share) {
+    if (!visit_ && map_.open()) {
+        if (map_.click(share, space_)) pilot_.reset();  // a chosen target is the player's own flying
+        return;
+    }
     if (trade_ && trade_->click(share, player_)) {
         save();
         return;
@@ -141,6 +146,7 @@ void Voyage::press(int code) {
             step(visit_->press(code));
         return;
     }
+    if (view_key(code)) return;
     held_.insert(code);
     const bool shift = held_.count(kShift) > 0;
     if (code == 'W' && shift) once_.toggle_cruise = true;
@@ -162,6 +168,14 @@ void Voyage::press(int code) {
     }
 }
 
+bool Voyage::view_key(int code) {
+    if (code == kF6) map_.toggle();
+    if (code == 'V' && held_.count(kControl)) view_.toggle_cockpit();
+    if (!map_.press(code, space_)) return false;
+    pilot_.reset();
+    return true;
+}
+
 void Voyage::release(int code) {
     held_.erase(code);
 }
@@ -181,6 +195,10 @@ void Voyage::button(bool down) {
 }
 
 bool Voyage::cancel() {
+    if (map_.open()) {
+        map_.close();
+        return true;
+    }
     const bool busy = pilot_ || (space_.current_order() != Order::None && space_.current_order() != Order::Lane);
     pilot_.reset();
     space_.order(Order::None);
@@ -196,7 +214,7 @@ Controls Voyage::controls() const {
     controls.thruster = down(kTab);
     controls.reverse = down('X');
     // The mouse steers only by hand flight: an order must not end because the cursor lies beside the middle.
-    if ((mouse_flight_ || button_) && space_.current_order() == Order::None) {
+    if ((mouse_flight_ || button_) && !map_.open() && space_.current_order() == Order::None) {
         controls.yaw = deflection(pointer_x_);
         controls.pitch = -deflection(pointer_y_);
     }
@@ -207,13 +225,6 @@ std::string Voyage::place_name(const std::string& base) const {
     const auto found = bases_.find(lower(base));
     const std::string name = found == bases_.end() ? "" : texts_.name(found->second.name);
     return name.empty() ? base : name;
-}
-
-std::string Voyage::object_name(const Thing& thing) const {
-    // the rings carry no name of their own
-    if (same_name(thing.type, "TRADELANE_RING")) return word("Trade lane", "Handelsroute");
-    const std::string name = texts_.name(thing.object.name);
-    return name.empty() ? thing.object.nickname : name;
 }
 
 void Voyage::hear(const SpaceEvent& event) {
@@ -279,7 +290,7 @@ void Voyage::draw_target(Painter& painter) const {
             painter.fill({cx + sx * half, cy + sy * half - (sy > 0 ? half / 2 : 0), line, half / 2}, color);
         }
     const int size = static_cast<int>(0.028f * h);
-    painter.text({cx + half + 6, cy - half}, object_name(thing), size, color);
+    painter.text({cx + half + 6, cy - half}, thing_name(texts_, thing, german_), size, color);
     painter.text({cx + half + 6, cy - half + size},
                  distance_text(length(thing.object.position - space_.ship().position)), size, color);
 }
@@ -317,6 +328,11 @@ void Voyage::draw_hud(Painter& painter) const {
         visit_->draw(painter);
         return;
     }
+    if (map_.open()) {
+        map_.draw(painter, space_);
+        draw_status(painter);
+        return;
+    }
     draw_target(painter);
     draw_status(painter);
     if (mouse_flight_ || button_) {
@@ -336,9 +352,9 @@ void Voyage::draw_hud(Painter& painter) const {
     }
     painter.text({0.01f * w, 0.965f * h},
                  word("Space: mouse flight   W/S: throttle   Shift+W: cruise   Tab: thruster   T: target   "
-                      "F2: goto   F3: dock",
+                      "F2: goto   F3: dock   F6: map   Ctrl+V: cockpit",
                       "Leertaste: Maussteuerung   W/S: Schub   Umschalt+W: Reiseantrieb   Tab: Nachbrenner   "
-                      "T: Ziel   F2: Anflug   F3: Andocken"),
+                      "T: Ziel   F2: Anflug   F3: Andocken   F6: Karte   Strg+V: Cockpit"),
                  static_cast<int>(0.022f * h), 0xFF707880u);
 }
 

@@ -167,4 +167,31 @@ RE_TEST_DATA(data_d3d9_matches_software_in_flight) {
     const double share = difference(picture, fl::render_software(scene, 1280, 720));
     check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
 }
+
+// The flight from the pilot's seat (a second depth layer) and with the map over it.
+RE_TEST_DATA(data_d3d9_matches_software_in_the_cockpit) {
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    fl::FrontEnd front(fl::open_install(game_dir), ini, mixer,
+                       [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
+    const fl::Window window("test", 640, 360, kHidden);
+    std::string why;
+    const auto renderer = fl::D3d9Renderer::create(window.handle(), why);
+    if (!renderer) {
+        std::printf("     no comparison: %s\n", why.c_str());
+        return;
+    }
+    front.frame(0.0, 1280, 720);
+    front.fly({"Li01_01_Base", "", 1});
+    front.key(VK_CONTROL);
+    front.key('V');
+    for (const int key : {0, VK_F6}) {
+        if (key) front.key(key);
+        const fl::Scene scene = front.frame(0.1, 1280, 720);
+        fl::Image picture;
+        check(renderer->draw(scene, 1280, 720, &picture), "drawn and read back");
+        const double share = difference(picture, fl::render_software(scene, 1280, 720));
+        check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
+    }
+}
 #endif

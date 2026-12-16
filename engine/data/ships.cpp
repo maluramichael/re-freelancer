@@ -19,6 +19,8 @@ ShipArch read_ship(const Install& install, const IniSection& section, const std:
     ShipArch ship;
     ship.nickname = nickname;
     ship.model = require_file(install, text_value(section, "DA_archetype"));
+    const std::string cockpit = text_value(section, "cockpit");
+    if (!cockpit.empty()) ship.cockpit = resolve(install.data_dir, cockpit);
     for (const IniEntry& entry : section.entries)
         if (same_name(entry.name, "material_library") && !entry.values.empty())
             ship.materials.push_back(require_file(install, entry.values[0].text));

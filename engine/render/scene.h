@@ -23,6 +23,7 @@ struct Draw {
     bool two_sided = false;     // otherwise only counter-clockwise triangles are drawn
     bool backdrop = false;      // sky: no light, no depth, coloured by its vertices, mixed as `blend` says
     bool prelit = false;        // the vertex colours already hold the light (rooms)
+    bool front = false;         // a cockpit: over all draws before it (the depth is cleared), and without fog
     Blend blend = Blend::None;  // only used for a backdrop
     Mat4 world;
 };

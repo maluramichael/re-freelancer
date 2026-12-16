@@ -1,10 +1,12 @@
-// The picture of a flight: the sky, the system, the player's ship from the chase camera behind it, and the sun.
+// The picture of a flight: the sky, the system, the player's ship from the chase camera behind it or the view from
+// its cockpit, and the sun.
 #pragma once
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "data/scenery.h"
+#include "game/cockpit.h"
 #include "game/space.h"
 #include "render/scene.h"
 
@@ -14,6 +16,10 @@ class FlightView {
 public:
     // Loads the player's ship. Throws std::runtime_error if the game has no such ship.
     FlightView(const Install& install, const std::string& ship);
+
+    // Between the chase camera and the pilot's seat; a ship without a cockpit stays outside.
+    void toggle_cockpit() { inside_ = cockpit_ && !inside_; }
+    bool inside() const { return inside_; }
 
     // The scene must not outlive this view or the space it was made from.
     Scene show(const Space& space, float aspect);
@@ -27,6 +33,8 @@ private:
 
     Install install_;
     std::unique_ptr<Asset> ship_;
+    std::unique_ptr<Cockpit> cockpit_;
+    bool inside_ = false;
     std::vector<std::unique_ptr<Asset>> sky_;  // the star spheres of the system
     std::string sky_of_;
     Image glow_;

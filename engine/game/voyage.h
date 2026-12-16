@@ -13,6 +13,7 @@
 #include "data/texts.h"
 #include "data/universe.h"
 #include "game/flight_view.h"
+#include "game/nav_map.h"
 #include "game/pilot.h"
 #include "game/space.h"
 #include "game/talk.h"
@@ -34,7 +35,9 @@ public:
     void land(const std::string& base);
     // On a base the mouse chooses and takes its buttons; `share` of the picture from the top left.
     void hover(Point share);
-    void pick(Point share);
+    void pick(Point share);  // also on the open map
+    const NavMap& map() const { return map_; }
+    bool cockpit() const { return view_.inside(); }
     // Counts up when the pictures of a room are gone.
     int generation() const { return pictures_; }
     const PlayerState& player() const { return player_; }
@@ -71,12 +74,12 @@ private:
     void tick();
     void hear(const SpaceEvent& event);
     void undock();
+    bool view_key(int code);  // map and cockpit; true if the map took the key
     void step(Visit::Step step);
     void open_counter();  // the list of the room: the trader's wares, the people of the bar
     void close_counter();
     void save() const;
     std::string place_name(const std::string& base) const;
-    std::string object_name(const Thing& thing) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
     void draw_target(Painter& painter) const;
     void draw_status(Painter& painter) const;
@@ -87,6 +90,7 @@ private:
     std::map<std::string, Base> bases_;
     Space space_;
     FlightView view_;
+    NavMap map_{texts_, german_};
     std::unique_ptr<Pilot> pilot_;
     std::set<int> held_;
     Controls once_;  // switches pressed since the last tick

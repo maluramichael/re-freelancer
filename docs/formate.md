@@ -125,7 +125,8 @@ Felder nach Librelancer (MIT), die Richtungen der Matrizen an den Daten geprüft
 | Kollision | die Hüllen als Ebenen, Schiff als Kugel; Planeten und Sonnen als Kugel | eigene Vereinfachung, an Kanten etwas zu weit |
 | Flugwerte | Masse, Widerstand, Schub, Drehmoment, Trägheit und Kamera aus `shiparch.ini`, `engine_equip.ini`, `st_equip.ini`, `cameras.ini`, Ausstattung `msn_playerloadout` | belegt: 80 m/s Grundschub, 200 m/s mit Nachbrenner ergeben sich aus den Werten |
 | Reisegeschwindigkeit, Handelsroute | 300 m/s und 2500 m/s | Annahme, in den INI-Dateien nicht gefunden |
-| Tasten | `DATA/INTERFACE/KeyMap.ini` | belegt. F5 und F9 (Schnappschuss) sind eigene Zutaten |
+| Tasten | `DATA/INTERFACE/KeyMap.ini` | belegt (Karte F6, Cockpit Strg+V). F5 und F9 (Schnappschuss) sind eigene Zutaten |
+| Cockpit | `cockpit = ...ini` je Schiff in `shiparch.ini`; darin `[Cockpit] mesh, int_brightness, head_turn`. Das Modell (`.cmp`) hat einen Kameraknoten als Teil ohne Fläche (`cockpit cam` oder `cockpit camera`, mit `Fovx, Fovy, Znear, Zfar`), er ist das Auge. Am Schiff sitzt das Cockpit am Hardpoint `HpCockpit` | belegt: alle 40 Einträge mit Cockpit laden samt Kamera. Sichtwinkel aus `Cameras.ini` (`[CockpitCamera] fovx = 70`); dabei zeigt das Cockpit des Startschiffs nur einen Rand unten, ob das Original genauso aussieht, ist nicht geprüft. `int_brightness` und `head_turn` werden nicht genutzt |
 | Andocken | `docking_sphere` in `solararch.ini` und der genannte Hardpoint | Aufbau belegt, Anflugseite eigene Regel (weg vom nächsten Planeten) |
 | Sprungtore | `goto = System, Ziel, Effekt` | belegt |
 | Handelsrouten | `prev_ring` und `next_ring` je Ring | belegt |

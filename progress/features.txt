@@ -34,13 +34,13 @@ Front end | Save and load | -
 Space | Star systems with their objects | data_all_systems_load,data_system_picture
 Space | Flight with mouse and keyboard | flight_speeds_of_the_starting_ship,flight_turns_the_way_of_the_stick,data_front_end_flies
 Space | Chase camera | data_d3d9_matches_software_in_flight
-Space | Cockpit view | -
+Space | Cockpit view | data_cockpits_of_all_ships,data_cockpit_view_and_back,render_the_front_layer,data_d3d9_matches_software_in_the_cockpit
 Space | Head-up display | data_front_end_flies
 Space | Collisions | zones_know_what_they_hold,data_autopilot_flies_from_base_to_base
 Space | Docking | data_autopilot_flies_from_base_to_base
 Space | Trade lanes and jump gates | data_autopilot_flies_from_base_to_base
 Space | Jump holes | -
-Space | Navigation map | -
+Space | Navigation map | data_nav_map_sets_the_target,data_nav_map_docks,data_d3d9_matches_software_in_the_cockpit
 Space | Sounds of engine, cruise, docking, lanes, targets and base buttons | data_engine_and_weapons_name_sounds_that_decode,data_flight_sounds_are_heard_when_they_happen,data_flight_engine_loops_follow_the_ship,data_voyage_is_heard,data_front_end_flies
 
 Bases | Rooms and the way between them | data_rooms_of_every_base_load,data_front_end_trades_and_loads

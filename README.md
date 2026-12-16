@@ -52,6 +52,8 @@ Without `-data` the program looks for the game in its own folder. `re-freelancer
 | Space or left mouse button | steer with the mouse |
 | T, Shift+T | next or previous target |
 | F2, F3 | fly to the target, dock with it |
+| F6, then Up, Down or a click | map of the system, choose a target on it |
+| Ctrl+V | chase camera or cockpit |
 | Enter | launch again after docking |
 | F5, F9 | take and restore a snapshot (developer tool) |
 | F10 | options: window, size, renderer, music, sounds, intro films |

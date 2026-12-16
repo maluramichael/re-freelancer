@@ -5,6 +5,7 @@
 ```
 app/      freelancer(.exe): command line, the game loop, the viewer window, -check
 launcher/ re-freelancer-launcher(.exe): every setting and switch as a control
+setup/    re-freelancer-setup(.exe): installs both for one user, holds no game data (docs/installer.md)
 engine/   library without any dependency upwards
   core/     files, path lookup, bounds-checked byte views, vector math, BMP output
   assets/   one reader per file format (UTF, INI, mesh, model, sphere, material, texture, resource DLL)

@@ -1,16 +1,18 @@
-# Builds the engine on every push of code and runs the checks and tests without game data.
-# Slimmed from the playbook template: there is no installer yet, so there is no setup and no release step.
+# Builds engine and setup on every push of code, runs the checks and tests without game data and attaches the setup;
+# a tag v* (tools/release.ps1) makes a GitHub release. After the template of the playbook (section 13).
+# tools/build-setup.ps1 builds the same locally.
 name: build
 
 on:
   push:
     branches: [master]
+    tags: ["v*"]
     paths-ignore: ["docs/**", "**.md", "progress/**", "LICENSE", "NOTICE"]
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # only for gh release create on a tag
 
 concurrency:
   group: build-${{ github.ref }}
@@ -57,24 +59,32 @@ jobs:
           pwsh -File tools/check.ps1 -Full -Base $base
           if ($LASTEXITCODE -ne 0) { throw "tools/check.ps1 failed" }
 
-      - name: Build
+      # Version: "1.2.3" for the tag v1.2.3, else "dev-<commit>". No game data here: the tests that need it are skipped
+      # and the trial of the setup only checks that it refuses a folder without the game.
+      - name: Build engine and setup, tests without game data
         shell: pwsh
-        run: pwsh -File tools/build.ps1 -NoTest
-
-      - name: Tests without game data
-        shell: pwsh
-        env:
-          FREELANCER_BACKGROUND: "1"
         run: |
-          New-Item -ItemType Directory -Force .local/no-data | Out-Null
-          .local/bin/freelancer_test.exe .local/no-data
-          if ($LASTEXITCODE -ne 0) { throw "tests failed" }
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
+          pwsh -File tools/build-setup.ps1 -Version $version
+          if ($LASTEXITCODE -ne 0) { throw "tools/build-setup.ps1 failed" }
 
+      # The setup with the programs inside it.
       - name: Runs on Windows XP
-        run: python -I tools/xp_check.py .local/bin/freelancer.exe .local/bin/freelancer_test.exe
+        run: python -I tools/xp_check.py .local/bin/re-freelancer-setup.exe .local/bin/freelancer_test.exe
 
       - uses: actions/upload-artifact@v7
         with:
-          name: re-freelancer
-          path: .local/bin/freelancer.exe
+          name: re-freelancer-setup
+          path: .local/bin/re-freelancer-setup.exe
           if-no-files-found: error
+
+      - name: Release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart("v")
+          # LICENSE, NOTICE and THIRD_PARTY.md as assets of their own: they have to travel with the programs.
+          gh release create $env:GITHUB_REF_NAME .local/bin/re-freelancer-setup.exe LICENSE NOTICE THIRD_PARTY.md --title "re-freelancer $version" --notes-file tools/release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }

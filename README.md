@@ -27,6 +27,10 @@ What you can do now is fly. "New game" undocks at Planet Manhattan: flight with 
 
 The pictures are drawn by this engine from the original game data. The art in them belongs to the rights holders of the game.
 
+## Install
+
+`re-freelancer-setup.exe` installs the engine and its launcher for the current user, without administrator rights. It contains no part of the game: it looks for your installation of Freelancer and asks for the folder if it finds none. It is not signed, so Windows SmartScreen warns on the first start. Uninstalling keeps your save and settings. There is no published release yet; build the setup with `pwsh -File tools/build-setup.ps1`.
+
 ## Requirements
 
 - To run: your own installation of Freelancer. Windows XP SP3 or later. The executable is checked statically for XP and has not run on a real XP machine yet. A macOS build is planned and not tested yet.

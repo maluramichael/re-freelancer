@@ -1,7 +1,8 @@
-# Builds freelancer.exe, re-freelancer-launcher.exe and freelancer_test.exe (Release, Win32, v141_xp) into .local/bin and runs the tests.
-#   pwsh -File tools/build.ps1 [-NoTest] [-Game <game folder>] [-BuildTimeout 1800] [-TestTimeout 1200]
+# Builds freelancer.exe, re-freelancer-launcher.exe, re-freelancer-setup.exe and freelancer_test.exe (Release, Win32,
+# v141_xp) into .local/bin and runs the tests. -Version sets the version of the setup, else the last one set stays.
+#   pwsh -File tools/build.ps1 [-NoTest] [-Game <game folder>] [-Version 0.1.0] [-BuildTimeout 1800] [-TestTimeout 1200]
 # Needs Visual Studio 2022 with "MSVC v141 x86/x64 (14.16)" and "C++ Windows XP Support for VS 2017 (v141)".
-param([switch]$NoTest, [string]$Game = "", [int]$BuildTimeout = 1800, [int]$TestTimeout = 1200)
+param([switch]$NoTest, [string]$Game = "", [string]$Version = "", [int]$BuildTimeout = 1800, [int]$TestTimeout = 1200)
 $ErrorActionPreference = "Stop"
 
 # Runs a program and ends its whole process tree after $Seconds, so that nothing ever hangs unattended.
@@ -34,6 +35,10 @@ if (-not (Test-Path (Join-Path $build "CMakeCache.txt"))) {
 	cmake -S $repo -B $build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
 	if ($LASTEXITCODE -ne 0) { throw "CMake configure failed" }
 }
+if ($Version) {
+	cmake -S $repo -B $build "-DFREELANCER_VERSION=$Version" | Out-Null
+	if ($LASTEXITCODE -ne 0) { throw "CMake configure failed" }
+}
 # At most two heavy builds on the machine at a time.
 $gate = [System.Threading.Semaphore]::new(2, 2, "re-build")
 if (-not $gate.WaitOne($BuildTimeout * 1000)) { throw "no free build slot after $BuildTimeout s" }
@@ -43,10 +48,10 @@ try {
 finally { $null = $gate.Release(); $gate.Dispose() }
 
 New-Item -ItemType Directory -Force $bin | Out-Null
-foreach ($exe in "app/Release/freelancer.exe", "launcher/Release/re-freelancer-launcher.exe", "tests/Release/freelancer_test.exe") {
+foreach ($exe in "app/Release/freelancer.exe", "launcher/Release/re-freelancer-launcher.exe", "tests/Release/freelancer_test.exe", "setup/Release/re-freelancer-setup.exe") {
 	Copy-Item (Join-Path $build $exe) $bin -Force
 }
-Write-Host "built: $bin/freelancer.exe, $bin/re-freelancer-launcher.exe, $bin/freelancer_test.exe"
+Write-Host "built: $bin/freelancer.exe, $bin/re-freelancer-launcher.exe, $bin/freelancer_test.exe, $bin/re-freelancer-setup.exe"
 
 if (-not $NoTest) {
 	$env:FREELANCER_BACKGROUND = "1"

@@ -1,0 +1,23 @@
+// Dialog, icon and manifest of re-freelancer-setup.exe. The payload comes from payload-<config>.rc.
+#include <windows.h>
+#include "resource.h"
+
+1 RT_MANIFEST "setup.manifest"
+1 ICON "../app/freelancer.ico"
+
+IDD_SETUP DIALOGEX 0, 0, 300, 178
+STYLE DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "re-freelancer Setup"
+FONT 8, "MS Shell Dlg", 400, 0, 1
+BEGIN
+    LTEXT           "re-freelancer is a new engine for Freelancer (2003), early in development. It needs your own installed copy of the game, only reads it and does not include any of it.", -1, 10, 8, 280, 20
+    LTEXT           "Game folder (the installation with EXE and DATA):", -1, 10, 32, 280, 10
+    EDITTEXT        IDC_GAME, 10, 44, 222, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_BROWSE, 236, 43, 54, 16
+    LTEXT           "", IDC_STATUS, 10, 64, 280, 30, SS_NOPREFIX
+    LTEXT           "", IDC_TARGET, 10, 100, 280, 28, SS_NOPREFIX
+    AUTOCHECKBOX    "Create a desktop shortcut", IDC_DESKTOP, 10, 136, 280, 12
+    PUSHBUTTON      "Uninstall", IDC_UNINSTALL, 10, 156, 64, 16
+    DEFPUSHBUTTON   "Install", IDOK, 164, 156, 62, 16
+    PUSHBUTTON      "Close", IDCANCEL, 230, 156, 60, 16
+END

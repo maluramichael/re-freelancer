@@ -6,6 +6,7 @@
 | [formate.md](formate.md) | Datenformate: belegt und offen |
 | [quellen.md](quellen.md) | vorhandene Arbeiten und ihre Lizenzen |
 | [architecture.md](architecture.md) | Schichten und Datenfluss (englisch) |
+| [installer.md](installer.md) | Setup: Ablauf, Spielordner, Testschalter, Release |
 
 ## Plan in Wellen
 

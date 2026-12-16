@@ -1,0 +1,39 @@
+#include "game_check.h"
+
+#include <exception>
+
+#include "data/install.h"
+
+namespace fl::setup {
+namespace {
+
+bool has_file(const Install& install, const std::string& key) {
+    for (const DataFile& file : install.data_files)
+        if (file.key == key && !file.path.empty()) return true;
+    return false;
+}
+
+}  // namespace
+
+// The engine only reads data, so no version of the programs is checked. What is asked for is what a new game opens
+// first: the lists of the universe, its objects and the ships.
+std::string game_folder_problem(const std::string& folder) {
+    if (folder.empty()) return "Choose the folder your copy of Freelancer is installed in.";
+    try {
+        const Install install = open_install(folder);
+        for (const char* key : {"universe", "solar", "ships"})
+            if (!has_file(install, key))
+                return std::string("The installation is incomplete: a data file is missing (") + key + ").";
+    } catch (const std::exception&) {
+        return "No installation of Freelancer here: EXE\\Freelancer.ini or the DATA folder is missing.";
+    }
+    return "";
+}
+
+std::string first_usable(const std::vector<std::string>& folders) {
+    for (const std::string& folder : folders)
+        if (game_folder_problem(folder).empty()) return folder;
+    return "";
+}
+
+}  // namespace fl::setup

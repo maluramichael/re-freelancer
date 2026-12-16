@@ -2,7 +2,8 @@
 //            [-system <nickname>] [-at <object>] [-ship <nickname>]
 //            [-start <base or object>] [-autopilot <base>] [-timefactor <n>] [-after <seconds>]
 // Without switches: the films of the original, then the main menu. Without -data the game folder is the folder of the
-// program. -start begins flying there, -autopilot lets the ship fly to a base, -timefactor runs the flight faster,
+// program if the game lies there, else the one freelancer.ini next to the program names ([game] folder, written by the
+// setup). -start begins flying there, -autopilot lets the ship fly to a base, -timefactor runs the flight faster,
 // -after flies that long before -shot takes its picture. -system, -at and -ship show one system or ship instead (Escape
 // closes). Alt+Enter switches between window and full screen. -shot writes one picture without a window, -check reads
 // the whole installation.
@@ -20,6 +21,7 @@
 #include "data/scenery.h"
 #include "data/ships.h"
 #include "data/texts.h"
+#include "game_folder.h"
 #include "play.h"
 #include "render/model_scene.h"
 #include "render/soft_renderer.h"
@@ -66,7 +68,6 @@ void set_flight_option(Options& options, const std::string& name, const std::str
 Options read_options(int argc, char** argv) {
     Options options;
     options.program = folder_of(argc > 0 ? argv[0] : "");
-    options.game = options.program;
     for (int i = 1; i < argc; ++i) {
         const std::string name = argv[i];
         if (name == "-check") options.check = true;
@@ -76,6 +77,7 @@ Options read_options(int argc, char** argv) {
             set_flight_option(options, name, argv[i + 1]);
         }
     }
+    if (options.game.empty()) options.game = fl::default_game_folder(options.program);
     return options;
 }
 

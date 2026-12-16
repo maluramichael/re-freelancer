@@ -15,12 +15,14 @@ First release of re-freelancer, a new engine for Freelancer (2003). It is an ear
 - Start a new game on Planet Manhattan and walk through the rooms of a base, with the people in them.
 - Listen to what people in the bar have to tell, and buy and sell goods at the trader.
 - Launch and fly with mouse and keyboard: docking, trade lanes, jump gates, asteroid fields and nebulae.
-- Let the autopilot fly you to another base.
+- Let the autopilot fly you to another base, or choose a target on the system map (F6).
+- Switch between chase camera and cockpit (Ctrl+V).
+- Hear engine, cruise, docking, trade lane and button sounds, played from your own game files.
 - Land or launch to save, and load that save from the main menu.
 
 **Not there yet**
 - Combat, missions and the story.
-- The ship and equipment dealers, the job board, the navigation map and the cockpit view.
+- The ship and equipment dealers and the job board.
 - Cruise and trade lane speeds are estimates.
 
 **Good to know**

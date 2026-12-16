@@ -1,0 +1,24 @@
+// An installed game: EXE/Freelancer.ini names the data folder and every data file the game loads.
+#pragma once
+#include <string>
+#include <vector>
+
+namespace fl {
+
+struct DataFile {
+    std::string key;   // entry in [Data], for example "solar" or "sounds"
+    std::string path;  // resolved path, "" if the file is missing
+    std::string name;  // as written in Freelancer.ini
+};
+
+struct Install {
+    std::string root;      // folder that holds DATA and EXE
+    std::string data_dir;  // resolved DATA folder
+    std::vector<DataFile> data_files;
+    std::vector<std::string> resource_dlls;  // [Resources]: names and texts
+};
+
+// Throws std::runtime_error if `root` is not a game folder.
+Install open_install(const std::string& root);
+
+}  // namespace fl

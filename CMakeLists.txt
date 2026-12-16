@@ -1,0 +1,40 @@
+# Own engine for Freelancer, Windows XP and macOS (Apple Silicon, native). Build: pwsh -File tools/build.ps1
+# Windows: Visual Studio 2022, toolset v141_xp (C++17, Windows SDK 7.1A, XP SP3 as minimum), layout like re-gruntz.
+cmake_minimum_required(VERSION 3.20)
+project(freelancer LANGUAGES CXX)
+
+# RE_CHECK: check builds of tools/check.ps1 (Ninja, v143), see cmake/ReCheck.cmake.
+if(WIN32 AND NOT RE_CHECK AND (NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4))
+  message(FATAL_ERROR "Configure with -A Win32 -T v141_xp only (tools/build.ps1)")
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(WIN32)
+  # Static runtime: XP has no matching VC runtime preinstalled.
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  # /W4 /WX follow below, after anvil: they apply to our own code only.
+  add_compile_options(/utf-8 /EHsc /Zc:threadSafeInit- /Zc:__cplusplus)
+  add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0501 WINVER=0x0501 _CRT_SECURE_NO_WARNINGS)
+  include(cmake/ReCheck.cmake)
+else()
+  add_compile_options(-ffp-contract=off)  # same float results as MSVC x86
+endif()
+
+# Shared code of the rebuilds: anvil (https://github.com/maluramichael/anvil), always on a fixed tag.
+# Raise it with: uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "pwsh -File tools/build.ps1"
+include(FetchContent)
+FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.3.0)
+set(ANVIL_BUILD_TESTS OFF)
+FetchContent_MakeAvailable(anvil)
+
+if(WIN32)
+  add_compile_options(/W4 /WX)
+else()
+  add_compile_options(-Wall -Wextra -Werror)
+endif()
+
+add_subdirectory(engine)
+add_subdirectory(app)
+add_subdirectory(tests)

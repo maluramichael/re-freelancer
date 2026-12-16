@@ -1,7 +1,15 @@
 .local/
 CLAUDE.local.md
+.claude/settings*.json
+.claude/worktrees/
 build/
-graphify-out/
 *.exe
 *.dll
 *.pdb
+*.iso
+*.cab
+*.dmp
+__pycache__/
+
+# graphify (lokaler Wissensgraph)
+graphify-out/

@@ -2,7 +2,7 @@
 
 Eigene Engine für Freelancer (Digital Anvil / Microsoft, 2003) in C++, für Windows XP und nativ für macOS (Apple Silicon, nie Wine). Sie liest die Original-Spieldaten und baut das Spiel nach: kein Code aus der Original-Exe, keine Hooks, keine Original-DLLs. Angaben, die nur für die eigenen Rechner gelten, stehen in `CLAUDE.local.md` (nicht eingecheckt).
 
-Stand: frisch angelegt, noch kein Code. Aufbau, Werkzeuge und Regeln nach dem Playbook (`re-playbook/HANDBUCH.md`, Vorlagen in `re-playbook/templates/`), Muster: re-gruntz.
+Aufbau, Werkzeuge und Regeln nach dem Playbook im Nachbarordner `../re-playbook` (`HANDBUCH.md`, Vorlagen in `templates/`), Muster: re-gruntz.
 
 ## Regeln
 
@@ -11,3 +11,16 @@ Stand: frisch angelegt, noch kein Code. Aufbau, Werkzeuge und Regeln nach dem Pl
 - Nie einchecken: Spieldateien, Exes, DLLs, Speicherabbilder.
 - Docs in `docs/` auf Deutsch, echte Umlaute, keine Em-Dashes. README, LICENSE und THIRD_PARTY.md englisch.
 - Python nur über `uv run --no-project python -I`.
+- Fremde Quellen (`docs/quellen.md`) lesen und eigenen Code schreiben, Herkunft nennen. Nichts aus fremden Klonen ausführen.
+- Belegt und vermutet trennen.
+
+## Pfade
+
+| | |
+|---|---|
+| Plan, Quellen, Formate, Stand | Index `docs/README.md` |
+| Engine | `engine/` (`core`, `assets`, `data`), `app/` (freelancer.exe), `tests/` (freelancer_test.exe), Schichten in `docs/architecture.md` |
+| Gemeinsamer Code | anvil, per FetchContent auf festem Tag in `CMakeLists.txt`, nie auf master (`tools/anvil_bump.py`) |
+| Bauen und testen | `pwsh -File tools/build.ps1` (VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, Tests gegen `.local/game` |
+| Prüfen | `pwsh -File tools/check.ps1 -Full` (Format, Lint, ASan, Lecks), `uv run --no-project python -I tools/sauber.py` |
+| Spieldaten lokal | `.local/game/` (`DATA`, `EXE`, `DLLS`), Herkunft und Aufbau in `docs/spieldaten.md` |

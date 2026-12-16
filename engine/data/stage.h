@@ -1,5 +1,6 @@
 // What a set scene puts into a room: models, the camera, lights and fog, read from its scripts.
 #pragma once
+#include <map>
 #include <string>
 #include <vector>
 
@@ -42,7 +43,8 @@ struct Stage {
     std::vector<StageLight> lights;
     StageCamera camera;
     StageFog fog;
-    Vec3 ambient;  // 0..1
+    Vec3 ambient;                         // 0..1
+    std::map<std::string, Mat4> markers;  // places by lower-case name
 };
 
 // Throws std::runtime_error if a script is missing or damaged.

@@ -88,6 +88,17 @@ Schiffe stehen in `DATA/SHIPS/shiparch.ini`: `DA_archetype` ist das Modell, `mat
 - Vermutet: Preis = Grundpreis mal Faktor, gerundet; An- und Verkauf kosten an einer Basis gleich viel.
 - Unser Spielstand ist dieselbe INI im Klartext (`autosave.fl` neben dem Programm), mit `money`, `base`, `ship_archetype` und `cargo`.
 
+### Figuren und Bewegungen
+
+Felder nach Librelancer (MIT), die Richtungen der Matrizen an den Daten geprüft.
+
+- `mbases.ini`: je Basis `[GF_NPC]` (Körper, Kopf, Hände) und `[MRoom]` mit `fixture = Figur, Marke, Skript, Art`. Die Marke ist ein `MARKER` der Raumszene, das Skript (`scripts/vendors/*_fidget.thn`) listet `START_MOTION`-Ereignisse.
+- `.dfm` (UTF): `Cmpnd` nennt je Knochen Name, Datei und Nummer (Nummern haben Lücken), `Cons` die Eltern und den Gelenkursprung. `MultiLevel/Mesh0` enthält Ecken (`Point_indices`, `UV0_indices`), Punkte mit Gewichten (`Point_bone_first`, `Point_bone_count`, `Bone_id_chain`, `Bone_weight_chain`) und Dreiecksstreifen je Material.
+- Belegt: `Bone to root` (9 + 3 Gleitkommazahlen) führt vom Modell in den Knochen; der Gelenkursprung liegt im Raum des Elternknochens (Abweichung 0 an zwei Körpern).
+- Belegt: Der Halspunkt `hp_neck` eines Kopfes steht in einer Knochendatei, die `Cmpnd` nicht nennt. Kopf an `hp_neck`, Hände an `hp_left b` und `hp_right b` des Körpers.
+- `.anm` (UTF): `Animation/Script/<Name>` mit `Root height` und je Gelenk `Channel`: `Header` = Anzahl, Abstand (negativ: jeder Schlüssel trägt seine Zeit), Art (1 Winkel, 2 Verschiebung, 4 Quaternion, 0x40 und 0x80 gepackt in 3 mal `int16`).
+- Offen: Übergänge zwischen zwei Bewegungen werden noch nicht gemischt, die Figur wird als Ganzes mit einem Lichtwert beleuchtet.
+
 ## Weltraum (Welle 4)
 
 | Was | Aufbau | Stand |

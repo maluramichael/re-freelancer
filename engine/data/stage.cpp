@@ -65,6 +65,8 @@ void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
     const ScriptValue* spatial = entity.find("spatialprops");
     if (is_kind(type, "COMPOUND", 1)) {
         stage.models.push_back({name, lower(text_of(&entity, "template_name")), placed(spatial)});
+    } else if (is_kind(type, "MARKER", 7)) {
+        stage.markers[lower(name)] = placed(spatial);
     } else if (is_kind(type, "SCENE", 9)) {
         const Vec3 ambient = vector_of(&entity, "ambient", {});
         stage.ambient = stage.ambient + ambient * (1.0f / 255.0f);

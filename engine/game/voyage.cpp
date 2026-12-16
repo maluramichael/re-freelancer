@@ -245,6 +245,7 @@ void Voyage::tick() {
 
 void Voyage::advance(double seconds) {
     if (!docked_.empty()) {
+        room_time_ += seconds;
         if (!pilot_) return;
         undock();
     }

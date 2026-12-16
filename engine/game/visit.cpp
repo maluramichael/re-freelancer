@@ -37,14 +37,14 @@ std::string room_label(const std::string& room, bool german) {
 }  // namespace
 
 Visit::Visit(const Install& install, const std::string& base, bool german)
-    : install_(install), german_(german), rooms_(load_base_rooms(install, base)) {
+    : install_(install), base_(base), german_(german), rooms_(load_base_rooms(install, base)) {
     const Room* start = rooms_.room(rooms_.start);
     if (!start) throw std::runtime_error("no start room on " + base);
     enter(*start);
 }
 
 void Visit::enter(const Room& room) {
-    view_ = std::make_unique<RoomView>(install_, room);
+    view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname));
     room_ = room.nickname;
     buttons_ = {{"", german_ ? "Start" : "Launch"}};
     for (const Hotspot& hotspot : room.hotspots) {

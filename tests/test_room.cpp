@@ -1,5 +1,6 @@
 // The rooms of the first base: they load, and the camera of each sees its set.
 #include <algorithm>
+#include <cstdlib>
 #include <string>
 
 #include "core/bmp.h"
@@ -36,7 +37,7 @@ RE_TEST_DATA(data_rooms_of_manhattan_show_something) {
     check(base.rooms.size() == 5 && base.room(base.start) != nullptr,
           "five rooms: " + std::to_string(base.rooms.size()));
     for (const fl::Room& room : base.rooms) {
-        const fl::RoomView view(install, room);
+        fl::RoomView view(install, room);
         const fl::Image picture = fl::render_software(view.scene(4.0f / 3.0f), 640, 480);
         const size_t lit = static_cast<size_t>(std::count_if(picture.pixels.begin(), picture.pixels.end(),
                                                              [](std::uint32_t p) { return (p & 0xFCFCFCu) != 0; }));
@@ -65,3 +66,20 @@ RE_TEST_DATA(data_rooms_of_every_base_load) {
     check(rooms > 400 && empty < 25, std::to_string(rooms) + " rooms, without a model: " + std::to_string(empty));
 }
 #endif
+
+// The people behind their counters: they are there, they move, and their pictures are kept for a look.
+RE_TEST_DATA(data_the_people_of_manhattan_stand_and_move) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::BaseRooms base = fl::load_base_rooms(install, "Li01_01_Base");
+    for (const char* name : {"Bar", "Trader", "ShipDealer"}) {
+        const fl::Room* room = base.room(name);
+        check(room != nullptr, name);
+        fl::RoomView view(install, *room, fl::load_fixtures(install, "Li01_01_Base", name));
+        check(view.people() > 0, std::string("nobody in ") + name);
+        const fl::Image first = fl::render_software(view.scene(16.0f / 9, 0), 640, 360);
+        const fl::Image later = fl::render_software(view.scene(16.0f / 9, 7), 640, 360);
+        check(first.pixels != later.pixels, std::string("nothing moves in ") + name);
+        if (const char* folder = std::getenv("FREELANCER_PICTURES"))
+            fl::write_bmp(std::string(folder) + "/people-" + name + ".bmp", later);
+    }
+}

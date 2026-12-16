@@ -52,7 +52,7 @@ public:
     bool cancel();
 
     void advance(double seconds);
-    Scene show(float aspect) { return visit_ ? visit_->scene(aspect) : view_.show(space_, aspect); }
+    Scene show(float aspect) { return visit_ ? visit_->scene(aspect, room_time_) : view_.show(space_, aspect); }
     void draw_hud(Painter& painter) const;
 
     void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
@@ -90,6 +90,7 @@ private:
     PlayerState player_;
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;
+    double room_time_ = 0;  // seconds of motion of the people in a room
     std::string message_;
     double message_until_ = 0;
     double pending_ = 0;  // time not yet simulated

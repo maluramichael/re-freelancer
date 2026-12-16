@@ -27,7 +27,8 @@ Vec3 times(Vec3 a, Vec3 b) {
 
 }  // namespace
 
-RoomView::RoomView(const Install& install, const Room& room) : stage_(load_stage(install, room)) {
+RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people)
+    : stage_(load_stage(install, room)) {
     const std::map<std::string, std::string> petals = load_petals(install);
     for (const StageModel& model : stage_.models) {
         const auto petal = petals.find(model.petal);
@@ -41,6 +42,7 @@ RoomView::RoomView(const Install& install, const Room& room) : stage_(load_stage
         add_model(built_, asset->model, asset->materials, model.world);
     }
     bake();
+    cast_ = std::make_unique<Cast>(install, stage_, people);
 }
 
 // The sets never move, so light is worked out once: each vertex gets its colour times what reaches it.
@@ -61,7 +63,7 @@ void RoomView::bake() {
     }
 }
 
-Scene RoomView::scene(float aspect) const {
+Scene RoomView::scene(float aspect, double seconds) {
     Scene scene = built_;
     const StageCamera& camera = stage_.camera;
     // The angle is half the width the camera sees at its own shape; the height stays, a narrower window shows less.
@@ -69,6 +71,7 @@ Scene RoomView::scene(float aspect) const {
     scene.view = inverse_rigid(camera.world);
     scene.projection = perspective(half_height * 2, aspect, camera.near_plane, camera.far_plane);
     scene.fog = {argb(stage_.fog.color), stage_.fog.from, stage_.fog.to, 0};
+    cast_->add(scene, seconds);
     return scene;
 }
 

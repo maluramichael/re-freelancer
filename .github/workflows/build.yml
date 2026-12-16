@@ -29,6 +29,10 @@ jobs:
       - name: Progress chart matches the feature list
         run: python -I tools/progress.py --check
 
+      - name: Gallery matches the shot list
+        shell: pwsh
+        run: pwsh -File tools/shots.ps1 -Check
+
       # No runner image has v141_xp and the Windows SDK 7.1A.
       - name: Install toolset v141_xp and SDK 7.1A
         shell: pwsh

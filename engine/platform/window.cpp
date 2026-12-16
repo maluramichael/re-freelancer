@@ -15,7 +15,8 @@ Window::Window(const char* title, int width, int height, bool background) : back
     WNDCLASSA window_class{};
     window_class.lpfnWndProc = &Window::procedure;
     window_class.hInstance = GetModuleHandleA(nullptr);
-    window_class.hCursor = LoadCursorA(nullptr, MAKEINTRESOURCEA(32512));  // IDC_ARROW
+    window_class.hCursor = LoadCursorA(nullptr, MAKEINTRESOURCEA(32512));         // IDC_ARROW
+    window_class.hIcon = LoadIconA(window_class.hInstance, MAKEINTRESOURCEA(1));  // null in programs without one
     window_class.lpszClassName = kClassName;
     RegisterClassA(&window_class);  // fails harmlessly when a second window registers it again
 

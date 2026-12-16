@@ -28,6 +28,10 @@
 #include "render/system_scene.h"
 #include "viewer.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 namespace {
 
 struct Options {
@@ -123,6 +127,12 @@ int show(const Options& options) {
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    // ponytail: still a console program so that the developer switches can print. A console that was opened only for
+    // this process (double click, shortcut) is closed at once, it flashes for a moment.
+    DWORD owner = 0;
+    if (GetConsoleProcessList(&owner, 1) == 1) FreeConsole();
+#endif
     const Options options = read_options(argc, argv);
     try {
         return options.check ? fl::check_installation(options.game) : show(options);

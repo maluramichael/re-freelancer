@@ -1,0 +1,43 @@
+{
+ "cases": [
+  "data_all_models_load",
+  "data_all_ships_load",
+  "data_d3d9_matches_software",
+  "data_ini_files_parse",
+  "data_listed_files_exist",
+  "data_ship_loads",
+  "data_ship_model_tree",
+  "data_ship_picture",
+  "data_utf_files_parse",
+  "ini_reads_binary",
+  "ini_reads_text",
+  "mesh_name_crc",
+  "render_light_depth_and_culling",
+  "texture_decodes_dds_and_tga",
+  "utf_reads_tree",
+  "utf_rejects_damage",
+  "window_alt_enter_and_escape"
+ ],
+ "progress": {
+  "ini_files": [
+   1255,
+   1255
+  ],
+  "listed_data_files": [
+   97,
+   97
+  ],
+  "models": [
+   1852,
+   1852
+  ],
+  "ships": [
+   115,
+   115
+  ],
+  "utf_files": [
+   3072,
+   3072
+  ]
+ }
+}

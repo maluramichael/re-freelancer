@@ -33,3 +33,20 @@ Text-INI: `;` leitet einen Kommentar ein, `[;Name]` schaltet einen ganzen Abschn
 | THN (Lua 3.2) | nur an der Kennung unterschieden | 4 |
 | ALE | Container gelesen | 5 |
 | Spielstand `.fl` | nicht untersucht | 4 |
+
+## Modelle, Materialien, Texturen (Welle 1)
+
+Feldnamen und Aufbau stammen aus Librelancer (MIT), siehe `quellen.md`. "Belegt" heißt: an den Spieldaten gemessen.
+
+| Was | Aufbau | Stand |
+|---|---|---|
+| Netz (`VMeshData`) | 16 Byte Kopf (Anzahl Gruppen, Indizes, Vertexformat, Vertices), 12 Byte je Gruppe, 16-Bit-Indizes, Vertices nach dem Format | belegt: alle 1852 Modelle laden, kein Dreieck zeigt aus seinem Netz hinaus |
+| Basisvertex | Start des `VMeshRef` plus Start der Gruppe | belegt am Jäger `li_fighter`: nur so passen Dreiecke und Normalen zusammen |
+| Netzname | CRC-32 über den kleingeschriebenen Namen, Tabelle mit vorzeichenerhaltendem Schieben | belegt: alle Verweise des Jägers finden ihr Netz |
+| Dreiecke | von vorn gegen den Uhrzeigersinn, +Y oben, Schiffsnase entlang -Z | belegt am Jäger |
+| Gelenke (`Cmpnd/Cons`) | `Fix`, `Rev`, `Pris`, `Sphere`, `Loose` mit Namen, Ursprung, Versatz, 3x3-Drehung zeilenweise | Aufbau belegt, Drehsinn nur am Bild geprüft (vermutet) |
+| Material | `Type`, `Dt_name`, `Dc`; "Two" im Typ: beidseitig | vermutet für die Beidseitigkeit |
+| Texturen | DDS (DXT1, DXT3, DXT5, unkomprimiert) und TGA (Palette, 16, 24, 32 Bit), keine Lauflängen | im Bestand gezählt, noch nicht alle dekodiert. Ausrichtung nur am Bild geprüft |
+
+Schiffe stehen in `DATA/SHIPS/shiparch.ini`: `DA_archetype` ist das Modell, `material_library` die Materialdateien.
+

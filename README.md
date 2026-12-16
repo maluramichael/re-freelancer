@@ -4,7 +4,15 @@
 
 An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later and natively for macOS. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
 
-**State:** just started. The engine reads the file containers and INI files of the game. There is no window yet and nothing to play.
+There is nothing to play yet. The program opens a window and shows the first ship of the player, turning, drawn with Direct3D 9 (GDI as fallback).
+
+## Status
+
+<!-- status:start -->
+**Features: 8 of 46 (17 %).** Data 5/9, Graphics 3/7, Front end 0/5, Space 0/8, Bases 0/6, Combat 0/4, Story 0/3, Extras 0/4. As of 2026-12-16 16:01, details in [docs/progress.md](docs/progress.md).
+
+![Progress](docs/progress.svg)
+<!-- status:end -->
 
 ## Requirements
 
@@ -18,7 +26,14 @@ pwsh -File tools/build.ps1 -Game "<game folder>"
 .local/bin/freelancer.exe -data "<game folder>"
 ```
 
-Without `-data` the program looks for the game in its own folder. It currently prints which files it could read.
+Without `-data` the program looks for the game in its own folder. Escape closes it, Alt+Enter switches between window and full screen.
+
+| Option | Effect |
+|---|---|
+| `-ship <nickname>` | another ship from `DATA/SHIPS/shiparch.ini` |
+| `-renderer d3d9` or `gdi` | force a renderer |
+| `-shot <file.bmp>` | write one picture in 1920x1080 without a window |
+| `-check` | read every data file and report what fails |
 
 ## Credits and legal
 

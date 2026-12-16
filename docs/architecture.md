@@ -20,5 +20,5 @@ Dependencies point downwards only: `data` uses `assets`, `assets` uses `core`. S
 
 ## Choices
 
-- C++17 without `std::filesystem`: the v141 implementation imports functions that Windows XP does not have.
+- C++17 without `std::filesystem`: whether the v141 implementation runs on Windows XP has not been checked.
 - No original code, hooks or DLLs. The game folder is read, never executed or written.

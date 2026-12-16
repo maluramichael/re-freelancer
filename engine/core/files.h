@@ -1,4 +1,4 @@
-// File access for the engine. No std::filesystem: the v141 implementation imports functions that XP lacks.
+// File access for the engine. No std::filesystem: whether the v141 implementation runs on XP has not been checked.
 #pragma once
 #include <cstdint>
 #include <string>

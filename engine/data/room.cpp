@@ -1,0 +1,82 @@
+#include "data/room.h"
+
+#include <stdexcept>
+
+#include "assets/ini.h"
+#include "core/files.h"
+#include "core/text.h"
+
+namespace fl {
+namespace {
+
+std::vector<IniSection> read_data(const Install& install, const std::string& relative) {
+    const std::string path = resolve(install.data_dir, relative);
+    if (path.empty()) throw std::runtime_error("missing game file: " + relative);
+    return parse_ini(read_file(path));
+}
+
+// The base file of a base, as DATA/UNIVERSE/universe.ini names it.
+std::string base_file(const Install& install, const std::string& base) {
+    for (const DataFile& file : install.data_files) {
+        if (file.key != "universe") continue;
+        for (const IniSection& section : parse_ini(read_file(file.path))) {
+            if (same_name(section.name, "Base") && same_name(text_value(section, "nickname"), base))
+                return text_value(section, "file");
+        }
+    }
+    throw std::runtime_error("unknown base: " + base);
+}
+
+// "scene = all, ambient, Scripts\...thn": only the ambient ones are taken, the traffic scenes are not shown yet.
+void take_scene(Room& room, const IniEntry& entry) {
+    if (entry.values.size() >= 3 && same_name(entry.values[1].text, "ambient"))
+        room.ambient.push_back(entry.values[2].text);
+}
+
+void take_section(Room& room, const IniSection& section) {
+    if (same_name(section.name, "Room_Info")) {
+        room.set_script = text_value(section, "set_script");
+        for (const IniEntry& entry : section.entries) {
+            if (same_name(entry.name, "scene")) take_scene(room, entry);
+        }
+    } else if (same_name(section.name, "Camera")) {
+        room.camera = text_value(section, "name");
+    } else if (same_name(section.name, "Hotspot")) {
+        room.hotspots.push_back(
+            {text_value(section, "name"), text_value(section, "behavior"), text_value(section, "room_switch")});
+    }
+}
+
+}  // namespace
+
+const Room* BaseRooms::room(const std::string& nickname) const {
+    for (const Room& candidate : rooms) {
+        if (same_name(candidate.nickname, nickname)) return &candidate;
+    }
+    return nullptr;
+}
+
+BaseRooms load_base_rooms(const Install& install, const std::string& base) {
+    BaseRooms out;
+    for (const IniSection& section : read_data(install, base_file(install, base))) {
+        if (same_name(section.name, "BaseInfo")) out.start = text_value(section, "start_room");
+        if (!same_name(section.name, "Room")) continue;
+        Room room;
+        room.nickname = text_value(section, "nickname");
+        for (const IniSection& inner : read_data(install, text_value(section, "file"))) take_section(room, inner);
+        out.rooms.push_back(std::move(room));
+    }
+    return out;
+}
+
+std::map<std::string, std::string> load_petals(const Install& install) {
+    std::map<std::string, std::string> out;
+    for (const IniSection& section : read_data(install, "PetalDB.ini")) {
+        for (const IniEntry& entry : section.entries) {
+            if (entry.values.size() >= 2) out.emplace(lower(entry.values[0].text), entry.values[1].text);
+        }
+    }
+    return out;
+}
+
+}  // namespace fl

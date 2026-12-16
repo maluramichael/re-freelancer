@@ -1,0 +1,39 @@
+// The rooms of a base: its INI files name a set scene, ambient scenes, a camera and the places to click
+// (docs/formate.md).
+#pragma once
+#include <map>
+#include <string>
+#include <vector>
+
+#include "data/install.h"
+
+namespace fl {
+
+struct Hotspot {
+    std::string label;     // the IDS_ name of the button
+    std::string behavior;  // "ExitDoor", "Repair", "NewsVendor" ...
+    std::string room;      // where an ExitDoor leads
+};
+
+struct Room {
+    std::string nickname;
+    std::string set_script;            // the room itself, relative to DATA
+    std::vector<std::string> ambient;  // scripts with light and fog
+    std::string camera;                // name of a camera in the set
+    std::vector<Hotspot> hotspots;
+};
+
+struct BaseRooms {
+    std::string start;  // nickname of the room one lands in
+    std::vector<Room> rooms;
+
+    // By nickname, ignoring case. nullptr if there is none.
+    const Room* room(const std::string& nickname) const;
+};
+
+// Throws std::runtime_error for an unknown base.
+BaseRooms load_base_rooms(const Install& install, const std::string& base);
+// DATA/PetalDB.ini: which model a scene means by a template name. By lower-case name, paths relative to DATA.
+std::map<std::string, std::string> load_petals(const Install& install);
+
+}  // namespace fl

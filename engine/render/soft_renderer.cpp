@@ -75,11 +75,15 @@ struct Tint {
     float red, green, blue, alpha;
 };
 
-std::uint32_t backdrop(std::uint32_t under, std::uint32_t colour, const Tint& tint, Blend blend) {
+std::uint32_t tinted(std::uint32_t colour, const Tint& tint) {
     const std::uint32_t factor = 0xFF000000u | static_cast<std::uint32_t>(tint.red * 255) << 16 |
                                  static_cast<std::uint32_t>(tint.green * 255) << 8 |
                                  static_cast<std::uint32_t>(tint.blue * 255);
-    return mixed(under, shade(colour, factor, 1.0f), static_cast<std::uint32_t>(tint.alpha * 255), blend);
+    return shade(colour, factor, 1.0f);
+}
+
+std::uint32_t backdrop(std::uint32_t under, std::uint32_t colour, const Tint& tint, Blend blend) {
+    return mixed(under, tinted(colour, tint), static_cast<std::uint32_t>(tint.alpha * 255), blend);
 }
 
 // `colour` with `share` (0..1) of the fog colour.
@@ -105,16 +109,17 @@ void paint(Target& target, const Draw& draw, const Spot& spot, size_t index) {
     const std::uint32_t texel =
         draw.texture ? sample(*draw.texture, value(&Corner::u), value(&Corner::v)) : 0xFFFFFFFFu;
     std::uint32_t& pixel = target.image.pixels[index];
-    const std::uint32_t colour = shade(texel, draw.color, value(&Corner::light));
+    std::uint32_t colour = shade(texel, draw.color, value(&Corner::light));
     const Fog& fog = target.fog;
+    const auto part = [&](float Corner::* field) { return std::clamp(value(field), 0.0f, 1.0f); };
     if (!draw.backdrop) {
         target.depth[index] = z;
+        if (draw.prelit) colour = tinted(colour, {part(&Corner::red), part(&Corner::green), part(&Corner::blue), 1});
         // distance is that along the view, as Direct3D's vertex fog has it
         const bool foggy = fog.to > fog.from;
         pixel = foggy ? fogged(colour, fog.color, (distance - fog.from) / (fog.to - fog.from)) : colour;
         return;
     }
-    const auto part = [&](float Corner::* field) { return std::clamp(value(field), 0.0f, 1.0f); };
     const float alpha = part(&Corner::alpha) * static_cast<float>(texel >> 24) / 255.0f;
     // fog swallows the sky: what is added fades to nothing, the rest to the fog colour
     const std::uint32_t seen = fogged(colour, draw.blend == Blend::Add ? 0xFF000000u : fog.color, fog.sky);
@@ -170,7 +175,8 @@ struct Projector {
         const float w = m[3][0] * p.x + m[3][1] * p.y + m[3][2] * p.z + m[3][3];
         const Vec3 normal = normalize(transform_direction(draw.world, vertex.normal));
         const float lit = scene.ambient + (1 - scene.ambient) * std::max(0.0f, dot(normal, scene.to_light));
-        return {moved.x, moved.y, moved.z, w, vertex.u, vertex.v, draw.backdrop ? 1.0f : lit, vertex.color};
+        return {moved.x,     moved.y, moved.z, w, vertex.u, vertex.v, draw.backdrop || draw.prelit ? 1.0f : lit,
+                vertex.color};
     }
 
     Corner corner(const ClipVertex& v) const {

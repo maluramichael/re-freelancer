@@ -22,6 +22,7 @@ struct Draw {
     std::uint32_t color = 0xFFFFFFFFu;
     bool two_sided = false;     // otherwise only counter-clockwise triangles are drawn
     bool backdrop = false;      // sky: no light, no depth, coloured by its vertices, mixed as `blend` says
+    bool prelit = false;        // the vertex colours already hold the light (rooms)
     Blend blend = Blend::None;  // only used for a backdrop
     Mat4 world;
 };

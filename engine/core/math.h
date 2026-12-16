@@ -108,6 +108,16 @@ inline Mat4 look_at(Vec3 eye, Vec3 target, Vec3 up) {
     return r;
 }
 
+// Undoes a turn and a shift, for example a camera's place into its view.
+inline Mat4 inverse_rigid(const Mat4& t) {
+    Mat4 r;
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) r.m[i][j] = t.m[j][i];
+        r.m[i][3] = -(t.m[0][i] * t.m[0][3] + t.m[1][i] * t.m[1][3] + t.m[2][i] * t.m[2][3]);
+    }
+    return r;
+}
+
 // Clip space as Direct3D has it: -w..w in x and y, 0..w in z; w is the distance in front of the camera.
 inline Mat4 perspective(float fov_y, float aspect, float near_plane, float far_plane) {
     const float y = 1.0f / std::tan(fov_y / 2.0f);

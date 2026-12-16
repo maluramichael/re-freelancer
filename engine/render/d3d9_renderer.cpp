@@ -186,7 +186,7 @@ void D3d9Renderer::draw_one(const Draw& item) {
     device_->SetTextureStageState(0, D3DTSS_COLOROP, item.texture ? D3DTOP_MODULATE : D3DTOP_SELECTARG2);
     device_->SetRenderState(D3DRS_CULLMODE, item.two_sided ? D3DCULL_NONE : D3DCULL_CW);
     // A backdrop has no light (white vertices) and leaves no depth.
-    device_->SetRenderState(D3DRS_LIGHTING, item.backdrop ? FALSE : TRUE);
+    device_->SetRenderState(D3DRS_LIGHTING, item.backdrop || item.prelit ? FALSE : TRUE);
     device_->SetRenderState(D3DRS_ZWRITEENABLE, item.backdrop ? FALSE : TRUE);
     device_->SetRenderState(D3DRS_ALPHABLENDENABLE, item.backdrop && item.blend != Blend::None ? TRUE : FALSE);
     device_->SetRenderState(D3DRS_SRCBLEND, item.blend == Blend::Add ? D3DBLEND_ONE : D3DBLEND_SRCALPHA);

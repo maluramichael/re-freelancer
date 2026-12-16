@@ -1,0 +1,144 @@
+#include "data/arsenal.h"
+
+#include <algorithm>
+
+#include "assets/ini.h"
+#include "core/files.h"
+#include "core/text.h"
+
+namespace fl {
+namespace {
+
+// Calls `use` for every section of every file Freelancer.ini lists under `key`.
+template <class Use>
+void for_sections(const Install& install, const char* key, Use use) {
+    for (const DataFile& file : install.data_files) {
+        if (file.key != key || file.path.empty()) continue;
+        for (const IniSection& section : parse_ini(read_file(file.path))) use(section);
+    }
+}
+
+std::string path_value(const Install& install, const IniEntry& entry) {
+    return entry.values.empty() ? std::string() : resolve(install.data_dir, entry.values.front().text);
+}
+
+VisEffect read_visual(const Install& install, const IniSection& section) {
+    VisEffect visual;
+    for (const IniEntry& entry : section.entries) {
+        if (same_name(entry.name, "alchemy")) visual.alchemy = path_value(install, entry);
+        if (same_name(entry.name, "effect_crc") && !entry.values.empty())
+            visual.crc = static_cast<std::uint32_t>(entry.values.front().integer);
+        if (!same_name(entry.name, "textures")) continue;
+        const std::string path = path_value(install, entry);
+        if (!path.empty()) visual.textures.push_back(path);
+    }
+    return visual;
+}
+
+float value_of(const IniSection& section, const char* name) {
+    const IniEntry* entry = find_entry(section, name);
+    return entry && !entry->values.empty() ? number(entry->values.front()) : 0;
+}
+
+bool is_true(const IniSection& section, const char* name) {
+    const IniEntry* entry = find_entry(section, name);
+    if (!entry || entry->values.empty()) return false;
+    return number(entry->values.front()) != 0 || same_name(entry->values.front().text, "true");
+}
+
+// The sections a gun is made of, by lower-case nickname.
+struct Parts {
+    std::map<std::string, IniSection> guns, munitions, explosions, motors;
+};
+
+Parts read_parts(const Install& install) {
+    Parts parts;
+    for_sections(install, "equipment", [&](const IniSection& section) {
+        const std::string kind = lower(section.name);
+        std::map<std::string, IniSection>* into = nullptr;
+        if (kind == "gun") into = &parts.guns;
+        if (kind == "munition") into = &parts.munitions;
+        if (kind == "explosion") into = &parts.explosions;
+        if (kind == "motor") into = &parts.motors;
+        if (into) (*into)[lower(text_value(section, "nickname"))] = section;
+    });
+    return parts;
+}
+
+const IniSection* named(const std::map<std::string, IniSection>& sections, const std::string& name) {
+    const auto found = sections.find(lower(name));
+    return found == sections.end() ? nullptr : &found->second;
+}
+
+void read_munition(const Parts& parts, const IniSection& ammo, GunArch& gun) {
+    gun.lifetime = value_of(ammo, "lifetime");
+    gun.hull_damage = value_of(ammo, "hull_damage");
+    gun.energy_damage = value_of(ammo, "energy_damage");
+    gun.seeks = !text_value(ammo, "seeker").empty();
+    gun.needs_ammo = is_true(ammo, "requires_ammo");
+    gun.projectile_effect = text_value(ammo, "const_effect");
+    gun.hit_effect = text_value(ammo, "munition_hit_effect");
+    if (const IniSection* motor = named(parts.motors, text_value(ammo, "motor"))) {
+        gun.motor_accel = value_of(*motor, "accel");
+        gun.motor_delay = value_of(*motor, "delay");
+        gun.motor_lifetime = value_of(*motor, "lifetime");
+    }
+    // A bursting projectile has its damage and its effect there.
+    if (const IniSection* blast = named(parts.explosions, text_value(ammo, "explosion_arch"))) {
+        gun.blast_radius = value_of(*blast, "radius");
+        gun.hull_damage += value_of(*blast, "hull_damage");
+        gun.energy_damage += value_of(*blast, "energy_damage");
+        if (gun.hit_effect.empty()) gun.hit_effect = text_value(*blast, "effect");
+    }
+}
+
+}  // namespace
+
+const VisEffect* EffectCatalogue::visual(const std::string& effect) const {
+    const auto found = effects.find(lower(effect));
+    if (found == effects.end()) return nullptr;
+    const auto visual = visuals.find(found->second.visual);
+    return visual == visuals.end() ? nullptr : &visual->second;
+}
+
+EffectCatalogue load_effect_catalogue(const Install& install) {
+    EffectCatalogue catalogue;
+    for_sections(install, "effects", [&](const IniSection& section) {
+        const std::string nickname = lower(text_value(section, "nickname"));
+        if (same_name(section.name, "VisEffect")) catalogue.visuals[nickname] = read_visual(install, section);
+        if (same_name(section.name, "Effect"))
+            catalogue.effects[nickname] = {lower(text_value(section, "vis_effect")),
+                                           lower(text_value(section, "vis_beam"))};
+    });
+    for_sections(install, "effect_shapes", [&](const IniSection& section) {
+        const IniEntry* file = find_entry(section, "file");
+        const std::string path = file ? path_value(install, *file) : std::string();
+        if (!path.empty()) catalogue.shape_libraries.push_back(path);
+    });
+    return catalogue;
+}
+
+float GunArch::range() const {
+    const double burn = std::max(0.0, std::min(motor_lifetime, lifetime - motor_delay));
+    const double coast = std::max(0.0, lifetime - motor_delay - burn);
+    return static_cast<float>(muzzle_velocity * lifetime + motor_accel * burn * (burn / 2 + coast));
+}
+
+std::map<std::string, GunArch> load_guns(const Install& install) {
+    const Parts parts = read_parts(install);
+    std::map<std::string, GunArch> guns;
+    for (const auto& entry : parts.guns) {
+        const IniSection& section = entry.second;
+        GunArch gun;
+        gun.muzzle_velocity = value_of(section, "muzzle_velocity");
+        gun.refire_delay = value_of(section, "refire_delay");
+        gun.power_usage = value_of(section, "power_usage");
+        gun.flash_effect = text_value(section, "flash_particle_name");
+        if (const IniSection* ammo = named(parts.munitions, text_value(section, "projectile_archetype")))
+            read_munition(parts, *ammo, gun);
+        guns.emplace(entry.first, gun);
+    }
+    return guns;
+}
+
+}  // namespace fl

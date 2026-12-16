@@ -1,0 +1,127 @@
+// The particles of one effect: emitters fill appearances, fields push the particles, and every appearance becomes
+// billboards of a Scene. The rules follow Librelancer (MIT, src/LibreLancer/Fx) where it has them; the code is our own
+// and the choices it leaves open are listed in docs/formate.md.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "assets/effect.h"
+#include "assets/material.h"
+#include "data/arsenal.h"
+#include "render/scene.h"
+
+namespace fl {
+
+// A picture of a texture and the part of it to use.
+struct SpriteCell {
+    const Image* image = nullptr;  // nullptr: unknown name
+    float left = 0, top = 0, right = 1, bottom = 1;
+};
+
+// The textures the effects draw with, by name.
+class SpriteBook {
+public:
+    void add(const Utf& library);  // a .txm file; the first definition of a name wins
+    // `share` (0..1) picks the frame of an animated texture.
+    SpriteCell cell(const std::string& name, float share) const;
+    // The same picture with its colour already multiplied by its alpha: the renderers add without looking at alpha.
+    const Image* weighted(const Image& image);
+
+private:
+    MaterialLibrary library_;
+    std::map<std::string, FrameAnimation> animations_;
+    std::map<const Image*, Image> weighted_;
+};
+
+struct Particle {
+    Vec3 position, velocity;  // in the space of its appearance
+    double age = 0, life = 0;
+    size_t emitter = 0;
+};
+
+class ParticleSystem {
+public:
+    // Keeps pointers into `file`. The same seed gives the same particles.
+    ParticleSystem(const EffectFile& file, const EffectDef& effect, std::uint32_t seed);
+
+    // One step of `dt` seconds with the effect attached at `at`. `sparam` is what the game feeds in, 0..1.
+    void update(double dt, const Mat4& at, float sparam);
+    // Appends the billboards, facing the camera of `scene`, after what is already there: they test the depth but leave
+    // none. The draws point into this object and into `sprites` and last until the next call.
+    void draw(Scene& scene, SpriteBook& sprites);
+
+    size_t count() const;   // particles alive
+    bool finished() const;  // nothing left and nothing more to come
+
+private:
+    struct Part {
+        const EffectNode* node = nullptr;  // nullptr for the root
+        int parent = -1;                   // earlier in parts_
+        bool root = false;                 // takes the place the effect is attached at
+        Mat4 world;
+    };
+    struct Emitter {
+        size_t part = 0, appearance = 0;
+        double owed = 0;  // particles due, with their fraction
+        size_t alive = 0;
+        bool started = false;
+    };
+    struct Appearance {
+        size_t part = 0;
+        std::vector<size_t> fields;  // parts
+        std::vector<Particle> particles;
+        std::vector<Vertex> vertices;  // four per billboard, of the last draw
+    };
+    struct Camera {
+        Vec3 eye, right, up;
+    };
+    // A rectangle in the world: `across` to the right edge of the texture, `along` to its upper edge.
+    struct Board {
+        Vec3 center, across, along;
+        std::uint32_t color = 0;
+    };
+    // What the billboards of one appearance have in common while they are built.
+    struct Batch;
+
+    void build_parts(const EffectFile& file, const EffectDef& effect);
+    // Makes the emitters and gives the appearances their fields; `placed` says where each part index went.
+    void connect(const EffectDef& effect, const std::map<std::uint32_t, size_t>& placed);
+    size_t appearance_of(size_t part) const;  // appearances_.size() if the part is none
+    void move_parts(const Mat4& at);
+    void age(Appearance& appearance, float dt);
+    void emit(Emitter& emitter, double dt);
+    void spawn(Emitter& emitter, double age);
+    float random(float from, float to);
+    static float share_of(const Particle& particle);  // of its life, 0..1
+    Board board(const Appearance& appearance, const Particle& particle, const Camera& camera) const;
+    std::uint32_t color_of(const EffectNode& node, float share, Blend blend) const;
+    // Turns the billboard into its flight as far as the screen shows it, and draws it a tail.
+    static void blur(Board& board, Vec3 velocity, const Camera& camera);
+    void add_boards(Batch& batch, const Camera& camera) const;
+    void add_beam(Batch& batch, const Camera& camera) const;
+    void add_draws(const Batch& batch);
+
+    std::vector<Part> parts_;  // parents before children
+    std::vector<Emitter> emitters_;
+    std::vector<Appearance> appearances_;
+    std::vector<std::uint16_t> indices_;  // two triangles per four vertices, shared by all draws
+    double time_ = 0;
+    float sparam_ = 1;
+    std::uint32_t state_;  // of the random numbers
+};
+
+// An effect ready to play: its file and its textures. It must outlive its particle systems.
+struct EffectAsset {
+    EffectFile file;
+    SpriteBook sprites;
+    const EffectDef* effect = nullptr;  // in `file`
+};
+
+// The effect behind an [Effect] name; nullptr if that has no particles or their file is missing.
+std::unique_ptr<EffectAsset> load_effect(const EffectCatalogue& catalogue, const std::string& name);
+
+}  // namespace fl

@@ -14,6 +14,9 @@ Data | Collision surfaces | sur_rejects_damaged_files,data_all_collision_files_p
 Data | Decode every sound and music file | data_all_sounds_decode
 Data | Hardpoints of the models | data_hardpoints_of_all_ships
 Data | Voices | -
+Data | Read every particle effect file and play each effect | data_effect_files_play
+Data | Effects and textures named by the INI files | data_effects_named_by_the_ini_files
+Data | Guns with speed, range, damage and effects | data_guns_have_speed_range_damage_and_effects,gun_range_counts_the_motor
 
 Graphics | Textured and lit ship | data_ship_loads,data_ship_picture
 Graphics | Direct3D 9 renderer that matches the software renderer | data_d3d9_matches_software
@@ -21,6 +24,7 @@ Graphics | Window with a full screen toggle | window_alt_enter_and_escape
 Graphics | Menu and text over the scene, the same in both renderers | data_d3d9_matches_software_in_the_menu
 Graphics | Animated parts and characters | -
 Graphics | Levels of detail | -
+Graphics | Particle billboards of engine flames and gun flashes, not yet in the game | effect_file_is_read_and_played,data_picture_of_engine_and_gun_effects
 Graphics | Effects and particles | -
 Graphics | Nebulae, asteroid fields and sky | data_fields_of_new_york,data_d3d9_matches_software_in_flight
 

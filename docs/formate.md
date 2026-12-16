@@ -29,7 +29,6 @@ Text-INI: `;` leitet einen Kommentar ein, `[;Name]` schaltet einen ganzen Abschn
 | Längere Beschreibungen (XML) | als Text gelesen, Auszeichnung nicht ausgewertet | 5 |
 | Sprachausgabe (`DATA/AUDIO/*.utf`) | nicht untersucht | 5 |
 | THN (Lua 3.2) | nur an der Kennung unterschieden | 5 |
-| ALE | Container gelesen | 6 |
 | Spielstand `.fl` | nicht untersucht | 5 |
 
 ## Modelle, Materialien, Texturen (Welle 1)
@@ -116,6 +115,33 @@ Felder nach Librelancer (MIT), die Richtungen der Matrizen an den Daten geprüft
 - `.anm` (UTF): `Animation/Script/<Name>` mit `Root height` und je Gelenk `Channel`: `Header` = Anzahl, Abstand (negativ: jeder Schlüssel trägt seine Zeit), Art (1 Winkel, 2 Verschiebung, 4 Quaternion, 0x40 und 0x80 gepackt in 3 mal `int16`).
 - Gespräche in der Bar: `[GF_NPC]` mit `room = bar`, `individual_name` (Textnummer) und `rumor = ab Stand, bis Stand, Gewicht, Textnummer`. Die Gerüchte sind Infokarten (XML in den DLLs), gezeigt wird der Inhalt der `<TEXT>`-Elemente. Bisher nur die Gerüchte ab `base_0_rank`, weil der Missionsstand noch nicht läuft. Belegt: in binären INI-Dateien sind die Nummern Zahlen, keine Texte.
 - Offen: Übergänge zwischen zwei Bewegungen werden noch nicht gemischt, die Figur wird als Ganzes mit einem Lichtwert beleuchtet.
+
+## Effekte und Waffen (Welle 6)
+
+Aufbau und Regeln stammen aus Librelancer (MIT), siehe `quellen.md`. "Belegt" heißt: an den Spieldaten gemessen. Leser: `engine/assets/effect.cpp` (ALE, Bildfolgen), `engine/data/arsenal.cpp` (INI), Simulation und Zeichnen: `engine/game/particles.cpp`.
+
+| Was | Aufbau | Stand |
+|---|---|---|
+| ALE | UTF mit den Blättern `ALEffectLib/ALEffectLib` und `AlchemyNodeLibrary/AlchemyNodeLibrary` | belegt: 596 von 596 Dateien, 1213 Effekte |
+| Knotenbibliothek | Version 1.1, Anzahl, je Knoten Klassenname (`uint16` Länge, auf gerade Länge gefüllt), dann Eigenschaften (`uint16` Art, `uint32` Kennung) bis Art 0. Arten: 1 Wahrheitswert (im Bit `0x8000` der Art), 2 `uint32`, 3 Gleitkomma, 0x103 Text, 0x104 zwei Mischfaktoren von Direct3D, 0x105 Transformation aus neun Kurven (Verschiebung, Drehung in Grad, Streckung), 0x200 Werte, 0x201 Farben, 0x202 Kurven mit Steigungen | belegt: alle Dateien gehen ohne Rest auf |
+| Kennung | CRC-32 wie beim Netznamen, aber über den Namen in seiner Schreibweise; gilt für Eigenschaften, Knoten und Effekte | belegt: 5505 von 5505 Verweisen finden ihren Knoten |
+| Effektbibliothek | Version 1.0 oder 1.1, je Effekt Name, bei 1.1 vier ungenutzte Zahlen, Teile (Kennzeichen, Knoten, Eltern, Nummer), Paare (Quelle, Ziel): Emitter zu Erscheinung, Erscheinung zu Feld. Kennzeichen 1 ist die Wurzel, an der das Spiel den Effekt befestigt. Manche Dateien nennen mehr Paare, als sie enthalten | belegt |
+| INI zu den Effekten | `Freelancer.ini`, `[Data]` `effects` und `effect_shapes`: `[VisEffect]` (`alchemy`, `effect_crc`, `textures`), `[Effect]` (`vis_effect`, `vis_beam`), `[Texture] file` mit Texturen für alle | belegt: 1210 von 1218 `[VisEffect]` finden ihren Effekt |
+| Texturen | `BasicApp_TexName` nennt eine Textur der Bibliotheken des `[VisEffect]` oder der gemeinsamen | belegt: 2522 von 2587 gefunden. Dass ein Name mit Endung (`.tga`) die Textur ohne sie meint, ist eine Annahme. Fehlt eine Textur, bleibt das Teilchen unsichtbar |
+| Bildfolgen (`.txm`) | Knoten mit `FPS` und `Frame rects` (Textur, u1, v1, u2, v2); Textur n heißt `Name_n` | Aufbau belegt; dass v von unten zählt, ist angenommen |
+| Zweiter Parameter | Das Spiel gibt jedem Effekt einen Wert 0 bis 1 mit. Die Kurven des Triebwerks `gf_li_smallengine01` lesen sich so: bis 0,9 Schub, 0,91 bis 0,99 Aufladen des Reiseantriebs, 1 Reiseantrieb | vermutet |
+| Geschütze | `equipment/weapon_equip.ini`: `[Gun]` (`muzzle_velocity`, `refire_delay`, `power_usage`, `projectile_archetype`, `flash_particle_name`), `[Munition]` (`lifetime`, `hull_damage`, `energy_damage`, `const_effect`, `munition_hit_effect`, `motor`, `seeker`, `explosion_arch`), `[Motor]`, `[Explosion]` | belegt: 513 Geschütze mit Geschwindigkeit, Feuerpause und Schaden; 442 mit Mündungsblitz, 510 mit sichtbarem Geschoss, davon 92 nur als Strahl |
+| Reichweite | Geschwindigkeit mal Lebensdauer, bei Raketen dazu der Weg durch den Motor | vermutet |
+
+Regeln der Simulation, nach Librelancer und nicht am Original gemessen:
+
+- Kurven und Werte über Zeit werden zwischen den Schlüsseln und zwischen den Sätzen des zweiten Parameters gemischt (Stufe, linear, anlaufend, auslaufend, beides).
+- Emitter: `Frequency` Teilchen je Sekunde mit `InitLifeSpan` und `Pressure`, als Kegel um +Y, Kugel oder Quader. `InitialParticles` kommen zu Beginn dazu (Annahme, Librelancer lässt sie weg).
+- Knoten ohne Eltern bleiben in der Welt stehen, wenn der Effekt eine Wurzel hat: so entstehen Spuren.
+- Erscheinungen: Rechteck zur Kamera (`Basic`), längs der Flugrichtung (`Rect`), quer dazu (`Perp`), zwei gekreuzte Bänder durch die Teilchen (`FLBeam`). `MotionBlur` zieht einen Schweif von 0,03 m je m/s (in Librelancer nach Augenmaß gewählt).
+- Mischfaktoren mit Ziel `ONE` oder `INVSRCCOLOR` werden addiert, alle anderen nach Alpha gemischt. Fern vor nah wird nur innerhalb einer Erscheinung sortiert.
+
+Offen: von den Feldern wirkt nur die Schwerkraft (Luft, Radial, Turbulenz, Kollision und Staub fehlen), Untereffekte (`FxParticleAppearance`) und Netze (`FxMeshAppearance`) werden nicht gezeichnet, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Die Strahlen der Lasergeschosse (`fx/beam_effects.ini`, `[BeamBolt]`, `[BeamSpear]`) sind noch nicht gelesen. Im Flug ist noch nichts eingebaut.
 
 ## Weltraum (Welle 4)
 

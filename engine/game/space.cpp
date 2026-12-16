@@ -1,4 +1,5 @@
 #include "game/space.h"
+#include "game/field.h"
 
 #include <algorithm>
 
@@ -6,6 +7,9 @@
 
 namespace fl {
 namespace {
+
+// Cubes of rocks further from the ship than this cannot be touched.
+constexpr float kRockReach = 600;
 
 constexpr float kApproach = 500;     // where the straight leg into a dock begins
 constexpr float kCruiseFrom = 2500;  // further away the cruise engine pays
@@ -158,6 +162,13 @@ void Space::collisions() {
         }
         // On the last leg the dock lets the ship in; lane rings are flown through.
         if ((index == target_ && final_ && order_ == Order::Dock) || same_name(thing.type, "TRADELANE_RING")) continue;
+        collide(thing, kShipRadius, ship_.position, ship_.velocity);
+    }
+    for (const PlacedRock& rock : rocks_near(sector_, ship_.position, kRockReach)) {
+        if (length(ship_.position - rock.position) > rock.kind->thing.radius + kShipRadius) continue;
+        Thing thing = rock.kind->thing;
+        thing.object.position = rock.position;
+        thing.world = rock.world;
         collide(thing, kShipRadius, ship_.position, ship_.velocity);
     }
 }

@@ -157,6 +157,25 @@ void D3d9Renderer::set_state(const Scene& scene, int width, int height) {
     device_->SetFVF(kVertexFormat);
 }
 
+// Vertex fog along the view, as the software renderer has it. The backdrop gets one share of it: a ramp so long that
+// the few metres the sky spans do not matter.
+void D3d9Renderer::set_fog(const Draw& item, const Fog& fog) {
+    const bool on = item.backdrop ? fog.sky > 0 : fog.to > fog.from;
+    device_->SetRenderState(D3DRS_FOGENABLE, on ? TRUE : FALSE);
+    if (!on) return;
+    constexpr float kRamp = 1e7f, kSkyAway = 1000;
+    const float start = item.backdrop ? kSkyAway - fog.sky * kRamp : fog.from;
+    const float end = item.backdrop ? start + kRamp : fog.to;
+    device_->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_LINEAR);
+    // what is added to the sky fades to nothing
+    device_->SetRenderState(D3DRS_FOGCOLOR, item.backdrop && item.blend == Blend::Add ? 0xFF000000u : fog.color);
+    DWORD bits = 0;
+    std::memcpy(&bits, &start, sizeof(bits));
+    device_->SetRenderState(D3DRS_FOGSTART, bits);
+    std::memcpy(&bits, &end, sizeof(bits));
+    device_->SetRenderState(D3DRS_FOGEND, bits);
+}
+
 // ponytail: the vertices go to the card with every draw. Vertex buffers once whole systems are on screen (wave 3).
 void D3d9Renderer::draw_one(const Draw& item) {
     D3DMATERIAL9 material{};
@@ -186,6 +205,7 @@ void D3d9Renderer::draw_one(const Draw& item) {
 // The flat layer: no light, no depth, alpha blended.
 void D3d9Renderer::draw_overlay(const Scene& scene, int width, int height) {
     if (scene.overlay.empty()) return;
+    device_->SetRenderState(D3DRS_FOGENABLE, FALSE);
     device_->SetRenderState(D3DRS_LIGHTING, FALSE);
     device_->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
     device_->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -250,7 +270,10 @@ bool D3d9Renderer::draw(const Scene& scene, int width, int height, Image* pictur
     device_->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, scene.background, 1.0f, 0);
     if (FAILED(device_->BeginScene())) return false;
     set_state(scene, width, height);
-    for (const Draw& item : scene.draws) draw_one(item);
+    for (const Draw& item : scene.draws) {
+        set_fog(item, scene.fog);
+        draw_one(item);
+    }
     draw_overlay(scene, width, height);
     device_->EndScene();
     const bool read = !picture || read_back(width, height, *picture);

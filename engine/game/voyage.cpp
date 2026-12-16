@@ -138,6 +138,8 @@ std::string Voyage::place_name(const std::string& base) const {
 }
 
 std::string Voyage::object_name(const Thing& thing) const {
+    // the rings carry no name of their own
+    if (same_name(thing.type, "TRADELANE_RING")) return word("Trade lane", "Handelsroute");
     const std::string name = texts_.name(thing.object.name);
     return name.empty() ? thing.object.nickname : name;
 }

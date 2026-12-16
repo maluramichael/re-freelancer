@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "assets/ini.h"
 #include "core/math.h"
 #include "data/install.h"
 
@@ -50,6 +51,10 @@ struct Base {
     std::uint32_t name = 0;
 };
 
+// The turn of an object or zone of a system from its "rotate" degrees.
+Mat4 turned(Vec3 degrees);
+// The sections of a system's own file. Throws std::runtime_error for an unknown system.
+std::vector<IniSection> read_system(const Install& install, const std::string& nickname);
 // By lower-case nickname.
 std::map<std::string, Base> load_bases(const Install& install);
 // All systems of the universe file, without their objects.

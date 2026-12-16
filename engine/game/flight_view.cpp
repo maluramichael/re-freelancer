@@ -7,6 +7,7 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/ships.h"
+#include "game/field.h"
 #include "render/model_scene.h"
 
 namespace fl {
@@ -17,6 +18,7 @@ constexpr float kFov = 0.966f;
 constexpr float kNear = 2, kFar = 800000;
 constexpr float kSkySize = 1000;  // the sky is drawn first and leaves no depth, so any size will do
 constexpr int kGlowSize = 128;
+constexpr float kRockView = 1600;  // further out a rock is a few pixels
 
 Image make_glow() {
     Image glow{kGlowSize, kGlowSize, {}};
@@ -50,6 +52,17 @@ std::unique_ptr<Asset> load_player(const Install& install, const std::string& ni
     return asset;
 }
 
+// Inside a nebula the fog closes in over the first fifth of its depth, and the sky goes with it.
+Fog fog_at(const Fields& fields, Vec3 eye) {
+    Fog fog;
+    for (const Nebula& nebula : fields.nebulae) {
+        if (!nebula.region.holds(eye)) continue;
+        const float strength = std::max(0.03f, std::min(1.0f, (1 - nebula.region.zone.depth(eye)) * 5));
+        fog = {nebula.color, nebula.fog_near, nebula.fog_far / strength, strength};
+    }
+    return fog;
+}
+
 // Is a planet between the two points?
 bool hidden(const Space& space, Vec3 from, Vec3 to) {
     const Vec3 way = to - from;
@@ -71,9 +84,7 @@ FlightView::FlightView(const Install& install, const std::string& ship)
 void FlightView::load_sky(const std::string& system) {
     sky_.clear();
     sky_of_ = system;
-    const std::string path = resolve(install_.data_dir, "universe/systems/" + system + "/" + system + ".ini");
-    if (path.empty()) return;
-    for (const IniSection& section : parse_ini(read_file(path))) {
+    for (const IniSection& section : read_system(install_, system)) {
         if (!same_name(section.name, "Background")) continue;
         for (const char* key : {"basic_stars", "nebulae"}) {
             const std::string model = text_value(section, key);
@@ -140,8 +151,12 @@ Scene FlightView::show(const Space& space, float aspect) {
     }
     for (const Body& body : space.sector().scenery.bodies)
         add_model(scene, body.asset->model, body.asset->materials, body.world);
+    for (const PlacedRock& rock : rocks_near(space.sector(), eye, kRockView))
+        add_model(scene, rock.kind->asset->model, rock.kind->asset->materials, rock.world);
     add_model(scene, ship_->model, ship_->materials, translation(ship.position) * ship.rotation);
-    add_sun(scene, space);
+    scene.fog = fog_at(space.sector().fields, eye);
+    if (scene.fog.sky < 0.5f) add_sun(scene, space);
+    if (scene.fog.sky > 0) scene.background = scene.fog.color;
     return scene;
 }
 

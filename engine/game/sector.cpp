@@ -106,6 +106,23 @@ Vec3 nearest_planet(const StarSystem& system, const std::map<std::string, Archet
     return found;
 }
 
+// Every kind of rock the fields of the system use, loaded once.
+void load_rocks(const Install& install, Sector& sector) {
+    const std::map<std::string, Archetype> archetypes = load_rock_archetypes(install);
+    for (const AsteroidField& field : sector.fields.asteroids)
+        for (const Rock& rock : field.rocks) {
+            const auto found = archetypes.find(rock.archetype);
+            if (found == archetypes.end() || sector.rock_kinds.count(rock.archetype) != 0) continue;
+            std::unique_ptr<Asset>& asset = sector.scenery.assets[rock.archetype];
+            asset = load_asset(install, found->second);
+            RockKind& kind = sector.rock_kinds[rock.archetype];
+            kind.asset = asset.get();
+            kind.thing.type = "ASTEROID";
+            kind.thing.solids = solids_of(install, found->second.model, sector, rock.archetype);
+            kind.thing.radius = reach(kind.thing, kind.asset);
+        }
+}
+
 }  // namespace
 
 int Sector::find(const std::string& nickname) const {
@@ -149,6 +166,8 @@ Sector load_sector(const Install& install, const std::string& system) {
         if (lane) thing.mount_radius = kLaneRadius;
         sector.things.push_back(std::move(thing));
     }
+    sector.fields = load_fields(install, stars.nickname);
+    load_rocks(install, sector);
     return sector;
 }
 
@@ -168,11 +187,7 @@ bool collide(const Thing& thing, float ball, Vec3& position, Vec3& velocity) {
         return touched;
     }
     for (const Solid& solid : *thing.solids) {
-        // The turn of the thing only, so its transpose brings the ball into model space.
-        const Vec3 moved = position - thing.object.position;
-        const Vec3 local{thing.world.m[0][0] * moved.x + thing.world.m[1][0] * moved.y + thing.world.m[2][0] * moved.z,
-                         thing.world.m[0][1] * moved.x + thing.world.m[1][1] * moved.y + thing.world.m[2][1] * moved.z,
-                         thing.world.m[0][2] * moved.x + thing.world.m[1][2] * moved.y + thing.world.m[2][2] * moved.z};
+        const Vec3 local = unturn_direction(thing.world, position - thing.object.position);
         if (solid.planes.empty() || length(local - solid.center) > solid.radius + ball) continue;
         // ponytail: distance to the planes, a bit too far out at edges and corners; a real distance if it matters.
         float nearest = -1e30f;

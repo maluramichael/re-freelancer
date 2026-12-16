@@ -35,6 +35,7 @@ private:
     bool prepare(int width, int height);
     IDirect3DTexture9* texture(const Image* image);
     void set_state(const Scene& scene, int width, int height);
+    void set_fog(const Draw& item, const Fog& fog);
     void draw_one(const Draw& item);
     void draw_overlay(const Scene& scene, int width, int height);
     bool read_back(int width, int height, Image& picture);

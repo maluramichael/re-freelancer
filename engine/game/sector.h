@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/math.h"
+#include "data/fields.h"
 #include "data/install.h"
 #include "data/scenery.h"
 #include "data/universe.h"
@@ -35,6 +36,12 @@ struct Thing {
     float mount_radius = 0;
 };
 
+// One kind of asteroid: what it looks like, and as a thing what it is hit by (its place is set per rock).
+struct RockKind {
+    const Asset* asset = nullptr;
+    Thing thing;
+};
+
 struct Sector {
     std::string system;
     std::uint32_t name = 0;  // of the system, as a number of the texts
@@ -43,6 +50,9 @@ struct Sector {
     std::map<std::string, std::unique_ptr<std::vector<Solid>>> solids;  // by archetype
 
     // -1 if there is none; names compare without case.
+    Fields fields;
+    std::map<std::string, RockKind> rock_kinds;  // by archetype
+
     int find(const std::string& nickname) const;
     int find_base(const std::string& base) const;  // the thing to dock at for this base
 };

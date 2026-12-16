@@ -33,7 +33,14 @@ struct Quad {
     std::uint32_t color = 0xFFFFFFFFu;  // multiplies the texture; its alpha blends
 };
 
+// Linear fog over what lies between `from` and `to`; `sky` is how much of it the backdrop gets. None if to <= from.
+struct Fog {
+    std::uint32_t color = 0xFF000000u;
+    float from = 0, to = 0, sky = 0;
+};
+
 struct Scene {
+    Fog fog;
     std::vector<Draw> draws;
     std::vector<Quad> overlay;  // drawn after `draws`, in order
     Mat4 view;

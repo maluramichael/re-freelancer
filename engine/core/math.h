@@ -56,6 +56,12 @@ inline Vec3 transform_direction(const Mat4& t, Vec3 d) {
             t.m[2][0] * d.x + t.m[2][1] * d.y + t.m[2][2] * d.z};
 }
 
+// The other way round: the direction as it was before the turn (the transpose of a pure rotation).
+inline Vec3 unturn_direction(const Mat4& t, Vec3 d) {
+    return {t.m[0][0] * d.x + t.m[1][0] * d.y + t.m[2][0] * d.z, t.m[0][1] * d.x + t.m[1][1] * d.y + t.m[2][1] * d.z,
+            t.m[0][2] * d.x + t.m[1][2] * d.y + t.m[2][2] * d.z};
+}
+
 inline Mat4 translation(Vec3 v) {
     Mat4 r;
     r.m[0][3] = v.x;

@@ -73,15 +73,30 @@ std::vector<StarSystem> list_systems(const Install& install) {
     return systems;
 }
 
-StarSystem load_system(const Install& install, const std::string& nickname) {
+// ponytail: the order of the three turns (z, then x, then y) is taken over from Librelancer, not checked in the game.
+Mat4 turned(Vec3 degrees) {
+    const Vec3 r = degrees * (3.14159265f / 180.0f);
+    return rotation_y(r.y) * rotation_x(r.x) * rotation_z(r.z);
+}
+
+std::vector<IniSection> read_system(const Install& install, const std::string& nickname) {
     const std::string universe = data_file(install, "universe");
     const std::string folder = universe.substr(0, universe.find_last_of("\\/"));
     for (const IniSection& section : parse_ini(read_file(universe))) {
         if (!same_name(section.name, "system") || !same_name(text_value(section, "nickname"), nickname)) continue;
         const std::string path = resolve(folder, text_value(section, "file"));
         if (path.empty()) throw std::runtime_error("missing file of system " + nickname);
-        StarSystem system{text_value(section, "nickname"), id_value(section, "strid_name"), {}};
-        for (const IniSection& object : parse_ini(read_file(path)))
+        return parse_ini(read_file(path));
+    }
+    throw std::runtime_error("unknown system: " + nickname);
+}
+
+StarSystem load_system(const Install& install, const std::string& nickname) {
+    const std::vector<IniSection> sections = read_system(install, nickname);
+    for (const StarSystem& listed : list_systems(install)) {
+        if (!same_name(listed.nickname, nickname)) continue;
+        StarSystem system = listed;
+        for (const IniSection& object : sections)
             if (same_name(object.name, "Object")) system.objects.push_back(read_object(object));
         return system;
     }

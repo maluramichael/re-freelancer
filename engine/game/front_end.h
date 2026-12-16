@@ -1,6 +1,5 @@
 // From the start of the program to the game: the films of [Startup], the main menu of the original and the options.
-// Knows no window: keys and the mouse come in, a scene comes out. The space behind "new game" is the view of the
-// starting system until flight is built (wave 4).
+// Knows no window: keys and the mouse come in, a scene comes out. "New game" starts the flight at Planet Manhattan.
 #pragma once
 #include <array>
 #include <memory>
@@ -11,6 +10,8 @@
 #include "config/settings.h"
 #include "data/install.h"
 #include "data/scenery.h"
+#include "data/texts.h"
+#include "game/voyage.h"
 #include "re/menu.h"
 #include "ui/painter.h"
 #ifdef _WIN32
@@ -20,6 +21,13 @@
 namespace fl {
 
 enum class Screen { Film, Menu, Options, Space, Quit };
+
+// Where and how a flight begins when the command line asks for one (launcher tab Developer).
+struct FlightStart {
+    std::string place;      // a base or an object, "" for Planet Manhattan
+    std::string autopilot;  // a base to fly to, "" for none
+    int time_factor = 1;
+};
 
 struct MenuItem {
     Screen leads_to = Screen::Menu;
@@ -36,7 +44,12 @@ public:
     // Virtual key codes of Windows, mouse positions in pixels of the last picture.
     // Goes to the menu without the remaining films, whatever the ini says (-skipintro).
     void skip_films();
+    // Leaves films and menu behind. Throws std::runtime_error for an unknown place or base.
+    void fly(const FlightStart& start);
     void key(int code);
+    void release(int code);
+    void button_up();
+    void blur();  // the window lost the keyboard: nothing is held any more
     void move(int x, int y);
     void click(int x, int y);
 
@@ -50,13 +63,16 @@ public:
     int generation() const { return generation_; }
     const std::vector<MenuItem>& items() const { return items_; }
     int selected() const { return selected_; }
+    Voyage* voyage() { return voyage_.get(); }  // nullptr before the first flight
     // The films of EXE/Freelancer.ini that are left to play.
     size_t films_left() const { return films_.size(); }
 
 private:
-    void build_menu(const Install& install);
+    void build_menu();
     void load_assets(const Install& install);
     void start_film();
+    Scene flight(double seconds, float aspect);
+    void new_game();
     void end_film();
     void enter(Screen screen);
     void activate();
@@ -70,6 +86,10 @@ private:
     void draw_options(Painter& painter);
     void sound(const std::shared_ptr<const Clip>& clip);
 
+    Install install_;
+    Texts names_;
+    bool german_ = false;
+    std::unique_ptr<Voyage> voyage_;
     IniFile& ini_;
     Settings settings_;
     Mixer& mixer_;

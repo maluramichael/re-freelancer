@@ -37,7 +37,7 @@ void add_vertices(VMesh& mesh, const Side& side, float radius) {
             const float u = static_cast<float>(column) / kSlices, v = static_cast<float>(row) / kSlices;
             const Vec3 normal = to_ball(side.middle + side.right * (2 * u - 1) + side.down * (2 * v - 1));
             mesh.vertices.push_back(
-                {normal * radius, normal, kInset + u * (1 - 2 * kInset), kInset + v * (1 - 2 * kInset), 0xFFFFFFFFu});
+                {normal * radius, normal, 0xFFFFFFFFu, kInset + u * (1 - 2 * kInset), kInset + v * (1 - 2 * kInset)});
         }
     }
 }

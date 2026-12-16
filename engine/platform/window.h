@@ -13,7 +13,8 @@ namespace fl {
 
 // What the player did. Mouse positions are pixels of the drawing area.
 struct Event {
-    enum class Type { Key, Move, Click };
+    // Release: a key is let go; Up: the left button; Blur: the window lost the keyboard.
+    enum class Type { Key, Release, Move, Click, Up, Blur };
     Type type = Type::Key;
     int key = 0;  // virtual key code
     int x = 0, y = 0;

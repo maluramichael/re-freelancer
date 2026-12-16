@@ -13,8 +13,8 @@ namespace fl {
 struct Vertex {
     Vec3 position;
     Vec3 normal;
+    std::uint32_t color = 0xFFFFFFFFu;  // ARGB; before u and v, as the Direct3D vertex format wants it
     float u = 0, v = 0;
-    std::uint32_t color = 0xFFFFFFFFu;  // ARGB
 };
 
 // One run of triangles with one material.

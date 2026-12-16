@@ -1,0 +1,148 @@
+#include "game/flight_view.h"
+
+#include <algorithm>
+#include <cstdio>
+
+#include "assets/ini.h"
+#include "core/files.h"
+#include "core/text.h"
+#include "data/ships.h"
+#include "render/model_scene.h"
+
+namespace fl {
+namespace {
+
+// Cameras.ini asks for 70 degrees across a 4:3 picture; this is the same angle up and down.
+constexpr float kFov = 0.966f;
+constexpr float kNear = 2, kFar = 800000;
+constexpr float kSkySize = 1000;  // the sky is drawn first and leaves no depth, so any size will do
+constexpr int kGlowSize = 128;
+
+Image make_glow() {
+    Image glow{kGlowSize, kGlowSize, {}};
+    glow.pixels.resize(static_cast<size_t>(kGlowSize) * kGlowSize);
+    for (int y = 0; y < kGlowSize; ++y)
+        for (int x = 0; x < kGlowSize; ++x) {
+            const float dx = (static_cast<float>(x) + 0.5f) / kGlowSize * 2 - 1;
+            const float dy = (static_cast<float>(y) + 0.5f) / kGlowSize * 2 - 1;
+            const float out = std::sqrt(dx * dx + dy * dy);
+            const float light = std::max(0.0f, 1 - out);
+            const float alpha = out < 0.25f ? 1.0f : light * light * 1.7f;
+            glow.pixels[static_cast<size_t>(y) * kGlowSize + x] =
+                static_cast<std::uint32_t>(std::min(1.0f, alpha) * 255) << 24 | 0x00FFFFFFu;
+        }
+    return glow;
+}
+
+Mat4 scaled(float factor) {
+    Mat4 m;
+    m.m[0][0] = m.m[1][1] = m.m[2][2] = factor;
+    return m;
+}
+
+std::unique_ptr<Asset> load_player(const Install& install, const std::string& nickname) {
+    const ShipArch arch = find_ship(install, nickname);
+    const Utf utf = Utf::parse(read_file(arch.model));
+    auto asset = std::make_unique<Asset>();
+    asset->model = load_model(utf);
+    asset->materials.add(utf);
+    for (const std::string& path : arch.materials) asset->materials.add(Utf::parse(read_file(path)));
+    return asset;
+}
+
+// Is a planet between the two points?
+bool hidden(const Space& space, Vec3 from, Vec3 to) {
+    const Vec3 way = to - from;
+    const Vec3 along = normalize(way);
+    for (const Thing& thing : space.sector().things) {
+        if (!same_name(thing.type, "PLANET")) continue;
+        const float at = dot(thing.object.position - from, along);
+        if (at > 0 && at < length(way) && length(from + along * at - thing.object.position) < thing.radius) return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+FlightView::FlightView(const Install& install, const std::string& ship)
+    : install_(install), ship_(load_player(install, ship)), glow_(make_glow()) {}
+
+// [Background] of the system file: the star spheres.
+void FlightView::load_sky(const std::string& system) {
+    sky_.clear();
+    sky_of_ = system;
+    const std::string path = resolve(install_.data_dir, "universe/systems/" + system + "/" + system + ".ini");
+    if (path.empty()) return;
+    for (const IniSection& section : parse_ini(read_file(path))) {
+        if (!same_name(section.name, "Background")) continue;
+        for (const char* key : {"basic_stars", "nebulae"}) {
+            const std::string model = text_value(section, key);
+            if (model.empty()) continue;
+            try {
+                sky_.push_back(load_asset(install_, {"SKY", model, {}, 0, {}}));
+            } catch (const std::exception& error) {
+                std::printf("no sky %s: %s\n", model.c_str(), error.what());
+            }
+        }
+    }
+}
+
+bool FlightView::project(Vec3 point, float& x, float& y) const {
+    const float(&m)[4][4] = to_clip_.m;
+    const float w = m[3][0] * point.x + m[3][1] * point.y + m[3][2] * point.z + m[3][3];
+    if (w <= kNear) return false;
+    const Vec3 clip = transform_point(to_clip_, point);
+    x = (clip.x / w + 1) * 0.5f;
+    y = (1 - clip.y / w) * 0.5f;
+    return true;
+}
+
+void FlightView::add_sun(Scene& scene, const Space& space) const {
+    for (const Thing& thing : space.sector().things) {
+        if (!same_name(thing.type, "SUN")) continue;
+        const Vec3 eye = space.ship().position;
+        float x = 0, y = 0;
+        if (!project(thing.object.position, x, y) || hidden(space, eye, thing.object.position)) continue;
+        const float far = std::max(1.0f, length(thing.object.position - eye));
+        const float high = std::max(0.08f, std::min(2.0f, 4 * thing.radius / far));
+        const float wide = high / aspect_;
+        scene.overlay.push_back({x - wide / 2, y - high / 2, x + wide / 2, y + high / 2, &glow_, 0xFFFFE6B0u});
+    }
+}
+
+Scene FlightView::show(const Space& space, float aspect) {
+    if (!same_name(sky_of_, space.sector().system)) load_sky(space.sector().system);
+    const ShipState& ship = space.ship();
+    const FlightStats& stats = space.stats();
+    aspect_ = aspect;
+
+    Scene scene;
+    const Vec3 up = transform_direction(ship.rotation, {0, 1, 0});
+    const Vec3 nose = forward_of(ship);
+    const Vec3 eye = ship.position - nose * stats.camera_back + up * stats.camera_up;
+    scene.view = look_at(eye, eye + nose, up);
+    scene.projection = perspective(kFov, aspect, kNear, kFar);
+    scene.to_light = length(ship.position) > 1 ? normalize(ship.position * -1.0f) : Vec3{0, 1, 0};
+    scene.ambient = 0.3f;
+    scene.background = 0xFF02030Au;
+    to_clip_ = scene.projection * scene.view;
+
+    for (const std::unique_ptr<Asset>& sky : sky_) {
+        Vec3 center;
+        float radius = 1;
+        model_bounds(sky->model, center, radius);
+        const size_t first = scene.draws.size();
+        add_model(scene, sky->model, sky->materials, translation(eye) * scaled(kSkySize / std::max(1.0f, radius)));
+        for (size_t i = first; i < scene.draws.size(); ++i) {
+            scene.draws[i].backdrop = true;
+            scene.draws[i].two_sided = true;
+        }
+    }
+    for (const Body& body : space.sector().scenery.bodies)
+        add_model(scene, body.asset->model, body.asset->materials, body.world);
+    add_model(scene, ship_->model, ship_->materials, translation(ship.position) * ship.rotation);
+    add_sun(scene, space);
+    return scene;
+}
+
+}  // namespace fl

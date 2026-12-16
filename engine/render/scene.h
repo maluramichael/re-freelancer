@@ -10,6 +10,9 @@
 
 namespace fl {
 
+// How a backdrop is put over what is there.
+enum class Blend { None, Alpha, Add };
+
 struct Draw {
     const Vertex* vertices = nullptr;  // the indices count from here
     size_t vertex_count = 0;
@@ -17,7 +20,9 @@ struct Draw {
     size_t index_count = 0;
     const Image* texture = nullptr;  // nullptr: the colour alone
     std::uint32_t color = 0xFFFFFFFFu;
-    bool two_sided = false;  // otherwise only counter-clockwise triangles are drawn
+    bool two_sided = false;     // otherwise only counter-clockwise triangles are drawn
+    bool backdrop = false;      // sky: no light, no depth, coloured by its vertices, mixed as `blend` says
+    Blend blend = Blend::None;  // only used for a backdrop
     Mat4 world;
 };
 

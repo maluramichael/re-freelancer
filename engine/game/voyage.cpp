@@ -1,0 +1,259 @@
+#include "game/voyage.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <stdexcept>
+
+#include "core/text.h"
+
+namespace fl {
+namespace {
+
+// Virtual key codes, so that the logic also builds without windows.h. The keys are those of the original.
+constexpr int kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kSpace = 0x20, kLeft = 0x25, kUp = 0x26, kRight = 0x27,
+              kDown = 0x28, kF2 = 0x71, kF3 = 0x72, kF5 = 0x74, kF9 = 0x78;
+constexpr float kMouseReach = 0.6f;  // this far from the middle the ship turns at full rate
+constexpr float kDeadZone = 0.04f;
+constexpr double kMessageSeconds = 6;
+
+float deflection(float from_middle) {
+    if (std::fabs(from_middle) < kDeadZone) return 0;
+    return std::max(-1.0f, std::min(1.0f, from_middle / kMouseReach));
+}
+
+std::string distance_text(float metres) {
+    char text[32];
+    if (metres < 1000)
+        std::snprintf(text, sizeof(text), "%.0f m", metres);
+    else
+        std::snprintf(text, sizeof(text), "%.1f km", metres / 1000);
+    return text;
+}
+
+std::string clock_text(double seconds) {
+    char text[32];
+    const int whole = static_cast<int>(seconds);
+    std::snprintf(text, sizeof(text), "%02d:%02d.%d", whole / 60, whole % 60, static_cast<int>(seconds * 10) % 10);
+    return text;
+}
+
+}  // namespace
+
+Voyage::Voyage(const Install& install, const Texts& texts, bool german)
+    : install_(install),
+      texts_(texts),
+      german_(german),
+      bases_(load_bases(install)),
+      space_(install, load_flight_stats(install, "ge_fighter", "msn_playerloadout")),
+      view_(install, "ge_fighter") {}
+
+void Voyage::launch(const std::string& place) {
+    const auto base = bases_.find(lower(place));
+    const std::string system = base != bases_.end() ? base->second.system : place.substr(0, place.find('_'));
+    space_.enter(system);
+    docked_.clear();
+    if (base != bases_.end()) {
+        const int dock = space_.sector().find_base(place);
+        if (dock < 0) throw std::runtime_error("no dock for " + place);
+        space_.undock(dock);
+        return;
+    }
+    const int found = space_.sector().find(place);
+    if (found < 0) throw std::runtime_error("no such place: " + place);
+    const Thing& thing = space_.sector().things[static_cast<size_t>(found)];
+    ShipState& ship = space_.ship();
+    ship = ShipState();
+    ship.position = thing.object.position + Vec3{0, 0, thing.radius + 1500};
+    space_.select(found);
+}
+
+void Voyage::fly_to(const std::string& base) {
+    pilot_ = std::make_unique<Pilot>(install_, base);
+}
+
+void Voyage::press(int code) {
+    held_.insert(code);
+    const bool shift = held_.count(kShift) > 0;
+    if (code == 'W' && shift) once_.toggle_cruise = true;
+    if (code == 'Z') once_.toggle_engine = true;
+    if (code == 'T') space_.select_next(shift ? -1 : 1);
+    if (code == kF2) space_.order(Order::Goto);
+    if (code == kF3) space_.order(Order::Dock);
+    if (code == kSpace) mouse_flight_ = !mouse_flight_;
+    if (code == kEnter && !docked_.empty()) undock();
+    if (code == kF5) snapshot_ = {true, space_.sector().system, space_.ship(), space_.target()};
+    if (code == kF9 && snapshot_.taken) {
+        if (!same_name(snapshot_.system, space_.sector().system)) space_.enter(snapshot_.system);
+        space_.select(snapshot_.target);
+        space_.ship() = snapshot_.ship;
+        docked_.clear();
+    }
+}
+
+void Voyage::release(int code) {
+    held_.erase(code);
+}
+
+void Voyage::release_all() {
+    held_.clear();
+    button_ = false;
+}
+
+void Voyage::point(float x, float y) {
+    pointer_x_ = x;
+    pointer_y_ = y;
+}
+
+void Voyage::button(bool down) {
+    button_ = down;
+}
+
+bool Voyage::cancel() {
+    const bool busy = pilot_ || (space_.current_order() != Order::None && space_.current_order() != Order::Lane);
+    pilot_.reset();
+    space_.order(Order::None);
+    return busy;
+}
+
+Controls Voyage::controls() const {
+    const auto down = [this](int code) { return held_.count(code) > 0; };
+    Controls controls = once_;
+    const bool forward = (down('W') && !down(kShift)) || down(kUp);
+    controls.throttle = (forward ? 1.0f : 0.0f) - (down('S') || down(kDown) ? 1.0f : 0.0f);
+    controls.strafe = (down('D') || down(kRight) ? 1.0f : 0.0f) - (down('A') || down(kLeft) ? 1.0f : 0.0f);
+    controls.thruster = down(kTab);
+    controls.reverse = down('X');
+    // The mouse steers only by hand flight: an order must not end because the cursor lies beside the middle.
+    if ((mouse_flight_ || button_) && space_.current_order() == Order::None) {
+        controls.yaw = deflection(pointer_x_);
+        controls.pitch = -deflection(pointer_y_);
+    }
+    return controls;
+}
+
+std::string Voyage::place_name(const std::string& base) const {
+    const auto found = bases_.find(lower(base));
+    const std::string name = found == bases_.end() ? "" : texts_.name(found->second.name);
+    return name.empty() ? base : name;
+}
+
+std::string Voyage::object_name(const Thing& thing) const {
+    const std::string name = texts_.name(thing.object.name);
+    return name.empty() ? thing.object.nickname : name;
+}
+
+void Voyage::hear(const SpaceEvent& event) {
+    message_until_ = space_.time() + kMessageSeconds;
+    if (event.type == SpaceEvent::Type::Docked) {
+        docked_ = event.name;
+        message_ = word("Docked: ", "Angedockt: ") + place_name(event.name);
+        if (pilot_ && same_name(pilot_->base(), event.name)) pilot_.reset();
+    } else if (event.type == SpaceEvent::Type::Jumped) {
+        message_ = word("Jump complete", "Sprung beendet");
+    } else if (event.type == SpaceEvent::Type::LaneEntered) {
+        message_ = word("Trade lane", "Handelsroute");
+    } else {
+        message_ = word("End of the trade lane", "Ende der Handelsroute");
+    }
+    std::printf("flight: %.1f s, %s %s\n", space_.time(), message_.c_str(), event.name.c_str());
+    std::fflush(stdout);
+}
+
+void Voyage::undock() {
+    const int dock = space_.sector().find_base(docked_);
+    if (dock >= 0) space_.undock(dock);
+    docked_.clear();
+    message_.clear();
+}
+
+void Voyage::tick() {
+    if (pilot_) pilot_->think(space_);
+    space_.step(controls());
+    once_ = Controls();
+    for (const SpaceEvent& event : space_.take_events()) hear(event);
+}
+
+void Voyage::advance(double seconds) {
+    if (!docked_.empty()) {
+        if (!pilot_) return;
+        undock();
+    }
+    // A stall (loading, a dragged window) must not turn into a jump.
+    pending_ += std::min(seconds, 0.1) * factor_;
+    while (pending_ >= kTick && docked_.empty()) {
+        pending_ -= kTick;
+        tick();
+    }
+}
+
+void Voyage::draw_target(Painter& painter) const {
+    if (space_.target() < 0) return;
+    const Thing& thing = space_.sector().things[static_cast<size_t>(space_.target())];
+    float x = 0, y = 0;
+    if (!view_.project(thing.object.position, x, y) || x < 0 || x > 1 || y < 0 || y > 1) return;
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    const float cx = x * w, cy = y * h, half = 0.03f * h, line = std::max(1.0f, 0.003f * h);
+    const std::uint32_t color = 0xFF70D0FFu;
+    for (const float sx : {-1.0f, 1.0f})
+        for (const float sy : {-1.0f, 1.0f}) {
+            painter.fill({cx + sx * half - (sx > 0 ? half / 2 : 0), cy + sy * half, half / 2, line}, color);
+            painter.fill({cx + sx * half, cy + sy * half - (sy > 0 ? half / 2 : 0), line, half / 2}, color);
+        }
+    const int size = static_cast<int>(0.028f * h);
+    painter.text({cx + half + 6, cy - half}, object_name(thing), size, color);
+    painter.text({cx + half + 6, cy - half + size},
+                 distance_text(length(thing.object.position - space_.ship().position)), size, color);
+}
+
+// Speed, throttle and the state of the engines, bottom middle.
+void Voyage::draw_status(Painter& painter) const {
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    const ShipState& ship = space_.ship();
+    const int size = static_cast<int>(0.04f * h);
+    char speed[32];
+    std::snprintf(speed, sizeof(speed), "%.0f m/s", length(ship.velocity));
+    painter.text({0.5f * w - painter.text_width(speed, size) / 2, 0.84f * h}, speed, size, 0xFFFFFFFFu);
+    painter.fill({0.4f * w, 0.9f * h, 0.2f * w, 0.012f * h}, 0x80203040u);
+    painter.fill({0.4f * w, 0.9f * h, 0.2f * w * ship.throttle, 0.012f * h}, 0xFF70D0FFu);
+
+    std::string state;
+    if (ship.drifting) state = word("ENGINE OFF", "ANTRIEB AUS");
+    if (ship.cruise >= 0)
+        state = cruising(ship, space_.stats()) ? word("CRUISE", "REISEANTRIEB")
+                                               : word("CRUISE CHARGING", "REISEANTRIEB LÄDT");
+    if (space_.current_order() == Order::Goto) state = word("GOTO", "ANFLUG");
+    if (space_.current_order() == Order::Dock) state = word("DOCKING", "ANDOCKEN");
+    if (space_.current_order() == Order::Lane) state = word("TRADE LANE", "HANDELSROUTE");
+    if (pilot_) state = "AUTOPILOT  " + state;
+    painter.text({0.5f * w - painter.text_width(state, size) / 2, 0.92f * h}, state, size, 0xFF70D0FFu);
+}
+
+void Voyage::draw_hud(Painter& painter) const {
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    const int size = static_cast<int>(0.028f * h);
+    draw_target(painter);
+    draw_status(painter);
+    if (mouse_flight_ || button_) {
+        const float x = 0.5f * w + pointer_x_ * 0.5f * h, y = 0.5f * h + pointer_y_ * 0.5f * h;
+        painter.fill({x - 8, y - 1, 16, 2}, 0xC0FFFFFFu);
+        painter.fill({x - 1, y - 8, 2, 16}, 0xC0FFFFFFu);
+    }
+    painter.text({0.01f * w, 0.01f * h}, texts_.name(space_.sector().name), size, 0xFFC0D8F0u);
+    painter.text({0.99f * w - painter.text_width("00:00.0", size), 0.01f * h}, clock_text(space_.time()), size,
+                 0xFFC0D8F0u);
+    if (!docked_.empty() || space_.time() < message_until_) {
+        painter.text({0.5f * w - painter.text_width(message_, size) / 2, 0.2f * h}, message_, size, 0xFFFFFFFFu);
+        if (!docked_.empty()) {
+            const std::string hint = word("Enter: launch", "Enter: starten");
+            painter.text({0.5f * w - painter.text_width(hint, size) / 2, 0.25f * h}, hint, size, 0xFF90B8E0u);
+        }
+    }
+    painter.text({0.01f * w, 0.965f * h},
+                 word("Space: mouse flight   W/S: throttle   Shift+W: cruise   Tab: thruster   T: target   "
+                      "F2: goto   F3: dock",
+                      "Leertaste: Maussteuerung   W/S: Schub   Umschalt+W: Reiseantrieb   Tab: Nachbrenner   "
+                      "T: Ziel   F2: Anflug   F3: Andocken"),
+                 static_cast<int>(0.022f * h), 0xFF707880u);
+}
+
+}  // namespace fl

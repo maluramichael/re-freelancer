@@ -44,6 +44,14 @@ struct Archetype {
     std::vector<DockPoint> docks;
 };
 
+// A place with rooms; the thing to dock at is the object of its system that names it in dock_with.
+struct Base {
+    std::string system;
+    std::uint32_t name = 0;
+};
+
+// By lower-case nickname.
+std::map<std::string, Base> load_bases(const Install& install);
 // All systems of the universe file, without their objects.
 std::vector<StarSystem> list_systems(const Install& install);
 // Throws std::runtime_error for an unknown system.

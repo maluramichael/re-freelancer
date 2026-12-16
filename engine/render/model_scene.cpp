@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "core/text.h"
+
 namespace fl {
 namespace {
 
@@ -11,6 +13,12 @@ struct Placement {
     const MeshRef& ref;
     Mat4 world;
 };
+
+// The names of the material types say what they do: "Oc" and "Ot" opacity, "Nebula" glows over what is there.
+Blend blend_of(const std::string& type) {
+    if (same_name(type, "Nebula")) return Blend::Add;
+    return type.find("Oc") != std::string::npos || type.find("Ot") != std::string::npos ? Blend::Alpha : Blend::None;
+}
 
 void add_group(Scene& scene, const Placement& place, const MeshGroup& group, const MaterialLibrary& materials) {
     const size_t base = size_t{place.ref.start_vertex} + group.start_vertex;
@@ -25,6 +33,7 @@ void add_group(Scene& scene, const Placement& place, const MeshGroup& group, con
         draw.texture = materials.texture(material->texture);
         draw.color = material->color;
         draw.two_sided = material->two_sided;
+        draw.blend = blend_of(material->type);
     }
     scene.draws.push_back(draw);
 }

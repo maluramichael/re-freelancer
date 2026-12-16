@@ -51,12 +51,27 @@ LRESULT Window::on_message(UINT message, WPARAM wparam, LPARAM lparam) {
         case WM_KEYDOWN:
             if (!(lparam & kWasDown)) events_.push_back({Event::Type::Key, static_cast<int>(wparam), 0, 0});
             break;
+        case WM_KEYUP:
+            events_.push_back({Event::Type::Release, static_cast<int>(wparam), 0, 0});
+            break;
+        case WM_KILLFOCUS:
+            events_.push_back({Event::Type::Blur, 0, 0, 0});
+            break;
         case WM_MOUSEMOVE:
         case WM_LBUTTONDOWN:
-            events_.push_back({message == WM_MOUSEMOVE ? Event::Type::Move : Event::Type::Click, 0,
-                               static_cast<short>(LOWORD(lparam)), static_cast<short>(HIWORD(lparam))});
+        case WM_LBUTTONUP: {
+            const Event::Type type = message == WM_MOUSEMOVE     ? Event::Type::Move
+                                     : message == WM_LBUTTONDOWN ? Event::Type::Click
+                                                                 : Event::Type::Up;
+            events_.push_back({type, 0, static_cast<short>(LOWORD(lparam)), static_cast<short>(HIWORD(lparam))});
             break;
+        }
         case WM_SYSKEYDOWN:
+            // Windows keeps F10 for itself and reports it here; it opens our options.
+            if (wparam == VK_F10) {
+                if (!(lparam & kWasDown)) events_.push_back({Event::Type::Key, VK_F10, 0, 0});
+                return 0;
+            }
             if (wparam == VK_RETURN && (lparam & kAltDown)) {
                 if (!(lparam & kWasDown)) toggle_fullscreen();
                 return 0;

@@ -210,8 +210,12 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
     check(front->screen() == fl::Screen::Menu, "a greyed entry does nothing");
     click_item(*front, 0, 640, 360);
     check(front->screen() == fl::Screen::Space, "new game, by the mouse");
+    check(front->voyage() && front->voyage()->docked().empty(), "the ship is in space");
     front->key(kEscape);
     check(front->screen() == fl::Screen::Menu, "back to the menu");
+    front->key(kEscape);
+    check(front->screen() == fl::Screen::Space, "and on with the flight");
+    front->key(kEscape);
     front->key(kUp);
     front->key(kEnter);
     check(front->screen() == fl::Screen::Quit, "exit");
@@ -223,6 +227,30 @@ RE_TEST_DATA(data_front_end_skip_films_by_switch) {
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
     check(front->screen() == fl::Screen::Menu, "-skipintro leads to the menu");
+}
+
+// A flight as the command line starts it: autopilot and time factor, a snapshot, Escape for the autopilot first.
+RE_TEST_DATA(data_front_end_flies) {
+    constexpr int kF5 = 0x74, kF9 = 0x78;
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->frame(0.0, 640, 360);
+    front->fly({"Li01_01_Base", "Li01_02_Base", 8});
+    fl::Space& space = front->voyage()->space();
+    for (int frame = 0; frame < 50; ++frame) front->frame(0.1, 640, 360);
+    check(std::abs(space.time() - 40.0) < 0.1, "five seconds of pictures, eight times as much flight");
+    check(space.current_order() != fl::Order::None, "the autopilot has given an order");
+    keep(*front, "flight");
+    front->key(kF5);
+    const fl::Vec3 kept = space.ship().position;
+    for (int frame = 0; frame < 20; ++frame) front->frame(0.1, 640, 360);
+    front->key(kF9);
+    check(fl::length(space.ship().position - kept) < 1.0f, "the snapshot brings the ship back");
+    front->key(kEscape);
+    check(front->screen() == fl::Screen::Space && space.current_order() == fl::Order::None, "Escape stops the order");
+    front->key(kEscape);
+    check(front->screen() == fl::Screen::Menu, "and then leads to the menu");
 }
 
 // The default: no film, straight into the menu, with its music and a picture that shows the entries.

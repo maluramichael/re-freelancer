@@ -56,6 +56,15 @@ Archetype read_archetype(const IniSection& section) {
 
 }  // namespace
 
+std::map<std::string, Base> load_bases(const Install& install) {
+    std::map<std::string, Base> bases;
+    for (const IniSection& section : parse_ini(read_file(data_file(install, "universe"))))
+        if (same_name(section.name, "Base"))
+            bases.emplace(lower(text_value(section, "nickname")),
+                          Base{text_value(section, "system"), id_value(section, "strid_name")});
+    return bases;
+}
+
 std::vector<StarSystem> list_systems(const Install& install) {
     std::vector<StarSystem> systems;
     for (const IniSection& section : parse_ini(read_file(data_file(install, "universe"))))

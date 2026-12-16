@@ -125,6 +125,7 @@ Sector load_sector(const Install& install, const std::string& system) {
     const std::map<std::string, Archetype> archetypes = load_archetypes(install);
     Sector sector;
     sector.system = stars.nickname;
+    sector.name = stars.name;
     sector.scenery = load_scenery(install, stars);
     for (const SystemObject& object : stars.objects) {
         const auto found = archetypes.find(object.archetype);

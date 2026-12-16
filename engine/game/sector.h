@@ -37,7 +37,8 @@ struct Thing {
 
 struct Sector {
     std::string system;
-    Scenery scenery;  // for drawing
+    std::uint32_t name = 0;  // of the system, as a number of the texts
+    Scenery scenery;         // for drawing
     std::vector<Thing> things;
     std::map<std::string, std::unique_ptr<std::vector<Solid>>> solids;  // by archetype
 

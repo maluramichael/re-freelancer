@@ -62,6 +62,9 @@ void hand_over(FrontEnd& front, const Event& event) {
     if (event.type == Event::Type::Key) front.key(event.key);
     if (event.type == Event::Type::Move) front.move(event.x, event.y);
     if (event.type == Event::Type::Click) front.click(event.x, event.y);
+    if (event.type == Event::Type::Release) front.release(event.key);
+    if (event.type == Event::Type::Up) front.button_up();
+    if (event.type == Event::Type::Blur) front.blur();
 }
 
 // For logs and the start test: what the player sees now.
@@ -69,6 +72,11 @@ void report(Screen screen) {
     static constexpr const char* kNames[] = {"film", "menu", "options", "space", "quit"};
     std::printf("screen: %s\n", kNames[static_cast<int>(screen)]);
     std::fflush(stdout);
+}
+
+// Does the command line ask for a flight instead of the menu?
+bool flies(const PlayOptions& options) {
+    return !options.flight.place.empty() || !options.flight.autopilot.empty();
 }
 
 int run(const PlayOptions& options, const Install& install) {
@@ -82,6 +90,7 @@ int run(const PlayOptions& options, const Install& install) {
     Display display(shown, background, options.renderer);
     FrontEnd front(install, ini, mixer, text_picture);
     if (options.skip_films) front.skip_films();
+    if (flies(options)) front.fly(options.flight);
 
     DWORD last = GetTickCount();
     Screen reported = front.screen();
@@ -107,7 +116,11 @@ int shoot(const PlayOptions& options, const Install& install) {
     IniFile ini;
     Mixer mixer;
     FrontEnd front(install, ini, mixer, text_picture);
-    front.skip_films();  // a picture of the menu
+    front.skip_films();  // a picture of the menu, or of a flight after `after` seconds
+    if (flies(options)) {
+        front.fly(options.flight);
+        for (double flown = 0; flown < options.after; flown += 0.1) front.voyage()->advance(0.1);
+    }
     write_bmp(options.shot, render_software(front.frame(0.0, 1920, 1080), 1920, 1080));
     return 0;
 }

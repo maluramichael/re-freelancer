@@ -1,0 +1,82 @@
+// The flight as a screen: what the player holds becomes controls, the space runs in ticks, the HUD shows what matters.
+// The autopilot and the developer tools (time factor, snapshot, start anywhere) sit here too.
+#pragma once
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+
+#include "data/install.h"
+#include "data/texts.h"
+#include "data/universe.h"
+#include "game/flight_view.h"
+#include "game/pilot.h"
+#include "game/space.h"
+#include "ui/painter.h"
+
+namespace fl {
+
+class Voyage {
+public:
+    // `texts` must live as long as the voyage.
+    Voyage(const Install& install, const Texts& texts, bool german);
+
+    // Starts at the dock of a base, or in front of an object (its nickname begins with the system's).
+    // Throws std::runtime_error if there is no such place.
+    void launch(const std::string& place);
+    // Lets the autopilot fly to a base.
+    void fly_to(const std::string& base);
+
+    void press(int code);  // Windows virtual key codes
+    void release(int code);
+    void release_all();
+    // The mouse from the middle of the picture, -1..1 up and down.
+    void point(float x, float y);
+    void button(bool down);
+    // Escape: stops an order or the autopilot. false if there was nothing to stop.
+    bool cancel();
+
+    void advance(double seconds);
+    Scene show(float aspect) { return view_.show(space_, aspect); }
+    void draw_hud(Painter& painter) const;
+
+    void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
+    Space& space() { return space_; }
+    const std::string& docked() const { return docked_; }  // the base, "" in flight
+
+private:
+    Controls controls() const;
+    void tick();
+    void hear(const SpaceEvent& event);
+    void undock();
+    std::string place_name(const std::string& base) const;
+    std::string object_name(const Thing& thing) const;
+    const char* word(const char* english, const char* german) const { return german_ ? german : english; }
+    void draw_target(Painter& painter) const;
+    void draw_status(Painter& painter) const;
+
+    Install install_;
+    const Texts& texts_;
+    bool german_;
+    std::map<std::string, Base> bases_;
+    Space space_;
+    FlightView view_;
+    std::unique_ptr<Pilot> pilot_;
+    std::set<int> held_;
+    Controls once_;  // switches pressed since the last tick
+    float pointer_x_ = 0, pointer_y_ = 0;
+    bool mouse_flight_ = false, button_ = false;
+    std::string docked_;
+    std::string message_;
+    double message_until_ = 0;
+    double pending_ = 0;  // time not yet simulated
+    int factor_ = 1;
+    struct Snapshot {
+        bool taken = false;
+        std::string system;
+        ShipState ship;
+        int target = -1;
+    } snapshot_;
+};
+
+}  // namespace fl

@@ -13,8 +13,9 @@ struct Corner {
     float x = 0, y = 0;  // pixels
     float z = 0;         // depth 0..1
     float inverse_w = 0;
-    float u = 0, v = 0;  // both divided by w
-    float light = 0;     // divided by w
+    float u = 0, v = 0;                             // both divided by w
+    float light = 0;                                // divided by w
+    float red = 1, green = 1, blue = 1, alpha = 1;  // of the vertex, divided by w
 };
 
 struct Target {
@@ -55,6 +56,59 @@ std::uint32_t sample(const Image& texture, float u, float v) {
     return out;
 }
 
+// A backdrop pixel: the colour over or added to what is there, as much as `alpha` (0..255) says.
+std::uint32_t mixed(std::uint32_t under, std::uint32_t colour, std::uint32_t alpha, Blend blend) {
+    if (blend == Blend::None) return colour;
+    std::uint32_t out = 0xFF000000u;
+    for (int shift = 0; shift < 24; shift += 8) {
+        const std::uint32_t top = (colour >> shift) & 255u, below = (under >> shift) & 255u;
+        const std::uint32_t value =
+            blend == Blend::Add ? std::min(255u, below + top) : (top * alpha + below * (255 - alpha) + 127) / 255;
+        out |= value << shift;
+    }
+    return out;
+}
+
+// The colour of the vertices at a pixel, 0..1 each; `alpha` includes that of the texture.
+struct Tint {
+    float red, green, blue, alpha;
+};
+
+std::uint32_t backdrop(std::uint32_t under, std::uint32_t colour, const Tint& tint, Blend blend) {
+    const std::uint32_t factor = 0xFF000000u | static_cast<std::uint32_t>(tint.red * 255) << 16 |
+                                 static_cast<std::uint32_t>(tint.green * 255) << 8 |
+                                 static_cast<std::uint32_t>(tint.blue * 255);
+    return mixed(under, shade(colour, factor, 1.0f), static_cast<std::uint32_t>(tint.alpha * 255), blend);
+}
+
+// Where a pixel lies inside its triangle: the weights of the three corners, which add up to one.
+struct Spot {
+    const Corner (&corner)[3];
+    float weight[3];
+    float mix(float Corner::* field) const {
+        return weight[0] * corner[0].*field + weight[1] * corner[1].*field + weight[2] * corner[2].*field;
+    }
+};
+
+void paint(Target& target, const Draw& draw, const Spot& spot, size_t index) {
+    const float z = spot.mix(&Corner::z);
+    if (z >= target.depth[index] || z < 0) return;
+    const float distance = 1.0f / spot.mix(&Corner::inverse_w);
+    const auto value = [&](float Corner::* field) { return spot.mix(field) * distance; };
+    const std::uint32_t texel =
+        draw.texture ? sample(*draw.texture, value(&Corner::u), value(&Corner::v)) : 0xFFFFFFFFu;
+    std::uint32_t& pixel = target.image.pixels[index];
+    const std::uint32_t colour = shade(texel, draw.color, value(&Corner::light));
+    if (!draw.backdrop) {
+        target.depth[index] = z;
+        pixel = colour;
+        return;
+    }
+    const auto part = [&](float Corner::* field) { return std::clamp(value(field), 0.0f, 1.0f); };
+    const float alpha = part(&Corner::alpha) * static_cast<float>(texel >> 24) / 255.0f;
+    pixel = backdrop(pixel, colour, {part(&Corner::red), part(&Corner::green), part(&Corner::blue), alpha}, draw.blend);
+}
+
 float edge(const Corner& a, const Corner& b, float x, float y) {
     return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
 }
@@ -79,64 +133,93 @@ void fill(Target& target, const Draw& draw, const Corner (&c)[3], float area) {
             const float w[3] = {edge(c[1], c[2], px, py), edge(c[2], c[0], px, py), edge(c[0], c[1], px, py)};
             if (w[0] < 0 || w[1] < 0 || w[2] < 0) continue;
             if ((w[0] == 0 && !keep[0]) || (w[1] == 0 && !keep[1]) || (w[2] == 0 && !keep[2])) continue;
-            const auto mix = [&](float Corner::* field) {
-                return (w[0] * c[0].*field + w[1] * c[1].*field + w[2] * c[2].*field) * scale;
-            };
-            const size_t index = static_cast<size_t>(y) * width + x;
-            const float z = mix(&Corner::z);
-            if (z >= target.depth[index] || z < 0) continue;
-            const float distance = 1.0f / mix(&Corner::inverse_w);
-            const std::uint32_t texel =
-                draw.texture ? sample(*draw.texture, mix(&Corner::u) * distance, mix(&Corner::v) * distance)
-                             : 0xFFFFFFFFu;
-            target.depth[index] = z;
-            target.image.pixels[index] = shade(texel, draw.color, mix(&Corner::light) * distance);
+            const Spot spot{c, {w[0] * scale, w[1] * scale, w[2] * scale}};
+            paint(target, draw, spot, static_cast<size_t>(y) * width + x);
         }
     }
 }
+
+// A vertex in clip space, where a triangle can still be cut at the near plane.
+struct ClipVertex {
+    float x = 0, y = 0, z = 0, w = 1;
+    float u = 0, v = 0, light = 0;
+    std::uint32_t color = 0xFFFFFFFFu;
+};
 
 struct Projector {
     const Scene& scene;
     Mat4 to_clip;
     int width = 0, height = 0;
 
-    // false if the vertex is behind the camera.
-    bool project(const Draw& draw, const Vertex& vertex, Corner& out) const {
+    ClipVertex clip(const Draw& draw, const Vertex& vertex) const {
         const Vec3 p = vertex.position;
         const float(&m)[4][4] = to_clip.m;
+        const Vec3 moved = transform_point(to_clip, p);
         const float w = m[3][0] * p.x + m[3][1] * p.y + m[3][2] * p.z + m[3][3];
-        if (w <= 1e-5f) return false;
-        const Vec3 clip = transform_point(to_clip, p);
         const Vec3 normal = normalize(transform_direction(draw.world, vertex.normal));
-        const float light = scene.ambient + (1 - scene.ambient) * std::max(0.0f, dot(normal, scene.to_light));
-        out.inverse_w = 1.0f / w;
-        out.x = (clip.x * out.inverse_w + 1) * 0.5f * static_cast<float>(width);
-        out.y = (1 - clip.y * out.inverse_w) * 0.5f * static_cast<float>(height);
-        out.z = clip.z * out.inverse_w;
-        out.u = vertex.u * out.inverse_w;
-        out.v = vertex.v * out.inverse_w;
-        out.light = light * out.inverse_w;
-        return true;
+        const float lit = scene.ambient + (1 - scene.ambient) * std::max(0.0f, dot(normal, scene.to_light));
+        return {moved.x, moved.y, moved.z, w, vertex.u, vertex.v, draw.backdrop ? 1.0f : lit, vertex.color};
+    }
+
+    Corner corner(const ClipVertex& v) const {
+        Corner out;
+        out.inverse_w = 1.0f / v.w;
+        out.x = (v.x * out.inverse_w + 1) * 0.5f * static_cast<float>(width);
+        out.y = (1 - v.y * out.inverse_w) * 0.5f * static_cast<float>(height);
+        out.z = v.z * out.inverse_w;
+        out.u = v.u * out.inverse_w;
+        out.v = v.v * out.inverse_w;
+        out.light = v.light * out.inverse_w;
+        const auto channel = [&](int shift) {
+            return static_cast<float>((v.color >> shift) & 255u) / 255.0f * out.inverse_w;
+        };
+        out.alpha = channel(24);
+        out.red = channel(16);
+        out.green = channel(8);
+        out.blue = channel(0);
+        return out;
     }
 };
+
+ClipVertex between(const ClipVertex& a, const ClipVertex& b, float share) {
+    const auto mix = [share](float from, float to) { return from + (to - from) * share; };
+    return {mix(a.x, b.x), mix(a.y, b.y), mix(a.z, b.z),         mix(a.w, b.w),
+            mix(a.u, b.u), mix(a.v, b.v), mix(a.light, b.light), share < 0.5f ? a.color : b.color};
+}
+
+// The part of a triangle in front of the near plane (z >= 0): nothing, three or four corners.
+int cut_near(const ClipVertex (&in)[3], ClipVertex (&out)[4]) {
+    int count = 0;
+    for (int i = 0; i < 3; ++i) {
+        const ClipVertex &from = in[i], &to = in[(i + 1) % 3];
+        if (from.z >= 0) out[count++] = from;
+        if ((from.z >= 0) != (to.z >= 0)) out[count++] = between(from, to, from.z / (from.z - to.z));
+    }
+    return count;
+}
+
+void render_triangle(Target& target, const Draw& draw, Corner (&corner)[3]) {
+    float area = edge(corner[0], corner[1], corner[2].x, corner[2].y);
+    // Counter-clockwise on screen (y down) has a negative area.
+    if (area == 0 || (area > 0 && !draw.two_sided)) return;
+    if (area < 0) {
+        std::swap(corner[1], corner[2]);
+        area = -area;
+    }
+    fill(target, draw, corner, area);
+}
 
 void render_draw(Target& target, Projector& projector, const Draw& draw) {
     projector.to_clip = projector.scene.projection * projector.scene.view * draw.world;
     for (size_t i = 0; i + 2 < draw.index_count; i += 3) {
-        Corner corner[3];
-        // ponytail: triangles that cross the camera plane are dropped. Clip them once the camera can fly (wave 4).
-        if (!projector.project(draw, draw.vertices[draw.indices[i]], corner[0]) ||
-            !projector.project(draw, draw.vertices[draw.indices[i + 1]], corner[1]) ||
-            !projector.project(draw, draw.vertices[draw.indices[i + 2]], corner[2]))
-            continue;
-        float area = edge(corner[0], corner[1], corner[2].x, corner[2].y);
-        // Counter-clockwise on screen (y down) has a negative area.
-        if (area == 0 || (area > 0 && !draw.two_sided)) continue;
-        if (area < 0) {
-            std::swap(corner[1], corner[2]);
-            area = -area;
+        ClipVertex triangle[3], front[4];
+        for (int v = 0; v < 3; ++v) triangle[v] = projector.clip(draw, draw.vertices[draw.indices[i + v]]);
+        const int count = cut_near(triangle, front);
+        for (int second = 2; second < count; ++second) {
+            Corner corner[3] = {projector.corner(front[0]), projector.corner(front[second - 1]),
+                                projector.corner(front[second])};
+            render_triangle(target, draw, corner);
         }
-        fill(target, draw, corner, area);
     }
 }
 

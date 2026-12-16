@@ -70,6 +70,11 @@ RE_TEST(window_alt_enter_and_escape) {
     check(events.size() == 2 && events[0].key == VK_ESCAPE, "one event for a held key");
     check(events.size() == 2 && events[1].type == fl::Event::Type::Click && events[1].x == 30 && events[1].y == 40,
           "a click with its place");
+    // F10 is a system key to Windows; unhandled it would open the window menu instead of the options.
+    window.take_events();
+    SendMessageA(window.handle(), WM_SYSKEYDOWN, VK_F10, 0);
+    const std::vector<fl::Event> system_key = window.take_events();
+    check(system_key.size() == 1 && system_key[0].key == VK_F10, "F10 arrives as a key");
     SendMessageA(window.handle(), WM_CLOSE, 0, 0);
     check(!window.pump(), "closing the window ends the program");
 }
@@ -139,5 +144,27 @@ RE_TEST_DATA(data_d3d9_matches_software_in_the_menu) {
     check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
     renderer->forget_textures();
     check(renderer->draw(scene, 1280, 720, &again) && again.pixels == picture.pixels, "the same after forgetting");
+}
+
+// And the flight: sky layers that are mixed by their vertex colours, a ship, stations and the HUD.
+RE_TEST_DATA(data_d3d9_matches_software_in_flight) {
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    fl::FrontEnd front(fl::open_install(game_dir), ini, mixer,
+                       [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
+    const fl::Window window("test", 640, 360, kHidden);
+    std::string why;
+    const auto renderer = fl::D3d9Renderer::create(window.handle(), why);
+    if (!renderer) {
+        std::printf("     no comparison: %s\n", why.c_str());
+        return;
+    }
+    front.frame(0.0, 1280, 720);
+    front.fly({"Li01_01_Base", "", 1});
+    const fl::Scene scene = front.frame(0.1, 1280, 720);
+    fl::Image picture;
+    check(renderer->draw(scene, 1280, 720, &picture), "drawn and read back");
+    const double share = difference(picture, fl::render_software(scene, 1280, 720));
+    check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
 }
 #endif

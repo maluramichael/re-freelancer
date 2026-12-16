@@ -1,0 +1,37 @@
+// The picture of a flight: the sky, the system, the player's ship from the chase camera behind it, and the sun.
+#pragma once
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "data/scenery.h"
+#include "game/space.h"
+#include "render/scene.h"
+
+namespace fl {
+
+class FlightView {
+public:
+    // Loads the player's ship. Throws std::runtime_error if the game has no such ship.
+    FlightView(const Install& install, const std::string& ship);
+
+    // The scene must not outlive this view or the space it was made from.
+    Scene show(const Space& space, float aspect);
+
+    // Where a point of the world is in the last picture, in shares of it. false if it is behind the camera.
+    bool project(Vec3 point, float& x, float& y) const;
+
+private:
+    void load_sky(const std::string& system);
+    void add_sun(Scene& scene, const Space& space) const;
+
+    Install install_;
+    std::unique_ptr<Asset> ship_;
+    std::vector<std::unique_ptr<Asset>> sky_;  // the star spheres of the system
+    std::string sky_of_;
+    Image glow_;
+    Mat4 to_clip_;
+    float aspect_ = 1;
+};
+
+}  // namespace fl

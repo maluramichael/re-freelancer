@@ -73,15 +73,10 @@ Route plan(const Space& space, int goal) {
 }  // namespace
 
 Pilot::Pilot(const Install& install, const std::string& base) : install_(install), base_(base) {
-    for (const StarSystem& system : list_systems(install_)) {
-        const StarSystem loaded = load_system(install_, system.nickname);
-        for (const SystemObject& object : loaded.objects)
-            if (same_name(object.dock_with, base)) {
-                system_ = system.nickname;
-                return;
-            }
-    }
-    throw std::runtime_error("no way to dock at: " + base);
+    const std::map<std::string, Base> bases = load_bases(install_);
+    const auto found = bases.find(lower(base));
+    if (found == bases.end()) throw std::runtime_error("unknown base: " + base);
+    system_ = found->second.system;
 }
 
 void Pilot::think(Space& space) {

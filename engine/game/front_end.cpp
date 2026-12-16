@@ -7,7 +7,6 @@
 #include "assets/texture.h"
 #include "core/files.h"
 #include "core/text.h"
-#include "data/texts.h"
 #include "data/universe.h"
 #include "render/system_scene.h"
 
@@ -98,22 +97,27 @@ std::string option_label(std::string_view id, bool german) {
 }  // namespace
 
 FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts)
-    : ini_(ini), settings_(read_settings(ini)), mixer_(mixer), texts_(std::move(texts)) {
-    build_menu(install);
+    : install_(install),
+      names_(load_texts(install)),
+      ini_(ini),
+      settings_(read_settings(ini)),
+      mixer_(mixer),
+      texts_(std::move(texts)) {
+    build_menu();
     load_assets(install);
     if (!settings_.skip_intro) films_ = startup_films(install);
     start_film();
 }
 
 // Entries and option rows, with the labels of the game.
-void FrontEnd::build_menu(const Install& install) {
-    const Texts names = load_texts(install);
+void FrontEnd::build_menu() {
     const auto name = [&](std::uint32_t id, const char* fallback) {
-        const std::string text = names.name(id);
+        const std::string text = names_.name(id);
         return text.empty() ? std::string(fallback) : text;
     };
     // ponytail: our own option rows know German and English; the data tells which one.
-    const bool german = names.name(kNewGame) == "NEUES SPIEL";
+    german_ = names_.name(kNewGame) == "NEUES SPIEL";
+    const bool german = german_;
 
     items_ = {{Screen::Space, name(kNewGame, "NEW GAME"), true},
               {Screen::Menu, name(kLoadGame, "LOAD GAME"), false},  // saves come with wave 5
@@ -209,8 +213,38 @@ void FrontEnd::activate() {
     sound(confirm_);
     if (item.leads_to == Screen::Options)
         open_options();
+    else if (item.leads_to == Screen::Space)
+        new_game();
     else
         enter(item.leads_to);
+}
+
+// A new game begins where the story does: in front of Planet Manhattan.
+void FrontEnd::new_game() {
+    fly({});
+}
+
+void FrontEnd::fly(const FlightStart& start) {
+    auto voyage = std::make_unique<Voyage>(install_, names_, german_);
+    voyage->launch(start.place.empty() ? "Li01_01_Base" : start.place);
+    if (!start.autopilot.empty()) voyage->fly_to(start.autopilot);
+    voyage->set_time_factor(start.time_factor);
+    voyage_ = std::move(voyage);
+    ++generation_;  // the pictures of an earlier flight are gone
+    skip_films();
+    enter(Screen::Space);
+}
+
+void FrontEnd::release(int code) {
+    if (voyage_) voyage_->release(code);
+}
+
+void FrontEnd::button_up() {
+    if (voyage_) voyage_->button(false);
+}
+
+void FrontEnd::blur() {
+    if (voyage_) voyage_->release_all();
 }
 
 void FrontEnd::open_options() {
@@ -269,7 +303,9 @@ void FrontEnd::key(int code) {
             if (code == kEscape || code == kEnter || code == kSpace) end_film();
             break;
         case Screen::Menu:
-            if (code == kF10)
+            if (code == kEscape && voyage_)
+                enter(Screen::Space);
+            else if (code == kF10)
                 open_options();
             else
                 menu_key(code);
@@ -278,8 +314,15 @@ void FrontEnd::key(int code) {
             options_key(code);
             break;
         case Screen::Space:
-            if (code == kEscape) enter(Screen::Menu);
-            if (code == kF10) open_options();
+            if (code == kEscape && !voyage_->cancel()) {
+                voyage_->release_all();
+                enter(Screen::Menu);
+            } else if (code == kF10) {
+                voyage_->release_all();
+                open_options();
+            } else {
+                voyage_->press(code);
+            }
             break;
         case Screen::Quit:
             break;
@@ -296,6 +339,11 @@ int FrontEnd::item_at(int x, int y) const {
 }
 
 void FrontEnd::move(int x, int y) {
+    if (screen_ == Screen::Space) {
+        const float half = static_cast<float>(height_) / 2;
+        voyage_->point((static_cast<float>(x) - static_cast<float>(width_) / 2) / half,
+                       static_cast<float>(y) / half - 1);
+    }
     if (screen_ == Screen::Menu) select(item_at(x, y));
     if (screen_ != Screen::Options || !canvas_.text_width) return;
     const float scale = static_cast<float>(height_) / kOptionsHeight;
@@ -308,7 +356,10 @@ void FrontEnd::move(int x, int y) {
 void FrontEnd::click(int x, int y) {
     if (screen_ == Screen::Film)
         end_film();
-    else if (screen_ == Screen::Menu && item_at(x, y) >= 0 && items_[item_at(x, y)].enabled) {
+    else if (screen_ == Screen::Space) {
+        move(x, y);
+        voyage_->button(true);
+    } else if (screen_ == Screen::Menu && item_at(x, y) >= 0 && items_[item_at(x, y)].enabled) {
         select(item_at(x, y));
         activate();
     } else if (screen_ == Screen::Options && canvas_.text_width) {
@@ -368,6 +419,19 @@ void FrontEnd::draw_options(Painter& painter) {
     canvas_.text = {};
 }
 
+Scene FrontEnd::flight(double seconds, float aspect) {
+    voyage_->advance(seconds);
+    // The HUD changes its numbers all the time: their pictures must not pile up.
+    if (texts_.size() > 600) {
+        texts_.clear();
+        ++generation_;
+    }
+    Scene scene = voyage_->show(aspect);
+    Painter painter(scene, texts_, width_, height_);
+    voyage_->draw_hud(painter);
+    return scene;
+}
+
 Scene FrontEnd::frame(double seconds, int width, int height) {
     if (height != height_) {
         texts_.clear();  // letters in other sizes
@@ -387,6 +451,7 @@ Scene FrontEnd::frame(double seconds, int width, int height) {
         if (!more) end_film();
     }
 #endif
+    if (screen_ == Screen::Space) return flight(seconds, aspect);
     Scene scene;
     Painter painter(scene, texts_, width_, height_);
     if (screen_ == Screen::Film) {

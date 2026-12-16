@@ -26,7 +26,7 @@ First release of re-freelancer, a new engine for Freelancer (2003). It is an ear
 - Cruise and trade lane speeds are estimates.
 
 **Good to know**
-- A console window opens next to the game. Closing it closes the game.
+- A console window flashes for a moment when the game starts.
 - To change the game folder, run the setup again.
 - Your save (`autosave.fl`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
 - Folder names with characters outside your Windows code page are not supported.

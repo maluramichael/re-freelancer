@@ -8,6 +8,14 @@ An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, 
 
 There is nothing to play yet. The program opens a window and shows the system the story begins in: the camera circles its planet, with stations and other objects where the game places them, drawn with Direct3D 9 (GDI as fallback). Suns, atmospheres, nebulae and asteroid fields are not drawn yet.
 
+## Status
+
+<!-- status:start -->
+**Features: 11 of 46 (24 %).** Data 7/9, Graphics 3/7, Front end 0/5, Space 1/8, Bases 0/6, Combat 0/4, Story 0/3, Extras 0/4. As of 2026-12-16 16:18, details in [docs/progress.md](docs/progress.md).
+
+![Progress](docs/progress.svg)
+<!-- status:end -->
+
 <!-- gallery:start -->
 | | |
 |---|---|
@@ -16,14 +24,6 @@ There is nothing to play yet. The program opens a window and shows the system th
 <!-- gallery:end -->
 
 The pictures are drawn by this engine from the original game data. The art in them belongs to the rights holders of the game.
-
-## Status
-
-<!-- status:start -->
-**Features: 11 of 46 (24 %).** Data 7/9, Graphics 3/7, Front end 0/5, Space 1/8, Bases 0/6, Combat 0/4, Story 0/3, Extras 0/4. As of 2026-12-16 16:18, details in [docs/progress.md](docs/progress.md).
-
-![Progress](docs/progress.svg)
-<!-- status:end -->
 
 ## Requirements
 

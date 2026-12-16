@@ -41,7 +41,30 @@ std::vector<IniSection> sections_of(const Install& install, const std::string& b
     return found;
 }
 
+// rumor = from where in the story, to where, weight, text
+std::uint32_t first_rumor(const IniSection& character) {
+    for (const IniEntry& entry : character.entries) {
+        // ponytail: the story does not move yet, so only what is told from its first state on.
+        if (same_name(entry.name, "rumor") && entry.values.size() >= 4 &&
+            same_name(entry.values[0].text, "base_0_rank"))
+            return static_cast<std::uint32_t>(number(entry.values[3]));
+    }
+    return 0;
+}
+
 }  // namespace
+
+std::vector<Patron> load_patrons(const Install& install, const std::string& base) {
+    std::vector<Patron> patrons;
+    for (const IniSection& section : sections_of(install, base)) {
+        if (!same_name(section.name, "GF_NPC") || !same_name(text_value(section, "room"), "bar")) continue;
+        const IniEntry* name = find_entry(section, "individual_name");
+        const Patron patron{name && !name->values.empty() ? static_cast<std::uint32_t>(number(name->values[0])) : 0,
+                            first_rumor(section)};
+        if (patron.name && patron.rumor) patrons.push_back(patron);
+    }
+    return patrons;
+}
 
 std::vector<Person> load_fixtures(const Install& install, const std::string& base, const std::string& room) {
     const std::vector<IniSection> sections = sections_of(install, base);

@@ -14,7 +14,12 @@ struct Texts {
 
     // "" if the number has no name.
     std::string name(std::uint32_t id) const;
+    // The words of an infocard without its markup, "" if there is none of that number.
+    std::string card(std::uint32_t id) const;
 };
+
+// What the <TEXT> elements of an infocard hold, a blank between them.
+std::string plain_words(const std::string& xml);
 
 // Reads EXE/resources.dll and the DLLs of [Resources]; a number is (position of the DLL << 16) | number inside it.
 Texts load_texts(const Install& install);

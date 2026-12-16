@@ -14,6 +14,7 @@
 #include "game/flight_view.h"
 #include "game/pilot.h"
 #include "game/space.h"
+#include "game/talk.h"
 #include "game/trade.h"
 #include "game/visit.h"
 #include "ui/painter.h"
@@ -65,7 +66,8 @@ private:
     void hear(const SpaceEvent& event);
     void undock();
     void step(Visit::Step step);
-    void open_trade();  // in the room of the trader
+    void open_counter();  // the list of the room: the trader's wares, the people of the bar
+    void close_counter();
     void save() const;
     std::string place_name(const std::string& base) const;
     std::string object_name(const Thing& thing) const;
@@ -87,6 +89,7 @@ private:
     std::string docked_;
     std::unique_ptr<Visit> visit_;  // while docked
     std::unique_ptr<Trade> trade_;  // while in the trader's room
+    std::unique_ptr<Talk> talk_;    // while in the bar
     PlayerState player_;
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;

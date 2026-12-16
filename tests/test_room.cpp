@@ -9,6 +9,8 @@
 #include "data/stage.h"
 #include "data/universe.h"
 #include "game/room_view.h"
+#include "game/talk.h"
+#include "platform/text.h"
 #include "re/test.h"
 #include "render/soft_renderer.h"
 
@@ -83,3 +85,39 @@ RE_TEST_DATA(data_the_people_of_manhattan_stand_and_move) {
             fl::write_bmp(std::string(folder) + "/people-" + name + ".bmp", later);
     }
 }
+
+// Somebody in the bar has something to tell. Only counted: the words are the game's.
+RE_TEST_DATA(data_the_bar_of_manhattan_has_something_to_tell) {
+    const fl::Install install = fl::open_install(game_dir);
+    fl::Talk talk(fl::load_patrons(install, "Li01_01_Base"), fl::load_texts(install));
+    check(talk.size() > 0, "nobody to talk to");
+    check(talk.press(0x28), "down does not choose");
+}
+
+// The words of an infocard without its markup.
+RE_TEST(plain_words_of_an_infocard) {
+    const std::string card = "<RDL><PUSH/><TEXT>Fuel &amp; ore</TEXT><PARA/><TEXT>are &lt;cheap&gt;</TEXT><POP/></RDL>";
+    check(fl::plain_words(card) == "Fuel & ore are <cheap>", fl::plain_words(card));
+    check(fl::plain_words("<RDL><TEXT>open").empty(), "an unclosed element counts");
+}
+
+#ifdef _WIN32
+// The list and the words, with words of our own: they must break into lines and stay clear of the buttons.
+RE_TEST(picture_of_a_talk) {
+    fl::Texts texts;
+    texts.names[1] = "Jane Doe";
+    std::string words;
+    for (int i = 0; i < 24; ++i) words += "Somebody has a long story to tell about nothing at all. ";
+    texts.infocards[2] = "<RDL><TEXT>" + words.substr(0, 420) + "</TEXT></RDL>";
+    fl::Talk talk({{1, 2}, {1, 2}, {1, 2}}, texts);
+    check(talk.click({0.05f, 0.13f}), "the second name is not hit");
+    check(!talk.click({0.5f, 0.5f}), "the middle of the picture is a name");
+    fl::TextCache cache([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
+    fl::Scene scene;
+    fl::Painter painter(scene, cache, 640, 360);
+    talk.draw(painter);
+    const fl::Image picture = fl::render_software(scene, 640, 360);
+    if (const char* folder = std::getenv("FREELANCER_PICTURES"))
+        fl::write_bmp(std::string(folder) + "/talk.bmp", picture);
+}
+#endif

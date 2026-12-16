@@ -42,10 +42,11 @@ Space | Trade lanes and jump gates | data_autopilot_flies_from_base_to_base
 Space | Jump holes | -
 Space | Navigation map | -
 
-Bases | Rooms and the way between them | -
+Bases | Rooms and the way between them | data_rooms_of_every_base_load,data_front_end_trades_and_loads
 Bases | Scene scripts and cut scenes | -
-Bases | Conversations | -
-Bases | Commodity trade | -
+Bases | People in the rooms and their motions | data_the_people_of_manhattan_stand_and_move
+Bases | Conversations | data_the_bar_of_manhattan_has_something_to_tell,plain_words_of_an_infocard
+Bases | Commodity trade | trading_needs_money_room_and_goods,data_new_player_and_market_of_manhattan
 Bases | Ships and equipment dealer | -
 Bases | Job board | -
 
@@ -54,7 +55,7 @@ Combat | Computer pilots | -
 Combat | Loot and tractor beam | -
 Combat | Reputation with the factions | -
 
-Story | New game up to the first launch | -
+Story | New game up to the first launch | data_front_end_trades_and_loads
 Story | Story missions in order | -
 Story | Free play after the campaign | -
 

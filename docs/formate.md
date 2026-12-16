@@ -97,6 +97,7 @@ Felder nach Librelancer (MIT), die Richtungen der Matrizen an den Daten geprüft
 - Belegt: `Bone to root` (9 + 3 Gleitkommazahlen) führt vom Modell in den Knochen; der Gelenkursprung liegt im Raum des Elternknochens (Abweichung 0 an zwei Körpern).
 - Belegt: Der Halspunkt `hp_neck` eines Kopfes steht in einer Knochendatei, die `Cmpnd` nicht nennt. Kopf an `hp_neck`, Hände an `hp_left b` und `hp_right b` des Körpers.
 - `.anm` (UTF): `Animation/Script/<Name>` mit `Root height` und je Gelenk `Channel`: `Header` = Anzahl, Abstand (negativ: jeder Schlüssel trägt seine Zeit), Art (1 Winkel, 2 Verschiebung, 4 Quaternion, 0x40 und 0x80 gepackt in 3 mal `int16`).
+- Gespräche in der Bar: `[GF_NPC]` mit `room = bar`, `individual_name` (Textnummer) und `rumor = ab Stand, bis Stand, Gewicht, Textnummer`. Die Gerüchte sind Infokarten (XML in den DLLs), gezeigt wird der Inhalt der `<TEXT>`-Elemente. Bisher nur die Gerüchte ab `base_0_rank`, weil der Missionsstand noch nicht läuft. Belegt: in binären INI-Dateien sind die Nummern Zahlen, keine Texte.
 - Offen: Übergänge zwischen zwei Bewegungen werden noch nicht gemischt, die Figur wird als Ganzes mit einem Lichtwert beleuchtet.
 
 ## Weltraum (Welle 4)

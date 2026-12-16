@@ -315,5 +315,7 @@ RE_TEST_DATA(data_front_end_trades_and_loads) {
     click_item(*front, 1, 640, 360);
     check(front->screen() == fl::Screen::Space && front->voyage()->player().money == money, "the money is kept");
     check(!front->voyage()->docked().empty() && !front->voyage()->player().cargo.empty(), "docked, with cargo");
+    front->key('1');  // the first button of a room launches
+    check(front->voyage()->docked().empty(), "not in space after the launch");
     std::remove(save.c_str());
 }

@@ -49,6 +49,17 @@ The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with
 | `game/flight_view` | chase camera, sky, fog, sun glow |
 | `game/voyage` | keys and mouse to controls, fixed ticks, HUD, developer tools |
 
+## Bases
+
+| File | What it does |
+|---|---|
+| `data/room`, `data/stage` | the rooms of a base and the set scene of one: models, lights, camera, markers |
+| `data/people`, `game/cast` | who stands where, put together from body, head and hands, moving as the scripts say |
+| `game/room_view`, `game/visit` | the picture of a room with its baked light, and the buttons to the other rooms |
+| `data/market`, `game/trade` | what a base buys and sells, and the trader's list |
+| `game/talk` | the people of the bar and what they tell |
+| `data/save` | the player's state, read from the game's new-player file and written when one lands or takes off |
+
 The autopilot calls nothing a player cannot: it selects targets and orders goto or dock. Drawing reads the space and never changes it.
 
 ## Choices

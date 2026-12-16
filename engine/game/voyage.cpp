@@ -54,7 +54,7 @@ void Voyage::launch(const std::string& place) {
     space_.enter(system);
     docked_.clear();
     visit_.reset();
-    trade_.reset();
+    close_counter();
     ++pictures_;
     if (base != bases_.end()) {
         const int dock = space_.sector().find_base(place);
@@ -82,7 +82,7 @@ void Voyage::land(const std::string& base) {
         visit_.reset();
     }
     player_.base = base;
-    open_trade();
+    open_counter();
     save();
 }
 
@@ -90,8 +90,15 @@ void Voyage::save() const {
     if (save_) save_(player_);
 }
 
-void Voyage::open_trade() {
+void Voyage::close_counter() {
     trade_.reset();
+    talk_.reset();
+}
+
+void Voyage::open_counter() {
+    close_counter();
+    if (visit_ && same_name(visit_->room(), "Bar"))
+        talk_ = std::make_unique<Talk>(load_patrons(install_, docked_), texts_);
     if (!visit_ || !same_name(visit_->room(), "Trader")) return;
     try {
         const int hold = load_flight_stats(install_, player_.ship, "msn_playerloadout").hold;
@@ -104,7 +111,7 @@ void Voyage::open_trade() {
 void Voyage::step(Visit::Step step) {
     if (step == Visit::Step::Room) {
         ++pictures_;
-        open_trade();
+        open_counter();
     }
     if (step == Visit::Step::Launch) undock();
 }
@@ -118,6 +125,7 @@ void Voyage::pick(Point share) {
         save();
         return;
     }
+    if (talk_ && talk_->click(share)) return;
     if (visit_) step(visit_->click(share));
 }
 
@@ -129,7 +137,7 @@ void Voyage::press(int code) {
     if (visit_ && code != kF5 && code != kF9) {
         if (trade_ && trade_->press(code, player_))
             save();
-        else
+        else if (!talk_ || !talk_->press(code))
             step(visit_->press(code));
         return;
     }
@@ -149,7 +157,7 @@ void Voyage::press(int code) {
         space_.ship() = snapshot_.ship;
         docked_.clear();
         visit_.reset();
-        trade_.reset();
+        close_counter();
         ++pictures_;
     }
 }
@@ -231,7 +239,7 @@ void Voyage::undock() {
     save();
     docked_.clear();
     visit_.reset();
-    trade_.reset();
+    close_counter();
     ++pictures_;
     message_.clear();
 }
@@ -305,6 +313,7 @@ void Voyage::draw_hud(Painter& painter) const {
     if (visit_) {
         painter.text({0.01f * w, 0.01f * h}, place_name(docked_), size, 0xFFC0D8F0u);
         if (trade_) trade_->draw(painter, player_);
+        if (talk_) talk_->draw(painter);
         visit_->draw(painter);
         return;
     }

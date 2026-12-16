@@ -11,7 +11,7 @@ What you can do now is fly. "New game" undocks at Planet Manhattan: flight with 
 ## Status
 
 <!-- status:start -->
-**Features: 27 of 52 (52 %).** Data 10/11, Graphics 5/8, Front end 4/6, Space 7/10, Bases 0/6, Combat 0/4, Story 0/3, Extras 1/4. As of 2026-12-16 22:02, details in [docs/progress.md](docs/progress.md).
+**Features: 32 of 53 (60 %).** Data 10/11, Graphics 5/8, Front end 4/6, Space 7/10, Bases 4/7, Combat 0/4, Story 1/3, Extras 1/4. As of 2026-12-16 23:05, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->

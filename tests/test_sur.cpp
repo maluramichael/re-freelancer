@@ -15,7 +15,7 @@
 using re::test::check;
 
 RE_TEST(sur_rejects_damaged_files) {
-    for (const std::string text :
+    for (const std::string& text :
          {std::string(""), std::string("vers\0\0\0\0", 8), std::string("vers\0\0\0@abc", 11)}) {
         bool thrown = false;
         try {
@@ -26,6 +26,20 @@ RE_TEST(sur_rejects_damaged_files) {
         check(thrown, "an exception, not a read outside the data");
     }
 }
+
+namespace {
+
+// How many parts of a collision file are the whole model or one of its parts.
+size_t parts_in_model(const std::vector<fl::SurPart>& sur, const std::string& model_path) {
+    const fl::Model model = fl::load_model(fl::Utf::parse(fl::read_file(model_path)));
+    return static_cast<size_t>(std::count_if(sur.begin(), sur.end(), [&](const fl::SurPart& part) {
+        return part.id == 0 || std::any_of(model.parts.begin(), model.parts.end(), [&](const fl::ModelPart& named) {
+                   return fl::name_crc(named.name) == part.id;
+               });
+    }));
+}
+
+}  // namespace
 
 RE_TEST_DATA(data_all_collision_files_parse) {
     const fl::Install install = fl::open_install(game_dir);
@@ -47,15 +61,8 @@ RE_TEST_DATA(data_all_collision_files_parse) {
             // Parts must find their model part.
             const std::string model_path = path.substr(0, path.size() - 4) + ".cmp";
             if (!std::ifstream(model_path)) continue;
-            const fl::Model model = fl::load_model(fl::Utf::parse(fl::read_file(model_path)));
-            for (const fl::SurPart& part : sur) {
-                ++named;
-                matched +=
-                    part.id == 0 || std::any_of(model.parts.begin(), model.parts.end(),
-                                                [&](const fl::ModelPart& p) { return fl::name_crc(p.name) == part.id; })
-                        ? 1
-                        : 0;
-            }
+            named += sur.size();
+            matched += parts_in_model(sur, model_path);
         } catch (const std::exception& error) {
             std::printf("     %s: %s\n", path.c_str(), error.what());
             ++bad;

@@ -119,7 +119,7 @@ int shoot(const PlayOptions& options, const Install& install) {
     front.skip_films();  // a picture of the menu, or of a flight after `after` seconds
     if (flies(options)) {
         front.fly(options.flight);
-        for (double flown = 0; flown < options.after; flown += 0.1) front.voyage()->advance(0.1);
+        for (int step = 0; step * 0.1 < options.after; ++step) front.voyage()->advance(0.1);
     }
     write_bmp(options.shot, render_software(front.frame(0.0, 1920, 1080), 1920, 1080));
     return 0;

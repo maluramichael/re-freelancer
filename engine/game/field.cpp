@@ -15,7 +15,7 @@ float chance(int x, int y, int z) {
 
 // The cubes of the grid that touch a box around `at`, as cube numbers.
 struct Span {
-    int low[3], high[3];
+    int low[3] = {}, high[3] = {};
     Span(Vec3 at, float reach, float cube) {
         const float mid[3] = {at.x, at.y, at.z};
         for (int axis = 0; axis < 3; ++axis) {

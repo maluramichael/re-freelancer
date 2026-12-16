@@ -17,6 +17,7 @@ constexpr float kLaneRadius = 150;
 Solid make_solid(const SurHull& hull, const Mat4& to_model) {
     Solid solid;
     std::vector<Vec3> points;
+    points.reserve(hull.points.size());
     for (const Vec3 point : hull.points) points.push_back(transform_point(to_model, point));
     for (const Vec3 point : points) solid.center = solid.center + point * (1.0f / static_cast<float>(points.size()));
     for (const Vec3 point : points) solid.radius = std::max(solid.radius, length(point - solid.center));

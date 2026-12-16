@@ -10,7 +10,7 @@ Data | Load every model with its parts and joints | data_all_models_load
 Data | Load every ship with its material libraries | data_all_ships_load
 Data | Decode every texture | data_all_textures_decode
 Data | Names and texts from the resource libraries | resource_dll_strings,data_names_resolve
-Data | Collision surfaces | -
+Data | Collision surfaces | sur_rejects_damaged_files,data_all_collision_files_parse
 Data | Decode every sound and music file | data_all_sounds_decode
 Data | Hardpoints of the models | data_hardpoints_of_all_ships
 Data | Voices | -
@@ -22,7 +22,7 @@ Graphics | Menu and text over the scene, the same in both renderers | data_d3d9_
 Graphics | Animated parts and characters | -
 Graphics | Levels of detail | -
 Graphics | Effects and particles | -
-Graphics | Nebulae, asteroid fields, sky and lights | -
+Graphics | Nebulae, asteroid fields and sky | data_fields_of_new_york,data_d3d9_matches_software_in_flight
 
 Front end | Intro films, can be skipped | data_films_decode,data_front_end_leads_through_the_menu
 Front end | Main menu | data_front_end_starts_in_the_menu,data_front_end_leads_through_the_menu
@@ -32,12 +32,14 @@ Front end | Music | data_front_end_starts_in_the_menu
 Front end | Save and load | -
 
 Space | Star systems with their objects | data_all_systems_load,data_system_picture
-Space | Flight with mouse and keyboard | -
-Space | Camera and cockpit views | -
-Space | Head-up display | -
-Space | Collisions | -
-Space | Docking | -
-Space | Trade lanes, jump gates and jump holes | -
+Space | Flight with mouse and keyboard | flight_speeds_of_the_starting_ship,flight_turns_the_way_of_the_stick,data_front_end_flies
+Space | Chase camera | data_d3d9_matches_software_in_flight
+Space | Cockpit view | -
+Space | Head-up display | data_front_end_flies
+Space | Collisions | zones_know_what_they_hold,data_autopilot_flies_from_base_to_base
+Space | Docking | data_autopilot_flies_from_base_to_base
+Space | Trade lanes and jump gates | data_autopilot_flies_from_base_to_base
+Space | Jump holes | -
 Space | Navigation map | -
 
 Bases | Rooms and the way between them | -

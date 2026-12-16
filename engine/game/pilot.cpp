@@ -72,7 +72,7 @@ Route plan(const Space& space, int goal) {
 
 }  // namespace
 
-Pilot::Pilot(const Install& install, const std::string& base) : install_(install), base_(base) {
+Pilot::Pilot(Install install, const std::string& base) : install_(std::move(install)), base_(base) {
     const std::map<std::string, Base> bases = load_bases(install_);
     const auto found = bases.find(lower(base));
     if (found == bases.end()) throw std::runtime_error("unknown base: " + base);

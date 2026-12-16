@@ -1,14 +1,19 @@
 {
  "cases": [
+  "data_all_collision_files_parse",
   "data_all_models_load",
   "data_all_ships_load",
   "data_all_sounds_decode",
   "data_all_systems_load",
   "data_all_textures_decode",
+  "data_autopilot_flies_from_base_to_base",
   "data_d3d9_matches_software",
+  "data_d3d9_matches_software_in_flight",
   "data_d3d9_matches_software_in_space",
   "data_d3d9_matches_software_in_the_menu",
+  "data_fields_of_new_york",
   "data_films_decode",
+  "data_front_end_flies",
   "data_front_end_leads_through_the_menu",
   "data_front_end_skip_films_by_switch",
   "data_front_end_starts_in_the_menu",
@@ -21,6 +26,8 @@
   "data_ship_picture",
   "data_system_picture",
   "data_utf_files_parse",
+  "flight_speeds_of_the_starting_ship",
+  "flight_turns_the_way_of_the_stick",
   "ini_reads_binary",
   "ini_reads_text",
   "launcher_arguments_survive_the_command_line",
@@ -30,11 +37,13 @@
   "render_light_depth_and_culling",
   "resource_dll_strings",
   "settings_keep_what_they_do_not_know",
+  "sur_rejects_damaged_files",
   "texture_decodes_dds_and_tga",
   "utf_reads_tree",
   "utf_rejects_damage",
   "wave_rejects_damaged_files",
-  "window_alt_enter_and_escape"
+  "window_alt_enter_and_escape",
+  "zones_know_what_they_hold"
  ],
  "progress": {
   "ini_files": [

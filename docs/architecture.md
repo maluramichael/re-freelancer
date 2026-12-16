@@ -8,14 +8,14 @@ launcher/ re-freelancer-launcher(.exe): every setting and switch as a control
 engine/   library without any dependency upwards
   core/     files, path lookup, bounds-checked byte views, vector math, BMP output
   assets/   one reader per file format (UTF, INI, mesh, model, sphere, material, texture, resource DLL)
-  data/     what the game is made of, built from assets (installation, ships, texts, universe, scenery)
+  data/     what the game is made of, built from assets (installation, ships, texts, universe, scenery, fields)
   render/   a scene (list of draws, built from a model or a star system) and two renderers for it: software and Direct3D 9
   platform/ the window and text drawn by the system (Win32)
   audio/    software mixer and the sound card (waveOut)
   video/    films through the Windows Media Format SDK
   config/   freelancer.ini next to the program, the table of the launcher
   ui/       flat pictures and text over a scene
-  game/     the front end: films, main menu, options, the way into the game
+  game/     the front end (films, main menu, options) and the flight: sector, flight model, autopilot, HUD
 third_party/ minimp3
 tests/    freelancer_test, format cases without game data and data cases with it
 tools/    build and check scripts
@@ -36,6 +36,20 @@ The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with
 ## Front end
 
 `FrontEnd` has no window and no sound card: keys, clicks and elapsed time go in, a `Scene` with flat quads on top comes out, sound goes into the `Mixer`. `app/play.cpp` connects it to the window, a renderer and the sound card; tests drive it directly. Unattended runs open no sound card and neither read nor write `freelancer.ini`.
+
+## Flight
+
+| File | What it does |
+|---|---|
+| `game/flight` | one ship, one tick of 1/60 s: controls in, position and turn out |
+| `game/sector` | one system as a place: things with docks and collision hulls, fields, kinds of rock |
+| `game/field` | the rocks around a place: a field's cube repeated on a grid, the same every time |
+| `game/space` | the player's ship in a sector: orders (goto, dock), trade lanes, jumps, collisions, events |
+| `game/pilot` | the autopilot: a route across systems, given as the orders a player would give |
+| `game/flight_view` | chase camera, sky, fog, sun glow |
+| `game/voyage` | keys and mouse to controls, fixed ticks, HUD, developer tools |
+
+The autopilot calls nothing a player cannot: it selects targets and orders goto or dock. Drawing reads the space and never changes it.
 
 ## Choices
 

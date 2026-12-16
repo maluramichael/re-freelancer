@@ -42,7 +42,7 @@ bool steers(const Controls& c) {
 
 }  // namespace
 
-Space::Space(const Install& install, const FlightStats& stats) : install_(install), stats_(stats) {}
+Space::Space(Install install, const FlightStats& stats) : install_(std::move(install)), stats_(stats) {}
 
 void Space::enter(const std::string& system) {
     sector_ = load_sector(install_, system);
@@ -71,9 +71,9 @@ void Space::select_next(int step) {
     for (size_t i = 0; i < sector_.things.size(); ++i)
         if (sector_.things[i].object.name != 0)
             near.emplace_back(length(sector_.things[i].object.position - ship_.position), static_cast<int>(i));
-    if (near.empty()) return;
-    std::sort(near.begin(), near.end());
     const int count = static_cast<int>(near.size());
+    if (count <= 0) return;
+    std::sort(near.begin(), near.end());
     int at = step > 0 ? -1 : 0;
     for (int i = 0; i < count; ++i)
         if (near[static_cast<size_t>(i)].second == target_) at = i;

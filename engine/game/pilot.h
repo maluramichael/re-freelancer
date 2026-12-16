@@ -11,7 +11,7 @@ namespace fl {
 class Pilot {
 public:
     // Throws std::runtime_error for an unknown base.
-    Pilot(const Install& install, const std::string& base);
+    Pilot(Install install, const std::string& base);
 
     // Gives the next order when the ship has none; call it before every tick.
     void think(Space& space);

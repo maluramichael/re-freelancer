@@ -6,12 +6,12 @@
 
 An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later, with a native macOS build planned. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
 
-There is nothing to play yet. The program starts into the main menu with music, can show the intro films, and has an options screen and a launcher. "New game" shows the system the story begins in: the camera circles its planet, with stations and other objects where the game places them, drawn with Direct3D 9 (GDI as fallback). Flight, bases and combat do not exist yet; suns, atmospheres, nebulae and asteroid fields are not drawn.
+What you can do now is fly. "New game" undocks at Planet Manhattan: flight with mouse and keyboard, docking, trade lanes, jump gates, asteroid fields and nebulae, drawn with Direct3D 9 (GDI as fallback). An autopilot can take you to any base, using only the orders a player has. There are no rooms on bases, no people, no trade, no combat and no story yet, so it is not a game yet. Cruise and trade lane speed are estimates.
 
 ## Status
 
 <!-- status:start -->
-**Features: 19 of 50 (38 %).** Data 9/11, Graphics 4/8, Front end 4/6, Space 1/8, Bases 0/6, Combat 0/4, Story 0/3, Extras 1/4. As of 2026-12-16 21:22, details in [docs/progress.md](docs/progress.md).
+**Features: 27 of 52 (52 %).** Data 10/11, Graphics 5/8, Front end 4/6, Space 7/10, Bases 0/6, Combat 0/4, Story 0/3, Extras 1/4. As of 2026-12-16 22:02, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
@@ -19,9 +19,10 @@ There is nothing to play yet. The program starts into the main menu with music, 
 <!-- gallery:start -->
 | | |
 |---|---|
-| ![The main menu](docs/images/menu.jpg)<br>The main menu | ![The system the story begins in](docs/images/start-system.jpg)<br>The system the story begins in |
-| ![Another system: planet and station](docs/images/second-system.jpg)<br>Another system: planet and station | ![A station seen from close by](docs/images/station.jpg)<br>A station seen from close by |
-| ![A ship, textured and lit](docs/images/ship.jpg)<br>A ship, textured and lit |  |
+| ![The main menu](docs/images/menu.jpg)<br>The main menu | ![A new game: launched from Planet Manhattan](docs/images/flight.jpg)<br>A new game: launched from Planet Manhattan |
+| ![The autopilot in a trade lane](docs/images/trade-lane.jpg)<br>The autopilot in a trade lane | ![A debris field across a trade lane](docs/images/debris.jpg)<br>A debris field across a trade lane |
+| ![The system the story begins in](docs/images/start-system.jpg)<br>The system the story begins in | ![Another system: planet and station](docs/images/second-system.jpg)<br>Another system: planet and station |
+| ![A station seen from close by](docs/images/station.jpg)<br>A station seen from close by | ![A ship, textured and lit](docs/images/ship.jpg)<br>A ship, textured and lit |
 <!-- gallery:end -->
 
 The pictures are drawn by this engine from the original game data. The art in them belongs to the rights holders of the game.
@@ -43,9 +44,19 @@ Without `-data` the program looks for the game in its own folder. `re-freelancer
 | Key | Effect |
 |---|---|
 | Up, Down, Enter or the mouse | choose in the menu |
+| W, S | throttle |
+| A, D | strafe |
+| Shift+W | cruise engines |
+| Tab | thruster |
+| X, Z | reverse, engine kill |
+| Space or left mouse button | steer with the mouse |
+| T, Shift+T | next or previous target |
+| F2, F3 | fly to the target, dock with it |
+| Enter | launch again after docking |
+| F5, F9 | take and restore a snapshot (developer tool) |
 | F10 | options: window, size, renderer, music, sounds, intro films |
 | Esc, Enter, Space or a click | skip an intro film |
-| Esc | close the options, leave the game view |
+| Esc | stop the autopilot, open the menu, close the options |
 | Alt+Enter | window or full screen |
 
 | Option | Effect |
@@ -53,6 +64,10 @@ Without `-data` the program looks for the game in its own folder. `re-freelancer
 | `-skipintro` | no intro films (also the default setting) |
 | `-system <nickname>` | show a star system from `DATA/UNIVERSE/universe.ini` instead of the menu |
 | `-at <nickname>` | look at one object of that system (of `Li01` without `-system`) |
+| `-start <base or object>` | start the flight there |
+| `-autopilot <base>` | let the autopilot fly to that base |
+| `-timefactor <n>` | run the flight n times as fast |
+| `-after <seconds>` | with `-shot`: the picture after that much flight |
 | `-ship <nickname>` | show one ship from `DATA/SHIPS/shiparch.ini` instead |
 | `-renderer d3d9` or `gdi` | force a renderer |
 | `-shot <file.bmp>` | write one picture in 1920x1080 without a window |

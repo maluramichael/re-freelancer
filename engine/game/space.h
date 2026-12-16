@@ -26,7 +26,7 @@ enum class Way { Onwards, Back };  // along next_ring or prev_ring
 
 class Space {
 public:
-    Space(const Install& install, const FlightStats& stats);
+    Space(Install install, const FlightStats& stats);
 
     void enter(const std::string& system);
     // Puts the ship in front of the dock of that thing, nose away from it.

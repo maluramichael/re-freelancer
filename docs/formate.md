@@ -28,7 +28,6 @@ Text-INI: `;` leitet einen Kommentar ein, `[;Name]` schaltet einen ganzen Abschn
 |---|---|---|
 | Längere Beschreibungen (XML) | als Text gelesen, Auszeichnung nicht ausgewertet | 5 |
 | Sprachausgabe (`DATA/AUDIO/*.utf`) | nicht untersucht | 5 |
-| SUR | nur an der Kennung unterschieden | 4 |
 | THN (Lua 3.2) | nur an der Kennung unterschieden | 5 |
 | ALE | Container gelesen | 6 |
 | Spielstand `.fl` | nicht untersucht | 5 |
@@ -74,3 +73,21 @@ Schiffe stehen in `DATA/SHIPS/shiparch.ini`: `DA_archetype` ist das Modell, `mat
 | Menümusik | `music_awe_and_wonderment` | vermutet, das Original ließ sich nicht abhören |
 | Hintergrund des Menüs | Szenenskripte `DATA/SCRIPTS/INTRO/*.thn`, übersetztes Lua 3.2 | offen: bis dahin kreist die Kamera im Startsystem (Welle 5) |
 | Hardpoints | je Teil `Hardpoints/Fixed/<Name>` und `Revolute/<Name>` mit `Position` (3 Gleitkomma) und `Orientation` (3x3, zeilenweise) | belegt: 2612 Stück auf 62 Schiffsmodellen, alle Drehungen mit Länge 1 |
+
+## Weltraum (Welle 4)
+
+| Was | Aufbau | Stand |
+|---|---|---|
+| SUR | `vers` und Gleitkommazahl 2.0; je Teil: CRC-32 des Teilnamens (0 = ganzes Modell), Blöcke `!fxd`, `exts`, `surf` (kompakte IVP-Oberfläche), `hpid`. Darin ein Baum aus Knoten (28 Byte), Hüllen (16 Byte Kopf), Dreiecke (16 Byte), Punkte (16 Byte). Aufbau nach treewyrm/freelancer (MIT), Leser: `engine/assets/sur.cpp` | belegt: alle Dateien mit Kopf laden (798 Dateien, 1365 Teile, 9111 Hüllen), 749 von 760 Teilen passen zu Modellteilen. 17 Dateien ohne Kopf sind Reste und werden übergangen |
+| Kollision | die Hüllen als Ebenen, Schiff als Kugel; Planeten und Sonnen als Kugel | eigene Vereinfachung, an Kanten etwas zu weit |
+| Flugwerte | Masse, Widerstand, Schub, Drehmoment, Trägheit und Kamera aus `shiparch.ini`, `engine_equip.ini`, `st_equip.ini`, `cameras.ini`, Ausstattung `msn_playerloadout` | belegt: 80 m/s Grundschub, 200 m/s mit Nachbrenner ergeben sich aus den Werten |
+| Reisegeschwindigkeit, Handelsroute | 300 m/s und 2500 m/s | Annahme, in den INI-Dateien nicht gefunden |
+| Tasten | `DATA/INTERFACE/KeyMap.ini` | belegt. F5 und F9 (Schnappschuss) sind eigene Zutaten |
+| Andocken | `docking_sphere` in `solararch.ini` und der genannte Hardpoint | Aufbau belegt, Anflugseite eigene Regel (weg vom nächsten Planeten) |
+| Sprungtore | `goto = System, Ziel, Effekt` | belegt |
+| Handelsrouten | `prev_ring` und `next_ring` je Ring | belegt |
+| Asteroidenfelder | `[Asteroids] file, zone` in der Systemdatei; Feld-Datei mit `[Field] cube_size, fill_dist, empty_cube_frequency`, `[Cube] asteroid = Name, x, y, z, Drehung` und `[Exclusion Zones]`; Brocken aus `solar/asteroidarch.ini` | Aufbau belegt. Lage in halben Würfelkanten und Auswahl der leeren Würfel sind Annahmen; Würfel werden nicht je Ort gedreht, Billboards, Bänder und bewegliche Brocken fehlen |
+| Nebel | `[Nebula] file, zone`; Datei mit `[Fog] near, distance, color` | Aufbau belegt, Einblenden am Rand eigene Regel. Wolkenschwaden, Außenhülle und Blitze fehlen |
+| Zonenformen | `SPHERE`, `ELLIPSOID`, `BOX`, `CYLINDER`, `RING` | Quader als volle Seitenlängen, Zylinder entlang Y: Annahme |
+| Himmel | `[Background] basic_stars, nebulae`; Materialtyp `Nebula` wird addiert, Typen mit `Oc`/`Ot` nach Alpha gemischt, Farben je Eckpunkt | am Bild geprüft |
+

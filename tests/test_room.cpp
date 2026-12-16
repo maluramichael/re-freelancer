@@ -43,7 +43,8 @@ RE_TEST_DATA(data_rooms_of_manhattan_show_something) {
         const fl::Image picture = fl::render_software(view.scene(4.0f / 3.0f), 640, 480);
         const size_t lit = static_cast<size_t>(std::count_if(picture.pixels.begin(), picture.pixels.end(),
                                                              [](std::uint32_t p) { return (p & 0xFCFCFCu) != 0; }));
-        fl::write_bmp(".local/shots/room-" + room.nickname + ".bmp", picture);
+        if (const char* folder = std::getenv("FREELANCER_PICTURES"))
+            fl::write_bmp(std::string(folder) + "/room-" + room.nickname + ".bmp", picture);
         check(lit * 2 > picture.pixels.size(), room.nickname + " lit pixels: " + std::to_string(lit));
     }
 }

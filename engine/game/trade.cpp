@@ -55,7 +55,8 @@ bool sell(PlayerState& player, const std::vector<Ware>& market, const std::strin
     const int given = std::min(count, held(player, nickname));
     if (!ware || given <= 0) return false;
     player.money += given * ware->price;
-    if ((player.cargo[nickname] -= given) <= 0) player.cargo.erase(nickname);
+    player.cargo[nickname] -= given;
+    if (player.cargo[nickname] <= 0) player.cargo.erase(nickname);
     return true;
 }
 

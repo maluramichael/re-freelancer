@@ -76,6 +76,7 @@ RE_TEST_DATA(data_the_people_of_manhattan_stand_and_move) {
     for (const char* name : {"Bar", "Trader", "ShipDealer"}) {
         const fl::Room* room = base.room(name);
         check(room != nullptr, name);
+        if (!room) continue;
         fl::RoomView view(install, *room, fl::load_fixtures(install, "Li01_01_Base", name));
         check(view.people() > 0, std::string("nobody in ") + name);
         const fl::Image first = fl::render_software(view.scene(16.0f / 9, 0), 640, 360);

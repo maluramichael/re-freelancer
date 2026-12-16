@@ -9,7 +9,7 @@
   "original": { "revision": "1.0 (German)" },
   "targets": ["Windows"],
   "approach": "Own C++ engine written from the file formats, with no code from the original programs; reads the player's own copy of the game data.",
-  "notes": "Reads the data files and shows a textured, lit ship in a window (Direct3D 9, GDI fallback). Nothing to play yet: no menu, flight, bases or missions.",
+  "notes": "Reads the data files and shows the star systems with planets and stations, and single ships (Direct3D 9, GDI fallback). Nothing to play yet: no menu, flight, bases or missions.",
   "help": ["playtesting", "bug reports"],
   "maintainers": [{ "name": "maluramichael", "link": "https://github.com/maluramichael" }],
   "tags": ["engine-reimplementation"]

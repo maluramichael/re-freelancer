@@ -1,0 +1,5 @@
+# Pictures of the README gallery: name | caption | arguments of freelancer.exe. Taken by tools/shots.ps1.
+start-system | The system the story begins in |
+second-system | Another system: planet and station | -system Br01
+station | A station seen from close by | -at Li01_08
+ship | A ship, textured and lit | -ship li_elite

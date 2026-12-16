@@ -1,0 +1,7 @@
+.local/
+CLAUDE.local.md
+build/
+graphify-out/
+*.exe
+*.dll
+*.pdb

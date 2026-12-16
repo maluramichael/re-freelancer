@@ -27,7 +27,6 @@ Text-INI: `;` leitet einen Kommentar ein, `[;Name]` schaltet einen ganzen Abschn
 | Format | Stand | Welle |
 |---|---|---|
 | Längere Beschreibungen (XML) | als Text gelesen, Auszeichnung nicht ausgewertet | 5 |
-| Sprachausgabe (`DATA/AUDIO/*.utf`) | nicht untersucht | 5 |
 | THN (Lua 3.2) | nur an der Kennung unterschieden | 5 |
 | Spielstand `.fl` | nicht untersucht | 5 |
 
@@ -89,6 +88,18 @@ Leser: `engine/data/sounds.cpp`, gespielt wird in `engine/game/flight_sound.cpp`
 | Basis | feste Nicknames `ui_select_confirm` (Raumwechsel), `ui_rollover` (Knopf), `ui_select_item` (Person, Ware), `ui_execute_transaction` (Kauf), `ui_receive_money` (Verkauf) | vermutet |
 
 Offen: Tonhöhe (`character_pitch_range`, `rumble_pitch_range`, `crv_pitch`), Entfernung und Richtung (`range`, Schallkegel; alles klingt wie am eigenen Schiff), `close_sound`, Cruise-Störung und Fehlzündung, das Vorbeirauschen der Routenringe, Umgebungsklänge und Musik im All.
+
+## Funksprüche und Stimmen
+
+Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigenen Fenster: `engine/game/comm.cpp`.
+
+| Was | Aufbau | Stand |
+|---|---|---|
+| Stimmdatei (`DATA/AUDIO/<Stimme>.utf`) | UTF, unter der Wurzel je Zeile ein Knoten `0x%08X` mit einer RIFF-Datei, Mono: MP3 (Format `0x55`, 11025 oder 22050 Hz, mit `fact` und `trim`), 112 Knoten PCM mit 44100 Hz. Kein Windows-Codec nötig, `engine/assets/wave.cpp` reicht | belegt: Köpfe aller 23995 Knoten gelesen; dekodiert sind die Zeilen aus M01a |
+| Name des Knotens | ID des Spiels über den Zeilennamen in Kleinbuchstaben: CRC mit Polynom `0xA001` (auf 30 Bit geschoben), Bytes vertauscht, zwei Bit nach rechts, oberstes Bit gesetzt (bei Librelancer `FLHash.CreateID`) | belegt: jede Zeile aller in `Freelancer.ini` genannten Stimmen-INIs wird gefunden |
+| Stimmen-INIs | `EXE/Freelancer.ini`, `[Data]`, Einträge `voices`; `[Voice]` mit `nickname` oder `extend`, danach je Zeile `[Sound]` mit `msg`, `attenuation` (Dezibel, vermutet), teils `duration` und `priority` (nicht gelesen) | belegt |
+| Wer spricht | Mission: `[NPC]` `voice` und `individual_name`, `[MsnShip]` `NPC`. `Act_SendComm` und `[Dialog]` `Line`: Absender, Empfänger, Zeile. `Act_EtherComm`: Stimme, Textnummer des Namens, Empfänger, Zeile | belegt: alle Zeilen aus M01a liegen in der Stimme des Absenders |
+| Stimme des Spielers | `Player` spricht mit `trent_voice` | vermutet, alle seine Zeilen aus M01a liegen dort |
 
 ## Basen (Welle 5)
 

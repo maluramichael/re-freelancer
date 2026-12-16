@@ -10,7 +10,7 @@ In `third_party/minimp3`, https://github.com/lieff/minimp3, commit `71eb11b5cd7c
 
 ## Librelancer
 
-The layout of the UTF container, the binary INI format, meshes and materials, the numbering of the resource texts, the sides of a planet, the particle effect files (.ale) with the rules by which their particles move and are drawn, and the frame animations of textures follow what Librelancer reads and draws. The code in `engine/` is written for this project.
+The layout of the UTF container, the binary INI format, meshes and materials, the numbering of the resource texts, the sides of a planet, the particle effect files (.ale) with the rules by which their particles move and are drawn, the frame animations of textures and the ID by which voice files name their lines follow what Librelancer reads and draws. The code in `engine/` is written for this project.
 
 MIT License
 Copyright (c) Callum McGing, Librelancer Contributors 2013-2026

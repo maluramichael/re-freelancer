@@ -13,7 +13,7 @@ Data | Names and texts from the resource libraries | resource_dll_strings,data_n
 Data | Collision surfaces | sur_rejects_damaged_files,data_all_collision_files_parse
 Data | Decode every sound and music file | data_all_sounds_decode
 Data | Hardpoints of the models | data_hardpoints_of_all_ships
-Data | Voices | -
+Data | Voices | data_every_voice_line_is_named_by_its_id,data_m01a_lines_are_found_and_decode
 Data | Read every particle effect file and play each effect | data_effect_files_play
 Data | Effects and textures named by the INI files | data_effects_named_by_the_ini_files
 Data | Guns with speed, range, damage and effects | data_guns_have_speed_range_damage_and_effects,gun_range_counts_the_motor

@@ -53,6 +53,7 @@ A draw marked `front` (the cockpit) comes after the world: both renderers clear 
 | `game/cockpit` | the cockpit model of the ship from its ini, and the eye at the camera node inside it |
 | `game/nav_map` | the map of a system, our own drawing: places seen from above and as a list; a chosen one becomes the target |
 | `data/sounds`, `game/flight_sound` | which sound belongs to what; watches the voyage and plays into the mixer |
+| `data/voices`, `game/comm` | the spoken lines by voice and name; says them one after another and draws the window with the speaker |
 | `game/voyage` | keys and mouse to controls, fixed ticks, HUD, developer tools |
 
 ## Bases

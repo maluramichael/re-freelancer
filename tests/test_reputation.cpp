@@ -15,6 +15,7 @@
 using re::test::check;
 
 namespace {
+constexpr bool kEnglish = false;
 
 bool near(float a, float b) {
     return std::fabs(a - b) < 1e-4f;
@@ -112,7 +113,7 @@ RE_TEST_DATA(data_factions_of_the_files) {
 RE_TEST_DATA(data_voyage_kill_turns_the_group_hostile) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kEnglish);
     voyage.launch("Li01_01_Base");
     for (int i = 0; i < 80; ++i) voyage.advance(0.1);
     fl::Skirmish& fight = voyage.skirmish();

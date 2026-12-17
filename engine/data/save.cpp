@@ -31,6 +31,19 @@ void parse_story(const IniSection& section, PlayerState& player) {
     }
 }
 
+void parse_player_entry(const IniEntry& entry, PlayerState& player) {
+    if (entry.values.empty()) return;
+    const IniValue& first = entry.values[0];
+    if (same_name(entry.name, "money")) player.money = static_cast<int>(number(first));
+    if (same_name(entry.name, "ship_archetype")) player.ship = first.text;
+    if (same_name(entry.name, "base")) player.base = first.text;
+    if (same_name(entry.name, "rank")) player.rank = static_cast<int>(number(first));
+    if (same_name(entry.name, "equip"))
+        player.equipment.push_back({lower(first.text), entry.values.size() > 1 ? lower(entry.values[1].text) : ""});
+    if (same_name(entry.name, "cargo") && entry.values.size() >= 2)
+        player.cargo[lower(first.text)] += static_cast<int>(number(entry.values[1]));
+}
+
 }  // namespace
 
 PlayerState parse_player(const Bytes& bytes) {
@@ -38,19 +51,7 @@ PlayerState parse_player(const Bytes& bytes) {
     for (const IniSection& section : parse_ini(decode_save(bytes))) {
         if (same_name(section.name, "Story")) parse_story(section, player);
         if (!same_name(section.name, "Player")) continue;
-        for (const IniEntry& entry : section.entries) {
-            if (entry.values.empty()) continue;
-            const IniValue& first = entry.values[0];
-            if (same_name(entry.name, "money")) player.money = static_cast<int>(number(first));
-            if (same_name(entry.name, "ship_archetype")) player.ship = first.text;
-            if (same_name(entry.name, "base")) player.base = first.text;
-            if (same_name(entry.name, "rank")) player.rank = static_cast<int>(number(first));
-            if (same_name(entry.name, "equip"))
-                player.equipment.push_back(
-                    {lower(first.text), entry.values.size() > 1 ? lower(entry.values[1].text) : ""});
-            if (same_name(entry.name, "cargo") && entry.values.size() >= 2)
-                player.cargo[lower(first.text)] += static_cast<int>(number(entry.values[1]));
-        }
+        for (const IniEntry& entry : section.entries) parse_player_entry(entry, player);
     }
     return player;
 }

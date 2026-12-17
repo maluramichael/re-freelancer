@@ -22,6 +22,7 @@
 using re::test::check;
 
 namespace {
+constexpr bool kEnglish = false, kAll = true, kNearest = false;
 
 fl::LootTable made_up() {
     fl::LootTable table;
@@ -121,13 +122,13 @@ RE_TEST(tractor_pulls_the_nearest_crate_and_the_hold_decides) {
     field.spawn("ore", 1, {0, 0, -400}, {});
     field.spawn("gun", 1, {0, 0, -100}, {});
     field.spawn("gun", 1, {0, 0, -3000}, {});
-    check(field.tractor(table, {}, 1500, false, 10) == 1, "one crate, the nearest");
+    check(field.tractor(table, {}, 1500, kNearest, 10) == 1, "one crate, the nearest");
     check(field.crates()[1].pulled && !field.crates()[0].pulled, "the gun at 100 m");
     fl::LootField second;
     second.spawn("ore", 1, {0, 0, -400}, {});
     second.spawn("gun", 1, {0, 0, -100}, {});
     second.spawn("gun", 1, {0, 0, -3000}, {});
-    check(second.tractor(table, {}, 1500, true, 1) == 1 && second.crates()[1].pulled && !second.crates()[0].pulled,
+    check(second.tractor(table, {}, 1500, kAll, 1) == 1 && second.crates()[1].pulled && !second.crates()[0].pulled,
           "all in reach, but only what fits: the ore of volume 2 stays");
     std::vector<fl::Pickup> got;
     for (int i = 0; i < 600 && got.empty(); ++i) got = second.step({}, 25, 1500);
@@ -136,7 +137,7 @@ RE_TEST(tractor_pulls_the_nearest_crate_and_the_hold_decides) {
     // A crate beyond the reach is let go again.
     fl::LootField far;
     far.spawn("gun", 1, {0, 0, -1400}, {});
-    far.tractor(table, {}, 1500, true, 10);
+    far.tractor(table, {}, 1500, kAll, 10);
     far.step({0, 0, 5000}, 25, 1500);
     check(!far.crates()[0].pulled, "the beam loses a crate that is out of its reach");
     // Free crates come to rest.
@@ -214,7 +215,7 @@ RE_TEST_DATA(data_tractor_and_wrecks_of_the_original) {
 RE_TEST_DATA(data_voyage_wrecks_leave_loot_that_the_tractor_collects) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kEnglish);
     voyage.launch("Li01_01_Base");
     for (int i = 0; i < 80; ++i) voyage.advance(0.1);
     fl::Skirmish& fight = voyage.skirmish();

@@ -25,6 +25,7 @@
 using re::test::check;
 
 namespace {
+constexpr bool kEnglish = false, kGerman = true;
 
 constexpr int kTab = 0x09, kPlus = 0x6B, kMinus = 0x6D, kDown = 0x28, kPageUp = 0x21, kRightButton = 0x02;
 
@@ -190,7 +191,7 @@ RE_TEST(dealer_screen_buys_mounts_and_sells_with_keys) {
     const fl::Catalog catalog = shop();
     fl::Dealer::Stock stock;
     stock.gear = kGear;
-    fl::Dealer dealer(catalog, stock, false);
+    fl::Dealer dealer(catalog, stock, kEnglish);
     fl::PlayerState player = pilot();
     check(dealer.press(kPlus, player) && player.cargo["gun_a"] == 1 && player.money == 1900, "plus buys the chosen");
     check(dealer.press(kPageUp, player) && player.cargo["gun_a"] == 11 && player.money == 900, "page up buys ten");
@@ -215,7 +216,7 @@ RE_TEST(dealer_ship_screen_buys_the_chosen_ship) {
     fl::Dealer::Stock stock;
     stock.kind = fl::Dealer::Kind::Ships;
     stock.ships = kShips;
-    fl::Dealer dealer(catalog, stock, true);
+    fl::Dealer dealer(catalog, stock, kGerman);
     fl::PlayerState player = pilot();
     player.money = 4700;
     check(dealer.press(kDown, player) && dealer.chosen() == 1, "down chooses the second ship");
@@ -245,7 +246,7 @@ RE_TEST(dealer_screens_are_drawn) {
     fl::Painter nothing(empty, cache, 1280, 720);
     const fl::Image blank = fl::render_software(empty, 1280, 720);
     for (const auto& screen : screens) {
-        fl::Dealer dealer(catalog, *screen.stock, false);
+        fl::Dealer dealer(catalog, *screen.stock, kEnglish);
         fl::Scene scene;
         fl::Painter painter(scene, cache, 1280, 720);
         dealer.draw(painter, player);
@@ -327,7 +328,7 @@ RE_TEST_DATA(data_a_bought_gun_shoots_in_flight) {
     const fl::Catalog catalog = fl::load_catalog(install, texts);
     const std::vector<fl::GearOffer> offers = fl::load_gear_offers(install, catalog, "Li01_01_Base");
     const std::map<std::string, fl::GunArch> guns = fl::load_guns(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kEnglish);
     voyage.launch("Li01_01_Base");
     voyage.land("Li01_01_Base");
     voyage.enter_room("Equipment");
@@ -374,7 +375,7 @@ RE_TEST_DATA(data_a_bought_ship_flies) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     const fl::Catalog catalog = fl::load_catalog(install, texts);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kEnglish);
     const std::string base = "Li01_01_Base";
     const std::vector<fl::ShipOffer> offers = fl::load_ship_offers(install, catalog, base);
     const fl::ShipOffer* found = nullptr;

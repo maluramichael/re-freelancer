@@ -180,8 +180,9 @@ void Skirmish::judge_kills(const std::vector<BattleEvent>& events) {
     if (!changed) return;
     for (const auto& entry : battle_->fighters()) {
         if (entry.first == player_ || !entry.second.alive || attitude(entry.first) != Attitude::Hostile) continue;
-        battle_->set_hostile(entry.first, player_, true);
-        battle_->set_hostile(player_, entry.first, true);
+        constexpr bool kHostileNow = true;
+        battle_->set_hostile(entry.first, player_, kHostileNow);
+        battle_->set_hostile(player_, entry.first, kHostileNow);
     }
 }
 

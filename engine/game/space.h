@@ -64,6 +64,8 @@ public:
     int target() const { return target_; }
     double time() const { return static_cast<double>(ticks_) * kTick; }
     std::vector<SpaceEvent> take_events();
+    // A dock a mission puts into the sector: it has no model, a ship docks at its place. Once only per name.
+    void add_dock(const std::string& nickname, const std::string& base, Vec3 position);
 
 private:
     Controls steer();

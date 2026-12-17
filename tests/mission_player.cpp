@@ -124,7 +124,9 @@ bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& co
         return launch(runner);
     if (is(condition, "SpaceExit")) return land(runner, "some_base");
     if (is(condition, "BaseEnter")) return land(runner, word(condition, 0));
-    if (is(condition, "InSpace")) return (word(condition, 0).empty() || word(condition, 0) == "true") ? launch(runner) : land(runner, "some_base");
+    if (is(condition, "InSpace"))
+        return (word(condition, 0).empty() || word(condition, 0) == "true") ? launch(runner)
+                                                                            : land(runner, "some_base");
     if (is(condition, "LocEnter") && !fl::same_name(word(condition, 1), base_))  // a room of another base: go there
         return base_.empty() ? land(runner, word(condition, 1)) : launch(runner);
     if (is(condition, "SystemExit") || is(condition, "SystemEnter") || is(condition, "NPCSystemEnter") ||
@@ -270,7 +272,8 @@ bool MissionPlayer::in_flight(fl::MissionRunner& runner, const fl::MissionCall& 
     return true;
 }
 
-// Through a jump gate: "SystemExit(from, to)", "SystemEnter(to[, from])", "NPCSystemEnter(to, ...)", "JumpInComplete(to)".
+// Through a jump gate: "SystemExit(from, to)", "SystemEnter(to[, from])", "NPCSystemEnter(to, ...)",
+// "JumpInComplete(to)".
 bool MissionPlayer::jump(fl::MissionRunner& runner, const fl::MissionCall& condition) {
     if (!base_.empty()) return launch(runner);
     const bool leaving = is(condition, "SystemExit");

@@ -111,6 +111,7 @@ private:
     void play_scenes();
     void finish_scene(size_t at);
     void watch_place();  // bases and rooms entered and left
+    void place_docks();
     void hear_battle();
     void form_up();
     void break_formation();
@@ -133,9 +134,15 @@ private:
     Fleet fleet_;
     std::map<std::string, double> death_fuses_;  // lower-case name to the seconds until the ship blows up
     std::map<std::string, Vec3> solars_;         // by name in lower case
-    std::map<std::string, Vec3> loot_;           // what lies in space and can be picked up
-    std::set<std::string> cargo_;                // what the player picked up, lower case
-    std::map<std::string, Vec3> wrecks_;         // where ships blew up, by name in lower case
+    // Solars with a base: the player can dock there. Put into the sector when it is the system they are in.
+    struct Dock {
+        std::string name, system, base;
+        Vec3 place;
+    };
+    std::vector<Dock> docks_;
+    std::map<std::string, Vec3> loot_;    // what lies in space and can be picked up
+    std::set<std::string> cargo_;         // what the player picked up, lower case
+    std::map<std::string, Vec3> wrecks_;  // where ships blew up, by name in lower case
     std::vector<RoomScene> scenes_;
     std::deque<StoryPopup> popups_;
     int offering_ = -1;  // index of the scene whose offer is open

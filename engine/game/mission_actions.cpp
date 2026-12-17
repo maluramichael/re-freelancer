@@ -107,10 +107,10 @@ bool attitude_of(const IniValue& value, float& out) {
         const char* name;
         float value;
     };
-    static const Level levels[] = {{"REP_FRIEND_MAXIMUM", 1.0f},     {"REP_FRIEND_THRESHOLD", 0.6f},
-                                   {"REP_NEUTRAL_FRIENDLY", 0.3f},   {"REP_NEUTRAL", 0.0f},
-                                   {"REP_NEUTRAL_HOSTILE", -0.3f},
-                                   {"REP_HOSTILE_THRESHOLD", -0.6f}, {"REP_HOSTILE_MAXIMUM", -1.0f}};
+    static const Level levels[] = {{"REP_FRIEND_MAXIMUM", 1.0f},   {"REP_FRIEND_THRESHOLD", 0.6f},
+                                   {"REP_NEUTRAL_FRIENDLY", 0.3f}, {"REP_NEUTRAL", 0.0f},
+                                   {"REP_NEUTRAL_HOSTILE", -0.3f}, {"REP_HOSTILE_THRESHOLD", -0.6f},
+                                   {"REP_HOSTILE_MAXIMUM", -1.0f}};
     for (const Level& level : levels)
         if (same_name(value.text, level.name)) {
             out = level.value;

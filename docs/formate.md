@@ -338,5 +338,34 @@ Alle elf werden gelesen. Was der Ablauf noch nicht kennt, meldet `mission_unhand
 
 Noch offen (Stand der Welle 8, `mission_unhandled`):
 
-- M04: Bedingungen `InTradelane`, `TetherBroke`, `WatchVibe`, Abschnitt `[Constants]`. M05: `InZone`. M06: `DistCircle`, `WatchVibe`. M12: `EncLaunched`, `[MsnLoot] position`, `[Trigger] system = St02`. M13: `EncLaunched`.
-- Gelesen, aber vom Spiel nicht getan (`not_done`): `GiveMB`, `DockRequest`, Zufallsverkehr (`RandomPop*`, `EnableEnc`).
+- M04: Bedingungen `InTradelane`, `TetherBroke`, `WatchVibe` (für M06 schon da, siehe unten), Abschnitt `[Constants]`. M12: `EncLaunched`, `[MsnLoot] position`, `[Trigger] system = St02`. M13: `EncLaunched`.
+- Gelesen, aber vom Spiel nicht getan (`not_done`): `DockRequest`, Zufallsverkehr (`RandomPop*`, `EnableEnc`).
+
+### M05 bis M07 im Spiel
+
+Alle drei laufen von `Voyage::begin_mission` bis `SUCCEED`, zuerst mit dem Platzhalter-Spieler (`tests/mission_player`), dann vom Autopiloten geflogen (`tests/test_story_m05.cpp`, `data_story_m05_flown`, `data_story_m06_flown`, `data_story_m07_flown`). Der einzige Eingriff des Tests ist die Platzierung: nach `begin_mission` landet er mit `Voyage::land("Br04_01_Base")` auf der Basis, an der die Mission davor endet (`begin_mission` setzt M05 sonst in den Raum von Bw01). Sonst nur Tasten und Maus; nichts wird gesetzt oder geschenkt, es gibt keine Abkürzung.
+
+Belegt (aus den Dateien oder gemessen):
+
+- `DistCircle` (M06, Ringrennen): die Strecke ist eine Liste von `Br05_track_ring_*`, die Reihenfolge ergibt sich aus der Mission, nicht aus den Nummern. Der Ring zählt als erreicht auf 110 m an der Mitte; gemessen reicht ein Flug durch den Ring bis auf 108,7 m heran. Der Wert 110 ist angenommen, die Messung stützt ihn.
+- `WatchVibe` kennt nur `eq`; die Stimmung kommt aus `SetVibe*`.
+- `GiveMB` (und der Name `mb_to_Leeds`): das Verhalten ist in der Datei nicht definiert. Der Aufruf wird als `dangling` gemeldet und tut nichts. Dasselbe für Befehlslisten und Ziele, die kein Abschnitt hat (`ol_stay_put`, `stay_in_range_of_stokes`, `mlog_1a`).
+- `[MetaBehavior]` wird jetzt gelesen (`Mission::behaviors`, Spitznamen), ausgeführt wird es nicht.
+
+Angenommen:
+
+- `InZone`: Es gibt keine Zone als Raumobjekt (`OBJECT_ZONE`), die der Ablauf kennt. Niemand ist darin, die Bedingung bleibt also falsch für `true` und wahr für `false`. M05 kommt ohne sie aus.
+- `REP_NEUTRAL_HOSTILE` ist -0,3 (zwischen `REP_NEUTRAL` und `REP_HOSTILE_THRESHOLD`).
+- Plattformen und Andockringe, die eine Mission mit `base` aufstellt (M05: Ring und Depot in Bw01, M06: die Bergbaustation), sind jetzt anfliegbar und andockbar (`Space::add_dock`, `Story::place_docks`). Sie haben kein Modell und keine Kollision, nur einen Ring von 150 m; sie lassen sich mit `T` anwählen (`Thing::added`). Wie das Original sie anzeigt, ist nicht bekannt.
+- Wer in einer `GiveObjList(Player, FollowPlayer ...)` steht, fliegt hinter dem Spieler her (`Story::give_orders`). Damit fahren die Begleiter in M05 mit dem Spieler durch die Handelsrouten, und `TLExited(juni, ...)` wird wahr, bevor `LockManeuvers(false)` kommt.
+
+Nicht getan (`not_done`, ohne Wirkung): `PlayerEnemyClamp`, `Cloak`, `NNIds`, `NagDistLeaving`, `NagDistTowards`, `NagOff`, `PlayMusic`, `PlaySoundEffect`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. Ohne `Cloak` stehen die Hinterhalte offen da. Ohne `PlayerEnemyClamp` (vermutlich: begrenzt, wie viele Feinde den Spieler gleichzeitig angreifen) bleiben die schweren Jäger (5800 und 10500 Hülle) gegen das Startschiff (1100 Hülle) stark; der Autopilot überlässt die Kämpfe den Begleitern, die nicht zerstört werden können (`Invulnerable`), und bleibt in ihrer Nähe.
+
+Wie der Autopilot fliegt (Annahmen des Tests, nicht des Spiels):
+
+- M06, Rennen: Er beginnt erst, wenn die Mission zählt (der Countdown), fliegt durch den Ring entlang seiner Achse (zuerst vor den Ring, dann hindurch) und bleibt bis zum nächsten Ziel auf dem Weg dahinter (der Ring zählt vor dem Durchflug). Das erste Rennen darf verloren gehen; die Mission läuft ein zweites.
+- M06, Hinterhalt: Gegner greifen zuerst den an, der ihnen beim ersten Befehl am nächsten ist, und lassen davon nicht ab (`Fleet::engage`, `Battle::fight`). Wer Quintaine schützen will, fliegt deshalb 1500 m vor dem Geleit und ist der Nächste. Wer neben ihm fliegt, verliert ihn in drei Sekunden.
+- M06, Sprungloch nach Br04: Die Gegner dort tun nichts, bis jemand nahe kommt (`Fleet::waits`); der Autopilot führt die Begleiter bis auf 2000 m heran.
+- M07: Das Angebot liegt im Raum `Equipment` von Br04_01 (Skript mit `offer` und `autoplay`). In Bw08 muss der Spieler erst in die Bar, dann auf das Deck; in Ku03 in die Bar und wieder hinaus (`LocExit(Bar, Ku03_01_Base)` beendet die Mission).
+
+Zeiten (echt, ein Lauf des Autopiloten, unsichtbar im Hintergrund): M05 etwa 105 s (rund 1950 Spielsekunden), M06 etwa 148 s (1479 Spielsekunden), M07 etwa 24 s (2022 Spielsekunden). Das Ziel „keine Abkürzung" ist erreicht: gesetzt oder geschenkt wird nichts.

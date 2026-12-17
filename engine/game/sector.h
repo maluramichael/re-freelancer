@@ -34,6 +34,7 @@ struct Thing {
     Vec3 mount;    // where docking ends, world space
     Vec3 outward;  // unit vector from the mount to where ships come from
     float mount_radius = 0;
+    bool added = false;  // a mission put it in; it has no name of its own and is targeted all the same
 };
 
 // One kind of asteroid: what it looks like, and as a thing what it is hit by (its place is set per rock).

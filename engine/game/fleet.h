@@ -34,6 +34,8 @@ public:
     const std::set<std::string>& marked() const { return marked_; }  // mission targets, lower case
 
     void give(const std::string& name, const MissionOrderList& orders);
+    // The ships of the order join the player in the shape (a list given to the player says who).
+    void follow_player(const MissionOrder& order);
     void set_state(const std::string& name, const ShipState& state);
     // How `of` sees `toward`, also for ships still to come.
     void set_attitude(const std::string& of, const std::string& toward, float attitude);
@@ -93,7 +95,6 @@ private:
     bool head_for(Member& own, Vec3 point, const MissionOrder& order);
     bool dock(Member& own, const MissionOrder& order, std::vector<MissionEvent>& events);
     void form(Member& own, const MissionOrder& order);
-    void follow_player(const MissionOrder& order);
     void leave_formation(Member& own);
     const std::string& ring_name(int thing) const;
 

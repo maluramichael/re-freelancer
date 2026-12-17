@@ -55,7 +55,7 @@ void Space::select(int thing) {
 void Space::select_next(int step) {
     std::vector<std::pair<float, int>> near;
     for (size_t i = 0; i < sector_.things.size(); ++i)
-        if (sector_.things[i].object.name != 0)
+        if (sector_.things[i].object.name != 0 || sector_.things[i].added)
             near.emplace_back(length(sector_.things[i].object.position - ship_.position), static_cast<int>(i));
     const int count = static_cast<int>(near.size());
     if (count <= 0) return;
@@ -78,6 +78,28 @@ void Space::order(Order order) {
     order_ = order;
     final_ = false;
     if (order != Order::None) events_.push_back({SpaceEvent::Type::Ordered, nickname(target_), "", order});
+}
+
+// ponytail: no model, no collision; the side to come from is where the ship is now.
+void Space::add_dock(const std::string& nickname, const std::string& base, Vec3 position) {
+    if (sector_.find(nickname) >= 0) return;
+    constexpr float kRadius = 150;
+    SystemObject object;
+    object.nickname = nickname;
+    object.position = position;
+    object.dock_with = base;
+    const Vec3 side = ship_.position - position;
+    Thing thing{object,
+                "DOCKING_RING",
+                translation(position),
+                kRadius,
+                nullptr,
+                true,
+                position,
+                length(side) > 1 ? normalize(side) : Vec3{0, 0, 1},
+                kRadius,
+                true};
+    sector_.things.push_back(std::move(thing));
 }
 
 void Space::hold() {

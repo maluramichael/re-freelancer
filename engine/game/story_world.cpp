@@ -67,6 +67,8 @@ ShipState Story::placed(const MissionSpawn& spawn) const {
 void Story::spawn(const MissionSpawn& spawn) {
     if (spawn.solar) {
         solars_[lower(spawn.nickname)] = spawn.place.position;
+        if (!spawn.solar->base.empty())
+            docks_.push_back({spawn.nickname, spawn.solar->system, spawn.solar->base, spawn.place.position});
         ShipState state;
         state.position = spawn.place.position;
         fleet_.add_solar(spawn, state);
@@ -86,16 +88,20 @@ void Story::remove(const std::string& name, MissionRemoval) {
     if (const Fighter* own = fleet_.fighter(name)) wrecks_[lower(name)] = own->ship.position;
     fleet_.remove(name);
     solars_.erase(lower(name));
+    docks_.erase(std::remove_if(docks_.begin(), docks_.end(), [&](const Dock& d) { return same_name(d.name, name); }),
+                 docks_.end());
 }
 
-// ponytail: of the orders for the player only Idle is carried out (the ship stops); the others are what the player
-// does.
+// ponytail: of the orders for the player Idle (the ship stops) and FollowPlayer (the ships named join) are carried out;
+// the others are what the player does.
 void Story::give_orders(const std::string& ship, const MissionOrderList& orders) {
     if (same_name(ship, "Player")) {
         if (!orders.orders.empty() && orders.orders.front().kind == MissionOrderKind::Idle) {
             formation_.clear();
             voyage_.space().hold();
         }
+        for (const MissionOrder& order : orders.orders)
+            if (order.kind == MissionOrderKind::FollowPlayer) fleet_.follow_player(order);
         return;
     }
     fleet_.give(ship, orders);

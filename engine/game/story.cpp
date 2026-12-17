@@ -159,6 +159,7 @@ void Story::leave_system(const std::string& system) {
         voyage_.skirmish().carry(fleet_.id(name));
     }
     solars_.clear();
+    docks_.clear();
     formation_.clear();
 }
 
@@ -221,9 +222,17 @@ void Story::watch_place() {
     visit->set_people(characters());
 }
 
+void Story::place_docks() {
+    const std::string& system = voyage_.space().sector().system;
+    for (const Dock& dock : docks_)
+        if (dock.system.empty() || same_name(dock.system, system))
+            voyage_.space().add_dock(dock.name, dock.base, dock.place);
+}
+
 void Story::tick() {
     if (paused()) return;
     watch_place();
+    if (docked_.empty()) place_docks();
     play_scenes();
     if (docked_.empty()) {
         hear_battle();  // first: the fleet drops what is gone

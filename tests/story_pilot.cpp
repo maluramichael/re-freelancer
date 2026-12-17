@@ -97,14 +97,19 @@ void Autopilot::fly_with(const std::string& ship) {
     again = time + 2;
 }
 
-// Repair kit and shield battery, as soon as they are used up well.
+// Repair kit and shield battery, as soon as they are used up well; one press each, then a pause (a held key would
+// empty the stock in a second).
 void Autopilot::mend() {
     const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
     if (!own) return;
-    if (own->hull < own->spec.hull * 0.5f) voyage.press('G');
-    if (own->shield < own->spec.shield.capacity * 0.3f && nearest_enemy() < kDanger) voyage.press('F');
     voyage.release('G');
     voyage.release('F');
+    if (time < next_mend) return;
+    const bool hurt = own->hull < own->spec.hull * 0.5f;
+    const bool bare = own->shield < own->spec.shield.capacity * 0.3f && nearest_enemy() < kDanger;
+    if (hurt) voyage.press('G');
+    if (bare) voyage.press('F');
+    if (hurt || bare) next_mend = time + kMendPause;
 }
 
 void Autopilot::in_space() {
@@ -141,7 +146,9 @@ void Autopilot::log() {
 void Autopilot::trace() const {
     if (!std::getenv("FREELANCER_TRACE") || static_cast<long long>(time * 10) % 50 != 0) return;
     const fl::Vec3 at = voyage.space().ship().position;
-    std::printf("   t=%.0f player (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |", time, at.x, at.y, at.z,
+    const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
+    std::printf("   t=%.0f player %.0f+%.0f (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |", time,
+                own ? own->hull : 0, own ? own->shield : 0, at.x, at.y, at.z,
                 fl::length(voyage.space().ship().velocity), voyage.space().ship().cruise >= 0,
                 static_cast<int>(voyage.space().current_order()), voyage.space().target());
     for (const std::string& name : story().fleet().names()) {

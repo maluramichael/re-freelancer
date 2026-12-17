@@ -13,6 +13,7 @@ namespace fltest {
 constexpr int kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kSpace = 0x20, kF2 = 0x71, kF3 = 0x72, kF4 = 0x73;
 constexpr double kLongest = 6000;  // seconds of the game
 constexpr float kDanger = 2000;    // an enemy this close is fought
+constexpr double kMendPause = 3;   // seconds between two uses of a repair kit or a shield battery
 
 struct Autopilot {
     // On a base: the room to go to, "" to take off, "~" to stay where one is.
@@ -28,8 +29,9 @@ struct Autopilot {
 
     fl::Voyage& voyage;
     double time = 0;
-    double again = 0;  // when an order may be given again
-    std::string said;  // the last line of the log
+    double again = 0;      // when an order may be given again
+    std::string said;      // the last line of the log
+    double next_mend = 0;  // when a repair kit or a battery may be used again
     bool mouse_flight = false;
     std::string pictures = "m01a";  // the start of the file names of FREELANCER_PICTURES
 

@@ -392,7 +392,7 @@ void read_section(Mission& mission, const IniSection& section) {
         mission.encounters.push_back(section);
     else if (same_name(section.name, "MetaBehavior"))  // ponytail: only the name is read (GiveMB needs to know it)
         mission.behaviors.push_back(text_value(section, "nickname"));
-    else
+    else if (!same_name(section.name, "Constants"))  // ponytail: M04's [Constants] has no entries
         mission.unknown.insert("[" + section.name + "]");
 }
 

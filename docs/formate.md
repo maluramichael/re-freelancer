@@ -338,7 +338,7 @@ Alle elf werden gelesen. Was der Ablauf noch nicht kennt, meldet `mission_unhand
 
 Noch offen (Stand der Welle 8, `mission_unhandled`):
 
-- M04: Bedingungen `InTradelane`, `TetherBroke`, `WatchVibe` (für M06 schon da, siehe unten), Abschnitt `[Constants]`. M12: `EncLaunched`, `[MsnLoot] position`, `[Trigger] system = St02`. M13: `EncLaunched`.
+- M12: `EncLaunched`, `[MsnLoot] position`, `[Trigger] system = St02`. M13: `EncLaunched`. (M03 bis M07: nichts.)
 - Gelesen, aber vom Spiel nicht getan (`not_done`): `DockRequest`, Zufallsverkehr (`RandomPop*`, `EnableEnc`).
 
 ### M05 bis M07 im Spiel
@@ -369,3 +369,25 @@ Wie der Autopilot fliegt (Annahmen des Tests, nicht des Spiels):
 - M07: Das Angebot liegt im Raum `Equipment` von Br04_01 (Skript mit `offer` und `autoplay`). In Bw08 muss der Spieler erst in die Bar, dann auf das Deck; in Ku03 in die Bar und wieder hinaus (`LocExit(Bar, Ku03_01_Base)` beendet die Mission).
 
 Zeiten (echt, ein Lauf des Autopiloten, unsichtbar im Hintergrund): M05 etwa 105 s (rund 1950 Spielsekunden), M06 etwa 148 s (1479 Spielsekunden), M07 etwa 24 s (2022 Spielsekunden). Das Ziel „keine Abkürzung" ist erreicht: gesetzt oder geschenkt wird nichts.
+
+### M03 und M04 im Spiel
+
+Beide Missionen werden vom Ablauf ohne unbekannte Bedingung gelesen (`data_story_m03_and_m04_are_known_to_the_runner`). Neu im Ablauf, jeweils so klein wie möglich:
+
+- `InTradelane(ja|nein, Schiff)`: Der Ablauf führt die Menge der Schiffe, die in einer Handelsroute sind (`LaneEntered` trägt ein, `LaneLeft` und `Destroyed` streichen aus). Ein Schiff, das nie eingefahren ist, ist also nicht in der Route, `InTradelane(nein, ...)` ist sofort wahr (angenommen).
+- `TetherBroke(Schiff, Spieler, Abstand, Sekunden, ...)`: wahr, wenn das Schiff länger als die Sekunden weiter als der Abstand vom Spieler weg ist. Die dritte Zahl wird gelesen und ignoriert (angenommen, die Bedeutung ist nicht belegt).
+- `WatchVibe(von, zu, Stufe)`: Das Spiel kennt kein eigenes Gefühl zwischen Schiffen, der Ablauf merkt sich nur, was `SetVibe` und die Verwandten gesetzt haben. Es gilt eine Fassung für M04 und M06 (siehe M05 bis M07).
+- `[Constants]` in M04 hat keine Einträge, der Abschnitt wird gelesen und übergangen.
+- `REP_NEUTRAL_HOSTILE` ist `-0,3` (angenommen, siehe M05 bis M07). Vorher war der Name unbekannt und wurde ignoriert; `-0,5` ließ die Flotte in M02 schießen.
+- `Invulnerable(Schiff, an, ?, Anteil)`: Fehlt der Anteil (leeres Feld), gilt ganz. Vorher wurde ein leeres Feld als 0 gelesen, die Kreuzer von M04 waren damit verwundbar.
+- Das Ziel `History` löscht weiter das aktuelle Ziel (angenommen). M04 setzt eines und archiviert gleich darauf ein leeres: Der Spieler sieht dann keinen Auftragstext, der Autopilot erkennt den Abschnitt an den wartenden Auslösern.
+- Ladepunkte: Nach `Voyage::resume_mission` und nach dem Verlust des Schiffs wird `LaunchDone` vor `SpaceEnter` gemeldet, weil die Speicherpunkte der Geschichte (`launch_key_save_*`) auf den Start warten. Vorher blieb die Mission nach dem Laden stehen.
+
+Gespielt mit dem Autopiloten (`tests/test_story_m03.cpp`, Pläne in der Datei, nur Tasten, Maus und das, was der Bildschirm anbietet):
+
+- M03: Bar, Angebot, Sprungtor nach Li02, Handelsroute, Geleit durch die Baken bis zum Überfall (`data_story_m03_flown_to_the_pirates`, rund 6 s echte Zeit). Der Überfall selbst ist mit dem Autopiloten nicht zu gewinnen: Die Piraten treffen in Salven, das Schiff des Spielers ist in wenigen Sekunden zerstört, der Transporter in etwa 12 s. Der Kampfcode (`combat_pilot.cpp`) wurde dafür nicht verändert. Ab dem letzten Speicherpunkt (vor der Schlacht an der Station) läuft M03 bis zum Erfolg und M04 folgt (`data_story_m03_goes_on_from_the_last_save`, rund 19 s echte Zeit, 4500 s Spielzeit).
+- M04: Angebot, Start, Flucht beginnt (`data_story_m04_flown_to_the_chase`). Die Geschwader der Liberty-Flotte schießen das Schiff ab (das Original begrenzt die gleichzeitigen Angreifer mit `PlayerEnemyClamp`, das Spiel tut das nicht), ein Spieler, der bei Juni bleibt, kommt nicht durch. Ab dem Speicherpunkt vor dem Angriff auf die Station beginnt der Abschnitt (`data_story_m04_flown_from_the_save_to_the_station_attack`); den Erfolg der Mission erreicht der Autopilot nicht, ebenso wenig Iw03 und Br04. Ein Lauf ab Start bis `SUCCEED` fehlt also für M04, für M03 ab dem Überfall bis zur Schlacht.
+- Der Autopilot nimmt Reparaturset und Schildbatterie nur noch alle drei Sekunden (`kMendPause`); vorher leerte die gehaltene Taste den Vorrat in einer Sekunde.
+
+Nicht getan (`not_done`, nie vorgetäuscht): `PlayerEnemyClamp` und `EnemyClamp`, `Fuse` ohne Todeszünder (`fuse_MSN03_transport_mine`), Szenenschnitte und Kameras. Ein Lauf der Ersatzspielerin (`tests/mission_player`) über mehrere Systeme fehlt, sie kennt nur Li01. Keine Schummelei im Test: Es wird nichts gesetzt, nur Tasten gedrückt.
+

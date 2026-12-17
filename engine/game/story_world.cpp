@@ -207,7 +207,9 @@ bool Story::ship_act(const MissionAct& act) {
     const bool there = fleet_.id(act.target) != 0;
     switch (act.kind) {
         case MissionActKind::Invulnerable: {  // on, ?, share that is ignored
-            const float share = act.args.size() > 2 ? number_arg(act, 2) : 1.0f;
+            const bool given =
+                act.args.size() > 2 && (act.args[2].type != IniValue::Type::String || !act.args[2].text.empty());
+            const float share = given ? number_arg(act, 2) : 1.0f;  // none given (or an empty field): all of it
             fleet_.protect(act.target, yes_arg(act, 0) ? share : 0.0f);
             return true;
         }

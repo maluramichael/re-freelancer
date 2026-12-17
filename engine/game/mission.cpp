@@ -23,6 +23,8 @@ enum class Test {
     DistCircle,
     WatchVibe,
     HasMission,
+    InLane,
+    Tether,
     Event
 };
 
@@ -69,6 +71,8 @@ constexpr ConditionKind kConditions[] = {
     {"JumpInComplete", Test::Event, Type::JumpDone},
     {"PlayerLaunch", Test::Event, Type::LaunchDone},
     {"HasMsn", Test::HasMission, {}},
+    {"InTradelane", Test::InLane, {}},
+    {"TetherBroke", Test::Tether, {}},
     {"RTCDone", Test::Event, Type::SceneDone},
     {"MsnResponse", Test::Event, Type::OfferAnswered},
     {"PopUpDialog", Test::Event, Type::PopupClosed},
@@ -290,6 +294,10 @@ bool MissionRunner::met(const MissionCall& condition, size_t at, Watch& watch) {
             return vibe_met(condition);
         case Test::HasMission:  // "yes|no": there is no job board yet, so the player never has one besides the story
             return !same_name(word(condition, 0), "yes");
+        case Test::InLane:  // "true|false, ship": is it in a trade lane (the lanes the player and the fleet ride)
+            return (in_lane_.count(lower(word(condition, 1))) != 0) == yes(condition, 0);
+        case Test::Tether:
+            return tether_met(condition, watch);
         case Test::Event:
             return watch.happened;
     }
@@ -376,6 +384,22 @@ bool MissionRunner::circle_met(const MissionCall& condition) const {
     return false;
 }
 
+// "ship, other, range, seconds[, more]": the two are farther apart than `range` for that long without a break (assumed;
+// the third number of M04's lines, 2500, is not used).
+bool MissionRunner::tether_met(const MissionCall& condition, Watch& watch) const {
+    Vec3 a;
+    Vec3 b;
+    const std::vector<std::string> ships = members(word(condition, 0));
+    const bool apart = !ships.empty() && world_.position(ships.front(), a) &&
+                       world_.position(members(word(condition, 1)).front(), b) && length(a - b) > amount(condition, 2);
+    if (!apart) {
+        watch.held_since = -1;
+        return false;
+    }
+    if (watch.held_since < 0) watch.held_since = time_;
+    return time_ - watch.held_since >= amount(condition, 3);
+}
+
 // "ship, share": its health is down to that share or below (assumed).
 bool MissionRunner::health_met(const MissionCall& condition) const {
     for (const std::string& name : members(word(condition, 0))) {
@@ -391,6 +415,9 @@ void MissionRunner::apply(const MissionEvent& event) {
         if (ship != ships_.end()) ship->second.alive = false;
     }
     if (event.type == MissionEvent::Type::CommDone) line_done(event.a);
+    if (event.type == MissionEvent::Type::LaneEntered) in_lane_.insert(lower(event.a));
+    if (event.type == MissionEvent::Type::LaneLeft || event.type == MissionEvent::Type::Destroyed)
+        in_lane_.erase(lower(event.a));
     for (size_t i = 0; i < triggers_.size(); ++i) {
         if (triggers_[i].state != State::Waiting) continue;
         for (size_t c = 0; c < mission_.triggers[i].conditions.size(); ++c)

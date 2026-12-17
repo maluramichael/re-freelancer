@@ -194,9 +194,11 @@ void Story::watch_place() {
     if (!started_) {
         started_ = true;
         docked_ = docked;
-        if (docked.empty())
+        if (docked.empty()) {
+            // Loaded at a launch save point: its trigger waits for the launch, and what it arms for the arrival.
+            if (!saved_.empty()) post(MissionEvent::Type::LaunchDone, "Player", "");
             post(MissionEvent::Type::SpaceEnter);
-        else
+        } else
             post(MissionEvent::Type::BaseEnter, docked);
     }
     if (docked != docked_) {
@@ -272,6 +274,7 @@ bool Story::restore(const std::string& trigger) {
 
 bool Story::lost() {
     if (saved_.empty() || !restore(saved_)) return false;
+    post(MissionEvent::Type::LaunchDone, "Player", "");  // a save point named for a launch waits for it, as after one
     post(MissionEvent::Type::SpaceEnter);
     return true;
 }

@@ -90,6 +90,7 @@ private:
     bool health_met(const MissionCall& condition) const;
     bool circle_met(const MissionCall& condition) const;
     bool vibe_met(const MissionCall& condition);
+    bool tether_met(const MissionCall& condition, Watch& watch) const;
     void apply(const MissionEvent& event);
     void count(const MissionCall& condition, const MissionEvent& event, Watch& watch);
     bool matches(const MissionCall& condition, const MissionEvent& event) const;
@@ -130,6 +131,7 @@ private:
     std::map<std::string, Life> ships_;                       // every ship ever spawned, lower-case keys
     std::vector<Talk> talks_;
     std::deque<MissionEvent> events_;
+    std::set<std::string> in_lane_;       // ships in a trade lane, lower case
     std::set<std::string> unknown_;
     std::set<std::string> dangling_;
     std::set<std::string> not_done_;

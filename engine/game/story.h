@@ -20,6 +20,9 @@ namespace fl {
 
 class Voyage;
 
+// The story missions in the order the game plays them; "" after the last.
+std::string next_mission(const std::string& name);
+
 // A dialog window over the game; it stands still while one is open.
 struct StoryPopup {
     std::string title, body;
@@ -37,6 +40,11 @@ public:
     bool restore(const std::string& trigger);
     std::string system_of(const std::string& trigger) const;  // where a trigger waits, "" if it does not say
     std::string start_system() const;  // where the player is when it begins, "" if the mission does not say
+    const std::string& name() const { return name_; }
+    Mixer* mixer() const { return mixer_; }
+    float volume() const { return volume_; }
+    // The mission is over for the game: its ships go and what it forbade is allowed again.
+    void finish();
     void set_german(bool german) { german_ = german; }
     void set_volume(float volume) { volume_ = volume; }  // of the radio, 0..1
 
@@ -54,6 +62,7 @@ public:
 
     // What the player can see.
     const std::string& objective() const { return objective_; }  // its nickname, "" before the first
+    const MissionObjective* objective_data() const { return find_named(runner_.mission().objectives, objective_); }
     const std::string& picked() const { return picked_; }        // the ship chosen
     const std::string& formation() const { return formation_; }  // the ship the player flies with
     std::vector<std::string> characters() const;                 // to talk to in this room
@@ -106,6 +115,8 @@ private:
     const Texts& texts_;
     bool german_ = false;
     float volume_ = 1;
+    std::string name_;
+    Mixer* mixer_;
     Voices voices_;
     Comm comm_;
     FormationShapes shapes_;

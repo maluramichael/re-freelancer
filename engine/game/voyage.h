@@ -39,6 +39,8 @@ public:
     // was saved. Without a trigger, or one the mission does not have, it begins from the start.
     // Throws std::runtime_error if the mission or its system cannot be read.
     void resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer);
+    // When a mission has succeeded the next one begins where the player is, as the original chains them (assumed).
+    void follow_on();
     Story* story() { return story_.get(); }  // nullptr without a mission
     Visit* visit() { return visit_.get(); }  // while docked
     const FlightView& view() const { return view_; }

@@ -107,6 +107,10 @@ void Armory::read_ships() {
         if (!same_name(section.name, "Ship")) return;
         ships_[nickname_of(section)] = {read_number(section, "hit_pts"), lower(text_value(section, "explosion_arch"))};
     });
+    listed_sections(install_, "solar", [this](const IniSection& section) {
+        if (same_name(section.name, "Solar") && read_number(section, "hit_pts") > 0)
+            solars_[nickname_of(section)] = {read_number(section, "hit_pts"), read_number(section, "solar_radius")};
+    });
     listed_sections(install_, "explosions", [this](const IniSection& section) {
         const std::string effect = text_value(section, "effect");
         if (same_name(section.name, "explosion") && !effect.empty()) explosions_[nickname_of(section)] = effect;
@@ -190,6 +194,16 @@ ShipSpec Armory::fitted(const std::string& arch, const std::vector<Mounted>& mou
     if (explosion != explosions_.end()) spec.explosion_effect = explosion->second;
     fit(spec, fittings);
     return spec;
+}
+
+bool Armory::solar_spec(const std::string& arch, ShipSpec& out) const {
+    const auto found = solars_.find(lower(arch));
+    if (found == solars_.end()) return false;
+    out = ShipSpec();
+    out.arch = found->first;
+    out.hull = found->second.first;
+    out.radius = std::max(10.0f, found->second.second * 0.5f);
+    return true;
 }
 
 const ShipSpec& Armory::spec(const std::string& arch, const std::string& loadout) {

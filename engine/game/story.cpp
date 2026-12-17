@@ -39,12 +39,32 @@ Story::Story(Voyage& voyage, const Install& install, const Texts& texts, const s
       name_(mission),
       install_(install),
       texts_(texts),
+      name_(mission),
+      mixer_(mixer),
       voices_(install),
       comm_(voices_, texts, mixer),
       shapes_(load_formation_shapes(install)),
       fleet_(voyage.space(), voyage.skirmish(), shapes_),
       death_fuses_(load_death_fuses(install)),
       runner_(load_mission(install, mission), *this) {}
+
+std::string next_mission(const std::string& name) {
+    static const char* const order[] = {"M01a", "M01b", "M02", "M03", "M04", "M05", "M06",
+                                        "M07",  "M08",  "M09", "M10", "M11", "M12", "M13"};
+    for (size_t i = 0; i + 1 < sizeof(order) / sizeof(order[0]); ++i)
+        if (same_name(name, order[i])) return order[i + 1];
+    return "";
+}
+
+void Story::finish() {
+    formation_.clear();
+    picked_.clear();
+    popups_.clear();
+    comm_.clear();
+    fleet_.clear();
+    voyage_.skirmish().take_events();
+    voyage_.space().clear_rules();
+}
 
 std::string Story::start_system() const {
     for (const MissionTrigger& trigger : runner_.mission().triggers)
@@ -116,6 +136,7 @@ void Story::hear_battle() {
         if (event.type != BattleEvent::Type::Hit && event.type != BattleEvent::Type::Destroyed) continue;
         const std::string ship = fleet_.name(event.ship);
         if (ship.empty()) continue;
+        if (event.type == BattleEvent::Type::Hit) fleet_.provoke(ship);
         post(event.type == BattleEvent::Type::Hit ? MissionEvent::Type::Hit : MissionEvent::Type::Destroyed, ship,
              fleet_.name(event.by));
     }

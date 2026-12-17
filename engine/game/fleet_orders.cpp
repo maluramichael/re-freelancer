@@ -36,6 +36,8 @@ void Fleet::give(const std::string& name, const MissionOrderList& orders) {
     own->at = own->point = 0;
     own->until = -1;
     own->engaged = false;
+    own->provoked = false;
+    own->ordered = true;
     own->leash = 0;
     if (std::any_of(orders.orders.begin(), orders.orders.end(), moves)) own->leader.clear();
     skirmish_.battle().idle(own->id);
@@ -106,9 +108,20 @@ void Fleet::ride(Member& own, std::vector<MissionEvent>& events) {
     }
 }
 
+// ponytail: assumed, the files do not say: a ship that was never given an order list, or is in an order of Delay, holds
+// its fire until it is hit; a wingman does as its leader. Else the pirates of M01b would sink the prison ship at once.
+bool Fleet::waits(const Member& own) const {
+    if (own.provoked) return false;
+    if (own.at < own.orders.size() && own.orders[own.at].kind == MissionOrderKind::Delay) return true;
+    if (own.ordered) return false;
+    const Member* leader = own.leader.empty() ? nullptr : member(own.leader);
+    return !leader || waits(*leader);
+}
+
 bool Fleet::engage(Member& own, const Fighter& fighter) {
     Battle& battle = skirmish_.battle();
-    const int enemy = own.warrior && !own.always && !fighter.spec.guns.empty() ? battle.nearest_enemy(own.id) : 0;
+    const int enemy =
+        own.warrior && !own.always && !waits(own) && !fighter.spec.guns.empty() ? battle.nearest_enemy(own.id) : 0;
     bool fight = enemy != 0;
     if (fight) {
         const Vec3 at = battle.find(enemy)->ship.position;

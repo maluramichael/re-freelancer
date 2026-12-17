@@ -63,6 +63,15 @@ void Skirmish::refit(const std::string& arch, std::vector<Mounted> mounted, std:
     player_ = 0;
 }
 
+int Skirmish::add_solar(const std::string& arch, int side, const ShipState& state) {
+    Battle& fight = battle();
+    ShipSpec spec;
+    if (!armory_->solar_spec(arch, spec)) return 0;
+    const int id = fight.add(spec, side, state);
+    fight.fly_outside(id);
+    return id;
+}
+
 void Skirmish::ensure(const Space& space) {
     if (player_ && battle_->find(player_)) return;
     player_ = fitted_ ? battle_->add(armory_->fitted(ship_, mounted_, hold_), kPlayerSide, space.ship())

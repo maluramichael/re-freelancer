@@ -38,6 +38,8 @@ public:
 
     // Adds a ship with the given loadout. Throws std::runtime_error for an unknown ship or loadout.
     int add(const std::string& arch, const std::string& loadout, int side, const ShipState& state);
+    // A solar that can be shot at and does not move. 0 if it is not destructible.
+    int add_solar(const std::string& arch, int side, const ShipState& state);
     Battle& battle();                       // for orders and questions
     void join(const Space& space);          // the player takes part from now on
     int player() const { return player_; }  // the player's id in the battle, 0 before there is one

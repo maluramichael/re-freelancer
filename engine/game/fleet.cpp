@@ -53,6 +53,20 @@ void Fleet::add(const MissionSpawn& spawn, const ShipState& state) {
     own.name = spawn.nickname;
     own.warrior = spawn.npc->fighter;
     own.id = skirmish_.add(spawn.npc->ship, spawn.npc->loadout, kNeutral, state);
+    own.ordered = spawn.orders != nullptr;
+    settle(own, spawn);
+}
+
+void Fleet::add_solar(const MissionSpawn& spawn, const ShipState& state) {
+    remove(spawn.nickname);
+    Member own;
+    own.name = spawn.nickname;
+    own.solar = true;
+    own.id = skirmish_.add_solar(spawn.solar->archetype, kNeutral, state);
+    if (own.id) settle(own, spawn);
+}
+
+void Fleet::settle(Member& own, const MissionSpawn& spawn) {
     const std::string key = lower(own.name);
     members_[key] = own;
     if (spawn.formation && spawn.slot > 0) {
@@ -118,6 +132,10 @@ void Fleet::kill(const std::string& name, double seconds) {
     if (Member* own = member(name)) own->blown_at = time_ + seconds;
 }
 
+void Fleet::provoke(const std::string& name) {
+    if (Member* own = member(name)) own->provoked = true;
+}
+
 void Fleet::mark(const std::string& name, bool on) {
     if (on)
         marked_.insert(lower(name));
@@ -161,7 +179,7 @@ void Fleet::step(std::vector<MissionEvent>& events) {
         if (blown && fighter && fighter->alive) events.push_back({MissionEvent::Type::Destroyed, own.name, "", ""});
         if (!fighter || !fighter->alive || blown || (own.gone_at >= 0 && time_ >= own.gone_at))
             gone.push_back(own.name);
-        else
+        else if (!own.solar)
             fly_member(own, events);
     }
     for (const std::string& name : gone) remove(name);

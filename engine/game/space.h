@@ -47,6 +47,11 @@ public:
     Permits& permits() { return permits_; }
     const Permits& permits() const { return permits_; }
     void break_ring(const std::string& nickname) { broken_.insert(lower(nickname)); }
+    // What a mission forbade or broke is as at the start again.
+    void clear_rules() {
+        permits_ = Permits();
+        broken_.clear();
+    }
     const BrokenRings& broken_rings() const { return broken_; }
     const LaneRide& ride() const { return ride_; }  // while the order is Lane
 

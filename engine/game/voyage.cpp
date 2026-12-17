@@ -104,6 +104,17 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     story_ = std::move(story);
 }
 
+void Voyage::follow_on() {
+    if (!story_ || story_->runner().outcome() != MissionOutcome::Succeeded) return;
+    const std::string next = next_mission(story_->name());
+    if (next.empty()) return;
+    auto story = std::make_unique<Story>(*this, install_, texts_, next, story_->mixer());
+    story->set_german(german_);
+    story->set_volume(story_->volume());
+    story_->finish();
+    story_ = std::move(story);
+}
+
 void Voyage::launch(const std::string& place) {
     const auto base = bases_.find(lower(place));
     const std::string system = base != bases_.end() ? base->second.system : place.substr(0, place.find('_'));
@@ -472,6 +483,7 @@ void Voyage::advance(double seconds) {
         if (story_) story_->tick();
         note_outcome();
     }
+    follow_on();
 }
 
 void Voyage::draw_target(Painter& painter) const {

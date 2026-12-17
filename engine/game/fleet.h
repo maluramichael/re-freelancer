@@ -22,6 +22,8 @@ public:
 
     // Puts the ship into the battle, replacing one of that name. Throws std::runtime_error for an unknown ship.
     void add(const MissionSpawn& spawn, const ShipState& state);
+    // A destructible solar: it stays where it is and has no guns. Does nothing for one that is not.
+    void add_solar(const MissionSpawn& spawn, const ShipState& state);
     void remove(const std::string& name);
     void clear();  // all ships and everything said about them
 
@@ -40,6 +42,8 @@ public:
     void expire(const std::string& name, double seconds);  // it vanishes then
     void kill(const std::string& name, double seconds);    // it blows up then
     void mark(const std::string& name, bool on);
+    // The ship was hit: one that waits (an order of Delay) takes up the fight.
+    void provoke(const std::string& name);
     // The lane a ship is riding.
     bool riding(const std::string& name, LaneRide& ride) const;
 
@@ -51,6 +55,7 @@ private:
         std::string name;
         int id = 0;
         bool warrior = false;
+        bool solar = false;  // does not fly
         std::vector<MissionOrder> orders;
         size_t at = 0;     // the order under way
         size_t point = 0;  // of a spline
@@ -60,9 +65,11 @@ private:
         bool riding = false;
         LaneRide ride;
         bool leader_rode = false;
-        bool always = false;   // does not stop to fight
-        bool engaged = false;  // fighting now
-        float leash = 0;       // stays this close to the anchor, 0 without
+        bool always = false;    // does not stop to fight
+        bool engaged = false;   // fighting now
+        bool provoked = false;  // was hit since its orders were given
+        bool ordered = false;   // has been given an order list
+        float leash = 0;        // stays this close to the anchor, 0 without
         Vec3 anchor;
         std::string anchor_name;
         double gone_at = -1;
@@ -71,6 +78,7 @@ private:
 
     Member* member(const std::string& name);
     const Member* member(const std::string& name) const;
+    void settle(Member& own, const MissionSpawn& spawn);
     void apply_attitude(const std::string& of, const std::string& toward, float attitude);
     bool position(const std::string& name, Vec3& out) const;
     void fly_member(Member& own, std::vector<MissionEvent>& events);
@@ -78,6 +86,7 @@ private:
     void follow_lane(Member& own, std::vector<MissionEvent>& events);
     void board(Member& own, const LaneRide& ride, std::vector<MissionEvent>& events);
     bool engage(Member& own, const Fighter& fighter);
+    bool waits(const Member& own) const;
     void run_orders(Member& own, std::vector<MissionEvent>& events);
     bool carry_out(Member& own, const MissionOrder& order, std::vector<MissionEvent>& events);
     bool head_for(Member& own, Vec3 point, const MissionOrder& order);

@@ -82,6 +82,9 @@ public:
     ShipSpec fitted(const std::string& arch, const std::vector<Mounted>& mounted,
                     const std::map<std::string, int>& hold);
     const DamageRules& rules() const { return rules_; }
+    // What a solar (base, platform) takes in a fight: its hull and a ball for the shots. It has no guns and no flight.
+    // ponytail: the platforms' guns come with the loadouts when somebody needs them. false for one that cannot be shot.
+    bool solar_spec(const std::string& arch, ShipSpec& out) const;
 
 private:
     struct Fitting {
@@ -108,8 +111,9 @@ private:
     std::set<std::string> ammo_names_;                      // what any gun or dropper uses up
     std::map<std::string, std::vector<Fitting>> loadouts_;
     std::map<std::string, ArchData> ships_;
-    std::map<std::string, std::string> explosions_;  // nickname to [Effect] name
-    std::map<std::string, ShipSpec> specs_;          // by "arch/loadout"
+    std::map<std::string, std::pair<float, float>> solars_;  // hull, radius
+    std::map<std::string, std::string> explosions_;          // nickname to [Effect] name
+    std::map<std::string, ShipSpec> specs_;                  // by "arch/loadout"
     DamageRules rules_;
 };
 

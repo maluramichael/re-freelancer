@@ -62,10 +62,14 @@ ShipState Story::placed(const MissionSpawn& spawn) const {
     return state;
 }
 
-// ponytail: solars the mission adds have a place but no model; only the films of the prologue show them.
+// ponytail: solars the mission adds have a place but no model; only the films of the prologue show them. Those that
+// can be destroyed also stand in the battle, without guns.
 void Story::spawn(const MissionSpawn& spawn) {
     if (spawn.solar) {
         solars_[lower(spawn.nickname)] = spawn.place.position;
+        ShipState state;
+        state.position = spawn.place.position;
+        fleet_.add_solar(spawn, state);
         return;
     }
     if (!spawn.npc) return;
@@ -156,7 +160,12 @@ void Story::say(const MissionComm& comm) {
 }
 
 void Story::show_objective(const MissionObjective& objective, MissionObjectiveShown shown) {
-    if (shown == MissionObjectiveShown::History) return;  // the log of what was done is not shown
+    if (shown ==
+        MissionObjectiveShown::History) {  // into the log, which is not shown: nothing is current then (assumed)
+        objective_.clear();
+        objective_text_.clear();
+        return;
+    }
     objective_ = objective.nickname;
     objective_text_ = texts_.name(objective.ids);
     if (objective_text_.empty()) objective_text_ = texts_.card(objective.ids);

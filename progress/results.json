@@ -1,6 +1,13 @@
 {
  "cases": [
   "a_save_comes_back_as_written",
+  "battle_guns_need_energy_and_aim_within_their_cone",
+  "battle_lead_meets_a_target_that_crosses",
+  "battle_shield_comes_back_and_weapons_differ",
+  "battle_shield_takes_the_hits_before_the_hull",
+  "comm_forgets_what_is_cleared",
+  "comm_says_lines_one_after_another",
+  "comm_window_names_the_speaker",
   "data_all_collision_files_parse",
   "data_all_models_load",
   "data_all_ships_load",
@@ -10,6 +17,7 @@
   "data_autopilot_flies_from_base_to_base",
   "data_cockpit_view_and_back",
   "data_cockpits_of_all_ships",
+  "data_comm_plays_a_line_for_its_length",
   "data_d3d9_matches_software",
   "data_d3d9_matches_software_in_flight",
   "data_d3d9_matches_software_in_space",
@@ -18,6 +26,7 @@
   "data_effect_files_play",
   "data_effects_named_by_the_ini_files",
   "data_engine_and_weapons_name_sounds_that_decode",
+  "data_every_voice_line_is_named_by_its_id",
   "data_fields_of_new_york",
   "data_films_decode",
   "data_flight_engine_loops_follow_the_ship",
@@ -31,6 +40,9 @@
   "data_hardpoints_of_all_ships",
   "data_ini_files_parse",
   "data_listed_files_exist",
+  "data_m01a_lines_are_found_and_decode",
+  "data_mission_m01a_runs_to_its_end",
+  "data_mission_m01b_runs_to_its_end",
   "data_names_resolve",
   "data_nav_map_docks",
   "data_nav_map_sets_the_target",
@@ -44,11 +56,15 @@
   "data_ship_loads",
   "data_ship_model_tree",
   "data_ship_picture",
+  "data_ships_of_a_fight",
+  "data_story_missions_parse",
   "data_system_picture",
   "data_the_bar_of_manhattan_has_something_to_tell",
   "data_the_people_of_manhattan_stand_and_move",
   "data_utf_files_parse",
+  "data_voyage_fights",
   "data_voyage_is_heard",
+  "data_voyage_ship_destroyed",
   "effect_file_is_read_and_played",
   "effect_names_are_case_exact_crcs",
   "effect_values_follow_their_keys",
@@ -61,8 +77,13 @@
   "launcher_covers_every_switch_and_setting",
   "light_falls_off_and_follows_the_surface",
   "mesh_name_crc",
+  "mission_fails_resumes_and_lists_what_it_does_not_know",
+  "mission_runs_from_the_start_to_success",
+  "mission_text_is_parsed",
   "mixer_resamples_loops_and_ends",
   "picture_of_a_talk",
+  "pilots_fight_to_the_end_the_same_every_time",
+  "pilots_go_to_a_point_and_keep_formation",
   "plain_words_of_an_infocard",
   "render_light_depth_and_culling",
   "render_the_front_layer",
@@ -83,6 +104,10 @@
   "ale_files": [
    596,
    596
+  ],
+  "autopilot_duel_won": [
+   1,
+   1
   ],
   "effect_nodes": [
    5505,
@@ -127,6 +152,10 @@
   "ships": [
    115,
    115
+  ],
+  "story_missions_read": [
+   14,
+   14
   ],
   "systems": [
    53,

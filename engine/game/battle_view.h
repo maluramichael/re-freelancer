@@ -1,0 +1,58 @@
+// The fight in the picture: the ships a computer flies, and the particle effects the INI files name for muzzle flashes,
+// shots, impacts and explosions, all loaded from the player's files.
+#pragma once
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "data/arsenal.h"
+#include "data/install.h"
+#include "data/scenery.h"
+#include "game/battle.h"
+#include "game/particles.h"
+#include "render/scene.h"
+
+namespace fl {
+
+class BattleView {
+public:
+    explicit BattleView(Install install) : install_(std::move(install)) {}
+
+    // Once per tick, after Battle::step, with its events.
+    void update(const Battle& battle, const std::vector<BattleEvent>& events);
+    // Appends the ships except `own`, the shots and the bursts, before what lies in front (a cockpit). The scene must
+    // not outlive the next update.
+    void draw(Scene& scene, const Battle& battle, int own);
+    void clear();  // forgets shots and bursts, keeps what was loaded
+
+    size_t effects_alive() const { return shots_.size() + bursts_.size(); }
+
+private:
+    struct Playing {
+        std::unique_ptr<ParticleSystem> system;  // nullptr: the effect has no particles
+        EffectAsset* asset = nullptr;
+        Mat4 at;
+        double left = 0;  // of a burst, at most
+        int ship = 0;     // a muzzle flash stays on this ship, at `local`
+        Vec3 local;
+    };
+    // The loaded effect of an [Effect] name; nullptr if it has no particles.
+    EffectAsset* effect(const std::string& name);
+    const Asset* model(const std::string& arch);
+    Playing start(const std::string& name, const Mat4& at);
+    void burst(const Battle& battle, const BattleEvent& event);
+    void age_bursts(const Battle& battle);
+    void add_bolt(Scene& scene, const Shot& shot);
+
+    Install install_;
+    std::unique_ptr<EffectCatalogue> catalogue_;  // read with the first effect
+    std::map<std::string, std::unique_ptr<EffectAsset>> effects_;
+    std::map<std::string, std::unique_ptr<Asset>> models_;
+    std::map<int, Playing> shots_;  // by shot id
+    std::vector<Playing> bursts_;
+    std::vector<std::vector<Vertex>> bolts_;  // of the last draw
+    std::uint32_t seed_ = 1;
+};
+
+}  // namespace fl

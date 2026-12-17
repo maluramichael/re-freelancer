@@ -45,16 +45,11 @@ void apply_equipment(const IniSection& section, FlightStats& stats) {
 }  // namespace
 
 std::set<std::string> loadout_equipment(const Install& install, const std::string& nickname) {
-    const std::string path = resolve(install.data_dir, "ships/loadouts.ini");
-    if (path.empty()) throw std::runtime_error("missing game file: ships/loadouts.ini");
-    for (const IniSection& section : parse_ini(read_file(path))) {
-        if (!same_name(text_value(section, "nickname"), nickname)) continue;
-        std::set<std::string> equipment;
-        for (const IniEntry& entry : section.entries)
-            if (same_name(entry.name, "equip") && !entry.values.empty()) equipment.insert(lower(entry.values[0].text));
-        return equipment;
-    }
-    throw std::runtime_error("unknown loadout: " + nickname);
+    const IniSection section = find_data(install, "loadouts", nickname);
+    std::set<std::string> equipment;
+    for (const IniEntry& entry : section.entries)
+        if (same_name(entry.name, "equip") && !entry.values.empty()) equipment.insert(lower(entry.values[0].text));
+    return equipment;
 }
 
 FlightStats load_flight_stats(const Install& install, const std::string& ship, const std::string& loadout) {

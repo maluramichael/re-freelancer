@@ -12,6 +12,8 @@ namespace {
 // Virtual key codes, so that the logic also builds without windows.h. The keys are those of the original.
 constexpr int kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kControl = 0x11, kSpace = 0x20, kLeft = 0x25, kUp = 0x26,
               kRight = 0x27, kDown = 0x28, kF2 = 0x71, kF3 = 0x72, kF5 = 0x74, kF6 = 0x75, kF9 = 0x78;
+// From DATA/INTERFACE/KeyMap.ini: all guns fire on the right mouse button, those ahead on this key too.
+constexpr int kRightButton = 0x02, kFireForward = 0xDE;
 constexpr float kMouseReach = 0.6f;  // this far from the middle the ship turns at full rate
 constexpr float kDeadZone = 0.04f;
 constexpr double kMessageSeconds = 6;
@@ -46,12 +48,14 @@ Voyage::Voyage(const Install& install, const Texts& texts, bool german)
       bases_(load_bases(install)),
       space_(install, load_flight_stats(install, "ge_fighter", "msn_playerloadout")),
       view_(install, "ge_fighter"),
+      skirmish_(install, "ge_fighter", "msn_playerloadout"),
       player_(load_new_player(install)) {}
 
 void Voyage::launch(const std::string& place) {
     const auto base = bases_.find(lower(place));
     const std::string system = base != bases_.end() ? base->second.system : place.substr(0, place.find('_'));
     space_.enter(system);
+    skirmish_.enter(space_.sector().system);
     docked_.clear();
     visit_.reset();
     close_counter();
@@ -75,6 +79,7 @@ void Voyage::launch(const std::string& place) {
 void Voyage::land(const std::string& base) {
     docked_ = base;
     map_.close();
+    skirmish_.repair();
     ++pictures_;
     try {
         visit_ = std::make_unique<Visit>(install_, base, german_);
@@ -152,6 +157,7 @@ void Voyage::press(int code) {
     if (code == 'W' && shift) once_.toggle_cruise = true;
     if (code == 'Z') once_.toggle_engine = true;
     if (code == 'T') space_.select_next(shift ? -1 : 1);
+    if (code == 'R') skirmish_.select_enemy();
     if (code == kF2) space_.order(Order::Goto);
     if (code == kF3) space_.order(Order::Dock);
     if (code == kSpace) mouse_flight_ = !mouse_flight_;
@@ -234,6 +240,7 @@ void Voyage::hear(const SpaceEvent& event) {
         message_ = word("Docked: ", "Angedockt: ") + place_name(event.name);
         if (pilot_ && same_name(pilot_->base(), event.name)) pilot_.reset();
     } else if (event.type == SpaceEvent::Type::Jumped) {
+        skirmish_.enter(space_.sector().system);
         message_ = word("Jump complete", "Sprung beendet");
     } else if (event.type == SpaceEvent::Type::LaneEntered) {
         message_ = word("Trade lane", "Handelsroute");
@@ -255,11 +262,43 @@ void Voyage::undock() {
     message_.clear();
 }
 
+Trigger Voyage::trigger() const {
+    Trigger trigger;
+    trigger.fire = !map_.open() && (held_.count(kRightButton) > 0 || held_.count(kFireForward) > 0);
+    trigger.aim = view_.aim_point(space_, {pointer_x_, pointer_y_}, skirmish_.aim_distance(space_));
+    return trigger;
+}
+
+// ponytail: the original goes back to the last save; here the ship is repaired at the last base.
+void Voyage::destroyed() {
+    skirmish_.withdraw();
+    skirmish_.repair();
+    pilot_.reset();
+    if (!player_.base.empty()) {
+        launch(player_.base);
+        land(player_.base);
+    }
+    message_ = word("Ship destroyed", "Schiff zerstört");
+    message_until_ = space_.time() + kMessageSeconds;
+}
+
 void Voyage::tick() {
-    if (pilot_) pilot_->think(space_);
-    space_.step(controls());
+    if (pilot_ && !skirmish_.fighting()) pilot_->think(space_);
+    Helm helm{controls(), trigger()};
+    skirmish_.take_over(space_, helm);
+    space_.step(helm.controls);
     once_ = Controls();
     for (const SpaceEvent& event : space_.take_events()) hear(event);
+    if (!docked_.empty()) return;
+    skirmish_.tick(space_, helm.trigger);
+    if (skirmish_.lost()) destroyed();
+}
+
+Scene Voyage::show(float aspect) {
+    if (visit_) return visit_->scene(aspect, room_time_);
+    Scene scene = view_.show(space_, aspect);
+    skirmish_.draw(scene);
+    return scene;
 }
 
 void Voyage::advance(double seconds) {
@@ -334,8 +373,9 @@ void Voyage::draw_hud(Painter& painter) const {
         return;
     }
     draw_target(painter);
+    skirmish_.draw_hud(painter, view_, space_);
     draw_status(painter);
-    if (mouse_flight_ || button_) {
+    if (mouse_flight_ || button_ || held_.count(kRightButton) > 0) {
         const float x = 0.5f * w + pointer_x_ * 0.5f * h, y = 0.5f * h + pointer_y_ * 0.5f * h;
         painter.fill({x - 8, y - 1, 16, 2}, 0xC0FFFFFFu);
         painter.fill({x - 1, y - 8, 2, 16}, 0xC0FFFFFFu);
@@ -350,12 +390,13 @@ void Voyage::draw_hud(Painter& painter) const {
             painter.text({0.5f * w - painter.text_width(hint, size) / 2, 0.25f * h}, hint, size, 0xFF90B8E0u);
         }
     }
-    painter.text({0.01f * w, 0.965f * h},
-                 word("Space: mouse flight   W/S: throttle   Shift+W: cruise   Tab: thruster   T: target   "
-                      "F2: goto   F3: dock   F6: map   Ctrl+V: cockpit",
-                      "Leertaste: Maussteuerung   W/S: Schub   Umschalt+W: Reiseantrieb   Tab: Nachbrenner   "
-                      "T: Ziel   F2: Anflug   F3: Andocken   F6: Karte   Strg+V: Cockpit"),
-                 static_cast<int>(0.022f * h), 0xFF707880u);
+    painter.text(
+        {0.01f * w, 0.965f * h},
+        word("Space: mouse flight   W/S: throttle   Shift+W: cruise   Tab: thruster   T: target   "
+             "F2: goto   F3: dock   F6: map   Ctrl+V: cockpit   Right button: fire   R: enemy",
+             "Leertaste: Maussteuerung   W/S: Schub   Umschalt+W: Reiseantrieb   Tab: Nachbrenner   "
+             "T: Ziel   F2: Anflug   F3: Andocken   F6: Karte   Strg+V: Cockpit   Rechte Taste: Feuer   R: Gegner"),
+        static_cast<int>(0.022f * h), 0xFF707880u);
 }
 
 }  // namespace fl

@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "data/install.h"
+#include "data/scenery.h"
 
 namespace fl {
 
@@ -16,5 +17,8 @@ struct ShipArch {
 
 // Throws std::runtime_error if the game has no such ship or a file of it is missing.
 ShipArch find_ship(const Install& install, const std::string& nickname);
+
+// Its model with the material libraries. Throws std::runtime_error on damaged files.
+std::unique_ptr<Asset> load_ship_asset(const ShipArch& ship);
 
 }  // namespace fl

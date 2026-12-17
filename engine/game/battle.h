@@ -1,0 +1,116 @@
+// The fight without a screen: ships with hull, shield, energy and the guns of their loadout, shots that fly, hit,
+// damage and destroy, and orders for the ships a computer flies. Time comes in the ticks of the flight model, so a
+// fight runs the same every time. Needs no game data: the ships are given as data (data/combat_data.h).
+#pragma once
+#include <map>
+#include <string>
+#include <vector>
+
+#include "data/combat_data.h"
+#include "game/combat_pilot.h"
+
+namespace fl {
+
+constexpr int kNeutral = -1;  // a side nobody picks as an enemy
+
+enum class Task { Idle, Attack, Goto, Formation };
+
+struct Orders {
+    Task task = Task::Idle;
+    int other = 0;  // the ship to attack or to follow, 0 for the nearest enemy
+    Vec3 point;     // where to go, or the offset in the formation
+};
+
+struct Fighter {
+    ShipSpec spec;
+    int side = 0;
+    ShipState ship;
+    float hull = 0, shield = 0, energy = 0;
+    double shield_down = 0;  // how long the collapsed shield stays off
+    bool alive = true;
+    bool invulnerable = false;
+    bool external = false;  // the caller flies it and pulls its trigger
+    Orders orders;
+    Helm helm;                  // of the last tick, or what the caller set
+    bool breaking = false;      // of the attack run
+    std::vector<double> ready;  // per gun, when it can fire again
+};
+
+struct Shot {
+    int id = 0;
+    int owner = 0;
+    size_t mount = 0;  // of the owner's gun
+    Vec3 position, velocity;
+    double age = 0;
+    double lifetime = 0;
+    float hull_damage = 0, energy_damage = 0;
+    std::string weapon_type, projectile_effect, hit_effect;
+};
+
+struct BattleEvent {
+    enum class Type { Fired, Empty, Hit, Destroyed };
+    Type type = Type::Fired;
+    int ship = 0;  // who fired, who was hit, who is gone
+    int by = 0;    // the attacker of a hit or of a destroyed ship
+    Vec3 position;
+    std::string weapon;     // Fired and Empty
+    std::string effect;     // an [Effect] name: muzzle flash, impact or explosion
+    bool shielded = false;  // a hit the shield took
+};
+
+// What a pilot sees when `own` attacks `target`.
+Engagement engagement_of(const Fighter& own, const Fighter& target);
+
+class Battle {
+public:
+    explicit Battle(DamageRules rules = {}) : rules_(std::move(rules)) {}
+
+    // Returns the ship's id, always above 0. A ship starts undamaged and idle.
+    int add(const ShipSpec& spec, int side, const ShipState& state);
+    void remove(int id);
+    void clear();
+    void clear_shots();
+
+    // Orders for a ship the battle flies. Unknown ids are ignored.
+    void attack(int id, int target);  // target 0: the nearest enemy, then the next one
+    void go_to(int id, Vec3 point);
+    void follow(int id, int leader, Vec3 offset);
+    void idle(int id);
+
+    // For a ship somebody else flies: the battle then only shoots for it and takes its damage.
+    void fly_outside(int id);
+    void set_state(int id, const ShipState& state);
+    void set_trigger(int id, const Trigger& trigger);
+    void set_invulnerable(int id, bool invulnerable);
+    void restore(int id);  // hull, shield and energy full, alive again
+
+    void step();  // one tick of kTick
+
+    const Fighter* find(int id) const;  // nullptr if there is none
+    const std::map<int, Fighter>& fighters() const { return fighters_; }
+    const std::vector<Shot>& shots() const { return shots_; }
+    int nearest_enemy(int id) const;  // 0 if there is none
+    bool hostile(int a, int b) const;
+    double time() const { return static_cast<double>(ticks_) * kTick; }
+    std::vector<BattleEvent> take_events();
+
+private:
+    Fighter* fighter(int id);
+    void order(int id, const Orders& orders);
+    Helm think(int id, Fighter& own) const;
+    Helm fight(int id, Fighter& own) const;
+    void shoot(int id, Fighter& own);
+    void launch(int id, Fighter& own, size_t mount);
+    void move_shots();
+    int struck(const Shot& shot, Vec3 to) const;  // the ship on the way of the shot, 0 for none
+    void damage(int id, const Shot& shot, Vec3 at);
+
+    DamageRules rules_;
+    std::map<int, Fighter> fighters_;
+    std::vector<Shot> shots_;
+    std::vector<BattleEvent> events_;
+    int next_id_ = 1, next_shot_ = 1;
+    long long ticks_ = 0;
+};
+
+}  // namespace fl

@@ -76,6 +76,7 @@ void read_munition(const Parts& parts, const IniSection& ammo, GunArch& gun) {
     gun.energy_damage = value_of(ammo, "energy_damage");
     gun.seeks = !text_value(ammo, "seeker").empty();
     gun.needs_ammo = is_true(ammo, "requires_ammo");
+    gun.weapon_type = text_value(ammo, "weapon_type");
     gun.projectile_effect = text_value(ammo, "const_effect");
     gun.hit_effect = text_value(ammo, "munition_hit_effect");
     if (const IniSection* motor = named(parts.motors, text_value(ammo, "motor"))) {

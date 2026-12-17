@@ -55,6 +55,11 @@ LRESULT Window::on_message(UINT message, WPARAM wparam, LPARAM lparam) {
         case WM_KEYUP:
             events_.push_back({Event::Type::Release, static_cast<int>(wparam), 0, 0});
             break;
+        // The right button is a held key to the game (virtual key VK_RBUTTON): it fires.
+        case WM_RBUTTONDOWN:
+        case WM_RBUTTONUP:
+            events_.push_back({message == WM_RBUTTONDOWN ? Event::Type::Key : Event::Type::Release, VK_RBUTTON, 0, 0});
+            break;
         case WM_KILLFOCUS:
             events_.push_back({Event::Type::Blur, 0, 0, 0});
             break;

@@ -152,7 +152,25 @@ Regeln der Simulation, nach Librelancer und nicht am Original gemessen:
 - Erscheinungen: Rechteck zur Kamera (`Basic`), längs der Flugrichtung (`Rect`), quer dazu (`Perp`), zwei gekreuzte Bänder durch die Teilchen (`FLBeam`). `MotionBlur` zieht einen Schweif von 0,03 m je m/s (in Librelancer nach Augenmaß gewählt).
 - Mischfaktoren mit Ziel `ONE` oder `INVSRCCOLOR` werden addiert, alle anderen nach Alpha gemischt. Fern vor nah wird nur innerhalb einer Erscheinung sortiert.
 
-Offen: von den Feldern wirkt nur die Schwerkraft (Luft, Radial, Turbulenz, Kollision und Staub fehlen), Untereffekte (`FxParticleAppearance`) und Netze (`FxMeshAppearance`) werden nicht gezeichnet, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Die Strahlen der Lasergeschosse (`fx/beam_effects.ini`, `[BeamBolt]`, `[BeamSpear]`) sind noch nicht gelesen. Im Flug ist noch nichts eingebaut.
+Offen: von den Feldern wirkt nur die Schwerkraft (Luft, Radial, Turbulenz, Kollision und Staub fehlen), Untereffekte (`FxParticleAppearance`) und Netze (`FxMeshAppearance`) werden nicht gezeichnet, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Die Strahlen der Lasergeschosse (`fx/beam_effects.ini`, `[BeamBolt]`, `[BeamSpear]`) sind noch nicht gelesen. Im Flug zeichnet `engine/game/battle_view.cpp` Mündungsblitz, Geschoss, Einschlag und Explosion; ein Geschoss ohne Teilchen (nur Strahl) wird als schlichter eigener Strich gezeichnet.
+
+## Kampf (Welle 6)
+
+Leser: `engine/data/combat_data.cpp`, Kampfmodell: `engine/game/battle.cpp`, Computerpiloten: `engine/game/combat_pilot.cpp`, Einbau in den Flug: `engine/game/skirmish.cpp`.
+
+| Was | Aufbau | Stand |
+|---|---|---|
+| Rumpf und Explosion | `shiparch.ini`: `hit_pts`, `explosion_arch`; `fx/explosions.ini`: `[explosion] effect` | belegt |
+| Schild | `equipment/st_equip.ini`, `[ShieldGenerator]`: `max_capacity`, `regeneration_rate`, `offline_rebuild_time`, `offline_threshold`, `constant_power_draw`, `rebuild_power_draw`, `shield_type` | Aufbau belegt. Dass der Schild bei 0 ausfällt und mit dem Anteil `offline_threshold` wiederkommt, ist angenommen |
+| Energie | `equipment/misc_equip.ini`, `[Power]`: `capacity`, `charge_rate`; je Schuss `power_usage` des Geschützes | belegt; der Verbrauch des Nachbrenners fehlt noch |
+| Ausstattung | alle `loadouts`-Dateien aus `Freelancer.ini`: `equip = Ausrüstung, Hardpoint`; die Geschütze sitzen am Hardpoint des Schiffsmodells | belegt |
+| Waffe gegen Schild | `equipment/WeaponModDB.ini`: `[WeaponType] nickname, shield_mod = Schildart, Faktor`; die Munition nennt `weapon_type` | Aufbau belegt |
+| Regeln | `constants.ini`: `MUZZLE_CONE_ANGLE` (40), `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` (0,5) | Werte belegt. Die Deutung als Winkel zwischen Nase und Schuss und als Anteil des Rumpfschadens, den der Schild von einem Geschütz ohne Energieschaden nimmt, ist angenommen |
+| Feuern | rechte Maustaste (`USER_FIRE_WEAPONS`, `key = -2` in `KeyMap.ini`) und die Taste 222 (`USER_FIRE_FORWARD`); `R` wählt den nächsten Gegner (`USER_CLOSEST_ENEMY`) | belegt, dass die Datei sie nennt; dass -2 die rechte Taste meint, ist angenommen |
+| Geschossflug | Geschwindigkeit des Geschützes plus die des Schiffs | angenommen |
+| Reiseantrieb | dabei schießt nichts, in der Handelsroute auch nicht | angenommen |
+
+Eigene Vereinfachungen: getroffen wird eine Kugel um das Schiff (0,7 mal die Kugel um den Modellkasten), nicht die `.sur`-Hülle. Schüsse gehen durch Stationen, Planeten und Felsen, Computerschiffe stoßen nirgends an. Geschütze mit Munition (Raketen, Torpedos), Minen, Beute und Ansehen fehlen. Die Computerpiloten sind eigene Regeln (Feuerstöße, Zielfehler); die Pilotendateien unter `DATA/MISSIONS` werden noch nicht gelesen. Wird das eigene Schiff zerstört, steht es repariert auf der letzten Basis; das Original lädt den Spielstand.
 
 ## Weltraum (Welle 4)
 

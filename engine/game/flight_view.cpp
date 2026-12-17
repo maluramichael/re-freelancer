@@ -42,15 +42,6 @@ Mat4 scaled(float factor) {
     return m;
 }
 
-std::unique_ptr<Asset> load_player(const ShipArch& arch) {
-    const Utf utf = Utf::parse(read_file(arch.model));
-    auto asset = std::make_unique<Asset>();
-    asset->model = load_model(utf);
-    asset->materials.add(utf);
-    for (const std::string& path : arch.materials) asset->materials.add(Utf::parse(read_file(path)));
-    return asset;
-}
-
 // Inside a nebula the fog closes in over the first fifth of its depth, and the sky goes with it.
 Fog fog_at(const Fields& fields, Vec3 eye) {
     Fog fog;
@@ -78,7 +69,7 @@ bool hidden(const Space& space, Vec3 from, Vec3 to) {
 
 FlightView::FlightView(const Install& install, const std::string& ship) : install_(install), glow_(make_glow()) {
     const ShipArch arch = find_ship(install, ship);
-    ship_ = load_player(arch);
+    ship_ = load_ship_asset(arch);
     try {
         cockpit_ = Cockpit::load(install, arch, ship_->model);
     } catch (const std::exception& error) {
@@ -128,18 +119,31 @@ void FlightView::add_sun(Scene& scene, const Space& space) const {
     }
 }
 
+Vec3 FlightView::eye_of(const Space& space) const {
+    const ShipState& ship = space.ship();
+    if (inside_) return transform_point(translation(ship.position) * ship.rotation, cockpit_->eye());
+    const Vec3 up = transform_direction(ship.rotation, {0, 1, 0});
+    return ship.position - forward_of(ship) * space.stats().camera_back + up * space.stats().camera_up;
+}
+
+Vec3 FlightView::aim_point(const Space& space, Point pointer, float distance) const {
+    const float half = std::tan(kFov / 2);
+    const Vec3 ray = normalize({pointer.x * half, -pointer.y * half, -1});
+    const Vec3 eye = eye_of(space);
+    // The chase camera sits behind the ship: that far more along the ray.
+    return eye + transform_direction(space.ship().rotation, ray) * (distance + length(eye - space.ship().position));
+}
+
 Scene FlightView::show(const Space& space, float aspect) {
     if (!same_name(sky_of_, space.sector().system)) load_sky(space.sector().system);
     const ShipState& ship = space.ship();
-    const FlightStats& stats = space.stats();
     aspect_ = aspect;
 
     Scene scene;
     const Vec3 up = transform_direction(ship.rotation, {0, 1, 0});
     const Vec3 nose = forward_of(ship);
     const Mat4 hull = translation(ship.position) * ship.rotation;
-    const Vec3 eye = inside_ ? transform_point(hull, cockpit_->eye())
-                             : ship.position - nose * stats.camera_back + up * stats.camera_up;
+    const Vec3 eye = eye_of(space);
     scene.view = look_at(eye, eye + nose, up);
     scene.projection = perspective(kFov, aspect, kNear, kFar);
     scene.to_light = length(ship.position) > 1 ? normalize(ship.position * -1.0f) : Vec3{0, 1, 0};

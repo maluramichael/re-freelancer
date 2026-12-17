@@ -55,8 +55,8 @@ Bases | Commodity trade | trading_needs_money_room_and_goods,data_new_player_and
 Bases | Ships and equipment dealer | -
 Bases | Job board | -
 
-Combat | Weapons, shields and damage | -
-Combat | Computer pilots | -
+Combat | Weapons, shields and damage | battle_shield_takes_the_hits_before_the_hull,battle_shield_comes_back_and_weapons_differ,battle_guns_need_energy_and_aim_within_their_cone,data_ships_of_a_fight,data_voyage_fights,data_voyage_ship_destroyed
+Combat | Computer pilots | battle_lead_meets_a_target_that_crosses,pilots_go_to_a_point_and_keep_formation,pilots_fight_to_the_end_the_same_every_time,data_voyage_fights
 Combat | Loot and tractor beam | -
 Combat | Reputation with the factions | -
 

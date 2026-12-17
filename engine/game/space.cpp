@@ -20,21 +20,6 @@ float unit(float value) {
     return std::max(-1.0f, std::min(1.0f, value));
 }
 
-// The rotation that points the nose along `direction`.
-Mat4 heading(Vec3 direction) {
-    const Vec3 nose = normalize(direction);
-    const Vec3 up = std::fabs(nose.y) > 0.99f ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
-    const Vec3 right = normalize(cross(nose, up));
-    const Vec3 columns[3] = {right, cross(right, nose), nose * -1.0f};
-    Mat4 rotation;
-    for (int i = 0; i < 3; ++i) {
-        rotation.m[0][i] = columns[i].x;
-        rotation.m[1][i] = columns[i].y;
-        rotation.m[2][i] = columns[i].z;
-    }
-    return rotation;
-}
-
 bool steers(const Controls& c) {
     return c.pitch != 0 || c.yaw != 0 || c.roll != 0 || c.strafe != 0 || c.throttle != 0 || c.reverse ||
            c.toggle_cruise || c.toggle_engine;

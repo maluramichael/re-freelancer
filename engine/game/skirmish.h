@@ -1,0 +1,80 @@
+// The fight inside a running flight: the player's ship takes part in a battle, its guns follow the mouse cursor, the
+// other ships are drawn around it, and an autopilot can fight with what a player has. A mission adds ships here, gives
+// them orders through the battle and reads what happened.
+#pragma once
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "data/combat_data.h"
+#include "data/install.h"
+#include "game/battle.h"
+#include "game/battle_view.h"
+#include "game/flight_view.h"
+#include "game/space.h"
+#include "ui/painter.h"
+
+namespace fl {
+
+constexpr int kPlayerSide = 0, kEnemySide = 1;
+
+// What can be heard of the player's guns since the last call, weapon nicknames without repeats.
+struct GunSounds {
+    std::vector<std::string> fired, empty;
+};
+
+class Skirmish {
+public:
+    Skirmish(Install install, std::string ship, std::string loadout)
+        : install_(std::move(install)), ship_(std::move(ship)), loadout_(std::move(loadout)) {}
+
+    // Adds a ship with the given loadout. Throws std::runtime_error for an unknown ship or loadout.
+    int add(const std::string& arch, const std::string& loadout, int side, const ShipState& state);
+    Battle& battle();                       // for orders and questions
+    int player() const { return player_; }  // the player's id in the battle, 0 before there is one
+    // What happened, for the mission; the oldest are dropped if nobody asks.
+    std::vector<BattleEvent> take_events();
+    GunSounds take_sounds();
+
+    // The autopilot attacks the nearest enemy while there is one.
+    void hunt(bool on) { hunting_ = on; }
+    bool fighting() const;  // the autopilot hunts and there is an enemy
+    void select_enemy();    // the nearest one
+    int target() const { return target_; }
+
+    // The player is in this system now. In a new one all other ships and all shots are gone.
+    void enter(const std::string& system);
+    void withdraw();  // the other ships and all shots are gone
+
+    // Before the flight's tick: takes over the controls and the trigger while fighting.
+    void take_over(Space& space, Helm& helm);
+    // After the flight's tick.
+    void tick(Space& space, const Trigger& trigger);
+    // How far out the guns should meet: at the chosen enemy, else at the end of their range.
+    float aim_distance(const Space& space) const;
+
+    bool lost() const;  // the player's ship was destroyed
+    void repair();      // hull, shield and energy of the player full again
+
+    void draw(Scene& scene);
+    void draw_hud(Painter& painter, const FlightView& view, const Space& space) const;
+    size_t effects_alive() const { return view_ ? view_->effects_alive() : 0; }
+
+private:
+    void ensure(const Space& space);  // the player takes part
+    void hear(const std::vector<BattleEvent>& events);
+    void draw_marks(Painter& painter, const FlightView& view, const Space& space) const;
+    void draw_own(Painter& painter) const;
+
+    Install install_;
+    std::string ship_, loadout_, system_;
+    std::unique_ptr<Armory> armory_;  // read with the first ship or shot
+    std::unique_ptr<Battle> battle_;
+    std::unique_ptr<BattleView> view_;
+    std::vector<BattleEvent> events_;
+    GunSounds sounds_;
+    int player_ = 0, target_ = 0;
+    bool hunting_ = false, breaking_ = false;
+};
+
+}  // namespace fl

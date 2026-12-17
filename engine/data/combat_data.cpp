@@ -1,0 +1,157 @@
+#include "data/combat_data.h"
+
+#include <algorithm>
+#include <stdexcept>
+
+#include "assets/ini.h"
+#include "assets/model.h"
+#include "core/files.h"
+#include "core/text.h"
+#include "data/ships.h"
+
+namespace fl {
+namespace {
+
+constexpr float kDegrees = 3.14159265f / 180;
+
+// Calls `use` for every section of every file Freelancer.ini lists under `key`.
+template <class Use>
+void listed_sections(const Install& install, const char* key, Use use) {
+    for (const DataFile& file : install.data_files) {
+        if (file.key != key || file.path.empty()) continue;
+        for (const IniSection& section : parse_ini(read_file(file.path))) use(section);
+    }
+}
+
+float read_number(const IniSection& section, const char* name) {
+    const IniEntry* entry = find_entry(section, name);
+    return entry && !entry->values.empty() ? number(entry->values.front()) : 0;
+}
+
+std::string nickname_of(const IniSection& section) {
+    return lower(text_value(section, "nickname"));
+}
+
+ShieldStats read_shield(const IniSection& section) {
+    ShieldStats shield;
+    shield.capacity = read_number(section, "max_capacity");
+    shield.regeneration = read_number(section, "regeneration_rate");
+    shield.offline_threshold = read_number(section, "offline_threshold");
+    shield.rebuild_delay = read_number(section, "offline_rebuild_time");
+    shield.constant_draw = read_number(section, "constant_power_draw");
+    shield.rebuild_draw = read_number(section, "rebuild_power_draw");
+    shield.type = lower(text_value(section, "shield_type"));
+    return shield;
+}
+
+Vec3 hardpoint_position(const Model& model, const std::string& name) {
+    for (const Hardpoint& point : model.hardpoints)
+        if (same_name(point.name, name))
+            return {point.transform.m[0][3], point.transform.m[1][3], point.transform.m[2][3]};
+    return {};
+}
+
+}  // namespace
+
+const GunArch* main_gun(const ShipSpec& spec) {
+    for (const GunMount& mount : spec.guns)
+        if (!mount.gun.needs_ammo) return &mount.gun;
+    return nullptr;
+}
+
+float DamageRules::modifier(const std::string& weapon_type, const std::string& shield_type) const {
+    const auto weapon = shield_mods.find(lower(weapon_type));
+    if (weapon == shield_mods.end()) return 1;
+    const auto factor = weapon->second.find(lower(shield_type));
+    return factor == weapon->second.end() ? 1 : factor->second;
+}
+
+Armory::Armory(const Install& install) : install_(install), guns_(load_guns(install)) {
+    read_equipment();
+    read_ships();
+    read_rules();
+}
+
+void Armory::read_equipment() {
+    listed_sections(install_, "equipment", [this](const IniSection& section) {
+        if (same_name(section.name, "ShieldGenerator")) shields_[nickname_of(section)] = read_shield(section);
+        if (same_name(section.name, "Power"))
+            powers_[nickname_of(section)] = {read_number(section, "capacity"), read_number(section, "charge_rate")};
+    });
+    listed_sections(install_, "loadouts", [this](const IniSection& section) {
+        std::vector<Fitting>& fittings = loadouts_[nickname_of(section)];
+        fittings.clear();
+        for (const IniEntry& entry : section.entries) {
+            if (!same_name(entry.name, "equip") || entry.values.empty()) continue;
+            const std::string hardpoint = entry.values.size() > 1 ? entry.values[1].text : std::string();
+            fittings.push_back({lower(entry.values[0].text), lower(hardpoint)});
+        }
+    });
+}
+
+void Armory::read_ships() {
+    listed_sections(install_, "ships", [this](const IniSection& section) {
+        if (!same_name(section.name, "Ship")) return;
+        ships_[nickname_of(section)] = {read_number(section, "hit_pts"), lower(text_value(section, "explosion_arch"))};
+    });
+    listed_sections(install_, "explosions", [this](const IniSection& section) {
+        const std::string effect = text_value(section, "effect");
+        if (same_name(section.name, "explosion") && !effect.empty()) explosions_[nickname_of(section)] = effect;
+    });
+}
+
+void Armory::read_rules() {
+    listed_sections(install_, "weaponmoddb", [this](const IniSection& section) {
+        if (!same_name(section.name, "WeaponType")) return;
+        std::map<std::string, float>& mods = rules_.shield_mods[nickname_of(section)];
+        for (const IniEntry& entry : section.entries)
+            if (same_name(entry.name, "shield_mod") && entry.values.size() > 1)
+                mods[lower(entry.values[0].text)] = number(entry.values[1]);
+    });
+    listed_sections(install_, "constants", [this](const IniSection& section) {
+        const float cone = read_number(section, "MUZZLE_CONE_ANGLE");
+        if (cone > 0) rules_.gun_cone = cone * kDegrees;
+        const float share = read_number(section, "HULL_DAMAGE_FACTOR");
+        if (same_name(section.name, "ShieldEquipConsts") && share > 0) rules_.hull_to_shield = share;
+    });
+}
+
+void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
+    const ShipArch arch = find_ship(install_, spec.arch);
+    const Model model = load_model(Utf::parse(read_file(arch.model)));
+    Vec3 center;
+    float radius = 0;
+    model_bounds(model, center, radius);
+    // ponytail: one ball a bit smaller than the box around the model; the .sur hulls when shots must be exact.
+    if (radius > 0) spec.radius = radius * 0.7f;
+    for (const Fitting& fitting : fittings) {
+        const auto shield = shields_.find(fitting.equipment);
+        if (shield != shields_.end()) spec.shield = shield->second;
+        const auto power = powers_.find(fitting.equipment);
+        if (power != powers_.end()) spec.power = power->second;
+        const auto gun = guns_.find(fitting.equipment);
+        if (gun != guns_.end())
+            spec.guns.push_back({gun->first, gun->second, hardpoint_position(model, fitting.hardpoint)});
+    }
+}
+
+const ShipSpec& Armory::spec(const std::string& arch, const std::string& loadout) {
+    const std::string key = lower(arch) + "/" + lower(loadout);
+    const auto found = specs_.find(key);
+    if (found != specs_.end()) return found->second;
+    const auto ship = ships_.find(lower(arch));
+    if (ship == ships_.end()) throw std::runtime_error("unknown ship: " + arch);
+    const auto fittings = loadouts_.find(lower(loadout));
+    if (fittings == loadouts_.end()) throw std::runtime_error("unknown loadout: " + loadout);
+
+    ShipSpec spec;
+    spec.arch = ship->first;
+    spec.flight = load_flight_stats(install_, arch, loadout);
+    spec.hull = ship->second.hull;
+    const auto explosion = explosions_.find(ship->second.explosion);
+    if (explosion != explosions_.end()) spec.explosion_effect = explosion->second;
+    fit(spec, fittings->second);
+    return specs_.emplace(key, std::move(spec)).first->second;
+}
+
+}  // namespace fl

@@ -24,7 +24,8 @@ struct FlightStats {
     int hold = 0;                           // room for goods
 };
 
-// What a loadout of ships/loadouts.ini mounts, nicknames in lower case. Throws std::runtime_error if it is unknown.
+// What a loadout of the loadout files of Freelancer.ini mounts, nicknames in lower case. Throws std::runtime_error if
+// it is unknown.
 std::set<std::string> loadout_equipment(const Install& install, const std::string& nickname);
 
 // Throws std::runtime_error for an unknown ship or loadout.

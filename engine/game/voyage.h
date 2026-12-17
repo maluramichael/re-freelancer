@@ -15,6 +15,7 @@
 #include "game/flight_view.h"
 #include "game/nav_map.h"
 #include "game/pilot.h"
+#include "game/skirmish.h"
 #include "game/space.h"
 #include "game/talk.h"
 #include "game/trade.h"
@@ -57,11 +58,12 @@ public:
     bool cancel();
 
     void advance(double seconds);
-    Scene show(float aspect) { return visit_ ? visit_->scene(aspect, room_time_) : view_.show(space_, aspect); }
+    Scene show(float aspect);
     void draw_hud(Painter& painter) const;
 
     void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
     Space& space() { return space_; }
+    Skirmish& skirmish() { return skirmish_; }             // ships, shots and damage
     const std::string& docked() const { return docked_; }  // the base, "" in flight
     // For the sounds: the thruster key, and what is chosen on a base (button, person, ware).
     bool thrusting() const { return held_.count(0x09) > 0; }
@@ -71,6 +73,8 @@ public:
 
 private:
     Controls controls() const;
+    Trigger trigger() const;
+    void destroyed();  // the player's ship is gone
     void tick();
     void hear(const SpaceEvent& event);
     void undock();
@@ -91,6 +95,7 @@ private:
     Space space_;
     FlightView view_;
     NavMap map_{texts_, german_};
+    Skirmish skirmish_;
     std::unique_ptr<Pilot> pilot_;
     std::set<int> held_;
     Controls once_;  // switches pressed since the last tick

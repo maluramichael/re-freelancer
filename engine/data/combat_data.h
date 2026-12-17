@@ -1,0 +1,93 @@
+// What a ship brings into a fight, read from the INI files Freelancer.ini lists: hull from shiparch.ini, shield, power
+// and guns from its loadout, the places of the guns from its model, and the few rules of damage (docs/formate.md).
+#pragma once
+#include <map>
+#include <string>
+#include <vector>
+
+#include "data/arsenal.h"
+#include "data/flight_stats.h"
+#include "data/install.h"
+
+namespace fl {
+
+// [ShieldGenerator]. A ship without one has a capacity of 0.
+struct ShieldStats {
+    float capacity = 0;
+    float regeneration = 0;       // per second
+    float offline_threshold = 0;  // share of the capacity the shield comes back with
+    double rebuild_delay = 0;     // how long a collapsed shield stays off
+    float constant_draw = 0;      // energy per second while it is up
+    float rebuild_draw = 0;       // energy per second while it is off
+    std::string type;             // what the weapon modifiers name
+};
+
+// [Power].
+struct PowerStats {
+    float capacity = 0;
+    float recharge = 0;  // per second
+};
+
+struct GunMount {
+    std::string weapon;  // nickname of the gun, lower case
+    GunArch gun;
+    Vec3 muzzle;  // in the ship's own space
+};
+
+struct ShipSpec {
+    std::string arch;  // shiparch nickname
+    FlightStats flight;
+    float hull = 0;
+    float radius = 10;  // the ball shots hit
+    ShieldStats shield;
+    PowerStats power;
+    std::vector<GunMount> guns;
+    std::string explosion_effect;  // an [Effect] name, "" for none
+};
+
+// The first gun that shoots without ammunition: what a pilot plans with. nullptr if there is none.
+const GunArch* main_gun(const ShipSpec& spec);
+
+// What is the same for every fight.
+struct DamageRules {
+    float hull_to_shield = 0.5f;  // share of the hull damage a shield takes from a gun without energy damage
+    float gun_cone = 0.7f;        // how far from the nose guns can aim, radians
+    std::map<std::string, std::map<std::string, float>> shield_mods;  // weapon type, shield type, factor; lower case
+
+    float modifier(const std::string& weapon_type, const std::string& shield_type) const;
+};
+
+class Armory {
+public:
+    // Reads equipment, loadouts, ship and explosion sections once. Throws std::runtime_error if a file is damaged.
+    explicit Armory(const Install& install);
+
+    // Kept until the armory goes. Throws std::runtime_error for an unknown ship or loadout.
+    const ShipSpec& spec(const std::string& arch, const std::string& loadout);
+    const DamageRules& rules() const { return rules_; }
+
+private:
+    struct Fitting {
+        std::string equipment, hardpoint;  // lower case
+    };
+    struct ArchData {
+        float hull = 0;
+        std::string explosion;  // nickname of the [explosion]
+    };
+    void read_equipment();
+    void read_ships();
+    void read_rules();
+    void fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const;
+
+    Install install_;
+    std::map<std::string, GunArch> guns_;
+    std::map<std::string, ShieldStats> shields_;
+    std::map<std::string, PowerStats> powers_;
+    std::map<std::string, std::vector<Fitting>> loadouts_;
+    std::map<std::string, ArchData> ships_;
+    std::map<std::string, std::string> explosions_;  // nickname to [Effect] name
+    std::map<std::string, ShipSpec> specs_;          // by "arch/loadout"
+    DamageRules rules_;
+};
+
+}  // namespace fl

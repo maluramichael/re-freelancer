@@ -108,6 +108,21 @@ inline Mat4 look_at(Vec3 eye, Vec3 target, Vec3 up) {
     return r;
 }
 
+// The turn that points the nose (-Z) along `direction`, upright as far as that goes.
+inline Mat4 heading(Vec3 direction) {
+    const Vec3 nose = normalize(direction);
+    const Vec3 up = std::fabs(nose.y) > 0.99f ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
+    const Vec3 right = normalize(cross(nose, up));
+    const Vec3 columns[3] = {right, cross(right, nose), nose * -1.0f};
+    Mat4 turn;
+    for (int i = 0; i < 3; ++i) {
+        turn.m[0][i] = columns[i].x;
+        turn.m[1][i] = columns[i].y;
+        turn.m[2][i] = columns[i].z;
+    }
+    return turn;
+}
+
 // Undoes a turn and a shift, for example a camera's place into its view.
 inline Mat4 inverse_rigid(const Mat4& t) {
     Mat4 r;

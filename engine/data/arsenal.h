@@ -48,6 +48,7 @@ struct GunArch {
     double motor_lifetime = 0;  // how long it burns
     bool seeks = false;         // follows its target
     bool needs_ammo = false;
+    std::string weapon_type;        // what the shield modifiers name
     std::string flash_effect;       // at the muzzle, an [Effect] name
     std::string projectile_effect;  // flies with the shot
     std::string hit_effect;         // where it strikes

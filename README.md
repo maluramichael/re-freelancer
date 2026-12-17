@@ -6,7 +6,7 @@
 
 An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later, with a native macOS build planned. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
 
-"New game" starts on Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods and take off: flight with mouse and keyboard, chase camera or cockpit, a system map, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds, drawn with Direct3D 9 (GDI as fallback). An autopilot can take you to any base, using only the orders a player has. There is no combat and no story mission yet, so it is not a finished game. Cruise and trade lane speed are estimates.
+"New game" starts on Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods and take off: flight with mouse and keyboard, chase camera or cockpit, a system map, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds, drawn with Direct3D 9 (GDI as fallback). An autopilot can take you to any base, using only the orders a player has. Ships can fight with hull, shield, energy and guns read from the game files, and computer pilots fly them, but no mission brings enemies into the game yet, so it is not a finished game. Cruise and trade lane speed are estimates.
 
 ## Status
 
@@ -54,6 +54,8 @@ Without `-data` the program looks for the game in its own folder. `re-freelancer
 | Tab | thruster |
 | X, Z | reverse, engine kill |
 | Space or left mouse button | steer with the mouse |
+| Right mouse button | fire the guns at the cursor |
+| R | pick the nearest enemy |
 | T, Shift+T | next or previous target |
 | F2, F3 | fly to the target, dock with it |
 | F6, then Up, Down or a click | map of the system, choose a target on it |

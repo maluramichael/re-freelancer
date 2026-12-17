@@ -56,6 +56,13 @@ A draw marked `front` (the cockpit) comes after the world: both renderers clear 
 | `data/sounds`, `game/flight_sound` | which sound belongs to what; watches the voyage and plays into the mixer |
 | `data/voices`, `game/comm` | the spoken lines by voice and name; says them one after another and draws the window with the speaker |
 | `game/voyage` | keys and mouse to controls, fixed ticks, HUD, developer tools |
+| `data/combat_data` | what a ship brings into a fight: hull, shield, power, guns and their places |
+| `game/battle` | the fight without a screen: ships, orders, shots, damage, events; needs no game data |
+| `game/combat_pilot` | pure functions from what a pilot sees to controls and trigger: attack with lead, go to, formation |
+| `game/battle_view` | the other ships and the effects of shots, hits and explosions |
+| `game/skirmish` | the battle inside a running flight: the player's guns, the combat autopilot, target marks |
+
+A mission adds ships with `Skirmish::add`, orders them through `Skirmish::battle()` (`attack`, `go_to`, `follow`, `idle`), asks `Battle::find` for alive, place and hull and reads `Skirmish::take_events()` (fired, hit, destroyed). Computer ships and the player move by the same `fly()` with the same `Controls`.
 
 ## Bases
 

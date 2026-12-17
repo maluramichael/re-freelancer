@@ -28,6 +28,7 @@ struct FlightState {
     int pictures = 0;  // counts up with another room
     int money = 0;
     std::array<int, 3> choice{};  // on a base: button, person of the bar, ware of the trader
+    GunSounds guns;               // shots since the last look
 };
 
 FlightState observe(Voyage& voyage);

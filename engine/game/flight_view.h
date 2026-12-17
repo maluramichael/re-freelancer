@@ -9,6 +9,7 @@
 #include "game/cockpit.h"
 #include "game/space.h"
 #include "render/scene.h"
+#include "ui/painter.h"
 
 namespace fl {
 
@@ -24,10 +25,15 @@ public:
     // The scene must not outlive this view or the space it was made from.
     Scene show(const Space& space, float aspect);
 
+    // The point of the world about `distance` metres from the ship on the ray through the mouse cursor. The cursor is
+    // measured from the middle of the picture in halves of its height.
+    Vec3 aim_point(const Space& space, Point pointer, float distance) const;
+
     // Where a point of the world is in the last picture, in shares of it. false if it is behind the camera.
     bool project(Vec3 point, float& x, float& y) const;
 
 private:
+    Vec3 eye_of(const Space& space) const;
     void load_sky(const std::string& system);
     void add_sun(Scene& scene, const Space& space) const;
 

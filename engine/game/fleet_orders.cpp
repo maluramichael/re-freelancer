@@ -295,7 +295,10 @@ void Fleet::leave_formation(Member& own) {
     for (auto& entry : members_) {
         if (!same_name(entry.second.leader, own.name)) continue;
         entry.second.leader.clear();
-        entry.second.ordered = true;  // set free, it fights on its own now (it does not wait to be hit)
+        // ponytail: set free, what a leader that is protected sets free fights on its own now (M08: Ozu); else it waits
+        // to be hit as before (M07: friends that fight the blockade of battleships make the battle crawl)
+        const auto safe = protected_.find(lower(own.name));
+        if (safe != protected_.end() && safe->second > 0) entry.second.ordered = true;
         skirmish_.battle().idle(entry.second.id);
     }
 }

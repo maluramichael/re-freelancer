@@ -362,19 +362,24 @@ void MissionRunner::give_behavior(const MissionCall& action) {
 }
 
 // All four forms are "who, towards whom, how": ships, labels and formations alike.
-// "ship, toward, level, op": how the ship sees the other, by what the mission set; the game changes nothing itself.
-// Only "eq" is in the files.
+// "ship, toward, level[, op]": how the ship sees the other, by what the mission set; the game changes nothing itself.
+// M06 gives "eq" (equal); M04 gives no op: a negative level is met at that value or worse, a positive one at it or
+// better (assumed), and only after the mission set something.
 bool MissionRunner::vibe_met(const MissionCall& condition) {
     float level = 0;
+    const bool equal = same_name(word(condition, 3), "eq");
     if (!attitude_of(condition.args.size() > 2 ? condition.args[2] : IniValue(), level) ||
-        !same_name(word(condition, 3), "eq")) {
+        (!equal && !word(condition, 3).empty())) {
         unknown_.insert("WatchVibe " + word(condition, 2) + " " + word(condition, 3));
         return false;
     }
     for (const std::string& of : members(word(condition, 0)))
         for (const std::string& toward : members(word(condition, 1))) {
             const auto row = vibes_.find({lower(of), lower(toward)});
-            if (std::fabs((row == vibes_.end() ? 0.0f : row->second) - level) < 0.01f) return true;
+            const float now = row == vibes_.end() ? 0.0f : row->second;
+            if (equal ? std::fabs(now - level) < 0.01f
+                      : (row != vibes_.end() && (level < 0 ? now <= level : now >= level)))
+                return true;
         }
     return false;
 }

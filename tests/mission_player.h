@@ -50,8 +50,7 @@ private:
     bool shoot_at(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool on_base(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool in_flight(fl::MissionRunner& runner, const fl::MissionCall& condition);
-    bool jump(fl::MissionRunner& runner, const std::string& system);
-    bool npc_jump(fl::MissionRunner& runner, const std::string& system, const std::string& ship);
+    void arrive(const fl::MissionRunner& runner, const std::string& system);
     void move_to(const std::string& name, const fl::Vec3& goal);
     bool loot(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool launch(fl::MissionRunner& runner);

@@ -279,7 +279,10 @@ void Story::watch_place() {
         docked_ = docked;
         if (docked.empty()) {
             // Loaded at a launch save point: its trigger waits for the launch, and what it arms for the arrival.
-            if (!saved_.empty()) post(MissionEvent::Type::LaunchDone, "Player", "");
+            if (!saved_.empty()) {
+                post(MissionEvent::Type::PlayerLaunched);
+                post(MissionEvent::Type::LaunchDone, "Player", "");
+            }
             post(MissionEvent::Type::SpaceEnter);
         } else
             post(MissionEvent::Type::BaseEnter, docked);
@@ -294,11 +297,11 @@ void Story::watch_place() {
             post(MissionEvent::Type::BaseEnter, docked);
         } else {
             post(MissionEvent::Type::BaseExit, docked_);
-            // The launch comes first: what it arms (M12) waits for the arrival that follows.
+            post(MissionEvent::Type::PlayerLaunched);
+            post(MissionEvent::Type::SpaceEnter);
             const int dock = voyage_.space().sector().find_base(docked_);
             post(MissionEvent::Type::LaunchDone, "Player", docked_,
                  dock < 0 ? "" : voyage_.space().sector().things[static_cast<size_t>(dock)].object.nickname);
-            post(MissionEvent::Type::SpaceEnter);
         }
         docked_ = docked;
         room_.clear();
@@ -373,9 +376,10 @@ bool Story::saved_on_base() const {
 
 bool Story::lost() {
     if (saved_.empty() || !restore(saved_)) return false;
-    if (saved_on_base()) {
+    if (saved_on_base()) {  // both launch events before the arrival, as after a load
         const std::string& base = voyage_.player().base;
         const int dock = voyage_.space().sector().find_base(base);
+        post(MissionEvent::Type::PlayerLaunched);
         post(MissionEvent::Type::LaunchDone, "Player", base,
              dock < 0 ? "" : voyage_.space().sector().things[static_cast<size_t>(dock)].object.nickname);
     }

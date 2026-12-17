@@ -95,7 +95,9 @@ bool MissionPlayer::act_on_one(fl::MissionRunner& runner) {
         // too early). For a ship to shoot down only the failure that comes straight from it counts (depth 8: no
         // further), what a timer does comes by itself.
         const int depth = is(condition, "Destroyed") ? 8 : 0;
-        if (!is(condition, "Timer") && leads_to_failure(runner.mission(), *trigger, depth)) continue;
+        const bool risky = fl::same_name(word(condition, 0), "outside") || is(condition, "Destroyed") ||
+                           is(condition, "DistCircle") || is(condition, "ProjHit");
+        if (risky && leads_to_failure(runner.mission(), *trigger, depth)) continue;
         if (trigger->repeatable && tries_[trigger] > 0) continue;  // once is enough: it would call the player back
         if (!perform(runner, condition)) continue;
         if (std::getenv("FL_TRACE"))  // what the stand-in did, for finding where a mission stops
@@ -151,36 +153,22 @@ bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& co
         return true;
     }
     if (is(condition, "LocEnter") && !fl::same_name(base_, word(condition, 1))) return land(runner, word(condition, 1));
-    if (is(condition, "NPCSystemEnter") && !fl::same_name(word(condition, 1), "Player"))
-        return npc_jump(runner, word(condition, 0), word(condition, 1));
-    if (is(condition, "NPCSystemEnter") || is(condition, "SystemEnter") || is(condition, "JumpInComplete"))
-        return jump(runner, word(condition, 0));
     return on_base(runner, condition) || in_flight(runner, condition);
 }
 
-// The player goes through a gate into `system`; the ships that were to come along are there with them.
-bool MissionPlayer::jump(fl::MissionRunner& runner, const std::string& system) {
-    if (system.empty()) return false;
-    if (!base_.empty()) return launch(runner);  // from a base there is no jump
-    for (const fl::MissionTrigger* trigger :
-         runner.waiting())  // the ships that wait to come through are with the player
+// The player comes out of the first hole of `system` (assumed: the stand-in has no map), and the ships that wait to
+// come through are with them.
+void MissionPlayer::arrive(const fl::MissionRunner& runner, const std::string& system) {
+    for (const auto& thing : things_)
+        if (thing.first.compare(0, system.size() + 4, fl::lower(system) + "_to_") == 0) {
+            ships_["player"] = thing.second;
+            break;
+        }
+    for (const fl::MissionTrigger* trigger : runner.waiting())
         for (const fl::MissionCall& condition : trigger->conditions)
             if (is(condition, "NPCSystemEnter") && fl::same_name(word(condition, 0), system))
                 for (const std::string& name : runner.members(word(condition, 1)))
                     if (ships_.count(fl::lower(name))) ships_[fl::lower(name)] = ships_["player"];
-    runner.post({Type::SystemExit, "", "", ""});
-    runner.post({Type::SystemEnter, system, "Player", ""});
-    runner.post({Type::PlayerSystemEnter, system, "", ""});
-    runner.post({Type::JumpDone, system, "", ""});
-    return true;
-}
-
-// A ship other than the player goes through a gate into `system`.
-bool MissionPlayer::npc_jump(fl::MissionRunner& runner, const std::string& system, const std::string& ship) {
-    if (system.empty()) return false;
-    runner.post({Type::SystemEnter, system, ship, ""});
-    if (ships_.count(fl::lower(ship))) ships_[fl::lower(ship)] = ships_["player"];  // it comes out next to the player
-    return true;
 }
 
 bool MissionPlayer::there(const std::string& name) const {
@@ -357,13 +345,23 @@ bool MissionPlayer::loot(fl::MissionRunner& runner, const fl::MissionCall& condi
     return true;
 }
 
-// Through a jump gate: "SystemExit(from, to)", "SystemEnter(to[, from])", "NPCSystemEnter(to, ...)",
-// "JumpInComplete(to)".
+// Through a jump gate: "SystemExit(from, to)", "SystemEnter(to[, from])", "NPCSystemEnter(to, ships...)",
+// "JumpInComplete(to)". The ships of an NPCSystemEnter that are not the player come out next to the player.
 bool MissionPlayer::jump(fl::MissionRunner& runner, const fl::MissionCall& condition) {
     if (!base_.empty()) return launch(runner);
     const bool leaving = is(condition, "SystemExit");
     const std::string to = leaving ? word(condition, 1) : word(condition, 0);
-    const std::string from = leaving ? word(condition, 0) : word(condition, 1);
+    const bool npc = is(condition, "NPCSystemEnter");
+    const std::string from = leaving ? word(condition, 0) : npc ? "" : word(condition, 1);
+    if (to.empty() && !leaving) return false;
+    arrive(runner, to);
+    if (npc && condition.args.size() > 1 && !fl::same_name(word(condition, 1), "Player")) {
+        for (size_t i = 1; i < condition.args.size(); ++i) {
+            runner.post({Type::SystemEnter, to, word(condition, i), ""});
+            if (ships_.count(fl::lower(word(condition, i)))) ships_[fl::lower(word(condition, i))] = ships_["player"];
+        }
+        return true;
+    }
     runner.post({Type::SystemExit, "", "", ""});
     runner.post({Type::SystemEnter, to, "Player", ""});
     runner.post({Type::PlayerSystemEnter, to, from, ""});
@@ -376,6 +374,7 @@ bool MissionPlayer::launch(fl::MissionRunner& runner) {
     const std::string base = base_;
     base_.clear();
     runner.post({Type::BaseExit, base, "", ""});
+    runner.post({Type::PlayerLaunched, "", "", ""});
     runner.post({Type::SpaceEnter, "", "", ""});
     runner.post({Type::LaunchDone, "Player", base, ""});
     return true;

@@ -29,9 +29,10 @@ struct Autopilot {
 
     fl::Voyage& voyage;
     double time = 0;
-    double again = 0;      // when an order may be given again
-    std::string said;      // the last line of the log
-    double next_mend = 0;  // when a repair kit or a battery may be used again
+    double again = 0;                // when an order may be given again
+    std::string said;                // the last line of the log
+    double next_mend = 0;            // when a repair kit or a battery may be used again
+    double mend_pause = kMendPause;  // a plan that needs more of them (the ambush of M06) takes less
     bool mouse_flight = false;
     std::string pictures = "m01a";  // the start of the file names of FREELANCER_PICTURES
 

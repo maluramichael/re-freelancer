@@ -131,7 +131,7 @@ private:
     std::map<std::string, Life> ships_;                       // every ship ever spawned, lower-case keys
     std::vector<Talk> talks_;
     std::deque<MissionEvent> events_;
-    std::set<std::string> in_lane_;       // ships in a trade lane, lower case
+    std::set<std::string> in_lane_;  // ships in a trade lane, lower case
     std::set<std::string> unknown_;
     std::set<std::string> dangling_;
     std::set<std::string> not_done_;

@@ -296,6 +296,7 @@ std::string wanted_room(const Autopilot& pilot) {
 Autopilot story_pilot(fl::Voyage& voyage, const fl::Install& install) {
     Autopilot pilot(voyage);
     pilot.room = wanted_room;
+    pilot.mend_pause = 0.1;  // M06's ambush is lost with one use in three seconds
     pilot.flees = fleeing;
     auto course = std::make_shared<Course>();
     pilot.flight = [&install, course](Autopilot& self) { go_to_objective(self, install, *course); };

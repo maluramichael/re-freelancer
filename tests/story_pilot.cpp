@@ -109,7 +109,7 @@ void Autopilot::mend() {
     const bool bare = own->shield < own->spec.shield.capacity * 0.3f && nearest_enemy() < kDanger;
     if (hurt) voyage.press('G');
     if (bare) voyage.press('F');
-    if (hurt || bare) next_mend = time + kMendPause;
+    if (hurt || bare) next_mend = time + mend_pause;
 }
 
 void Autopilot::in_space() {

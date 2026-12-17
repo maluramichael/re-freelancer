@@ -69,7 +69,7 @@ constexpr ConditionKind kConditions[] = {
     {"NPCSystemEnter", Test::Event, Type::SystemEnter},
     {"SystemEnter", Test::Event, Type::PlayerSystemEnter},
     {"JumpInComplete", Test::Event, Type::JumpDone},
-    {"PlayerLaunch", Test::Event, Type::LaunchDone},
+    {"PlayerLaunch", Test::Event, Type::PlayerLaunched},
     {"HasMsn", Test::HasMission, {}},
     {"InTradelane", Test::InLane, {}},
     {"TetherBroke", Test::Tether, {}},
@@ -449,11 +449,11 @@ bool MissionRunner::matches(const MissionCall& condition, const MissionEvent& ev
     switch (event.type) {
         case MissionEvent::Type::SpaceEnter:
         case MissionEvent::Type::SpaceExit:
+        case MissionEvent::Type::PlayerLaunched:
         case MissionEvent::Type::SystemExit:
         case MissionEvent::Type::PopupClosed:
             return true;  // "no_params" or the button
         case MissionEvent::Type::LaunchDone:
-            if (same_name(condition.name, "PlayerLaunch")) return true;  // "no_params"
             return contains(word(condition, 0), event.a) && (words < 2 || fits(word(condition, 1), event.b) ||
                                                              (!event.c.empty() && fits(word(condition, 1), event.c)));
         case MissionEvent::Type::PlayerSystemEnter:  // "system[, system left]"

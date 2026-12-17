@@ -326,7 +326,7 @@ RE_TEST(mission_waits_for_a_launch_a_jump_and_a_job) {
     fl::MissionRunner runner(mission, world);
     runner.step(0.1);
     check(runner.outcome() == fl::MissionOutcome::Running, "waits for the trip");
-    runner.post({Type::LaunchDone, "Player", "Li01_01_base", ""});
+    runner.post({Type::PlayerLaunched, "", "", ""});
     runner.post({Type::PlayerSystemEnter, "Li02", "Li01", ""});
     runner.post({Type::JumpDone, "Li02", "", ""});
     runner.step(0.1);

@@ -151,7 +151,9 @@ struct MissionEvent {
         BaseExit,           // a base
         RoomEnter,          // a room, b base
         CharacterSelected,  // a character, b room, c base
-        LaunchDone,         // a ship ("Player"), b base, c the dock object of the base (M11 names that one)
+        PlayerLaunched,     // the player leaves a base: comes before SpaceEnter (M12 arms the arrival with it)
+        LaunchDone,         // a ship ("Player"), b base, c the dock object of the base (M11 names that one); after
+                            // SpaceEnter (M05 arms the wait for it with SpaceEnter)
         LaneEntered,        // a ship, b ring it is at, c next ring: at the start and at every ring passed
         LaneLeft,           // a ship, b ring it got on at, c ring it left at
         Maneuver,           // a "Dock" or "formation", b target ("inverse": formation broken off)

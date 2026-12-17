@@ -160,6 +160,8 @@ void Voyage::launch(const std::string& place) {
 void Voyage::resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer) {
     begin_mission(name, mixer);
     if (trigger.empty() || !story_->restore(trigger)) return;
+    if (!docked_.empty() && story_->saved_on_base())
+        launch(docked_);  // a launch save point is in space, not on the start base
     const std::string system = story_->system_of(trigger);
     if (system.empty() || same_name(system, space_.sector().system)) return;
     space_.enter(system);

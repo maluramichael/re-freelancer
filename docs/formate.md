@@ -359,7 +359,7 @@ Angenommen:
 - Plattformen und Andockringe, die eine Mission mit `base` aufstellt (M05: Ring und Depot in Bw01, M06: die Bergbaustation), sind jetzt anfliegbar und andockbar (`Space::add_dock`, `Story::place_docks`). Sie haben kein Modell und keine Kollision, nur einen Ring von 150 m; sie lassen sich mit `T` anwählen (`Thing::added`). Wie das Original sie anzeigt, ist nicht bekannt.
 - Wer in einer `GiveObjList(Player, FollowPlayer ...)` steht, fliegt hinter dem Spieler her (`Story::give_orders`). Damit fahren die Begleiter in M05 mit dem Spieler durch die Handelsrouten, und `TLExited(juni, ...)` wird wahr, bevor `LockManeuvers(false)` kommt.
 
-Nicht getan (`not_done`, ohne Wirkung): `PlayerEnemyClamp`, `Cloak`, `NNIds`, `NagDistLeaving`, `NagDistTowards`, `NagOff`, `PlayMusic`, `PlaySoundEffect`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. Ohne `Cloak` stehen die Hinterhalte offen da. Ohne `PlayerEnemyClamp` (vermutlich: begrenzt, wie viele Feinde den Spieler gleichzeitig angreifen) bleiben die schweren Jäger (5800 und 10500 Hülle) gegen das Startschiff (1100 Hülle) stark; der Autopilot überlässt die Kämpfe den Begleitern, die nicht zerstört werden können (`Invulnerable`), und bleibt in ihrer Nähe.
+Nicht getan (`not_done`, ohne Wirkung): `Cloak`, `NNIds`, `NagDistLeaving`, `NagDistTowards`, `NagOff`, `PlayMusic`, `PlaySoundEffect`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. Ohne `Cloak` stehen die Hinterhalte offen da. `PlayerEnemyClamp` begrenzt, wie viele Feinde gleichzeitig auf den Spieler schießen (siehe unten). Trotzdem bleiben die schweren Jäger (5800 und 10500 Hülle) gegen das Startschiff (1100 Hülle) stark; der Autopilot überlässt die Kämpfe den Begleitern, die nicht zerstört werden können (`Invulnerable`), und bleibt in ihrer Nähe.
 
 Wie der Autopilot fliegt (Annahmen des Tests, nicht des Spiels):
 
@@ -386,10 +386,14 @@ Beide Missionen werden vom Ablauf ohne unbekannte Bedingung gelesen (`data_story
 Gespielt mit dem Autopiloten (`tests/test_story_m03.cpp`, Pläne in der Datei, nur Tasten, Maus und das, was der Bildschirm anbietet):
 
 - M03: Bar, Angebot, Sprungtor nach Li02, Handelsroute, Geleit durch die Baken bis zum Überfall (`data_story_m03_flown_to_the_pirates`, rund 6 s echte Zeit). Der Überfall selbst ist mit dem Autopiloten nicht zu gewinnen: Die Piraten treffen in Salven, das Schiff des Spielers ist in wenigen Sekunden zerstört, der Transporter in etwa 12 s. Der Kampfcode (`combat_pilot.cpp`) wurde dafür nicht verändert. Ab dem letzten Speicherpunkt (vor der Schlacht an der Station) läuft M03 bis zum Erfolg und M04 folgt (`data_story_m03_goes_on_from_the_last_save`, rund 19 s echte Zeit, 4500 s Spielzeit).
-- M04: Angebot, Start, Flucht beginnt (`data_story_m04_flown_to_the_chase`). Die Geschwader der Liberty-Flotte schießen das Schiff ab (das Original begrenzt die gleichzeitigen Angreifer mit `PlayerEnemyClamp`, das Spiel tut das nicht), ein Spieler, der bei Juni bleibt, kommt nicht durch. Ab dem Speicherpunkt vor dem Angriff auf die Station beginnt der Abschnitt (`data_story_m04_flown_from_the_save_to_the_station_attack`); den Erfolg der Mission erreicht der Autopilot nicht, ebenso wenig Iw03 und Br04. Ein Lauf ab Start bis `SUCCEED` fehlt also für M04, für M03 ab dem Überfall bis zur Schlacht.
+- M04: Angebot, Start, Flucht beginnt (`data_story_m04_flown_to_the_chase`). Die Geschwader der Liberty-Flotte schießen das Schiff ab, ein Spieler, der bei Juni bleibt, kommt nicht durch. Ab dem Speicherpunkt vor dem Angriff auf die Station beginnt der Abschnitt (`data_story_m04_flown_from_the_save_to_the_station_attack`); den Erfolg der Mission erreicht der Autopilot nicht, ebenso wenig Iw03 und Br04. Ein Lauf ab Start bis `SUCCEED` fehlt also für M04, für M03 ab dem Überfall bis zur Schlacht.
 - Der Autopilot nimmt Reparaturset und Schildbatterie nur noch alle drei Sekunden (`kMendPause`); vorher leerte die gehaltene Taste den Vorrat in einer Sekunde.
 
-Nicht getan (`not_done`, nie vorgetäuscht): `PlayerEnemyClamp` und `EnemyClamp`, `Fuse` ohne Todeszünder (`fuse_MSN03_transport_mine`), Szenenschnitte und Kameras. Ein Lauf der Ersatzspielerin (`tests/mission_player`) über mehrere Systeme fehlt, sie kennt nur Li01. Keine Schummelei im Test: Es wird nichts gesetzt, nur Tasten gedrückt.
+- `PlayerEnemyClamp = a, b`: Höchstens `b` Computerpiloten schießen gleichzeitig auf den Spieler, die nächsten zuerst, die übrigen halten das Feuer. Dass die zweite Zahl die Obergrenze ist, ist angenommen; die erste wird nicht benutzt.
+
+Gemessen, warum M03 und M04 nicht durchkommen: Das Anfangsschiff (`begin_mission`) hat 1100 Hülle, 600 Schild und 272 Schaden je Sekunde, die Piraten von M03 haben 1800 Hülle, 821 Schild und rund 1500 Schaden je Sekunde. In M03 ist `transport1` etwa 10 s nach Beginn des Überfalls zerstört (`FAIL 22565`), in M04 stirbt der Spieler rund 115 s nach Beginn der Flucht (`FAIL 22750` folgt). Die Grenze oben ändert beides nicht. Die Pilotendateien (`gun_id`, `[GunBlock]`: Feuerstoß, Pause, Streukegel) wirken noch nicht; probeweise auf alle Piloten angewendet, liefen M03 ab dem Speicherpunkt, M05 und M06 nicht mehr durch, weil die Begleiter kaum noch treffen.
+
+Nicht getan (`not_done`, nie vorgetäuscht): `Fuse` ohne Todeszünder (`fuse_MSN03_transport_mine`), Szenenschnitte und Kameras. Ein Lauf der Ersatzspielerin (`tests/mission_player`) über mehrere Systeme fehlt, sie kennt nur Li01. Keine Schummelei im Test: Es wird nichts gesetzt, nur Tasten gedrückt.
 
 ### M08 bis M10 im Spiel
 
@@ -399,7 +403,7 @@ Nicht getan (`not_done`, nie vorgetäuscht): `PlayerEnemyClamp` und `EnemyClamp`
 
 - Beginn auf der Basis `Ku01_05_Base`, Angebot in der Bar (Raumskript mit Angebotsdialog, wie M02). Ausgang des Spiels: das Ziel `path` führt über Sprungtor und Handelsring; der Autopilot fliegt das Ziel an und gibt dort den Befehl F3.
 - Der Spieler hält sich aus den Kämpfen heraus (`run_away`: vom nächsten Feind weg, solange Verbündete da sind, die nicht sinken können) und fliegt mit dem Transporter. Das ist eine Taktik des Tests, kein Eingriff.
-- `not_done` am Ende (gelesen, nicht getan): `AdjHealth`, `Cloak`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `PlayerEnemyClamp`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` ist leer.
+- `not_done` am Ende (gelesen, nicht getan): `AdjHealth`, `Cloak`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` ist leer.
 
 **M09 (Ku06, Ku07): bis zum Kampf am Bogen geflogen, nicht bis zum Erfolg.** `data_story_m09_flown_to_the_generators` (belegt): erreicht das Ziel `mlog_destroy_the_generators` nach rund 340 s Spielzeit (3 s Rechenzeit). Der Lauf des Ersatzspielers `data_mission_m09_runs_to_its_end` schafft M09 bis zum Erfolg (belegt).
 

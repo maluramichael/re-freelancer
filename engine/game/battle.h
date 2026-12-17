@@ -95,6 +95,9 @@ public:
     void set_state(int id, const ShipState& state);
     void set_trigger(int id, const Trigger& trigger);
     void protect(int id, float share);  // share of the damage it ignores, 1: all of it
+    // At most `most` computer pilots fire at `id` at once, the nearest ones; the others that go for it hold their
+    // fire. Below 0: no limit.
+    void limit_attackers(int id, int most);
     // How `of` sees `toward`, whatever their sides say.
     void set_hostile(int of, int toward, bool hostile);
     void heal(int id, float share);  // of the full hull, may be negative; never below a sliver
@@ -117,6 +120,7 @@ private:
     Fighter* fighter(int id);
     Helm think(int id, Fighter& own) const;
     Helm fight(int id, Fighter& own) const;
+    bool crowded_out(int id, const Fighter& own) const;  // enough nearer ones are after its target already
     void shoot(int id, Fighter& own);
     void launch(int id, Fighter& own, size_t mount);
     void move_shots();
@@ -141,6 +145,7 @@ private:
     std::vector<Shot> shots_;
     std::vector<BattleEvent> events_;
     int next_id_ = 1, next_shot_ = 1;
+    int limited_ = 0, most_ = -1;  // limit_attackers
     long long ticks_ = 0;
 };
 

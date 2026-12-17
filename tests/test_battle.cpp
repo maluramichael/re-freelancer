@@ -256,6 +256,28 @@ RE_TEST(pilots_fight_to_the_end_the_same_every_time) {
     check(ends[0] == ends[1] && lasted[0] == lasted[1], "a fight runs the same every time");
 }
 
+// PlayerEnemyClamp of the missions: of those who go for a ship only the nearest ones fire.
+RE_TEST(battle_limits_how_many_fire_at_one_ship) {
+    fl::Battle battle;
+    const int target = battle.add(duelist(), 0, at({0, 0, 0}));
+    battle.fly_outside(target);
+    const int near = battle.add(duelist(), 1, at({0, 0, 250}));
+    const int far = battle.add(duelist(), 1, at({0, 0, 350}));
+    battle.attack(near, target);
+    battle.attack(far, target);
+    battle.limit_attackers(target, 0);
+    check(count(run(battle, 2), fl::BattleEvent::Type::Fired) == 0, "none may fire");
+    battle.limit_attackers(target, 1);
+    int by_near = 0, by_far = 0;
+    for (const fl::BattleEvent& event : run(battle, 2)) {
+        if (event.type != fl::BattleEvent::Type::Fired) continue;
+        (event.ship == near ? by_near : by_far) += 1;
+    }
+    check(by_near + by_far > 0, "one fires");
+    check(by_near == 0 || by_far == 0 || battle.find(far)->ship.position.z < battle.find(near)->ship.position.z,
+          "only the nearer one fires");
+}
+
 RE_TEST_DATA(data_ships_of_a_fight) {
     const fl::Install install = fl::open_install(game_dir);
     fl::Armory armory(install);

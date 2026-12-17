@@ -44,7 +44,8 @@ public:
     void expire(const std::string& name, double seconds);  // it vanishes then
     void kill(const std::string& name, double seconds);    // it blows up then
     void mark(const std::string& name, bool on);
-    void prioritize(const std::string& name, bool always);  // true: does not stop to fight
+    void limit_attackers(int most) { most_attackers_ = most; }  // of the player, see Battle
+    void prioritize(const std::string& name, bool always);      // true: does not stop to fight
     // The ship was hit: one that waits (an order of Delay) takes up the fight.
     void provoke(const std::string& name);
     // The lane a ship is riding.
@@ -108,6 +109,7 @@ private:
     std::set<std::string> marked_;
     std::vector<std::string> docked_;  // gone into a dock in this step
     double time_ = 0;
+    int most_attackers_ = -1;
 };
 
 }  // namespace fl

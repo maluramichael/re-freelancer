@@ -100,6 +100,7 @@ void Battle::clear() {
     views_.clear();
     shots_.clear();
     events_.clear();
+    most_ = -1;
 }
 
 void Battle::clear_shots() {
@@ -171,6 +172,26 @@ void Battle::set_trigger(int id, const Trigger& trigger) {
 
 void Battle::protect(int id, float share) {
     if (Fighter* own = fighter(id)) own->shrugged = std::max(0.0f, std::min(1.0f, share));
+}
+
+void Battle::limit_attackers(int id, int most) {
+    limited_ = id;
+    most_ = most;
+}
+
+bool Battle::crowded_out(int id, const Fighter& own) const {
+    if (most_ < 0 || own.orders.other != limited_) return false;
+    const Vec3 at = find(limited_)->ship.position;
+    const float far = length(own.ship.position - at);
+    int closer = 0;
+    for (const auto& entry : fighters_) {
+        const Fighter& other = entry.second;
+        if (entry.first == id || !other.alive || other.external) continue;
+        if (other.orders.task != Task::Attack || other.orders.other != limited_) continue;
+        const float there = length(other.ship.position - at);
+        if (there < far || (there == far && entry.first < id)) ++closer;
+    }
+    return closer >= most_;
 }
 
 void Battle::set_hostile(int of, int toward, bool hostile) {
@@ -248,6 +269,10 @@ Helm Battle::fight(int id, Fighter& own) const {
     run.helm.trigger.fire = run.helm.trigger.fire && std::fmod(phase, kBurst + kPause) < kBurst;
     const float reach = target->spec.radius * kWobble;
     order_launches(id, own, run.helm.trigger);
+    if (crowded_out(id, own)) {
+        run.helm.trigger.fire = run.helm.trigger.missile = run.helm.trigger.torpedo = false;
+        run.helm.trigger.mine = false;  // countermeasures stay: they only defend
+    }
     run.helm.trigger.aim = run.helm.trigger.aim + Vec3{static_cast<float>(std::sin(phase * 2.3)),
                                                        static_cast<float>(std::sin(phase * 3.1)),
                                                        static_cast<float>(std::cos(phase * 1.7))} *

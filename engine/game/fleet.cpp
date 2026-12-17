@@ -96,6 +96,7 @@ void Fleet::clear() {
     attitudes_.clear();
     protected_.clear();
     marked_.clear();
+    most_attackers_ = -1;
 }
 
 void Fleet::set_state(const std::string& name, const ShipState& state) {
@@ -175,6 +176,7 @@ bool Fleet::position(const std::string& name, Vec3& out) const {
 
 void Fleet::step(std::vector<MissionEvent>& events) {
     time_ += kTick;
+    skirmish_.battle().limit_attackers(skirmish_.player(), most_attackers_);
     std::vector<std::string> gone;
     for (auto& entry : members_) {
         Member& own = entry.second;

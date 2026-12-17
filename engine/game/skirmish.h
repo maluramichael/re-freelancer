@@ -10,6 +10,7 @@
 #include "data/combat_data.h"
 #include "data/install.h"
 #include "data/loadout.h"
+#include "data/reputation.h"
 #include "game/battle.h"
 #include "game/battle_view.h"
 #include "game/flight_view.h"
@@ -73,6 +74,15 @@ public:
     const LootTable& loot_table();  // read with the first ship
     LootField& loot() { return field_; }
 
+    // Reputation: a ship has a faction group (found from its loadout, or named by the mission); a kill by the player
+    // moves the standing with that group and with the ones that feel with it, and the groups that are hostile after it
+    // shoot at the player. A new game starts as a citizen of Liberty (see data/reputation.h).
+    const FactionBook& factions();
+    Reputation& reputation();
+    void set_group(int ship, const std::string& group) { groups_[ship] = group; }
+    std::string group_of(int ship) const;  // "" if it has none
+    Attitude attitude(int ship);           // of its group to the player, Neutral without a group
+
     void draw(Scene& scene);
     void draw_hud(Painter& painter, const FlightView& view, const Space& space) const;
     size_t effects_alive() const { return view_ ? view_->effects_alive() : 0; }
@@ -83,6 +93,7 @@ private:
     void draw_marks(Painter& painter, const FlightView& view, const Space& space) const;
     void draw_own(Painter& painter) const;
     void leave_loot(const std::vector<BattleEvent>& events);
+    void judge_kills(const std::vector<BattleEvent>& events);
     void pull_loot();
 
     Install install_;
@@ -97,6 +108,9 @@ private:
     bool fitted_ = false;  // the ship is given by mounted_ and hold_, not by the loadout
     std::vector<Mounted> mounted_;
     std::map<std::string, int> hold_;
+    std::unique_ptr<FactionBook> factions_;
+    Reputation reputation_;
+    std::map<int, std::string> groups_;  // of the ships in the battle
     std::unique_ptr<LootTable> loot_table_;
     LootField field_;
     std::vector<Pickup> picked_;

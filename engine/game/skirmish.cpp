@@ -48,7 +48,10 @@ Battle& Skirmish::battle() {
 
 int Skirmish::add(const std::string& arch, const std::string& loadout, int side, const ShipState& state) {
     Battle& fight = battle();
-    return fight.add(armory_->spec(arch, loadout), side, state);
+    const int id = fight.add(armory_->spec(arch, loadout), side, state);
+    const std::string group = factions().group_of_loadout(loadout);
+    if (!group.empty()) groups_[id] = group;
+    return id;
 }
 
 void Skirmish::refit(const std::string& arch, std::vector<Mounted> mounted, std::map<std::string, int> hold) {
@@ -127,6 +130,7 @@ void Skirmish::withdraw() {
     for (const auto& entry : battle_->fighters())
         if (entry.first != player_) others.push_back(entry.first);
     for (const int id : others) battle_->remove(id);
+    groups_.clear();
     battle_->clear_shots();
     field_.clear();
     view_->clear();
@@ -141,6 +145,43 @@ void Skirmish::hear(const std::vector<BattleEvent>& events) {
         if (event.ship != player_) continue;
         if (event.type == BattleEvent::Type::Fired) once(sounds_.fired, event.weapon);
         if (event.type == BattleEvent::Type::Empty) once(sounds_.empty, event.weapon);
+    }
+}
+
+const FactionBook& Skirmish::factions() {
+    if (!factions_) {
+        factions_ = std::make_unique<FactionBook>(load_factions(install_));
+        reputation_ = start_reputation(*factions_, "li_n_grp");
+    }
+    return *factions_;
+}
+
+Reputation& Skirmish::reputation() {
+    factions();
+    return reputation_;
+}
+
+std::string Skirmish::group_of(int ship) const {
+    const auto found = groups_.find(ship);
+    return found == groups_.end() ? std::string() : found->second;
+}
+
+Attitude Skirmish::attitude(int ship) {
+    const std::string group = group_of(ship);
+    return group.empty() ? Attitude::Neutral : reputation().attitude(group);
+}
+
+// What the player destroys costs standing with its group (and its friends); whoever is hostile after that attacks.
+void Skirmish::judge_kills(const std::vector<BattleEvent>& events) {
+    bool changed = false;
+    for (const BattleEvent& event : events)
+        if (event.type == BattleEvent::Type::Destroyed && event.by == player_ && event.ship != player_)
+            changed = happen(factions(), reputation_, group_of(event.ship), kKill) || changed;
+    if (!changed) return;
+    for (const auto& entry : battle_->fighters()) {
+        if (entry.first == player_ || !entry.second.alive || attitude(entry.first) != Attitude::Hostile) continue;
+        battle_->set_hostile(entry.first, player_, true);
+        battle_->set_hostile(player_, entry.first, true);
     }
 }
 
@@ -205,6 +246,7 @@ void Skirmish::tick(Space& space, const Trigger& trigger) {
     battle_->step();
     const std::vector<BattleEvent> events = battle_->take_events();
     leave_loot(events);
+    judge_kills(events);
     pull_loot();
     view_->update(*battle_, events);
     hear(events);

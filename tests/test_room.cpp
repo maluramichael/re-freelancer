@@ -101,6 +101,9 @@ RE_TEST(plain_words_of_an_infocard) {
     const std::string card = "<RDL><PUSH/><TEXT>Fuel &amp; ore</TEXT><PARA/><TEXT>are &lt;cheap&gt;</TEXT><POP/></RDL>";
     check(fl::plain_words(card) == "Fuel & ore are <cheap>", fl::plain_words(card));
     check(fl::plain_words("<RDL><TEXT>open").empty(), "an unclosed element counts");
+    fl::Texts texts;
+    texts.names[1] = "Fort Bush%M, 5%Mix%M";
+    check(texts.name(1) == "Fort Bush, 5%Mix", texts.name(1));
 }
 
 #ifdef _WIN32

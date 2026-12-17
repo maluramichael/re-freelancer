@@ -1,6 +1,8 @@
 // The numbering is known from Librelancer (MIT, Data/InfocardManager.cs).
 #include "data/texts.h"
 
+#include <cctype>
+
 #include "assets/dll.h"
 #include "core/files.h"
 
@@ -18,6 +20,18 @@ std::string unescaped(std::string text) {
     return text;
 }
 
+// The German texts mark the gender of a name with %M behind it; nothing of it is shown.
+std::string unmarked(std::string text) {
+    for (size_t at = text.find("%M"); at != std::string::npos; at = text.find("%M", at)) {
+        const bool word_goes_on = at + 2 < text.size() && std::isalnum(static_cast<unsigned char>(text[at + 2])) != 0;
+        if (word_goes_on)
+            at += 2;
+        else
+            text.erase(at, 2);
+    }
+    return text;
+}
+
 }  // namespace
 
 std::string plain_words(const std::string& xml) {
@@ -30,7 +44,7 @@ std::string plain_words(const std::string& xml) {
         if (!words.empty()) words += ' ';
         words += xml.substr(at, end - at);
     }
-    return unescaped(words);
+    return unmarked(unescaped(words));
 }
 
 std::string Texts::card(std::uint32_t id) const {
@@ -40,7 +54,7 @@ std::string Texts::card(std::uint32_t id) const {
 
 std::string Texts::name(std::uint32_t id) const {
     const auto found = names.find(id);
-    return found == names.end() ? std::string() : found->second;
+    return found == names.end() ? std::string() : unmarked(found->second);
 }
 
 Texts load_texts(const Install& install) {

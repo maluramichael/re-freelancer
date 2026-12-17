@@ -43,6 +43,7 @@ private:
     bool act_on_one(fl::MissionRunner& runner);
     bool perform(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool approach(const fl::MissionRunner& runner, const fl::MissionCall& condition);
+    float way_to(const fl::MissionRunner& runner, const fl::MissionTrigger& trigger) const;
     bool reach_point(const fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool fly_through(const fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool shoot_down(fl::MissionRunner& runner, const fl::MissionCall& condition);
@@ -50,7 +51,7 @@ private:
     bool on_base(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool in_flight(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool jump(fl::MissionRunner& runner, const std::string& system);
-    static bool npc_jump(fl::MissionRunner& runner, const std::string& system, const std::string& ship);
+    bool npc_jump(fl::MissionRunner& runner, const std::string& system, const std::string& ship);
     void move_to(const std::string& name, const fl::Vec3& goal);
     bool launch(fl::MissionRunner& runner);
     bool jump(fl::MissionRunner& runner, const fl::MissionCall& condition);

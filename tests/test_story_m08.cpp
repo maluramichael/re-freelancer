@@ -58,6 +58,14 @@ std::string room_m09(const Autopilot& pilot) {
     return seen_bar ? "" : "Bar";
 }
 
+// M10: the bar of each base, once (the scenes of the story are in the bars), then out again.
+std::string room_m10(const Autopilot& pilot) {
+    static std::set<std::string> seen;
+    const std::string room = pilot.voyage.visit() ? pilot.voyage.visit()->room() : "";
+    if (fl::same_name(room, "Bar")) seen.insert(pilot.voyage.docked());
+    return seen.count(pilot.voyage.docked()) ? "" : "Bar";
+}
+
 std::string wanted_room(const Autopilot& pilot) {
     keep_books(pilot);
     const std::string& objective = pilot.story().objective();
@@ -67,6 +75,7 @@ std::string wanted_room(const Autopilot& pilot) {
         return "";
     }
     if (pilot.story().name() == "M09") return room_m09(pilot);
+    if (pilot.story().name() == "M10") return room_m10(pilot);
     return "Bar";
 }
 
@@ -201,9 +210,26 @@ void fly_m09(Autopilot& pilot) {
         pilot.fly_to_point(place, 300.0f);
 }
 
+// M10: to the place of the objective; a thing to go through or dock with is flown up to, then ordered with F3.
+void fly_m10(Autopilot& pilot) {
+    const fl::MissionObjective* data = pilot.story().objective_data();
+    fl::Vec3 place;
+    if (data && pilot.story().objective() == "path") {
+        pilot.order_to(data->target, kF3);
+        return;
+    }
+    if (!data || !pilot.objective_place(place)) return;
+    const bool near = fl::length(place - pilot.voyage.space().ship().position) < 800;
+    if (data->kind == "rep_inst" && near)
+        pilot.order_to(data->target, kF3);
+    else
+        pilot.fly_to_point(place, data->kind == "rep_inst" ? 500.0f : 300.0f);
+}
+
 void fly(Autopilot& pilot) {
     if (pilot.story().name() == "M08") fly_m08(pilot);
     if (pilot.story().name() == "M09") fly_m09(pilot);
+    if (pilot.story().name() == "M10") fly_m10(pilot);
 }
 
 Autopilot mission_pilot(fl::Voyage& voyage, const char* pictures) {
@@ -306,4 +332,15 @@ RE_TEST_DATA(data_mission_m08_runs_to_its_end) {
 
 RE_TEST_DATA(data_mission_m09_runs_to_its_end) {
     run_to_the_end(game_dir, "M09", {"Ku06", "Ku07"}, "Ku06_01_base");
+}
+
+RE_TEST_DATA(data_mission_m10_runs_to_its_end) {
+    run_to_the_end(game_dir, "M10", {"Ku06", "Ku07", "Bw05", "Rh01", "Rh02", "Rh04"}, "Ku06_01_base");
+}
+
+// ponytail: flown as far as the fleet of Bw05 (two battleships of 69300 hull, cruisers, fighters), where the stock ship
+// (1100 hull) has no way on without a cheat; the stand-in above runs the whole mission. docs/formate.md has the
+// details.
+RE_TEST_DATA(data_story_m10_flown_to_the_fleet_of_bw05) {
+    re::test::check(fly_until(game_dir, "M10", "NNObj_23830"), "M10 flown to the fleet of Bw05");
 }

@@ -80,8 +80,9 @@ bool MissionPlayer::answer(fl::MissionRunner& runner) {
 // Does what the least tried of the waiting conditions needs.
 bool MissionPlayer::act_on_one(fl::MissionRunner& runner) {
     std::vector<const fl::MissionTrigger*> waiting = runner.waiting();
-    std::stable_sort(waiting.begin(), waiting.end(),
-                     [&](const fl::MissionTrigger* a, const fl::MissionTrigger* b) { return tries_[a] < tries_[b]; });
+    std::stable_sort(waiting.begin(), waiting.end(), [&](const fl::MissionTrigger* a, const fl::MissionTrigger* b) {
+        return tries_[a] != tries_[b] ? tries_[a] < tries_[b] : way_to(runner, *a) < way_to(runner, *b);
+    });
     for (const fl::MissionTrigger* trigger : waiting) {
         if (trigger->conditions.empty()) continue;
         const fl::MissionCall& condition = trigger->conditions.front();
@@ -149,6 +150,12 @@ bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& co
 bool MissionPlayer::jump(fl::MissionRunner& runner, const std::string& system) {
     if (system.empty()) return false;
     if (!base_.empty()) return launch(runner);  // from a base there is no jump
+    for (const fl::MissionTrigger* trigger :
+         runner.waiting())  // the ships that wait to come through are with the player
+        for (const fl::MissionCall& condition : trigger->conditions)
+            if (is(condition, "NPCSystemEnter") && fl::same_name(word(condition, 0), system))
+                for (const std::string& name : runner.members(word(condition, 1)))
+                    if (ships_.count(fl::lower(name))) ships_[fl::lower(name)] = ships_["player"];
     runner.post({Type::SystemExit, "", "", ""});
     runner.post({Type::SystemEnter, system, "Player", ""});
     runner.post({Type::PlayerSystemEnter, system, "", ""});
@@ -160,6 +167,7 @@ bool MissionPlayer::jump(fl::MissionRunner& runner, const std::string& system) {
 bool MissionPlayer::npc_jump(fl::MissionRunner& runner, const std::string& system, const std::string& ship) {
     if (system.empty()) return false;
     runner.post({Type::SystemEnter, system, ship, ""});
+    if (ships_.count(fl::lower(ship))) ships_[fl::lower(ship)] = ships_["player"];  // it comes out next to the player
     return true;
 }
 
@@ -188,6 +196,20 @@ void MissionPlayer::move_to(const std::string& name, const fl::Vec3& goal) {
     if (!fl::same_name(name, "Player")) ships_["player"] = goal;
     for (const std::string& follower : escort_)
         if (ships_.count(follower)) ships_[follower] = goal;
+}
+
+// How far the ship has to go to where the trigger wants it: the nearer place comes first, as on a way. A jump through
+// a gate ends the stay in a system, so it comes after everything else.
+float MissionPlayer::way_to(const fl::MissionRunner& runner, const fl::MissionTrigger& trigger) const {
+    if (trigger.conditions.empty()) return 0;
+    const fl::MissionCall& condition = trigger.conditions.front();
+    if (is(condition, "SystemEnter") || is(condition, "NPCSystemEnter") || is(condition, "JumpInComplete"))
+        return 1e9f;  // the jump ends what is to be done in the system: last
+    if (!is(condition, "DistVec")) return 0;
+    fl::Vec3 at;
+    if (runner.members(word(condition, 1)).empty() || !position(runner.members(word(condition, 1)).front(), at))
+        return 0;
+    return fl::length(fl::Vec3{amount(condition, 2), amount(condition, 3), amount(condition, 4)} - at);
 }
 
 bool MissionPlayer::reach_point(const fl::MissionRunner& runner, const fl::MissionCall& condition) {

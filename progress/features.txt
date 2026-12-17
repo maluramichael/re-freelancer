@@ -62,7 +62,9 @@ Combat | Loot and tractor beam | wreck_drops_follow_the_rules,hold_takes_loot_as
 Combat | Reputation with the factions | reputation_kill_moves_the_group_and_those_who_feel_with_it,data_factions_of_the_files,data_voyage_kill_turns_the_group_hostile
 
 Story | New game up to the first launch | data_front_end_trades_and_loads
-Story | Story missions in order | -
+Story | First three missions flown by the autopilot | data_story_first_mission_flown,data_story_second_and_third_mission_flown
+Story | Missions M05 to M08 flown by the autopilot | data_story_m05_flown,data_story_m06_flown,data_story_m07_flown,data_story_m08_flown
+Story | M03, M04 and M09 to M13 flown to their end | -
 Story | Free play after the campaign | -
 
 Extras | Launcher | launcher_covers_every_switch_and_setting,launcher_arguments_survive_the_command_line

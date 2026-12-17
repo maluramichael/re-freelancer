@@ -1,4 +1,4 @@
-re-freelancer, a new engine for Freelancer (2003). It is an early version: the first three story missions are playable, the rest of the game is not there yet.
+re-freelancer, a new engine for Freelancer (2003). It is an early version: the story missions are in up to the thirteenth, but several of them are very hard and the game is not finished.
 
 **What you need**
 - Your own installed copy of Freelancer. No part of the game is included, and the engine only reads your copy.
@@ -12,7 +12,8 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the f
 4. Start "re-freelancer" from the Start menu and click "Play" in the launcher. Leave "Game folder" in the launcher empty to use the folder you chose in the setup.
 
 **What you can do**
-- Start a new game: it begins with the first story mission, with its radio talk and objectives. The next two missions follow, the third one is offered in the bar of Manhattan.
+- Start a new game: it begins with the first story mission, with its radio talk and objectives. The story goes on mission by mission up to the thirteenth. A test autopilot gets through the first three and the fifth to the eighth.
+- Load a save made in the middle of a mission: you start again from the base where that mission began.
 - Walk through the rooms of a base, with the people in them.
 - Listen to what people in the bar have to tell, and buy and sell goods at the trader.
 - Fight: the right mouse button fires, R picks the nearest enemy. Pirates and escorts fly and shoot, shots and explosions are drawn with the game's own effects, beam weapons as beams.
@@ -27,7 +28,9 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the f
 - Land or launch to save. A save also remembers the mission you are in and where it stands, and you load it from the main menu.
 
 **Not there yet**
-- Missions after the third one, and the rest of the story.
+- The fourth and fifth story fights (M03, M04) and the ones from the ninth mission on are very hard with the starting ship: we have not seen any of them won yet.
+- Some mission details are missing, for example cloaking, camera cuts and mission music.
+- Free play between and after the missions.
 - The job board.
 - Your standing with the factions and the crates you picked up are not kept in a save yet.
 - No joystick support.

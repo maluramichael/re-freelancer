@@ -166,11 +166,12 @@ Leser: `engine/data/combat_data.cpp`, Kampfmodell: `engine/game/battle.cpp`, Com
 | Ausstattung | alle `loadouts`-Dateien aus `Freelancer.ini`: `equip = Ausrüstung, Hardpoint`; die Geschütze sitzen am Hardpoint des Schiffsmodells | belegt |
 | Waffe gegen Schild | `equipment/WeaponModDB.ini`: `[WeaponType] nickname, shield_mod = Schildart, Faktor`; die Munition nennt `weapon_type` | Aufbau belegt |
 | Regeln | `constants.ini`: `MUZZLE_CONE_ANGLE` (40), `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` (0,5) | Werte belegt. Die Deutung als Winkel zwischen Nase und Schuss und als Anteil des Rumpfschadens, den der Schild von einem Geschütz ohne Energieschaden nimmt, ist angenommen |
+| Reparaturkits und Schildbatterien | `cargo = Ausrüstung, Anzahl` im Loadout; `[RepairKit]` und `[ShieldBattery]` mit `hit_pts`; Tasten `G` und `F` (`USER_REPAIR_HEALTH`, `USER_REPAIR_SHIELD`) | belegt. Dass `hit_pts` die Menge je Stück ist und eine Batterie auch den ausgefallenen Schild zurückbringt, ist angenommen. Handel damit fehlt, ein wieder ganzes Schiff hat alle Stücke |
 | Feuern | rechte Maustaste (`USER_FIRE_WEAPONS`, `key = -2` in `KeyMap.ini`) und die Taste 222 (`USER_FIRE_FORWARD`); `R` wählt den nächsten Gegner (`USER_CLOSEST_ENEMY`) | belegt, dass die Datei sie nennt; dass -2 die rechte Taste meint, ist angenommen |
 | Geschossflug | Geschwindigkeit des Geschützes plus die des Schiffs | angenommen |
 | Reiseantrieb | dabei schießt nichts, in der Handelsroute auch nicht | angenommen |
 
-Eigene Vereinfachungen: getroffen wird eine Kugel um das Schiff (0,7 mal die Kugel um den Modellkasten), nicht die `.sur`-Hülle. Schüsse gehen durch Stationen, Planeten und Felsen, Computerschiffe stoßen nirgends an. Geschütze mit Munition (Raketen, Torpedos), Minen, Beute und Ansehen fehlen. Die Computerpiloten sind eigene Regeln (Feuerstöße, Zielfehler); die Pilotendateien unter `DATA/MISSIONS` werden noch nicht gelesen. Wird das eigene Schiff zerstört, steht es repariert auf der letzten Basis; das Original lädt den Spielstand.
+Eigene Vereinfachungen: getroffen wird eine Kugel um das Schiff (0,7 mal die Kugel um den Modellkasten), nicht die `.sur`-Hülle. Schüsse gehen durch Stationen, Planeten und Felsen, Computerschiffe stoßen nirgends an. Geschütze mit Munition (Raketen, Torpedos), Minen, Beute und Ansehen fehlen. Die Computerpiloten sind eigene Regeln (Feuerstöße, Zielfehler); die Pilotendateien unter `DATA/MISSIONS` werden noch nicht gelesen. Wird das eigene Schiff zerstört, steht es repariert auf der letzten Basis; das Original lädt den Spielstand. In einer Mission geht es zu deren letztem `Act_Save` zurück.
 
 ## Weltraum (Welle 4)
 
@@ -233,7 +234,7 @@ Ein Name in Bedingungen und Aktionen ist ein Schiff, eine Station, ein `label`, 
 | `CommComplete` | Sprachzeile |
 | `SpaceEnter`, `SpaceExit`, `BaseEnter`, `BaseExit`, `LaunchComplete` | Start, Landung; Basis bzw. Schiff |
 | `LocEnter`, `CharSelect` | Raum und Basis; Figur, Raum, Basis |
-| `TLEntered`, `TLExited` | Schiff, Ring, nächster Ring; Schiff, (Einstieg,) Ausstieg |
+| `TLEntered`, `TLExited` | Schiff, Ring, nächster Ring; Schiff, Ausstieg[, Einstieg] (Reihenfolge angenommen: `TLExited(transport1, ANY, Ring_30)` in M01a geht nur so, Ring 30 ist der Anfang der Route) |
 | `PlayerManeuver` | `Dock` mit Ziel oder `formation` (`inverse`: verlassen) |
 | `NPCSystemEnter` | System, Schiffe |
 | `RTCDone`, `MsnResponse`, `PopUpDialog` | Raumskript zu Ende, Angebot angenommen oder abgelehnt, Fenster geschlossen |
@@ -245,6 +246,22 @@ Vom Ablauf selbst oder über einen eigenen Aufruf der Schnittstelle: `ActTrig`, 
 Alle anderen Aktionen von M01a und M01b gehen mit ihren Argumenten an `MissionWorld::act` (`MissionActKind`); meldet das Spiel "nicht getan", merkt sich der Ablauf den Namen.
 
 `[ObjList]`: `GotoVec`, `GotoShip`, `GotoSpline` (Flugart zuerst), `Dock`, `Follow`, `StayInRange` (Schiff oder Punkt, Abstand), `MakeNewFormation`, `BreakFormation`, `Delay`, `Avoidance`, `SetPriority`, `SetLifetime`.
+
+### Anschluss an das Spiel
+
+Code: `engine/game/story*.cpp` (Ablauf, Welt, Basis, Anzeige) und `engine/game/fleet*.cpp` (Schiffe der Mission). M01a läuft damit im Spiel vom Start bis zum Erfolg (`tests/test_story.cpp`). Belegt ist, was aus den Dateien kommt; die Deutungen hier sind **angenommen**:
+
+- "Neues Spiel" beginnt M01a dort, wo der erste Trigger mit `SpaceEnter` es sagt: im Raum im System FP7 (belegt: so steht es in der Datei).
+- Funk von `Player` spricht `trent_voice` mit Namensnummer 0.
+- Ab einer Haltung von -0,5 wird geschossen. Kämpfer (`state_graph = FIGHTER`) greifen Feinde auf 2500 m an und lassen ab 4000 m ab.
+- Befehle ohne Dauer (`MakeNewFormation`, `BreakFormation`, `Follow`, `StayInRange`, `SetPriority`) wirken sofort bei `GiveObjList`, auch wenn gleich eine neue Liste kommt. Eine neue Liste hebt `StayInRange` auf.
+- `Dock` auf einen Ring: der zweite Name gibt nur die Richtung an.
+- Wer einem Schiff folgt, steigt im selben Augenblick wie dieses in die Handelsroute, egal wie weit er weg ist.
+- Formationen nach `DATA/MISSIONS/formations.ini`; der Spieler fliegt an einem festen Platz neben dem Führer.
+- Die Ausrichtung eines Schiffs steht als Quaternion in der Reihenfolge w, x, y, z.
+- Kamerafahrten (`CallThorn`) und Raumskripte (`AddRTC`) gelten sofort als gespielt.
+
+Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet; Musik, Klänge, Ermahnungen (`Nag*`) und Zufallsverkehr; der Spielstand merkt sich keine laufende Mission.
 
 ### Eigenheiten der Dateien
 

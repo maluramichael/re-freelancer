@@ -30,5 +30,8 @@ std::set<std::string> loadout_equipment(const Install& install, const std::strin
 
 // Throws std::runtime_error for an unknown ship or loadout.
 FlightStats load_flight_stats(const Install& install, const std::string& ship, const std::string& loadout);
+// The same for a ship fitted by the player: the equipment is given, nicknames in lower case.
+// Throws std::runtime_error for an unknown ship.
+FlightStats load_flight_stats(const Install& install, const std::string& ship, const std::set<std::string>& equipment);
 
 }  // namespace fl

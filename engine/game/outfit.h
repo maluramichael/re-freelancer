@@ -1,0 +1,53 @@
+// The rules of the dealers without a screen: buying and selling equipment, mounting it on the hardpoints of the
+// player's ship, and buying a ship with the old one taken in part payment. Every function either does all of what was
+// asked or changes nothing (a purchase of several pieces buys as many as money, hold and limits allow).
+#pragma once
+#include <string>
+#include <vector>
+
+#include "data/dealer.h"
+#include "data/save.h"
+#include "game/trade.h"
+
+namespace fl {
+
+enum class Refusal {
+    None,
+    Unknown,    // not in the list, or the base does not deal in it
+    Money,      // too little money
+    Rank,       // the player's rank is too low for it
+    Room,       // the hold is too small
+    Limit,      // the ship carries no more of these kits
+    Hardpoint,  // the ship has no such hardpoint
+    Type,       // the hardpoint does not take this kind of equipment
+    Missing,    // it is not in the hold, or there is nothing to take off
+};
+
+// The level the dealers' lists ask for. Assumed: it is the rank of the save plus one, so that a new player (rank 0)
+// can buy what the lists mark with level 1.
+int player_level(const PlayerState& player);
+
+// Our own wording.
+std::string refusal_text(Refusal refusal, bool german);
+
+// Into the hold; the missiles that come with a launcher come too.
+Refusal buy_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal);
+// Out of the hold; the base must list the piece.
+Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal);
+
+// From the hold onto a hardpoint ("" for the inside of the ship: it takes the place of the piece of that kind). What
+// was there goes to the hold.
+Refusal mount_gear(PlayerState& player, const Catalog& catalog, const Deal& item, const std::string& hardpoint);
+// To the hold.
+Refusal unmount_gear(PlayerState& player, const std::string& hardpoint);
+// Where a piece of the hold would go: the first free hardpoint that takes it, else the first that takes it.
+// false if none does.
+bool place_for(const PlayerState& player, const Catalog& catalog, const std::string& item, std::string& hardpoint);
+
+// What the dealer pays for the ship as it is: hull and mounted equipment (assumed: at the price it is sold at).
+int ship_worth(const PlayerState& player, const Catalog& catalog);
+// The package of the list replaces the player's ship; the old one's worth goes against the price, the hold stays.
+Refusal buy_ship(PlayerState& player, const Catalog& catalog, const std::vector<ShipOffer>& offers,
+                 const std::string& package);
+
+}  // namespace fl

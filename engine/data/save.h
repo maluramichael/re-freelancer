@@ -2,9 +2,11 @@
 #pragma once
 #include <map>
 #include <string>
+#include <vector>
 
 #include "core/files.h"
 #include "data/install.h"
+#include "data/loadout.h"
 
 namespace fl {
 
@@ -13,6 +15,8 @@ struct PlayerState {
     std::string ship = "ge_fighter";
     std::string base;                  // where one stands or stood last
     std::map<std::string, int> cargo;  // goods by nickname
+    int rank = 0;                      // what a dealer asks for before it shows its better goods
+    std::vector<Mounted> equipment;    // what the ship carries; empty: the flight chooses
 };
 
 // The original's files may be encrypted ("FLS1"); plain ones come back as they are.

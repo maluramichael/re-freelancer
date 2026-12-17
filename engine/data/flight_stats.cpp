@@ -53,6 +53,10 @@ std::set<std::string> loadout_equipment(const Install& install, const std::strin
 }
 
 FlightStats load_flight_stats(const Install& install, const std::string& ship, const std::string& loadout) {
+    return load_flight_stats(install, ship, loadout_equipment(install, loadout));
+}
+
+FlightStats load_flight_stats(const Install& install, const std::string& ship, const std::set<std::string>& equipment) {
     FlightStats stats;
     const IniSection arch = find_data(install, "ships", ship);
     stats.mass = value_of(arch, "mass", stats.mass);
@@ -69,7 +73,6 @@ FlightStats load_flight_stats(const Install& install, const std::string& ship, c
         }
     stats.boost = 0;  // only with a thruster in the loadout
 
-    const std::set<std::string> equipment = loadout_equipment(install, loadout);
     for (const DataFile& file : install.data_files) {
         if (file.key != "equipment" || file.path.empty()) continue;
         for (const IniSection& section : parse_ini(read_file(file.path)))

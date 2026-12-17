@@ -8,6 +8,7 @@
 #include "data/arsenal.h"
 #include "data/flight_stats.h"
 #include "data/install.h"
+#include "data/loadout.h"
 
 namespace fl {
 
@@ -67,6 +68,10 @@ public:
 
     // Kept until the armory goes. Throws std::runtime_error for an unknown ship or loadout.
     const ShipSpec& spec(const std::string& arch, const std::string& loadout);
+    // A ship the player has fitted: the mounted equipment and what the hold carries (nickname to count). Not kept.
+    // Throws std::runtime_error for an unknown ship.
+    ShipSpec fitted(const std::string& arch, const std::vector<Mounted>& mounted,
+                    const std::map<std::string, int>& hold);
     const DamageRules& rules() const { return rules_; }
 
 private:

@@ -49,9 +49,19 @@ int Skirmish::add(const std::string& arch, const std::string& loadout, int side,
     return fight.add(armory_->spec(arch, loadout), side, state);
 }
 
+void Skirmish::refit(const std::string& arch, std::vector<Mounted> mounted, std::map<std::string, int> hold) {
+    ship_ = arch;
+    mounted_ = std::move(mounted);
+    hold_ = std::move(hold);
+    fitted_ = true;
+    if (battle_ && player_) battle_->remove(player_);
+    player_ = 0;
+}
+
 void Skirmish::ensure(const Space& space) {
     if (player_ && battle_->find(player_)) return;
-    player_ = add(ship_, loadout_, kPlayerSide, space.ship());
+    player_ = fitted_ ? battle_->add(armory_->fitted(ship_, mounted_, hold_), kPlayerSide, space.ship())
+                      : add(ship_, loadout_, kPlayerSide, space.ship());
     battle_->fly_outside(player_);
 }
 

@@ -12,6 +12,7 @@
 #include "data/save.h"
 #include "data/texts.h"
 #include "data/universe.h"
+#include "game/dealer.h"
 #include "game/flight_view.h"
 #include "game/nav_map.h"
 #include "game/pilot.h"
@@ -52,7 +53,12 @@ public:
     // Counts up when the pictures of a room are gone.
     int generation() const { return pictures_; }
     const PlayerState& player() const { return player_; }
-    void set_player(PlayerState player) { player_ = std::move(player); }
+    // A saved game: the ship is fitted as the save says (as the first mission has it if the save does not say).
+    void set_player(PlayerState player);
+    // The ship of the player as the flight and the fight have it; call after the equipment or the ship changed.
+    void refit();
+    // The dealer of this room of the base, nullptr if it has none.
+    Dealer* dealer() { return dealer_.get(); }
     // Called with the state to keep whenever one lands or takes off.
     void on_save(std::function<void(const PlayerState&)> save) { save_ = std::move(save); }
     // Lets the autopilot fly to a base.
@@ -78,7 +84,10 @@ public:
     // For the sounds: the thruster key, and what is chosen on a base (button, person, ware).
     bool thrusting() const { return held_.count(0x09) > 0; }
     std::array<int, 3> choice() const {
-        return {visit_ ? visit_->chosen() : 0, talk_ ? talk_->chosen() : -1, trade_ ? trade_->chosen() : 0};
+        return {visit_ ? visit_->chosen() : 0, talk_ ? talk_->chosen() : -1,
+                trade_    ? trade_->chosen()
+                : dealer_ ? dealer_->chosen()
+                          : 0};
     }
 
 private:
@@ -91,7 +100,8 @@ private:
     void base_key(int code);  // on a base: the trader, the people, the rooms
     bool view_key(int code);  // map and cockpit; true if the map took the key
     void step(Visit::Step step);
-    void open_counter();  // the list of the room: the trader's wares, the people of the bar
+    void open_counter();  // the list of the room: the trader's wares, the people of the bar, the dealers' goods
+    void open_dealer(Dealer::Kind kind);
     void close_counter();
     void save() const;
     std::string place_name(const std::string& base) const;
@@ -113,10 +123,14 @@ private:
     float pointer_x_ = 0, pointer_y_ = 0;
     bool mouse_flight_ = false, button_ = false;
     std::string docked_;
-    std::unique_ptr<Visit> visit_;  // while docked
-    std::unique_ptr<Trade> trade_;  // while in the trader's room
-    std::unique_ptr<Talk> talk_;    // while in the bar
-    std::unique_ptr<Story> story_;  // the mission under way
+    std::unique_ptr<Visit> visit_;          // while docked
+    std::unique_ptr<Trade> trade_;          // while in the trader's room
+    std::unique_ptr<Talk> talk_;            // while in the bar
+    std::unique_ptr<Catalog> catalog_;      // what the dealers know, read with the first of them
+    std::unique_ptr<Dealer> dealer_;        // while in the room of the equipment or the ships
+    std::string fitted_;                    // the ship as the flight has it now, see refit()
+    std::string view_ship_ = "ge_fighter";  // the model the chase camera shows
+    std::unique_ptr<Story> story_;          // the mission under way
     PlayerState player_;
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;

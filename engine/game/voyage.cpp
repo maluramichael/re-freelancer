@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <set>
 #include <stdexcept>
 
 #include "core/text.h"
@@ -17,6 +18,7 @@ constexpr int kRightButton = 0x02, kFireForward = 0xDE;
 constexpr float kMouseReach = 0.6f;  // this far from the middle the ship turns at full rate
 constexpr float kDeadZone = 0.04f;
 constexpr double kMessageSeconds = 6;
+constexpr char kMissionLoadout[] = "msn_playerloadout";
 
 float deflection(float from_middle) {
     if (std::fabs(from_middle) < kDeadZone) return 0;
@@ -49,7 +51,37 @@ Voyage::Voyage(const Install& install, const Texts& texts, bool german)
       space_(install, load_flight_stats(install, "ge_fighter", "msn_playerloadout")),
       view_(install, "ge_fighter"),
       skirmish_(install, "ge_fighter", "msn_playerloadout"),
-      player_(load_new_player(install)) {}
+      player_(load_new_player(install)) {
+    // The first mission flies with this ship; the equipment of a bought one replaces it.
+    player_.equipment = load_mounted(install_, kMissionLoadout);
+    refit();
+}
+
+void Voyage::set_player(PlayerState player) {
+    player_ = std::move(player);
+    if (player_.equipment.empty()) player_.equipment = load_mounted(install_, kMissionLoadout);
+    refit();
+}
+
+void Voyage::refit() {
+    std::string key = player_.ship;
+    std::set<std::string> equipment;
+    for (const Mounted& mounted : player_.equipment) {
+        equipment.insert(mounted.item);
+        key += "|" + mounted.item + "@" + mounted.hardpoint;
+    }
+    for (const auto& carried : player_.cargo) key += "|" + carried.first + "x" + std::to_string(carried.second);
+    if (key == fitted_) return;
+    try {
+        space_.set_stats(load_flight_stats(install_, player_.ship, equipment));
+        if (!same_name(view_ship_, player_.ship)) view_ = FlightView(install_, player_.ship);
+        view_ship_ = player_.ship;
+        skirmish_.refit(player_.ship, player_.equipment, player_.cargo);
+        fitted_ = key;
+    } catch (const std::exception& error) {
+        std::printf("ship %s: %s\n", player_.ship.c_str(), error.what());
+    }
+}
 
 void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     auto story = std::make_unique<Story>(*this, install_, texts_, name, mixer);
@@ -120,18 +152,34 @@ void Voyage::save() const {
 void Voyage::close_counter() {
     trade_.reset();
     talk_.reset();
+    dealer_.reset();
 }
 
 void Voyage::open_counter() {
     close_counter();
     if (visit_ && same_name(visit_->room(), "Bar"))
         talk_ = std::make_unique<Talk>(load_patrons(install_, docked_), texts_);
+    if (visit_ && same_name(visit_->room(), "Equipment")) open_dealer(Dealer::Kind::Equipment);
+    if (visit_ && same_name(visit_->room(), "ShipDealer")) open_dealer(Dealer::Kind::Ships);
     if (!visit_ || !same_name(visit_->room(), "Trader")) return;
     try {
         const int hold = load_flight_stats(install_, player_.ship, "msn_playerloadout").hold;
         trade_ = std::make_unique<Trade>(load_market(install_, texts_, docked_), hold, german_);
     } catch (const std::exception& error) {
         std::printf("trader of %s: %s\n", docked_.c_str(), error.what());
+    }
+}
+
+void Voyage::open_dealer(Dealer::Kind kind) {
+    try {
+        if (!catalog_) catalog_ = std::make_unique<Catalog>(load_catalog(install_, texts_));
+        Dealer::Stock stock;
+        stock.kind = kind;
+        if (kind == Dealer::Kind::Equipment) stock.gear = load_gear_offers(install_, *catalog_, docked_);
+        if (kind == Dealer::Kind::Ships) stock.ships = load_ship_offers(install_, *catalog_, docked_);
+        dealer_ = std::make_unique<Dealer>(*catalog_, std::move(stock), german_);
+    } catch (const std::exception& error) {
+        std::printf("dealer of %s: %s\n", docked_.c_str(), error.what());
     }
 }
 
@@ -159,6 +207,11 @@ void Voyage::pick(Point share) {
         return;
     }
     if (trade_ && trade_->click(share, player_)) {
+        save();
+        return;
+    }
+    if (dealer_ && dealer_->click(share, player_)) {
+        refit();
         save();
         return;
     }
@@ -202,7 +255,10 @@ void Voyage::press(int code) {
 void Voyage::base_key(int code) {
     if (trade_ && trade_->press(code, player_))
         save();
-    else if (!talk_ || !talk_->press(code))
+    else if (dealer_ && dealer_->press(code, player_)) {
+        refit();
+        save();
+    } else if (!talk_ || !talk_->press(code))
         step(visit_->press(code));
 }
 
@@ -409,6 +465,7 @@ void Voyage::draw_hud(Painter& painter) const {
     if (visit_) {
         painter.text({0.01f * w, 0.01f * h}, place_name(docked_), size, 0xFFC0D8F0u);
         if (trade_) trade_->draw(painter, player_);
+        if (dealer_) dealer_->draw(painter, player_);
         if (talk_) talk_->draw(painter);
         visit_->draw(painter);
         if (story_) story_->draw(painter, view_);

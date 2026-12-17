@@ -29,6 +29,10 @@ PlayerState parse_player(const Bytes& bytes) {
             if (same_name(entry.name, "money")) player.money = static_cast<int>(number(first));
             if (same_name(entry.name, "ship_archetype")) player.ship = first.text;
             if (same_name(entry.name, "base")) player.base = first.text;
+            if (same_name(entry.name, "rank")) player.rank = static_cast<int>(number(first));
+            if (same_name(entry.name, "equip"))
+                player.equipment.push_back(
+                    {lower(first.text), entry.values.size() > 1 ? lower(entry.values[1].text) : ""});
             if (same_name(entry.name, "cargo") && entry.values.size() >= 2)
                 player.cargo[lower(first.text)] += static_cast<int>(number(entry.values[1]));
         }
@@ -39,6 +43,9 @@ PlayerState parse_player(const Bytes& bytes) {
 std::string player_text(const PlayerState& player) {
     std::string text = "[Player]\nmoney = " + std::to_string(player.money) + "\nship_archetype = " + player.ship + "\n";
     if (!player.base.empty()) text += "base = " + player.base + "\n";
+    if (player.rank) text += "rank = " + std::to_string(player.rank) + "\n";
+    for (const Mounted& mounted : player.equipment)
+        text += "equip = " + mounted.item + (mounted.hardpoint.empty() ? "" : ", " + mounted.hardpoint) + "\n";
     for (const auto& good : player.cargo) text += "cargo = " + good.first + ", " + std::to_string(good.second) + "\n";
     return text;
 }

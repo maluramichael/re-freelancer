@@ -115,6 +115,16 @@ Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigen
 - Vermutet: Preis = Grundpreis mal Faktor, gerundet; An- und Verkauf kosten an einer Basis gleich viel.
 - Unser Spielstand ist dieselbe INI im Klartext (`autosave.fl` neben dem Programm), mit `money`, `base`, `ship_archetype` und `cargo`.
 
+### Händler für Ausrüstung und Schiffe
+
+- Belegt: `market_misc.ini` (Ausrüstung) und `market_ships.ini` (Schiffe) haben je Basis dieselben `MarketGood`-Zeilen wie die Waren (Art 0: die Basis verkauft, Art 1: sie kauft nur; Ruf und Preisfaktor wie dort). Ein Schiffspaket (`category = ship` in `goods.ini`) nennt `hull = ...` und `addon = Ausrüstung, Hardpoint oder internal, Anzahl`; die Hülle (`category = shiphull`) hat Preis und Namen, `ship` führt zum Eintrag in `shiparch.ini`.
+- Belegt: Ausrüstung kommt aus den `equipment`-Dateien, ihr Preis aus den `goods`-Dateien (`price`); ein Werfer bringt Raketen mit (`free_ammo = Munition, Anzahl`).
+- Belegt: Ein Schiff nennt seine Aufhängepunkte mit `hp_type = Typ, Punkt, Punkt ...` (mehrfach). Eine Waffe trägt ihren Typ in `hp_gun_type`, ein Schild in `hp_type`; Nachbrenner, Minen- und Köderwerfer haben keinen eigenen Eintrag (`hp_thruster`, `hp_mine_dropper`, `hp_countermeasure_dropper`, so in den Schiffen). Triebwerk, Kraftwerk, Scanner und Traktorstrahl sitzen ohne Aufhängepunkt (`internal`). Die Schildklassen (`hp_fighter_...`, `hp_elite_...`, `hp_freighter_...`) tragen die Schiffsklasse im Namen; eine eigene Klassenprüfung gibt es nicht.
+- Belegt: `hold_size`, `nanobot_limit` (Reparaturkits) und `shield_battery_limit` (Schildbatterien) im Schiff begrenzen, was es mitnimmt.
+- Vermutet: Der Preis eines Pakets ist Hülle plus Ausrüstung. Die Rangzahl in der Liste meint die Stufe des Spielers; wir nehmen Stufe = `rank` im Spielstand plus eins, damit ein neues Spiel (rank 0) das kaufen kann, was die Listen mit 1 kennzeichnen. Das Schiff wird zum Preis angerechnet, zu dem es verkauft wird (Hülle plus eingebaute Ausrüstung, ohne Abschlag), Ausrüstung ebenso beim Verkauf.
+- Offen: Der Ruf (dritte Zahl der Zeile) wird nicht geprüft, weil der Spielstand die Gruppe der Basis nicht kennt. Ausrüstung des alten Schiffs geht nicht auf das neue über, sie wird mit angerechnet. Ein Ausbau wählt den Aufhängepunkt selbst (erster freier, der den Typ nimmt).
+- Spielstand: `equip = Ausrüstung, Punkt` (ohne Punkt: innen) und `rank` stehen wie im Original; ohne `equip` fliegt das Schiff der ersten Mission.
+
 ### Figuren und Bewegungen
 
 Felder nach Librelancer (MIT), die Richtungen der Matrizen an den Daten geprüft.

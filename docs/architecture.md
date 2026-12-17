@@ -87,6 +87,7 @@ The fleet adds ships with `Skirmish::add`, orders them through `Skirmish::battle
 | `data/people`, `game/cast` | who stands where, put together from body, head and hands, moving as the scripts say |
 | `game/room_view`, `game/visit` | the picture of a room with its baked light, and the buttons to the other rooms |
 | `data/market`, `game/trade` | what a base buys and sells, and the trader's list |
+| `data/dealer`, `game/outfit`, `game/dealer` | equipment and ships of the game with prices and hardpoint types, the rules of buying, selling and mounting, and the two dealers' list screens; `Voyage::refit` hands the ship as fitted to flight and fight |
 | `game/talk` | the people of the bar and what they tell |
 | `data/save` | the player's state, read from the game's new-player file and written when one lands or takes off |
 

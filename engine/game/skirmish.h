@@ -2,12 +2,14 @@
 // other ships are drawn around it, and an autopilot can fight with what a player has. A mission adds ships here, gives
 // them orders through the battle and reads what happened.
 #pragma once
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "data/combat_data.h"
 #include "data/install.h"
+#include "data/loadout.h"
 #include "game/battle.h"
 #include "game/battle_view.h"
 #include "game/flight_view.h"
@@ -27,6 +29,10 @@ class Skirmish {
 public:
     Skirmish(Install install, std::string ship, std::string loadout)
         : install_(std::move(install)), ship_(std::move(ship)), loadout_(std::move(loadout)) {}
+
+    // From now on the player flies this ship as it is fitted: the mounted equipment and what the hold carries. A ship
+    // already in the fight is replaced at the next tick.
+    void refit(const std::string& arch, std::vector<Mounted> mounted, std::map<std::string, int> hold);
 
     // Adds a ship with the given loadout. Throws std::runtime_error for an unknown ship or loadout.
     int add(const std::string& arch, const std::string& loadout, int side, const ShipState& state);
@@ -78,6 +84,9 @@ private:
     GunSounds sounds_;
     int player_ = 0, target_ = 0;
     bool hunting_ = false, breaking_ = false;
+    bool fitted_ = false;  // the ship is given by mounted_ and hold_, not by the loadout
+    std::vector<Mounted> mounted_;
+    std::map<std::string, int> hold_;
 };
 
 }  // namespace fl

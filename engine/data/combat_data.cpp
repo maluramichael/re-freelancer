@@ -1,6 +1,7 @@
 #include "data/combat_data.h"
 
 #include <algorithm>
+#include <set>
 #include <stdexcept>
 
 #include "assets/ini.h"
@@ -156,6 +157,28 @@ void Armory::carry(ShipSpec& spec, const Fitting& fitting) const {
         spec.batteries += fitting.cargo;
         spec.battery_shield = battery->second;
     }
+}
+
+ShipSpec Armory::fitted(const std::string& arch, const std::vector<Mounted>& mounted,
+                        const std::map<std::string, int>& hold) {
+    const auto ship = ships_.find(lower(arch));
+    if (ship == ships_.end()) throw std::runtime_error("unknown ship: " + arch);
+    std::vector<Fitting> fittings;
+    std::set<std::string> equipment;
+    for (const Mounted& piece : mounted) {
+        fittings.push_back({piece.item, piece.hardpoint, 0});
+        equipment.insert(piece.item);
+    }
+    for (const auto& cargo : hold)
+        if (cargo.second > 0) fittings.push_back({lower(cargo.first), "", cargo.second});
+    ShipSpec spec;
+    spec.arch = ship->first;
+    spec.flight = load_flight_stats(install_, arch, equipment);
+    spec.hull = ship->second.hull;
+    const auto explosion = explosions_.find(ship->second.explosion);
+    if (explosion != explosions_.end()) spec.explosion_effect = explosion->second;
+    fit(spec, fittings);
+    return spec;
 }
 
 const ShipSpec& Armory::spec(const std::string& arch, const std::string& loadout) {

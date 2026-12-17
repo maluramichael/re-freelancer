@@ -52,7 +52,7 @@ Bases | Scene scripts and cut scenes | -
 Bases | People in the rooms and their motions | data_the_people_of_manhattan_stand_and_move
 Bases | Conversations | data_the_bar_of_manhattan_has_something_to_tell,plain_words_of_an_infocard
 Bases | Commodity trade | trading_needs_money_room_and_goods,data_new_player_and_market_of_manhattan
-Bases | Ships and equipment dealer | -
+Bases | Ships and equipment dealer | dealer_buying_needs_money_rank_room_and_limits,dealer_mounting_follows_the_type_of_the_hardpoint,dealer_ship_takes_the_old_one_in_part_payment,dealer_screens_are_drawn,data_every_base_lists_its_dealers_goods,data_a_bought_gun_shoots_in_flight,data_a_bought_ship_flies
 Bases | Job board | -
 
 Combat | Weapons, shields and damage | battle_shield_takes_the_hits_before_the_hull,battle_shield_comes_back_and_weapons_differ,battle_guns_need_energy_and_aim_within_their_cone,data_ships_of_a_fight,data_voyage_fights,data_voyage_ship_destroyed

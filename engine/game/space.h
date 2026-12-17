@@ -54,6 +54,7 @@ public:
     const ShipState& ship() const { return ship_; }
     ShipState& ship() { return ship_; }  // for developer jumps and tests
     const FlightStats& stats() const { return stats_; }
+    void set_stats(const FlightStats& stats) { stats_ = stats; }  // the ship was refitted
     Order current_order() const { return order_; }
     int target() const { return target_; }
     double time() const { return static_cast<double>(ticks_) * kTick; }

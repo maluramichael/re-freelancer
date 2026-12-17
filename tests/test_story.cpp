@@ -332,11 +332,7 @@ RE_TEST_DATA(data_story_goes_on_from_a_save_point) {
     voyage.resume_mission(player.mission, player.resume, nullptr);
     check(voyage.story() && voyage.story()->saved() == player.resume, "the mission waits at its save point");
     Autopilot pilot{voyage};
-    const fl::MissionRunner& runner = voyage.story()->runner();
-    while (pilot.time < kLongest && runner.outcome() == fl::MissionOutcome::Running) pilot.step();
-    check(runner.outcome() == fl::MissionOutcome::Succeeded, "M01a flown on from the save to success; objective " +
-                                                                 voyage.story()->objective() +
-                                                                 ", waiting:" + waiting(runner));
+    play_through(voyage, pilot, "M01a");  // the story goes on at once, so nothing may keep a reference into it
     check(fl::same_name(voyage.docked(), "Li01_02_Base"), "docked at the second base: " + voyage.docked());
     check(last.done == std::vector<std::string>{"M01a"} && last.mission.empty() && last.resume.empty(),
           "the save now says the mission is done");

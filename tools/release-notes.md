@@ -1,4 +1,4 @@
-re-freelancer, a new engine for Freelancer (2003). It is an early version: you can play the first story mission, but not the whole game yet.
+re-freelancer, a new engine for Freelancer (2003). It is an early version: the first three story missions are playable, the rest of the game is not there yet.
 
 **What you need**
 - Your own installed copy of Freelancer. No part of the game is included, and the engine only reads your copy.
@@ -12,21 +12,25 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: you c
 4. Start "re-freelancer" from the Start menu and click "Play" in the launcher. Leave "Game folder" in the launcher empty to use the folder you chose in the setup.
 
 **What you can do**
-- Start a new game: it begins with the first story mission, with its radio talk and objectives, and leads you to Planet Manhattan.
+- Start a new game: it begins with the first story mission, with its radio talk and objectives. The next two missions follow, the third one is offered in the bar of Manhattan.
 - Walk through the rooms of a base, with the people in them.
 - Listen to what people in the bar have to tell, and buy and sell goods at the trader.
-- Fight: the right mouse button fires, R picks the nearest enemy. Pirates and escorts fly and shoot, shots and explosions are drawn with the game's own effects.
+- Fight: the right mouse button fires, R picks the nearest enemy. Pirates and escorts fly and shoot, shots and explosions are drawn with the game's own effects, beam weapons as beams.
+- Use missiles (Q), torpedoes (Shift+Q), mines (E) and countermeasures (C). Destroyed ships leave crates: B pulls in everything within reach with the tractor beam, Shift+B the nearest one.
+- Your standing with the factions changes with what you shoot, and groups that turn hostile attack you.
+- Buy and sell equipment and ships at the dealers on the bases.
+- Change the keys in the options (F10) or in the launcher.
 - Launch and fly with mouse and keyboard: docking, trade lanes, jump gates, asteroid fields and nebulae.
 - Let the autopilot fly you to another base, or choose a target on the system map (F6).
 - Switch between chase camera and cockpit (Ctrl+V).
 - Hear engine, cruise, docking, trade lane and button sounds, played from your own game files.
-- Land or launch to save, and load that save from the main menu.
+- Land or launch to save. A save also remembers the mission you are in and where it stands, and you load it from the main menu.
 
 **Not there yet**
-- Missions after the first one, and the rest of the story.
-- Missiles, mines, loot and reputation.
-- The ship and equipment dealers and the job board.
-- A running mission is not saved: loading starts from the last base.
+- Missions after the third one, and the rest of the story.
+- The job board.
+- Your standing with the factions and the crates you picked up are not kept in a save yet.
+- No joystick support.
 - Cruise and trade lane speeds are estimates.
 
 **Good to know**

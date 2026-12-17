@@ -6,7 +6,7 @@
 
 An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later, with a native macOS build planned. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
 
-"New game" starts with the first story mission: a radio talk in space, objectives, an escort, a fight with pirates and the way to Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods and take off: flight with mouse and keyboard, chase camera or cockpit, a system map, shooting, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds and effects, drawn with Direct3D 9 (GDI as fallback). An autopilot plays the first mission with only the orders a player has. There are no later missions yet, so it is not a finished game. Cruise and trade lane speed are estimates.
+"New game" starts with the first story mission: a radio talk in space, objectives, an escort, a fight with pirates and the way to Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods, buy equipment and ships and take off: flight with mouse and keyboard (the keys can be changed), chase camera or cockpit, a system map, shooting with guns, beams, missiles and mines, loot and a tractor beam, standing with the factions, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds and effects, drawn with Direct3D 9 (GDI as fallback). An autopilot plays the first three missions with only the orders a player has. There are no later missions yet, so it is not a finished game. Cruise and trade lane speed are estimates.
 
 ## Status
 

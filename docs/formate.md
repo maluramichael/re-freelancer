@@ -337,7 +337,7 @@ Alle elf werden gelesen. Was der Ablauf noch nicht kennt, meldet `mission_unhand
 - Befehl `FollowPlayer = Form, Schiff, Schiff, ...`: die Schiffe fliegen in der Form hinter dem Spieler (der Spieler f√ºhrt, das erste Schiff nimmt Platz 1). `StayOutOfRange` wird gelesen und tut nichts.
 
 Noch offen (Stand der Welle 8, `mission_unhandled`):
-
+- M12 und M13: siehe "M11 bis M13 im Spiel". M03 bis M11: nichts.
 - M12: `EncLaunched`, `[MsnLoot] position`, `[Trigger] system = St02`. M13: `EncLaunched`. (M03 bis M07: nichts.)
 - Gelesen, aber vom Spiel nicht getan (`not_done`): `DockRequest`, Zufallsverkehr (`RandomPop*`, `EnableEnc`).
 
@@ -421,3 +421,30 @@ Annahmen, nicht belegt: der Wert -0,5 als Schwelle der Gruppenfeindschaft, `REP_
 Warum nicht weiter (belegt f¸r den Stand, Deutung angenommen): In Bw05 steht die Flotte der Sigma 13 mit zwei Schlachtschiffen zu je 69300 H¸lle, vier Kreuzern zu je 43300 und J‰gern. Das Anfangsschiff (1100 H¸lle) kommt dort mit den Befehlen eines Spielers nicht weiter, ohne etwas zu bekommen oder zu setzen; es ist nichts davon eingebaut. M10 ist darum im Spiel nicht bis zum Erfolg geflogen. Was das Spiel f¸r M10 nicht tut (`not_done`), ist nicht gemessen: es kommt nur zum Vorschein, wenn der Lauf die Stellen erreicht.
 
 Was der Ersatzspieler daf¸r lernte (alles im Test, nichts im Spiel): `Destroyed(..., ALL)` trifft auch Schiffe, die ein anderes Schiff jagt (nicht nur die des Spielers). Eine Begleitung (`FollowPlayer`) und die Schiffe, die ein `NPCSystemEnter` erwartet, fliegen mit dem Spieler. Wer eine Strecke fliegt, nimmt zuerst den n‰heren Wegpunkt (`DistVec`) und springt zuletzt durch ein Tor. Wiederholte Trigger (`REPEAT`) ruft er nur einmal an, damit sie ihn nicht wieder auf die Basis holen. Der Stand-in spielt nur die Reihenfolge, die er f¸r die Datei braucht: Dass die Geschichte so im Spiel l‰uft, ist damit nicht gezeigt.
+
+### M11 bis M13 im Spiel
+
+Die drei laufen durch den Stand-in (`tests/mission_player.h`) bis zum Erfolg und im Spiel bis zu je einem Meilenstein. Belegt durch `tests/test_story_m11.cpp`.
+
+Belegt, Stand-in: `data_mission_m11_runs_to_its_end`, `data_mission_m12_runs_to_its_end` und `data_mission_m13_runs_to_its_end` enden mit `Succeeded`; `mission_unhandled`, `unknown` und `not_done` sind leer.
+
+Belegt, geflogen (Autopilot, `Voyage::begin_mission(name, nullptr)` ohne Kette, Startschiff, keine Hilfen):
+
+- M11 (`data_story_m11_flown_to_escape`, 10 s echte Zeit): Angebot in Li04, Sprungloch nach Li01, Basis Li01_12, Satellitenkampf (der Fl√ºgel kommt, wenn der Spieler 6000 m Abstand h√§lt), Geleit der Walker-Schiffe zum Tor, Sprung nach Li05, Gef√§ngnisbasis, Start in die Flucht (Ziel `mlog_20`, nach rund 1870 s Spielzeit).
+- M12 (`data_story_m12_flown_to_lair`, 6 s): Angebot in Li01_15, Start von St02_01_base, Flug zum Versteck, Ende des Ziels "zum Versteck" nach rund 62 s.
+- M13 (`data_story_m13_flown_to_defence`, 3 s): Start von St01_01_base, Verteidigung der Basis, Ziel `Cap1`.
+
+Nicht erreicht: die drei Missionen sind im Spiel nicht bis `SUCCEED` geflogen. Belegt ist nur, woran es h√§ngt: Das Startschiff (Rumpf 1100, Schild 600) stirbt in der Flucht von Li05 (M11) und im Nomadenkampf am Versteck (M12) und in der Verteidigung (M13). Die Nomadenschiffe tragen je 4000 Rumpf und treffen mit 232 Rumpfschaden je Schuss; ein Schiff mit Rumpf 9900 und Schild 4300 hielt am Versteck von M12 rund 15 Sekunden (einmal gemessen). St√§rkere Schiffe aus den Paketen der H√§ndler (nur zur Probe, nicht im Test) halfen nicht: M11 ging mit `br_elite`, `bh_elite` und `ge_fighter4` verloren, M12 mit `ge_fighter4`, `bw_elite`, `rh_fighter` und `ku_elite`. Offen, nicht untersucht: ob die Nomaden im Spiel zu genau schie√üen (gemeinsamer Kampfcode, nicht angefasst) oder ob ein Spieler die K√§mpfe anders besteht (Vorbeiflug im Schutz der Schiffe von Juni und King, die unverwundbar sind). Daran scheitern auch die Reste der drei Missionen (Tor Li05 nach Li01, Zerst√∂ren der drei Schildgeneratoren, Kraftzelle, Stadt in St03b), die der Lauf nie sieht.
+
+Neu im Ablauf (belegt durch den Stand-in, im Spiel durch die Meilensteine):
+
+- Start in einer Basis: `Story::start_base` liest, wo die Mission auf den Spieler wartet (`BaseEnter`, `LocEnter(Raum, Basis)`), zuerst entlang der Trigger, die sofort feuern (`True`), sonst entlang der aktiven. `SpaceEnter`, `PlayerLaunch` und `LaunchComplete` hei√üen Start im Raum. M01a wartet von Anfang an auf eine Basis, beginnt aber im Raum; die Reihenfolge ist deshalb so.
+- `relocate_player = Raum [Basis]`: der zweite Wert ist eine andere Basis (angenommen, f√ºr alle Skripte).
+- Start von einer Basis meldet erst `BaseExit`, dann `LaunchDone` (a `Player`, b Basis, c das Andockobjekt der Basis, M11 nennt dieses) und dann `SpaceEnter`. `LaunchComplete(Player, Ort)` trifft Basis oder Andockobjekt. Das Laden eines Speicherpunkts, der auf einer Basis gesetzt wurde, wirkt wie ein Start (`Story::lost`).
+- Schiffe, die durch ein Tor mitgenommen werden, melden nach dem Spieler `SystemEnter`; `leave_system` nimmt auch die Schiffe mit, auf die ein Trigger wartet, den ein wartender `SystemEnter` erst scharf macht.
+- `DockRequest(Objekt)`: das Schiff dockt an (Auswahl und Befehl). Missions-Solare mit `base` sind andockbar, ohne Modell und ohne feste Wand (`Story::open_dock`).
+- `[Trigger] system = ` (in M12 geschrieben `system St02`), `[MsnLoot] position` und `EncLaunched` werden gelesen; `EncLaunched` wird nie wahr (es gibt keine Zufallsbegegnungen).
+- `SetNNObj(0)` hei√üt: kein Ziel (angenommen). `REP_NEUTRAL_HOSTILE` ist -0,3 (angenommen). Befehlslisten und Schiffe, die die Mission nennt und die es nicht gibt (M13 `dock_with_St01`, M11 `chaser3` und `chaser4`), melden `dangling`.
+- Gelesen, nicht getan: `EnableEnc`, `DisableEnc`, `StayOutOfRange`.
+
+Abweichungen und Hilfen: keine. Kein Teleport, keine gesetzten Zust√§nde; der Autopilot liest nur und gibt die Befehle eines Spielers (Tasten, Maus, Bildschirm). Die Meilenstein-Tests setzen sich ihr Ziel selbst: sie h√∂ren auf, wenn das Ziel erreicht ist, und sind deshalb keine Beweise f√ºr den Erfolg der Missionen.

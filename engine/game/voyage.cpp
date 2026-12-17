@@ -92,7 +92,14 @@ void Voyage::set_controls(const KeyBindings& keys, int mouse_sensitivity) {
 void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     auto story = std::make_unique<Story>(*this, install_, texts_, name, mixer);
     story->set_german(german_);
-    const std::string system = story->start_system();
+    std::string system = story->start_system();
+    std::string room;
+    const std::string base = story->start_base(room);
+    if (!base.empty()) {
+        const auto found = bases_.find(lower(base));
+        if (found == bases_.end()) throw std::runtime_error("mission " + name + " begins on " + base + ", unknown");
+        system = found->second.system;
+    }
     if (system.empty()) throw std::runtime_error("mission " + name + " does not say where it begins");
     space_.enter(system);
     const Sector& sector = space_.sector();
@@ -109,6 +116,8 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     close_counter();
     ++pictures_;
     story_ = std::move(story);
+    if (!base.empty()) land(base);
+    if (!room.empty()) enter_room(room);
 }
 
 void Voyage::follow_on() {
@@ -132,6 +141,7 @@ void Voyage::launch(const std::string& place) {
     close_counter();
     ++pictures_;
     if (base != bases_.end()) {
+        if (story_) story_->open_dock(place);
         const int dock = space_.sector().find_base(place);
         if (dock < 0) throw std::runtime_error("no dock for " + place);
         space_.undock(dock);
@@ -398,6 +408,7 @@ void Voyage::hear(const SpaceEvent& event) {
 }
 
 void Voyage::undock() {
+    if (story_) story_->open_dock(docked_);  // an Osiris of the mission exists only once one launches from it
     const int dock = space_.sector().find_base(docked_);
     if (dock >= 0) space_.undock(dock);
     save();

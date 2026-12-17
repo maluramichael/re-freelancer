@@ -84,6 +84,19 @@ void Story::spawn(const MissionSpawn& spawn) {
     if (spawn.orders) fleet_.give(spawn.nickname, *spawn.orders);
 }
 
+void Story::open_dock(const std::string& base) {
+    for (const MissionSolar& solar : runner_.mission().solars) {
+        if (!same_name(solar.base, base) || !same_name(solar.system, voyage_.space().sector().system)) continue;
+        SystemObject object;
+        object.nickname = solar.nickname;
+        object.archetype = lower(solar.archetype);
+        object.position = solar.place.position;
+        object.dock_with = solar.base;
+        voyage_.space().add_dock(object);
+        return;
+    }
+}
+
 void Story::remove(const std::string& name, MissionRemoval) {
     if (const Fighter* own = fleet_.fighter(name)) wrecks_[lower(name)] = own->ship.position;
     fleet_.remove(name);
@@ -268,6 +281,12 @@ bool Story::maneuver_act(const MissionAct& act) {
         case MissionActKind::DisableTradelane:
             voyage_.space().break_ring(text_arg(act, 0));
             return true;
+        case MissionActKind::DockRequest: {  // ponytail: the ship docks at the thing by itself, as if ordered with F3
+            Space& space = voyage_.space();
+            space.select(space.sector().find(text_arg(act, 0)));
+            space.order(Order::Dock);
+            return space.current_order() == Order::Dock;
+        }
         default:
             return false;
     }
@@ -282,7 +301,9 @@ bool Story::loot_act(const MissionAct& act) {
     if (!loot) return false;
     Vec3 at;
     const auto wreck = wrecks_.find(lower(loot->near_to));
-    if (wreck != wrecks_.end())
+    if (loot->placed)
+        at = loot->position;
+    else if (wreck != wrecks_.end())
         at = wreck->second;
     else if (!position(loot->near_to, at))
         return false;
@@ -365,6 +386,7 @@ bool Story::act(const MissionAct& act) {
         case MissionActKind::EnableManeuver:
         case MissionActKind::LockManeuvers:
         case MissionActKind::DisableTradelane:
+        case MissionActKind::DockRequest:
             return maneuver_act(act);
         case MissionActKind::Scene:  // films and scripted cameras are passed over
         case MissionActKind::RevertCamera:

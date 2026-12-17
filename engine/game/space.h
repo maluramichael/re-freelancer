@@ -37,6 +37,8 @@ public:
     // One tick with what the player holds; an order takes over until the player steers.
     void step(const Controls& player);
 
+    // A base the mission makes in this system (see add_dock of the sector); nothing if the base has a dock already.
+    void add_dock(const SystemObject& object);
     void select(int thing);      // -1 for none
     void select_next(int step);  // through the things that can be a target, nearest first
     void order(Order order);     // Goto or Dock at the target, None to stop

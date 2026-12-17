@@ -93,6 +93,8 @@ void read_trigger(Mission& mission, const IniSection& section) {
             trigger.nickname = word(entry, 0);
         else if (is(entry, "system"))
             trigger.system = word(entry, 0);
+        else if (lower(entry.name.substr(0, 7)) == "system ")  // M12 writes "system St02" without an equals sign
+            trigger.system = entry.name.substr(7);
         else if (is(entry, "InitState"))
             trigger.active = same_name(word(entry, 0), "ACTIVE");
         else if (is(entry, "repeatable"))
@@ -364,7 +366,10 @@ void read_loot(Mission& mission, const IniSection& section) {
             loot.near_to = word(entry, 0);
         else if (is(entry, "rel_pos_offset"))
             loot.offset = point(entry, 0);
-        else if (is(entry, "equip_amount"))
+        else if (is(entry, "position")) {
+            loot.position = point(entry, 0);
+            loot.placed = true;
+        } else if (is(entry, "equip_amount"))
             loot.amount = whole(entry, 0);
         else if (!is(entry, "string_id") && !is(entry, "velocity") && !is(entry, "health") &&
                  !is(entry, "Can_Jettison"))

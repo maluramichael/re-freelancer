@@ -156,6 +156,8 @@ struct MissionLoot {
     std::string archetype;
     std::string near_to;
     Vec3 offset;
+    Vec3 position;  // where it lies in the system when it hangs on no object
+    bool placed = false;
     int amount = 1;
 };
 

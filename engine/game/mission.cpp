@@ -76,6 +76,7 @@ constexpr ConditionKind kConditions[] = {
     {"RTCDone", Test::Event, Type::SceneDone},
     {"MsnResponse", Test::Event, Type::OfferAnswered},
     {"PopUpDialog", Test::Event, Type::PopupClosed},
+    {"EncLaunched", Test::Event, Type::EncounterLaunched},
 };
 
 const ConditionKind* condition_kind(const std::string& name) {
@@ -453,7 +454,8 @@ bool MissionRunner::matches(const MissionCall& condition, const MissionEvent& ev
             return true;  // "no_params" or the button
         case MissionEvent::Type::LaunchDone:
             if (same_name(condition.name, "PlayerLaunch")) return true;  // "no_params"
-            return contains(word(condition, 0), event.a) && (words < 2 || fits(word(condition, 1), event.b));
+            return contains(word(condition, 0), event.a) && (words < 2 || fits(word(condition, 1), event.b) ||
+                                                             (!event.c.empty() && fits(word(condition, 1), event.c)));
         case MissionEvent::Type::PlayerSystemEnter:  // "system[, system left]"
             return fits(word(condition, 0), event.a) && (words < 2 || fits(word(condition, 1), event.b));
         case MissionEvent::Type::JumpDone:

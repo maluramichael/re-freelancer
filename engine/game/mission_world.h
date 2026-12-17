@@ -151,7 +151,7 @@ struct MissionEvent {
         BaseExit,           // a base
         RoomEnter,          // a room, b base
         CharacterSelected,  // a character, b room, c base
-        LaunchDone,         // a ship ("Player"), b base
+        LaunchDone,         // a ship ("Player"), b base, c the dock object of the base (M11 names that one)
         LaneEntered,        // a ship, b ring it is at, c next ring: at the start and at every ring passed
         LaneLeft,           // a ship, b ring it got on at, c ring it left at
         Maneuver,           // a "Dock" or "formation", b target ("inverse": formation broken off)
@@ -164,7 +164,8 @@ struct MissionEvent {
         LootTaken,          // a loot, b who took it
         SceneDone,          // a file of AddScene
         OfferAnswered,      // a "accept" or "reject"
-        PopupClosed
+        PopupClosed,
+        EncounterLaunched  // a name of [MsnRandEnc]; the game has no random encounters yet, so this never comes
     };
     Type type = Type::CommDone;
     std::string a, b, c;

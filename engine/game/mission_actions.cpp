@@ -257,7 +257,7 @@ const MissionOrderList* MissionRunner::order_list(const std::string& name) {
 bool MissionRunner::ship_spawn(const std::string& name, MissionSpawn& spawn) {
     spawn.ship = find_named(mission_.ships, name);
     if (!spawn.ship) {
-        unknown_.insert("ship " + name);
+        dangling_.insert("ship " + name);  // a formation of M11 lists a ship its file does not have
         return false;
     }
     spawn.nickname = spawn.ship->nickname;
@@ -418,6 +418,7 @@ void MissionRunner::ether_comm(const MissionCall& action) {
 // "objective[, OBJECTIVE_HISTORY]"
 void MissionRunner::show_objective(const MissionCall& action) {
     const MissionObjective* objective = find_named(mission_.objectives, word(action, 0));
+    if (!objective && word(action, 0).empty()) return;  // M12 writes the number 0: no objective (assumed)
     if (!objective) {
         dangling_.insert(word(action, 0));  // M06 shows one its file does not define: nothing to show
         return;

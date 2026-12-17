@@ -60,6 +60,10 @@ struct Sector {
 
 Sector load_sector(const Install& install, const std::string& system);
 
+// A thing the mission makes after the sector was loaded, to dock at (the Osiris). It has a place and a dock but no
+// model to draw or to collide with. Does nothing if the archetype is not known.
+void add_dock(Sector& sector, const Install& install, const SystemObject& object);
+
 // Pushes a ball out of the thing. true if it touched; `position` and `velocity` are then corrected.
 bool collide(const Thing& thing, float ball, Vec3& position, Vec3& velocity);
 

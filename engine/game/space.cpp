@@ -47,6 +47,10 @@ void Space::undock(int thing) {
     leaving_ = thing;
 }
 
+void Space::add_dock(const SystemObject& object) {
+    if (sector_.find_base(object.dock_with) < 0) fl::add_dock(sector_, install_, object);
+}
+
 void Space::select(int thing) {
     target_ = thing >= 0 && thing < static_cast<int>(sector_.things.size()) ? thing : -1;
     if (order_ != Order::Lane) order_ = Order::None;

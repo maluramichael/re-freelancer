@@ -53,10 +53,12 @@ private:
     bool jump(fl::MissionRunner& runner, const std::string& system);
     bool npc_jump(fl::MissionRunner& runner, const std::string& system, const std::string& ship);
     void move_to(const std::string& name, const fl::Vec3& goal);
+    bool loot(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool launch(fl::MissionRunner& runner);
     bool jump(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool land(fl::MissionRunner& runner, const std::string& base);
     std::string enemy_of(const std::string& name) const;
+    bool relocate(fl::MissionRunner& runner, const std::string& base);
     bool hostile(const std::string& name) const;
     bool hunted(const std::string& name) const;
     float attitude(const std::string& of, const std::string& toward) const;
@@ -65,6 +67,7 @@ private:
 
     std::map<std::string, fl::Vec3> things_;  // lower-case names, as all maps here
     std::map<std::string, fl::Vec3> ships_;
+    std::set<std::string> solars_;
     std::map<std::string, float> health_;
     std::map<std::string, std::map<std::string, float>> attitudes_;
     std::deque<std::string> talking_;  // lines said and not yet done
@@ -75,7 +78,8 @@ private:
     std::map<const fl::MissionTrigger*, int> tries_;
     std::map<const fl::MissionTrigger*, double> since_;  // when it began to wait
     double time_ = 0;
-    double moved_ = 0;  // when something last happened
+    double landed_ = 0;  // when the player came onto the base they are on
+    double moved_ = 0;   // when something last happened
     bool popup_ = false;
     int spawned_ = 0;
     int lines_ = 0;

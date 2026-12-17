@@ -77,6 +77,63 @@ std::string Story::start_system() const {
     return "";
 }
 
+namespace {
+
+bool is_space_condition(const MissionCall& condition) {
+    return same_name(condition.name, "SpaceEnter") || same_name(condition.name, "PlayerLaunch") ||
+           same_name(condition.name, "LaunchComplete");
+}
+
+bool fires_at_once(const MissionTrigger& trigger) {
+    for (const MissionCall& condition : trigger.conditions)
+        if (same_name(condition.name, "True")) return true;
+    return false;
+}
+
+// Breadth first from the triggers in `queue`, then what they arm: the first place the player is waited for. found is
+// false if the triggers wait for none (ponytail: depth is not limited, the sets are small).
+std::string first_place(const Mission& mission, std::vector<const MissionTrigger*> queue, std::string& room,
+                        bool& found) {
+    found = true;
+    for (size_t i = 0; i < queue.size(); ++i) {
+        const MissionTrigger& trigger = *queue[i];
+        for (const MissionCall& condition : trigger.conditions) {
+            if (same_name(condition.name, "BaseEnter") && !condition.args.empty()) return condition.args[0].text;
+            if (same_name(condition.name, "LocEnter") && condition.args.size() > 1) {
+                room = condition.args[0].text;
+                return condition.args[1].text;
+            }
+            if (is_space_condition(condition)) return "";
+        }
+        for (const MissionCall& action : trigger.actions) {
+            const MissionTrigger* next = same_name(action.name, "ActTrig") && !action.args.empty()
+                                             ? find_named(mission.triggers, action.args[0].text)
+                                             : nullptr;
+            if (next && std::find(queue.begin(), queue.end(), next) == queue.end()) queue.push_back(next);
+        }
+    }
+    found = false;
+    return "";
+}
+
+}  // namespace
+
+std::string Story::start_base(std::string& room) const {
+    room.clear();
+    const Mission& mission = runner_.mission();
+    std::vector<const MissionTrigger*> starting, active;
+    for (const MissionTrigger& trigger : mission.triggers) {
+        if (!trigger.active) continue;
+        active.push_back(&trigger);
+        if (fires_at_once(trigger)) starting.push_back(&trigger);
+    }
+    // What the triggers that fire at once lead to decides first: M01a waits for its base from the start, but only for
+    // after the first scene in space.
+    bool found = false;
+    const std::string base = first_place(mission, starting, room, found);
+    return found ? base : first_place(mission, active, room, found);
+}
+
 void Story::post(MissionEvent::Type type, const std::string& a, const std::string& b, const std::string& c) {
     runner_.post({type, a, b, c});
 }
@@ -132,17 +189,38 @@ void Story::hear(const SpaceEvent& event) {
             post(MissionEvent::Type::SystemEnter, event.name, "Player");
             post(MissionEvent::Type::PlayerSystemEnter, event.name, event.next);
             post(MissionEvent::Type::JumpDone, event.name);
+            for (const std::string& ship : brought_) post(MissionEvent::Type::SystemEnter, event.name, ship);
+            brought_.clear();
             break;
         case SpaceEvent::Type::Docked:  // watch_place sees it
             break;
     }
 }
 
+// The triggers that wait now for the ships of the next system, or that a trigger waiting for the player's arrival there
+// arms (M11: the arrival arms the wait for the wing).
+std::vector<const MissionTrigger*> Story::waiting_for_arrival(const std::string& system) const {
+    std::vector<const MissionTrigger*> found = runner_.waiting();
+    for (const MissionTrigger* trigger : runner_.waiting()) {
+        bool arrival = false;
+        for (const MissionCall& condition : trigger->conditions)
+            arrival = arrival || (same_name(condition.name, "SystemEnter") && !condition.args.empty() &&
+                                  same_name(condition.args[0].text, system));
+        if (!arrival) continue;
+        for (const MissionCall& action : trigger->actions)
+            if (const MissionTrigger* armed = same_name(action.name, "ActTrig") && !action.args.empty()
+                                                  ? find_named(runner_.mission().triggers, action.args[0].text)
+                                                  : nullptr)
+                found.push_back(armed);
+    }
+    return found;
+}
+
 // ponytail: the ships of the system left stay behind, except those a waiting NPCSystemEnter names for the new one: they
 // come through the gate with the player and stand beside them (assumed; the files only say the mission waits for them).
 void Story::leave_system(const std::string& system) {
     std::vector<std::string> bring;
-    for (const MissionTrigger* trigger : runner_.waiting())
+    for (const MissionTrigger* trigger : waiting_for_arrival(system))
         for (const MissionCall& condition : trigger->conditions) {
             if (!same_name(condition.name, "NPCSystemEnter") || condition.args.empty()) continue;
             if (!same_name(condition.args[0].text, system)) continue;
@@ -157,6 +235,7 @@ void Story::leave_system(const std::string& system) {
             fleet_.remove(name);
             continue;
         }
+        brought_.push_back(name);  // they arrive after the player (the wait for them is armed by the arrival)
         ShipState state = player;
         state.position = player.position + transform_direction(player.rotation, {150, 0, -250});
         fleet_.set_state(name, state);
@@ -208,12 +287,18 @@ void Story::watch_place() {
     if (docked != docked_) {
         if (!docked.empty()) {
             break_formation();
-            post(MissionEvent::Type::SpaceExit);
+            if (docked_.empty())
+                post(MissionEvent::Type::SpaceExit);
+            else  // a scene carried the player from one base to another
+                post(MissionEvent::Type::BaseExit, docked_);
             post(MissionEvent::Type::BaseEnter, docked);
         } else {
             post(MissionEvent::Type::BaseExit, docked_);
+            // The launch comes first: what it arms (M12) waits for the arrival that follows.
+            const int dock = voyage_.space().sector().find_base(docked_);
+            post(MissionEvent::Type::LaunchDone, "Player", docked_,
+                 dock < 0 ? "" : voyage_.space().sector().things[static_cast<size_t>(dock)].object.nickname);
             post(MissionEvent::Type::SpaceEnter);
-            post(MissionEvent::Type::LaunchDone, "Player", docked_);
         }
         docked_ = docked;
         room_.clear();
@@ -276,9 +361,24 @@ bool Story::restore(const std::string& trigger) {
     return true;
 }
 
+// A save made on a base (its trigger waits for the launch) goes on as a launch from that base (assumed: the files only
+// say what the trigger waits for).
+bool Story::saved_on_base() const {
+    const MissionTrigger* found = find_named(runner_.mission().triggers, saved_);
+    if (!found) return false;
+    for (const MissionCall& condition : found->conditions)
+        if (same_name(condition.name, "PlayerLaunch") || same_name(condition.name, "LaunchComplete")) return true;
+    return false;
+}
+
 bool Story::lost() {
     if (saved_.empty() || !restore(saved_)) return false;
-    post(MissionEvent::Type::LaunchDone, "Player", "");  // a save point named for a launch waits for it, as after one
+    if (saved_on_base()) {
+        const std::string& base = voyage_.player().base;
+        const int dock = voyage_.space().sector().find_base(base);
+        post(MissionEvent::Type::LaunchDone, "Player", base,
+             dock < 0 ? "" : voyage_.space().sector().things[static_cast<size_t>(dock)].object.nickname);
+    }
     post(MissionEvent::Type::SpaceEnter);
     return true;
 }

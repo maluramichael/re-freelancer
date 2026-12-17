@@ -172,6 +172,16 @@ Sector load_sector(const Install& install, const std::string& system) {
     return sector;
 }
 
+void add_dock(Sector& sector, const Install& install, const SystemObject& object) {
+    const std::map<std::string, Archetype> archetypes = load_archetypes(install);
+    const auto found = archetypes.find(object.archetype);
+    if (found == archetypes.end()) return;
+    Thing thing{object, found->second.type, translation(object.position), 0, nullptr, true, {}, {}, 0};
+    const StarSystem stars = load_system(install, sector.system);
+    place_mount(thing, found->second, nullptr, nearest_planet(stars, archetypes, object.position, object.position));
+    sector.things.push_back(std::move(thing));
+}
+
 bool collide(const Thing& thing, float ball, Vec3& position, Vec3& velocity) {
     const Vec3 to = position - thing.object.position;
     if (length(to) > thing.radius + ball) return false;

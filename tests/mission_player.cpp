@@ -1,6 +1,8 @@
 #include "mission_player.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <utility>
 
 #include "core/text.h"
@@ -27,7 +29,9 @@ bool is(const fl::MissionCall& call, const char* name) {
 // Seconds a trigger waits before the player steps in: launching and landing end a stay, so they come last.
 double patience(const fl::MissionCall& condition) {
     if (is(condition, "SpaceExit") || is(condition, "BaseEnter")) return 120;
-    if (is(condition, "SpaceEnter") || is(condition, "LaunchComplete") || is(condition, "BaseExit")) return 15;
+    if (is(condition, "SpaceEnter") || is(condition, "LaunchComplete") || is(condition, "BaseExit") ||
+        is(condition, "PlayerLaunch"))
+        return 15;
     return 3;
 }
 
@@ -94,6 +98,9 @@ bool MissionPlayer::act_on_one(fl::MissionRunner& runner) {
         if (!is(condition, "Timer") && leads_to_failure(runner.mission(), *trigger, depth)) continue;
         if (trigger->repeatable && tries_[trigger] > 0) continue;  // once is enough: it would call the player back
         if (!perform(runner, condition)) continue;
+        if (std::getenv("FL_TRACE"))  // what the stand-in did, for finding where a mission stops
+            std::printf("%7.1f %s: %s(%s)\n", time_, trigger->nickname.c_str(), condition.name.c_str(),
+                        word(condition, 0).c_str());
         ++tries_[trigger];
         return true;
     }
@@ -122,10 +129,15 @@ bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& co
     if (is(condition, "DistCircle")) return fly_through(runner, condition);
     if (is(condition, "Destroyed")) return shoot_down(runner, condition);
     if (is(condition, "ProjHit") || is(condition, "ProjHitShipToLbl")) return shoot_at(runner, condition);
-    if (is(condition, "SpaceEnter") || is(condition, "LaunchComplete") || is(condition, "BaseExit"))
+    if (is(condition, "SpaceEnter") && base_.empty()) {  // armed after the start: say it again
+        runner.post({Type::SpaceEnter, "", "", ""});
+        return true;
+    }
+    if (is(condition, "SpaceEnter") || is(condition, "LaunchComplete") || is(condition, "BaseExit") ||
+        is(condition, "PlayerLaunch"))
         return launch(runner);
     if (is(condition, "SpaceExit")) return base_.empty() && land(runner, "some_base");
-    if (is(condition, "BaseEnter")) return land(runner, word(condition, 0));
+    if (is(condition, "BaseEnter")) return land(runner, word(condition, 0)) || relocate(runner, word(condition, 0));
     if (is(condition, "InSpace"))
         return (word(condition, 0).empty() || word(condition, 0) == "true") ? launch(runner)
                                                                             : land(runner, "some_base");
@@ -251,8 +263,10 @@ bool MissionPlayer::hunted(const std::string& name) const {
 // Against the player, or against one of the player's friends.
 bool MissionPlayer::hostile(const std::string& name) const {
     if (attitude(name, "player") < 0) return true;
+    // ponytail: a solar nobody made a friend is a target (the dyson generators of M13 have no attitude at all)
+    if (solars_.count(fl::lower(name)) && attitude(name, "player") <= 0) return true;
     return std::any_of(ships_.begin(), ships_.end(), [&](const auto& ship) {
-        return attitude(ship.first, "player") > 0 && attitude(name, ship.first) < 0;
+        return attitude(ship.first, "player") > 0 && (attitude(name, ship.first) < 0 || attitude(ship.first, name) < 0);
     });
 }
 
@@ -305,8 +319,9 @@ bool MissionPlayer::on_base(fl::MissionRunner& runner, const fl::MissionCall& co
         runner.post({Type::SceneDone, word(condition, 0), "", ""});
     } else if (is(condition, "MsnResponse") && fl::same_name(word(condition, 0), "accept") && !scenes_.empty()) {
         runner.post({Type::OfferAnswered, "accept", "", ""});
-    } else if (is(condition, "LocExit") && fl::same_name(word(condition, 1), base_)) {
-        runner.post({Type::RoomExit, word(condition, 0), base_, ""});
+    } else if (is(condition, "LocEnter") && !fl::same_name(word(condition, 1), base_) &&
+               relocate(runner, word(condition, 1))) {
+        runner.post({Type::RoomEnter, word(condition, 0), base_, ""});
     } else if (is(condition, "LocEnter") && fl::same_name(word(condition, 1), base_)) {
         runner.post({Type::RoomEnter, word(condition, 0), base_, ""});
     } else if (is(condition, "LocExit") && fl::same_name(word(condition, 1), base_)) {
@@ -330,8 +345,15 @@ bool MissionPlayer::in_flight(fl::MissionRunner& runner, const fl::MissionCall& 
         const std::string from = condition.args.size() > 2 ? word(condition, 2) : "";
         runner.post({Type::LaneLeft, first, from, word(condition, 1)});
     } else {
-        return false;
+        return loot(runner, condition);
     }
+    return true;
+}
+
+// Loot: the event the conditions of M11 to M13 wait for (jumps are `jump`).
+bool MissionPlayer::loot(fl::MissionRunner& runner, const fl::MissionCall& condition) {
+    if (!is(condition, "LootAcquired")) return false;
+    runner.post({Type::LootTaken, word(condition, 0), "Player", ""});
     return true;
 }
 
@@ -359,9 +381,19 @@ bool MissionPlayer::launch(fl::MissionRunner& runner) {
     return true;
 }
 
+// A room script that carries the player to another base (relocate_player): it plays once the player has waited long.
+bool MissionPlayer::relocate(fl::MissionRunner& runner, const std::string& base) {
+    if (base_.empty() || fl::same_name(base_, base) || time_ - landed_ < 20) return false;
+    base_ = base;
+    landed_ = time_;
+    runner.post({Type::BaseEnter, base, "", ""});
+    return true;
+}
+
 bool MissionPlayer::land(fl::MissionRunner& runner, const std::string& base) {
     if (!base_.empty()) return !fl::same_name(base_, base) && launch(runner);  // another base: out first
     base_ = base;
+    landed_ = time_;
     runner.post({Type::SpaceExit, "", "", ""});
     runner.post({Type::BaseEnter, base, "", ""});
     return true;
@@ -378,6 +410,7 @@ void MissionPlayer::spawn(const fl::MissionSpawn& spawn) {
         at.x += near_to.least;
     }
     ships_[fl::lower(spawn.nickname)] = at;
+    if (spawn.solar) solars_.insert(fl::lower(spawn.nickname));
     health_.erase(fl::lower(spawn.nickname));
 }
 

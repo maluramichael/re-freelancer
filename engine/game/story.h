@@ -41,6 +41,12 @@ public:
     bool restore(const std::string& trigger);
     std::string system_of(const std::string& trigger) const;  // where a trigger waits, "" if it does not say
     std::string start_system() const;  // where the player is when it begins, "" if the mission does not say
+    // The base the player begins on when the mission's first wait is for a base or a room, "" if it begins in space.
+    // `room` is the room that wait names, "" if it names none.
+    std::string start_base(std::string& room) const;
+    // Makes the base a mission solar stands for a place to dock at and to launch from (the Osiris), if the mission has
+    // one for it in this system.
+    void open_dock(const std::string& base);
     Mixer* mixer() const { return mixer_; }
     float volume() const { return volume_; }
     // The mission is over for the game: its ships go and what it forbade is allowed again.
@@ -60,6 +66,8 @@ public:
     void choose(const std::string& person);  // talks to somebody in the room
     // The player came into `system` (before the battle is cleared): who the mission waits for comes along.
     void leave_system(const std::string& system);
+    std::vector<const MissionTrigger*> waiting_for_arrival(const std::string& system) const;
+    bool saved_on_base() const;
     void draw(Painter& painter, const FlightView& view) const;
 
     // What the player can see.
@@ -90,6 +98,7 @@ private:
     // A room script that is to be played.
     struct RoomScene {
         std::string file, base, room, relocate, start;
+        std::string relocate_base;  // relocate_player names a base after the room: the scene ends on that base
         bool offer = false;
         bool autoplay = false;
         std::vector<std::string> people;  // [Char] npc: who is there to talk to
@@ -110,6 +119,7 @@ private:
     void answer(bool accept);
     void play_scenes();
     void finish_scene(size_t at);
+    void relocate_player(const RoomScene& scene);
     void watch_place();  // bases and rooms entered and left
     void place_docks();
     void hear_battle();
@@ -148,6 +158,7 @@ private:
     int offering_ = -1;  // index of the scene whose offer is open
     std::string objective_, objective_text_;
     std::string picked_, formation_;
+    std::vector<std::string> brought_;  // the ships that came through a gate with the player, for the arrival event
     bool leader_rode_ = false;
     MissionObjective path_;                    // set by NNPath
     std::map<std::string, float> reputation_;  // by faction, as the mission sets it (not kept in saves yet)

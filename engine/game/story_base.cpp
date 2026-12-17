@@ -45,6 +45,8 @@ void Story::add_scene(const std::string& file) {
         scene.base = location->values[0].text;
         scene.room = location->values[1].text;
         scene.relocate = text_value(section, "relocate_player");
+        const IniEntry* relocate = find_entry(section, "relocate_player");
+        if (relocate && relocate->values.size() > 1) scene.relocate_base = relocate->values[1].text;
         scene.start = text_value(section, "start_room");
         scene.offer = find_entry(section, "offer") != nullptr;
         scene.autoplay = find_entry(section, "autoplay") != nullptr;
@@ -78,13 +80,22 @@ void Story::play_scenes() {
     }
 }
 
-// A script with a room of its own to start in ends with the player in the room it names (ponytail: also for a room the
-// player cannot walk into, a place of the films: then the scene plays at once and the room is left in the same tick).
+// A script that plays by itself ends with the player in the room (and on the base) it names (ponytail: also for a room
+// the player cannot walk into, a place of the films: then the scene plays at once and the room is left in the same
+// tick; that "relocate_player" is meant like this for all scripts, not only those with a room to start in, is assumed).
 void Story::finish_scene(size_t at) {
     const RoomScene scene = scenes_[at];
     scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(at));
     post(MissionEvent::Type::SceneDone, scene.file);
-    if (!scene.start.empty() && !scene.relocate.empty() && voyage_.visit()) voyage_.enter_room(scene.relocate);
+    if (!scene.relocate.empty()) relocate_player(scene);
+}
+
+// The scene ends in another room, or on another base (the film cuts to it).
+void Story::relocate_player(const RoomScene& scene) {
+    if (!voyage_.visit()) return;
+    if (!scene.relocate_base.empty() && !same_name(scene.relocate_base, voyage_.docked()))
+        voyage_.land(scene.relocate_base);
+    voyage_.enter_room(scene.relocate);
 }
 
 void Story::answer(bool accept) {
@@ -94,7 +105,7 @@ void Story::answer(bool accept) {
     post(MissionEvent::Type::OfferAnswered, accept ? "accept" : "reject");
     post(MissionEvent::Type::SceneDone, scene.file);
     Visit* visit = voyage_.visit();
-    if (accept && visit && !scene.relocate.empty()) voyage_.enter_room(scene.relocate);
+    if (accept && visit && !scene.relocate.empty()) relocate_player(scene);
 }
 
 void Story::open_popup(int title, int body) {

@@ -171,7 +171,9 @@ struct Autopilot {
         mend();
         const std::string& objective = story().objective();
         // Once the objective is to leave, the pirates keep coming: stay with the transport instead of fighting.
-        const bool leaving = objective == "mlog_21890" || objective == "mlog_21855";
+        // In M02 it is the same on the way to the jump gate: whoever is still after the player is left behind.
+        const bool leaving = objective == "mlog_21890" || objective == "mlog_21855" ||
+                             (story().name() == "M02" && objective == "goto_gate");
         const bool fight = !leaving && nearest_enemy() < kDanger;
         voyage.skirmish().hunt(fight);
         if (fight || voyage.space().current_order() == fl::Order::Lane) return;

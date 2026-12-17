@@ -41,7 +41,6 @@ public:
     bool restore(const std::string& trigger);
     std::string system_of(const std::string& trigger) const;  // where a trigger waits, "" if it does not say
     std::string start_system() const;  // where the player is when it begins, "" if the mission does not say
-    const std::string& name() const { return name_; }
     Mixer* mixer() const { return mixer_; }
     float volume() const { return volume_; }
     // The mission is over for the game: its ships go and what it forbade is allowed again.
@@ -127,7 +126,6 @@ private:
     const Texts& texts_;
     bool german_ = false;
     float volume_ = 1;
-    std::string name_;
     Mixer* mixer_;
     Voices voices_;
     Comm comm_;

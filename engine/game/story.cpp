@@ -40,7 +40,6 @@ Story::Story(Voyage& voyage, const Install& install, const Texts& texts, const s
       name_(mission),
       install_(install),
       texts_(texts),
-      name_(mission),
       mixer_(mixer),
       voices_(install),
       comm_(voices_, texts, mixer),

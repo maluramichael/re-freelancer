@@ -391,7 +391,6 @@ Gespielt mit dem Autopiloten (`tests/test_story_m03.cpp`, Pläne in der Datei, n
 
 Nicht getan (`not_done`, nie vorgetäuscht): `PlayerEnemyClamp` und `EnemyClamp`, `Fuse` ohne Todeszünder (`fuse_MSN03_transport_mine`), Szenenschnitte und Kameras. Ein Lauf der Ersatzspielerin (`tests/mission_player`) über mehrere Systeme fehlt, sie kennt nur Li01. Keine Schummelei im Test: Es wird nichts gesetzt, nur Tasten gedrückt.
 
-
 ### M08 bis M10 im Spiel
 
 `tests/test_story_m08.cpp` startet M08 und M09 jeweils unmittelbar mit `Voyage::begin_mission` (ohne Vorgänger) und lässt den Autopiloten des Tests fliegen: nur Tasten, Maus und die Befehle, die ein Spieler hat; der Test liest Ziel und Schiffe und setzt nichts. Der Läufer kennt alle drei Dateien (`mission_unhandled` ist leer, belegt).

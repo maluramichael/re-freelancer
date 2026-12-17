@@ -202,6 +202,7 @@ void Skirmish::leave_loot(const std::vector<BattleEvent>& events) {
         const Fighter* wreck = battle_->find(event.ship);
         if (event.type != BattleEvent::Type::Destroyed || event.ship == player_ || !wreck) continue;
         std::vector<Carried> carried;
+        carried.reserve(wreck->spec.fitted.size() + wreck->spec.cargo.size());
         for (const std::string& item : wreck->spec.fitted) carried.push_back({item, 1});
         for (const auto& cargo : wreck->spec.cargo) carried.push_back({cargo.first, cargo.second});
         // The same wreck rolls the same drops every time.

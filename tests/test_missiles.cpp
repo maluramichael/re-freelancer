@@ -110,7 +110,7 @@ struct Duel {
     }
 };
 
-fl::ShipSpec launcher(fl::GunMount mount, int ammo) {
+fl::ShipSpec launcher(const fl::GunMount& mount, int ammo) {
     fl::ShipSpec spec = hull_only(100);
     spec.guns.push_back(mount);
     spec.ammo[mount.gun.ammo] = ammo;

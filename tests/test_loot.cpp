@@ -190,6 +190,7 @@ RE_TEST_DATA(data_tractor_and_wrecks_of_the_original) {
     // Over many dice, a pirate's wreck leaves something, and only what it carried or a phantom of its level.
     const fl::LootTable table = fl::load_loot_table(install);
     std::vector<fl::Carried> carried;
+    carried.reserve(pirate.fitted.size() + pirate.cargo.size());
     for (const std::string& item : pirate.fitted) carried.push_back({item, 1});
     for (const auto& cargo : pirate.cargo) carried.push_back({cargo.first, cargo.second});
     int leaves = 0, strange = 0;
@@ -222,8 +223,9 @@ RE_TEST_DATA(data_voyage_wrecks_leave_loot_that_the_tractor_collects) {
     std::vector<int> wrecks;
     for (int i = 0; i < 12; ++i) {
         fl::ShipState state = voyage.space().ship();
+        const int column = i % 4, row = i / 4;
         state.position =
-            state.position + fl::Vec3{static_cast<float>(i % 4) * 60 - 90, static_cast<float>(i / 4) * 60, 400};
+            state.position + fl::Vec3{static_cast<float>(column) * 60 - 90, static_cast<float>(row) * 60, 400};
         state.velocity = {};
         wrecks.push_back(fight.add("pi_fighter", "fc_lr_pi_fighter_loadout01", i % 2 ? 1 : 2, state));
         fight.battle().heal(wrecks.back(), -1);

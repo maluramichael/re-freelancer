@@ -168,14 +168,14 @@ RE_TEST_DATA(data_mission_m13_runs_to_its_end) {
 
 // ponytail: the three flown tests stop at a milestone, not at the success. The starter ship dies in the fights that
 // follow (docs/formate.md), and a stronger ship is not something the story gives a player at this point.
-RE_TEST_DATA(data_story_m11_flown_to_escape) {
+FL_LONG_FLIGHT(data_story_m11_flown_to_escape) {
     flown_to(game_dir, {"M11", "mlog_20", "", 3000});
 }
 
-RE_TEST_DATA(data_story_m12_flown_to_lair) {
+FL_LONG_FLIGHT(data_story_m12_flown_to_lair) {
     flown_to(game_dir, {"M12", "", "", 100});
 }
 
-RE_TEST_DATA(data_story_m13_flown_to_defence) {
+FL_LONG_FLIGHT(data_story_m13_flown_to_defence) {
     flown_to(game_dir, {"M13", "Cap1", "", 120});
 }

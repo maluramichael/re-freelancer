@@ -9,6 +9,9 @@ if(WIN32)
 endif()
 # Test frame of anvil: memory limit, background mode, time limit per case. Data file marking a game folder.
 re_test_main(freelancer_test FREELANCER EXE/Freelancer.ini)
+if(RE_CHECK)
+  target_compile_definitions(freelancer_test PRIVATE FREELANCER_CHECK_BUILD)  # story_pilot.h
+endif()
 if(WIN32)
   set_target_properties(freelancer_test PROPERTIES LINK_FLAGS "/SUBSYSTEM:CONSOLE,5.01")
 endif()

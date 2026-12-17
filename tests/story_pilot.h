@@ -8,6 +8,15 @@
 
 #include "game/voyage.h"
 
+// A case that flies one of M03 to M13. The check builds (tools/check.ps1, ASan and debug heap) do not register it:
+// a single flight takes longer there than the time limit of a case. The stand-in cases run the same missions there.
+// ponytail: all or nothing; give a short flight back to the check builds if one is found that fits the limit.
+#ifdef FREELANCER_CHECK_BUILD
+#define FL_LONG_FLIGHT(name) [[maybe_unused]] static void name([[maybe_unused]] const std::string& game_dir)
+#else
+#define FL_LONG_FLIGHT(name) RE_TEST_DATA(name)
+#endif
+
 namespace fltest {
 
 constexpr int kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kSpace = 0x20, kF2 = 0x71, kF3 = 0x72, kF4 = 0x73;

@@ -318,14 +318,14 @@ void fly_mission(const std::string& game_dir, const std::string& name, const std
 
 }  // namespace
 
-RE_TEST_DATA(data_story_m05_flown) {
+FL_LONG_FLIGHT(data_story_m05_flown) {
     fly_mission(game_dir, "M05", "Br04_01_Base");
 }
 
-RE_TEST_DATA(data_story_m06_flown) {
+FL_LONG_FLIGHT(data_story_m06_flown) {
     fly_mission(game_dir, "M06", "Br04_01_Base");
 }
 
-RE_TEST_DATA(data_story_m07_flown) {
+FL_LONG_FLIGHT(data_story_m07_flown) {
     fly_mission(game_dir, "M07", "Br04_01_Base");
 }

@@ -241,7 +241,7 @@ RE_TEST_DATA(data_story_m03_and_m04_are_known_to_the_runner) {
 // From the first order to the pirates of the convoy: the bar and the offer, the jump gate to the next system, the
 // trade lane, the convoy through the buoys. The pirates are not beaten by the autopilot (they kill the ship in
 // seconds), see docs/formate.md.
-RE_TEST_DATA(data_story_m03_flown_to_the_pirates) {
+FL_LONG_FLIGHT(data_story_m03_flown_to_the_pirates) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
@@ -267,7 +267,7 @@ RE_TEST_DATA(data_story_m03_goes_on_from_the_last_save) {
 
 // The offer in the bar of the first base, the start, and the chase that follows. The wings that hunt the player
 // kill the ship, the autopilot does not get through (docs/formate.md).
-RE_TEST_DATA(data_story_m04_flown_to_the_chase) {
+FL_LONG_FLIGHT(data_story_m04_flown_to_the_chase) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
@@ -280,7 +280,7 @@ RE_TEST_DATA(data_story_m04_flown_to_the_chase) {
 
 // Loaded at the save point before the attack on the station: the attackers come, the station is hit. The ships
 // that are to hit it (the cruisers) are shot down by Juni first, so the story does not go on (docs/formate.md).
-RE_TEST_DATA(data_story_m04_flown_from_the_save_to_the_station_attack) {
+FL_LONG_FLIGHT(data_story_m04_flown_from_the_save_to_the_station_attack) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;

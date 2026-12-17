@@ -283,13 +283,13 @@ bool fly_until(const std::string& game_dir, const char* name, const std::string&
 
 }  // namespace
 
-RE_TEST_DATA(data_story_m08_flown) {
+FL_LONG_FLIGHT(data_story_m08_flown) {
     fly_mission(game_dir, "M08");
 }
 
 // ponytail: the fight at the arch is not won: the stock ship (1100 hull) and the two allies that cannot be sunk do not
 // last against the defence wing and the waves that follow it; docs/formate.md has the numbers.
-RE_TEST_DATA(data_story_m09_flown_to_the_generators) {
+FL_LONG_FLIGHT(data_story_m09_flown_to_the_generators) {
     re::test::check(fly_until(game_dir, "M09", "mlog_destroy_the_generators"), "M09 flown to the generators");
 }
 
@@ -341,6 +341,6 @@ RE_TEST_DATA(data_mission_m10_runs_to_its_end) {
 // ponytail: flown as far as the fleet of Bw05 (two battleships of 69300 hull, cruisers, fighters), where the stock ship
 // (1100 hull) has no way on without a cheat; the stand-in above runs the whole mission. docs/formate.md has the
 // details.
-RE_TEST_DATA(data_story_m10_flown_to_the_fleet_of_bw05) {
+FL_LONG_FLIGHT(data_story_m10_flown_to_the_fleet_of_bw05) {
     re::test::check(fly_until(game_dir, "M10", "NNObj_23830"), "M10 flown to the fleet of Bw05");
 }

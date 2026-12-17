@@ -6,6 +6,7 @@
 #include <map>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "render/scene.h"
 
@@ -55,5 +56,8 @@ private:
     int width_;
     int height_;
 };
+
+// Breaks at blanks and line ends so that every line fits in `wide` pixels.
+std::vector<std::string> wrapped(Painter& painter, const std::string& text, int size, float wide);
 
 }  // namespace fl

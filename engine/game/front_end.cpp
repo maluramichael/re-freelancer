@@ -223,9 +223,18 @@ void FrontEnd::activate() {
         enter(item.leads_to);
 }
 
-// A new game begins where the story does: on Planet Manhattan.
+// A new game begins where the story does.
 void FrontEnd::new_game() {
-    fly({});
+    auto voyage = std::make_unique<Voyage>(install_, names_, german_);
+    try {
+        voyage->begin_mission("M01a", &mixer_);
+        voyage->story()->set_volume(static_cast<float>(settings_.sound_volume) / 100.0f);
+    } catch (const std::exception& error) {
+        std::printf("no story: %s\n", error.what());
+        fly({});
+        return;
+    }
+    start(std::move(voyage));
 }
 
 void FrontEnd::fly(const FlightStart& start) {

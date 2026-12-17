@@ -1,5 +1,6 @@
 #include "ui/painter.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace fl {
@@ -32,6 +33,23 @@ void Painter::text(Point at, const std::string& utf8, int size, std::uint32_t ar
 
 float Painter::text_width(const std::string& utf8, int size) {
     return static_cast<float>(texts_.get(utf8, size).width);
+}
+
+std::vector<std::string> wrapped(Painter& painter, const std::string& text, int size, float wide) {
+    std::vector<std::string> lines{""};
+    size_t at = 0;
+    while (at < text.size()) {
+        const size_t end = std::min(text.find_first_of(" \n", at), text.size());
+        const std::string word = text.substr(at, end - at);
+        const std::string longer = lines.back().empty() ? word : lines.back() + " " + word;
+        if (!lines.back().empty() && painter.text_width(longer, size) > wide)
+            lines.push_back(word);
+        else
+            lines.back() = longer;
+        if (end < text.size() && text[end] == '\n') lines.push_back("");
+        at = end + 1;
+    }
+    return lines;
 }
 
 }  // namespace fl

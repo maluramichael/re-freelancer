@@ -51,6 +51,21 @@ Voyage::Voyage(const Install& install, const Texts& texts, bool german)
       skirmish_(install, "ge_fighter", "msn_playerloadout"),
       player_(load_new_player(install)) {}
 
+void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
+    auto story = std::make_unique<Story>(*this, install_, texts_, name, mixer);
+    story->set_german(german_);
+    const std::string system = story->start_system();
+    if (system.empty()) throw std::runtime_error("mission " + name + " does not say where it begins");
+    space_.enter(system);
+    skirmish_.enter(space_.sector().system);
+    skirmish_.join(space_);
+    docked_.clear();
+    visit_.reset();
+    close_counter();
+    ++pictures_;
+    story_ = std::move(story);
+}
+
 void Voyage::launch(const std::string& place) {
     const auto base = bases_.find(lower(place));
     const std::string system = base != bases_.end() ? base->second.system : place.substr(0, place.find('_'));
@@ -77,6 +92,12 @@ void Voyage::launch(const std::string& place) {
 
 // Without rooms (a damaged or unknown set) one still stands there and can launch.
 void Voyage::land(const std::string& base) {
+    // A mission puts the player on a base of another system.
+    const auto found = bases_.find(lower(base));
+    if (found != bases_.end() && !same_name(found->second.system, space_.sector().system)) {
+        space_.enter(found->second.system);
+        skirmish_.enter(space_.sector().system);
+    }
     docked_ = base;
     map_.close();
     skirmish_.repair();
@@ -120,6 +141,11 @@ void Voyage::step(Visit::Step step) {
         open_counter();
     }
     if (step == Visit::Step::Launch) undock();
+    if (step == Visit::Step::Person && story_) story_->choose(visit_->person());
+}
+
+void Voyage::enter_room(const std::string& room) {
+    if (visit_ && visit_->go(room)) step(Visit::Step::Room);
 }
 
 void Voyage::hover(Point share) {
@@ -127,6 +153,7 @@ void Voyage::hover(Point share) {
 }
 
 void Voyage::pick(Point share) {
+    if (story_ && (visit_ || !map_.open()) && story_->click(share)) return;
     if (!visit_ && map_.open()) {
         if (map_.click(share, space_)) pilot_.reset();  // a chosen target is the player's own flying
         return;
@@ -144,11 +171,9 @@ void Voyage::fly_to(const std::string& base) {
 }
 
 void Voyage::press(int code) {
+    if (story_ && story_->press(code)) return;
     if (visit_ && code != kF5 && code != kF9) {
-        if (trade_ && trade_->press(code, player_))
-            save();
-        else if (!talk_ || !talk_->press(code))
-            step(visit_->press(code));
+        base_key(code);
         return;
     }
     if (view_key(code)) return;
@@ -157,7 +182,7 @@ void Voyage::press(int code) {
     if (code == 'W' && shift) once_.toggle_cruise = true;
     if (code == 'Z') once_.toggle_engine = true;
     if (code == 'T') space_.select_next(shift ? -1 : 1);
-    if (code == 'R') skirmish_.select_enemy();
+    skirmish_.press(code);
     if (code == kF2) space_.order(Order::Goto);
     if (code == kF3) space_.order(Order::Dock);
     if (code == kSpace) mouse_flight_ = !mouse_flight_;
@@ -172,6 +197,13 @@ void Voyage::press(int code) {
         close_counter();
         ++pictures_;
     }
+}
+
+void Voyage::base_key(int code) {
+    if (trade_ && trade_->press(code, player_))
+        save();
+    else if (!talk_ || !talk_->press(code))
+        step(visit_->press(code));
 }
 
 bool Voyage::view_key(int code) {
@@ -201,6 +233,7 @@ void Voyage::button(bool down) {
 }
 
 bool Voyage::cancel() {
+    if (story_ && story_->cancel()) return true;
     if (map_.open()) {
         map_.close();
         return true;
@@ -272,6 +305,13 @@ Trigger Voyage::trigger() const {
 
 // ponytail: the original goes back to the last save; here the ship is repaired at the last base.
 void Voyage::destroyed() {
+    if (story_ && story_->lost()) {
+        skirmish_.repair();
+        pilot_.reset();
+        message_ = word("Ship destroyed", "Schiff zerstört");
+        message_until_ = space_.time() + kMessageSeconds;
+        return;
+    }
     skirmish_.withdraw();
     skirmish_.repair();
     pilot_.reset();
@@ -287,9 +327,13 @@ void Voyage::tick() {
     if (pilot_ && !skirmish_.fighting()) pilot_->think(space_);
     Helm helm{controls(), trigger()};
     skirmish_.take_over(space_, helm);
+    if (story_) story_->take_over(helm);
     space_.step(helm.controls);
     once_ = Controls();
-    for (const SpaceEvent& event : space_.take_events()) hear(event);
+    for (const SpaceEvent& event : space_.take_events()) {
+        hear(event);
+        if (story_) story_->hear(event);
+    }
     if (!docked_.empty()) return;
     skirmish_.tick(space_, helm.trigger);
     if (skirmish_.lost()) destroyed();
@@ -305,14 +349,15 @@ Scene Voyage::show(float aspect) {
 void Voyage::advance(double seconds) {
     if (!docked_.empty()) {
         room_time_ += seconds;
-        if (!pilot_) return;
-        undock();
+        if (pilot_) undock();
     }
     // A stall (loading, a dragged window) must not turn into a jump.
     pending_ += std::min(seconds, 0.1) * factor_;
-    while (pending_ >= kTick && docked_.empty()) {
+    while (pending_ >= kTick) {
         pending_ -= kTick;
-        tick();
+        if (story_ && story_->paused()) break;
+        if (docked_.empty()) tick();
+        if (story_) story_->tick();
     }
 }
 
@@ -366,6 +411,7 @@ void Voyage::draw_hud(Painter& painter) const {
         if (trade_) trade_->draw(painter, player_);
         if (talk_) talk_->draw(painter);
         visit_->draw(painter);
+        if (story_) story_->draw(painter, view_);
         return;
     }
     if (map_.open()) {
@@ -376,6 +422,7 @@ void Voyage::draw_hud(Painter& painter) const {
     draw_target(painter);
     skirmish_.draw_hud(painter, view_, space_);
     draw_status(painter);
+    if (story_) story_->draw(painter, view_);
     if (mouse_flight_ || button_ || held_.count(kRightButton) > 0) {
         const float x = 0.5f * w + pointer_x_ * 0.5f * h, y = 0.5f * h + pointer_y_ * 0.5f * h;
         painter.fill({x - 8, y - 1, 16, 2}, 0xC0FFFFFFu);

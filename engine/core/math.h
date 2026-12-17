@@ -123,6 +123,23 @@ inline Mat4 heading(Vec3 direction) {
     return turn;
 }
 
+// The turn a quaternion stands for.
+inline Mat4 from_quaternion(float w, float x, float y, float z) {
+    const float size = w * w + x * x + y * y + z * z;
+    const float two = size > 0 ? 2 / size : 0;
+    Mat4 r;
+    r.m[0][0] = 1 - two * (y * y + z * z);
+    r.m[0][1] = two * (x * y - z * w);
+    r.m[0][2] = two * (x * z + y * w);
+    r.m[1][0] = two * (x * y + z * w);
+    r.m[1][1] = 1 - two * (x * x + z * z);
+    r.m[1][2] = two * (y * z - x * w);
+    r.m[2][0] = two * (x * z - y * w);
+    r.m[2][1] = two * (y * z + x * w);
+    r.m[2][2] = 1 - two * (x * x + y * y);
+    return r;
+}
+
 // Undoes a turn and a shift, for example a camera's place into its view.
 inline Mat4 inverse_rigid(const Mat4& t) {
     Mat4 r;

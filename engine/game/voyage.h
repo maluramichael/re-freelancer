@@ -17,6 +17,7 @@
 #include "game/pilot.h"
 #include "game/skirmish.h"
 #include "game/space.h"
+#include "game/story.h"
 #include "game/talk.h"
 #include "game/trade.h"
 #include "game/visit.h"
@@ -28,6 +29,15 @@ class Voyage {
 public:
     // `texts` must live as long as the voyage.
     Voyage(const Install& install, const Texts& texts, bool german);
+
+    // Starts a story mission where it begins. Without a mixer (nullptr) its radio is silent.
+    // Throws std::runtime_error if the mission or its system cannot be read.
+    void begin_mission(const std::string& name, Mixer* mixer);
+    Story* story() { return story_.get(); }  // nullptr without a mission
+    Visit* visit() { return visit_.get(); }  // while docked
+    const FlightView& view() const { return view_; }
+    void enter_room(const std::string& room);
+    void pay(int credits) { player_.money += credits; }
 
     // Starts at the dock of a base, or in front of an object (its nickname begins with the system's).
     // Throws std::runtime_error if there is no such place.
@@ -78,6 +88,7 @@ private:
     void tick();
     void hear(const SpaceEvent& event);
     void undock();
+    void base_key(int code);  // on a base: the trader, the people, the rooms
     bool view_key(int code);  // map and cockpit; true if the map took the key
     void step(Visit::Step step);
     void open_counter();  // the list of the room: the trader's wares, the people of the bar
@@ -105,6 +116,7 @@ private:
     std::unique_ptr<Visit> visit_;  // while docked
     std::unique_ptr<Trade> trade_;  // while in the trader's room
     std::unique_ptr<Talk> talk_;    // while in the bar
+    std::unique_ptr<Story> story_;  // the mission under way
     PlayerState player_;
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;

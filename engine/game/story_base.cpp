@@ -1,0 +1,168 @@
+// The mission on a base and at the keys: room scripts, offers, dialog windows, people to talk to, choosing a ship.
+#include <algorithm>
+
+#include "core/text.h"
+#include "game/story.h"
+#include "game/voyage.h"
+
+namespace fl {
+namespace {
+
+constexpr int kBackspace = 0x08, kEnter = 0x0D, kEscape = 0x1B, kF4 = 0x73;
+// The two buttons of a window, in shares of the picture.
+constexpr float kButtonTop = 0.70f, kButtonHigh = 0.065f, kAccept = 0.33f, kReject = 0.53f, kButtonWide = 0.14f;
+
+// "missions\\m01a\\x.ini" as some files write it.
+std::string plain_path(const std::string& path) {
+    std::string out;
+    for (const char c : path) {
+        const char next = c == '\\' ? '/' : c;
+        if (next != '/' || out.empty() || out.back() != '/') out += next;
+    }
+    return out;
+}
+
+bool on_button(Point share, float left) {
+    return share.x >= left && share.x < left + kButtonWide && share.y >= kButtonTop &&
+           share.y < kButtonTop + kButtonHigh;
+}
+
+}  // namespace
+
+// [CharacterEncounter] of a room script: where it plays, whether by itself and whether it is an offer.
+void Story::add_scene(const std::string& file) {
+    remove_scene(file);
+    const std::string path = resolve(install_.data_dir, plain_path(file));
+    if (path.empty()) return;
+    for (const IniSection& section : parse_ini(read_file(path))) {
+        if (!same_name(section.name, "CharacterEncounter")) continue;
+        const IniEntry* location = find_entry(section, "Location");
+        if (!location || location->values.size() < 2) continue;
+        RoomScene scene;
+        scene.file = file;
+        scene.base = location->values[0].text;
+        scene.room = location->values[1].text;
+        scene.relocate = text_value(section, "relocate_player");
+        scene.offer = find_entry(section, "offer") != nullptr;
+        scene.autoplay = find_entry(section, "autoplay") != nullptr;
+        scenes_.push_back(scene);
+    }
+}
+
+void Story::remove_scene(const std::string& file) {
+    for (size_t i = scenes_.size(); i-- > 0;)
+        if (same_name(plain_path(scenes_[i].file), plain_path(file))) scenes_.erase(scenes_.begin() + i);
+    offering_ = -1;
+}
+
+// The films are passed over: a script that plays by itself is done once the player stands in its room.
+void Story::play_scenes() {
+    for (size_t i = 0; i < scenes_.size(); ++i) {
+        const RoomScene& scene = scenes_[i];
+        if (!scene.autoplay || !same_name(scene.base, docked_) || !same_name(scene.room, room_)) continue;
+        if (scene.offer) {
+            offering_ = static_cast<int>(i);
+            return;
+        }
+        post(MissionEvent::Type::SceneDone, scene.file);
+        scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(i));
+        return;  // one a tick
+    }
+}
+
+void Story::answer(bool accept) {
+    const RoomScene scene = scenes_[static_cast<size_t>(offering_)];
+    scenes_.erase(scenes_.begin() + offering_);
+    offering_ = -1;
+    post(MissionEvent::Type::OfferAnswered, accept ? "accept" : "reject");
+    post(MissionEvent::Type::SceneDone, scene.file);
+    Visit* visit = voyage_.visit();
+    if (accept && visit && !scene.relocate.empty()) voyage_.enter_room(scene.relocate);
+}
+
+void Story::open_popup(int title, int body) {
+    StoryPopup popup{texts_.name(title), texts_.card(body)};
+    if (popup.title.empty()) popup.title = texts_.card(title);
+    if (popup.body.empty()) popup.body = texts_.name(body);
+    popups_.push_back(popup);
+}
+
+void Story::close_popup() {
+    popups_.pop_front();
+    post(MissionEvent::Type::PopupClosed);
+}
+
+// Who the waiting triggers want the player to talk to here: "character, room, base".
+std::vector<std::string> Story::characters() const {
+    std::vector<std::string> out;
+    for (const MissionTrigger* trigger : runner_.waiting()) {
+        for (const MissionCall& condition : trigger->conditions) {
+            if (!same_name(condition.name, "CharSelect") || condition.args.size() < 3) continue;
+            if (!same_name(condition.args[1].text, room_) || !same_name(condition.args[2].text, docked_)) continue;
+            const std::string& who = condition.args[0].text;
+            if (std::none_of(out.begin(), out.end(), [&](const std::string& s) { return same_name(s, who); }))
+                out.push_back(who);
+        }
+    }
+    return out;
+}
+
+void Story::choose(const std::string& person) {
+    post(MissionEvent::Type::CharacterSelected, person, room_, docked_);
+}
+
+// The next ship by name after the chosen one.
+void Story::pick_next() {
+    const std::vector<std::string> names = fleet_.names();
+    if (names.empty()) return;
+    const auto at = std::find(names.begin(), names.end(), picked_);
+    picked_ = at == names.end() || at + 1 == names.end() ? names.front() : *(at + 1);
+}
+
+bool Story::press(int code) {
+    if (offering_ >= 0) {
+        if (code == kEnter) answer(true);
+        if (code == kBackspace || code == kEscape) answer(false);
+        return true;
+    }
+    if (!popups_.empty()) {
+        if (code == kEnter || code == kEscape) close_popup();
+        return true;
+    }
+    if (!voyage_.docked().empty()) return false;
+    if (code == 'Y') pick_next();
+    if (code == kF4) form_up();
+    return code == 'Y' || code == kF4;
+}
+
+bool Story::click(Point share) {
+    if (offering_ >= 0) {
+        if (on_button(share, kAccept))
+            answer(true);
+        else if (on_button(share, kReject))
+            answer(false);
+        return true;
+    }
+    if (!popups_.empty()) {
+        close_popup();
+        return true;
+    }
+    if (!voyage_.docked().empty()) return false;
+    for (const std::string& name : fleet_.names()) {
+        float x = 0, y = 0;
+        const Fighter* ship = fleet_.fighter(name);
+        if (!ship || !voyage_.view().project(ship->ship.position, x, y)) continue;
+        if (std::fabs(x - share.x) > 0.04f || std::fabs(y - share.y) > 0.04f) continue;
+        picked_ = name;
+        return true;
+    }
+    return false;
+}
+
+bool Story::cancel() {
+    if (!paused()) return false;
+    press(kEscape);
+    return true;
+}
+
+}  // namespace fl

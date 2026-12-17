@@ -225,8 +225,8 @@ bool MissionPlayer::in_flight(fl::MissionRunner& runner, const fl::MissionCall& 
     } else if (is(condition, "TLEntered") && there(first)) {
         runner.post({Type::LaneEntered, first, word(condition, 1), word(condition, 2)});
     } else if (is(condition, "TLExited") && there(first)) {
-        const std::string from = condition.args.size() > 2 ? word(condition, 1) : "";
-        runner.post({Type::LaneLeft, first, from, word(condition, condition.args.size() - 1)});
+        const std::string from = condition.args.size() > 2 ? word(condition, 2) : "";
+        runner.post({Type::LaneLeft, first, from, word(condition, 1)});
     } else {
         return false;
     }

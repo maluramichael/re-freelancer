@@ -1,5 +1,5 @@
 // From the start of the program to the game: the films of [Startup], the main menu of the original and the options.
-// Knows no window: keys and the mouse come in, a scene comes out. "New game" starts the flight at Planet Manhattan.
+// Knows no window: keys and the mouse come in, a scene comes out. "New game" starts the first story mission.
 #pragma once
 #include <array>
 #include <memory>

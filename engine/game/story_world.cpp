@@ -1,0 +1,287 @@
+// What the running mission asks of the game (game/mission_world.h).
+#include <algorithm>
+#include <cstdio>
+#include <stdexcept>
+
+#include "core/text.h"
+#include "game/story.h"
+#include "game/voyage.h"
+
+namespace fl {
+namespace {
+
+constexpr float kOutOfTheDock = 200;  // how far a ship that comes out of something stands off
+constexpr float kTau = 6.2831853f;
+
+std::string text_arg(const MissionAct& act, size_t at) {
+    return at < act.args.size() ? act.args[at].text : std::string();
+}
+
+float number_arg(const MissionAct& act, size_t at) {
+    return at < act.args.size() ? number(act.args[at]) : 0.0f;
+}
+
+bool yes_arg(const MissionAct& act, size_t at) {
+    return same_name(text_arg(act, at), "true") || number_arg(act, at) != 0;
+}
+
+// A direction of its own for every name, the same in every run.
+Vec3 aside_of(const std::string& name) {
+    unsigned hash = 2166136261u;
+    for (const char c : name) hash = (hash ^ static_cast<unsigned char>(c)) * 16777619u;
+    const float angle = static_cast<float>(hash % 1024) / 1024 * kTau;
+    return {std::cos(angle), static_cast<float>(hash % 7) / 30 - 0.1f, std::sin(angle)};
+}
+
+}  // namespace
+
+// Where a new ship stands: at its place, out of its dock or somewhere near something, then into its formation.
+ShipState Story::placed(const MissionSpawn& spawn) const {
+    ShipState state;
+    const MissionPlace& place = spawn.place;
+    const Sector& sector = voyage_.space().sector();
+    const int dock = spawn.ship->arrival.empty() ? -1 : sector.find(spawn.ship->arrival);
+    const MissionNear& near =
+        spawn.ship->near_to.thing.empty() && spawn.formation ? spawn.formation->near_to : spawn.ship->near_to;
+    Vec3 at;
+    if (place.placed) {
+        state.position = place.position;
+    } else if (dock >= 0) {
+        const Thing& thing = sector.things[static_cast<size_t>(dock)];
+        state.position = thing.object.position + aside_of(spawn.nickname) * (thing.radius + kOutOfTheDock);
+    } else if (!near.thing.empty() && position(near.thing, at)) {
+        state.position = at + aside_of(spawn.nickname) * ((near.least + near.most) / 2);
+    }
+    const MissionTurn& turn = place.turn;
+    if (place.turned) state.rotation = from_quaternion(turn.w, turn.x, turn.y, turn.z);
+    if (!spawn.formation || spawn.slot == 0) return state;
+    const auto shape = shapes_.find(lower(spawn.formation->shape));
+    const auto slot = static_cast<size_t>(spawn.slot);
+    if (shape != shapes_.end() && slot < shape->second.size())
+        state.position = state.position + transform_direction(state.rotation, shape->second[slot] - shape->second[0]);
+    return state;
+}
+
+// ponytail: solars the mission adds have a place but no model; only the films of the prologue show them.
+void Story::spawn(const MissionSpawn& spawn) {
+    if (spawn.solar) {
+        solars_[lower(spawn.nickname)] = spawn.place.position;
+        return;
+    }
+    if (!spawn.npc) return;
+    try {
+        fleet_.add(spawn, placed(spawn));
+    } catch (const std::exception& error) {
+        std::printf("mission: %s: %s\n", spawn.nickname.c_str(), error.what());
+        return;
+    }
+    if (spawn.orders) fleet_.give(spawn.nickname, *spawn.orders);
+}
+
+void Story::remove(const std::string& name, MissionRemoval) {
+    fleet_.remove(name);
+    solars_.erase(lower(name));
+}
+
+void Story::give_orders(const std::string& ship, const MissionOrderList& orders) {
+    fleet_.give(ship, orders);
+}
+
+void Story::place(const std::string& ship, const MissionPlace& place) {
+    const Fighter* other = fleet_.fighter(ship);
+    const bool player = same_name(ship, "Player");
+    if (!player && !other) return;
+    ShipState state = player ? voyage_.space().ship() : other->ship;
+    state.position = place.position;
+    if (place.turned) state.rotation = from_quaternion(place.turn.w, place.turn.x, place.turn.y, place.turn.z);
+    state.velocity = {};
+    state.spin = {};
+    if (!player) {
+        fleet_.set_state(ship, state);
+        return;
+    }
+    formation_.clear();
+    voyage_.space().hold();
+    state.cruise = -1;
+    state.throttle = 0;
+    voyage_.space().ship() = state;
+}
+
+void Story::set_attitude(const std::string& of, const std::string& toward, float attitude) {
+    fleet_.set_attitude(of, toward, attitude);
+}
+
+bool Story::position(const std::string& name, Vec3& out) const {
+    if (same_name(name, "Player")) {
+        out = voyage_.space().ship().position;
+        return voyage_.docked().empty();
+    }
+    if (const Fighter* own = fleet_.fighter(name)) {
+        out = own->ship.position;
+        return own->alive;
+    }
+    const auto solar = solars_.find(lower(name));
+    if (solar != solars_.end()) {
+        out = solar->second;
+        return true;
+    }
+    const Sector& sector = voyage_.space().sector();
+    const int thing = sector.find(name);
+    if (thing < 0) return false;
+    out = sector.things[static_cast<size_t>(thing)].object.position;
+    return true;
+}
+
+float Story::health(const std::string& name) const {
+    const Fighter* own = fleet_.fighter(name);
+    return own && own->spec.hull > 0 ? own->hull / own->spec.hull : 1.0f;
+}
+
+void Story::say(const MissionComm& comm) {
+    CommLine line{comm.speaker, comm.line, static_cast<std::uint32_t>(std::max(0, comm.name_ids))};
+    const Mission& mission = runner_.mission();
+    if (same_name(comm.speaker, "Player")) {
+        line.voice = "trent_voice";  // assumption: the hero of the original
+    } else if (!comm.ether) {
+        if (const MissionShip* ship = find_named(mission.ships, comm.speaker)) {
+            const MissionNpc* npc = find_named(mission.npcs, ship->npc);
+            line.voice = npc ? npc->voice : "";
+            line.speaker = npc ? static_cast<std::uint32_t>(npc->name_ids) : 0;
+        } else if (const MissionSolar* solar = find_named(mission.solars, comm.speaker)) {
+            line.voice = solar->voice;
+            line.speaker = static_cast<std::uint32_t>(solar->name_ids);
+        }
+    }
+    comm_.say(line);
+}
+
+void Story::show_objective(const MissionObjective& objective, MissionObjectiveShown shown) {
+    if (shown == MissionObjectiveShown::History) return;  // the log of what was done is not shown
+    objective_ = objective.nickname;
+    objective_text_ = texts_.name(objective.ids);
+    if (objective_text_.empty()) objective_text_ = texts_.card(objective.ids);
+}
+
+void Story::permit(const MissionPermit& permit) {
+    Permits& permits = voyage_.space().permits();
+    if (permit.what == MissionPermit::What::Dock) {
+        permits.dock = permit.allowed;
+        permits.dock_except = permit.except;
+    } else {
+        permits.lane = permit.allowed;
+        permits.lane_except = permit.except;
+    }
+}
+
+bool Story::ship_act(const MissionAct& act) {
+    const bool there = fleet_.id(act.target) != 0;
+    switch (act.kind) {
+        case MissionActKind::Invulnerable: {  // on, ?, share that is ignored
+            const float share = act.args.size() > 2 ? number_arg(act, 2) : 1.0f;
+            fleet_.protect(act.target, yes_arg(act, 0) ? share : 0.0f);
+            return true;
+        }
+        case MissionActKind::AdjHealth:
+            fleet_.heal(act.target, number_arg(act, 0));
+            return there;
+        case MissionActKind::Lifetime:
+            fleet_.expire(act.target, number_arg(act, 0));
+            return there;
+        case MissionActKind::Mark:
+            fleet_.mark(act.target, number_arg(act, 0) != 0);
+            return true;
+        case MissionActKind::Fuse: {  // only the fuses that end a ship do something
+            const auto fuse = death_fuses_.find(lower(text_arg(act, 0)));
+            if (fuse == death_fuses_.end() || !there) return false;
+            fleet_.kill(act.target, fuse->second);
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+bool Story::maneuver_act(const MissionAct& act) {
+    Permits& permits = voyage_.space().permits();
+    switch (act.kind) {
+        case MissionActKind::LockDock: {  // who, what, lock
+            const std::string dock = lower(text_arg(act, 1));
+            if (same_name(text_arg(act, 2), "lock"))
+                permits.locked.insert(dock);
+            else
+                permits.locked.erase(dock);
+            return true;
+        }
+        case MissionActKind::EnableManeuver:
+            if (same_name(text_arg(act, 0), "Dock"))
+                permits.dock_maneuver = yes_arg(act, 1);
+            else
+                permits.formation_maneuver = yes_arg(act, 1);
+            return true;
+        case MissionActKind::LockManeuvers:
+            permits.maneuvers_locked = yes_arg(act, 0);
+            return true;
+        case MissionActKind::DisableTradelane:
+            voyage_.space().break_ring(text_arg(act, 0));
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool Story::player_act(const MissionAct& act) {
+    switch (act.kind) {
+        case MissionActKind::AddScene:
+            add_scene(text_arg(act, 0));
+            return true;
+        case MissionActKind::RemoveScene:
+            remove_scene(text_arg(act, 0));
+            return true;
+        case MissionActKind::Popup:
+            open_popup(static_cast<int>(number_arg(act, 0)), static_cast<int>(number_arg(act, 1)));
+            return true;
+        case MissionActKind::Save:
+            saved_ = text_arg(act, 0);
+            return true;
+        case MissionActKind::Money:
+            voyage_.pay(static_cast<int>(number_arg(act, 0)));
+            return true;
+        case MissionActKind::SetShip:  // the ship the flight has, or none for the films
+            return same_name(text_arg(act, 0), "none") || same_name(text_arg(act, 0), "ge_fighter");
+        case MissionActKind::ForceLand:
+            land_ = text_arg(act, 0);
+            return true;
+        case MissionActKind::PlayerIdle:
+            formation_.clear();
+            voyage_.space().hold();
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool Story::act(const MissionAct& act) {
+    switch (act.kind) {
+        case MissionActKind::Invulnerable:
+        case MissionActKind::AdjHealth:
+        case MissionActKind::Cloak:
+        case MissionActKind::Fuse:
+        case MissionActKind::Lifetime:
+        case MissionActKind::Mark:
+            return ship_act(act);
+        case MissionActKind::LockDock:
+        case MissionActKind::EnableManeuver:
+        case MissionActKind::LockManeuvers:
+        case MissionActKind::DisableTradelane:
+            return maneuver_act(act);
+        case MissionActKind::Scene:  // films and scripted cameras are passed over
+        case MissionActKind::RevertCamera:
+        case MissionActKind::StaticCamera:
+        case MissionActKind::Debug:
+            return true;
+        default:
+            return player_act(act);
+    }
+}
+
+}  // namespace fl

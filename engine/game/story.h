@@ -1,0 +1,121 @@
+// A story mission inside a flight: runs its triggers, carries out what they ask for on the flight, the fight, the bases
+// and the radio, and tells the runner what happens there. The frame is in story.cpp, what the mission asks for in
+// story_world.cpp, the bases, dialogs and keys in story_base.cpp, the screen in story_hud.cpp.
+#pragma once
+#include <deque>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "data/install.h"
+#include "data/texts.h"
+#include "data/voices.h"
+#include "game/comm.h"
+#include "game/fleet.h"
+#include "game/flight_view.h"
+#include "game/mission.h"
+#include "ui/painter.h"
+
+namespace fl {
+
+class Voyage;
+
+// A dialog window over the game; it stands still while one is open.
+struct StoryPopup {
+    std::string title, body;
+};
+
+class Story : public MissionWorld {
+public:
+    // `voyage` owns this, `texts` must outlive it; without a mixer (nullptr) nothing is heard.
+    // Throws std::runtime_error if the mission cannot be read.
+    Story(Voyage& voyage, const Install& install, const Texts& texts, const std::string& mission, Mixer* mixer);
+    std::string start_system() const;  // where the player is when it begins, "" if the mission does not say
+    void set_german(bool german) { german_ = german; }
+    void set_volume(float volume) { volume_ = volume; }  // of the radio, 0..1
+
+    void take_over(Helm& helm);          // before the flight's tick: the player's formation
+    void hear(const SpaceEvent& event);  // after it
+    void tick();                         // one kTick, in flight and on bases
+    bool lost();                         // the player's ship is gone; true: the mission goes back to its save point
+
+    bool paused() const { return !popups_.empty() || offering_ >= 0; }
+    bool press(int code);                    // true if the mission took the key
+    bool click(Point share);                 // true if it took the click
+    bool cancel();                           // Escape: closes a window
+    void choose(const std::string& person);  // talks to somebody in the room
+    void draw(Painter& painter, const FlightView& view) const;
+
+    // What the player can see.
+    const std::string& objective() const { return objective_; }  // its nickname, "" before the first
+    const std::string& picked() const { return picked_; }        // the ship chosen
+    const std::string& formation() const { return formation_; }  // the ship the player flies with
+    std::vector<std::string> characters() const;                 // to talk to in this room
+    const MissionRunner& runner() const { return runner_; }
+    const Fleet& fleet() const { return fleet_; }
+
+    void spawn(const MissionSpawn& spawn) override;
+    void remove(const std::string& name, MissionRemoval removal) override;
+    void give_orders(const std::string& ship, const MissionOrderList& orders) override;
+    void place(const std::string& ship, const MissionPlace& place) override;
+    void set_attitude(const std::string& of, const std::string& toward, float attitude) override;
+    bool position(const std::string& name, Vec3& out) const override;
+    float health(const std::string& name) const override;
+    void say(const MissionComm& comm) override;
+    void show_objective(const MissionObjective& objective, MissionObjectiveShown shown) override;
+    void permit(const MissionPermit& permit) override;
+    bool act(const MissionAct& act) override;
+
+private:
+    // A room script that is to be played.
+    struct RoomScene {
+        std::string file, base, room, relocate;
+        bool offer = false;
+        bool autoplay = false;
+    };
+
+    ShipState placed(const MissionSpawn& spawn) const;
+    bool ship_act(const MissionAct& act);
+    bool player_act(const MissionAct& act);
+    bool maneuver_act(const MissionAct& act);
+    void add_scene(const std::string& file);
+    void remove_scene(const std::string& file);
+    void open_popup(int title, int body);
+    void close_popup();
+    void answer(bool accept);
+    void play_scenes();
+    void watch_place();  // bases and rooms entered and left
+    void hear_battle();
+    void form_up();
+    void break_formation();
+    void pick_next();
+    void post(MissionEvent::Type type, const std::string& a = "", const std::string& b = "", const std::string& c = "");
+    const char* word(const char* english, const char* german) const { return german_ ? german : english; }
+    void draw_ships(Painter& painter, const FlightView& view) const;
+    void draw_window(Painter& painter) const;
+
+    Voyage& voyage_;
+    Install install_;
+    const Texts& texts_;
+    bool german_ = false;
+    float volume_ = 1;
+    Voices voices_;
+    Comm comm_;
+    FormationShapes shapes_;
+    Fleet fleet_;
+    std::map<std::string, double> death_fuses_;  // lower-case name to the seconds until the ship blows up
+    std::map<std::string, Vec3> solars_;         // by name in lower case
+    std::vector<RoomScene> scenes_;
+    std::deque<StoryPopup> popups_;
+    int offering_ = -1;  // index of the scene whose offer is open
+    std::string objective_, objective_text_;
+    std::string picked_, formation_;
+    bool leader_rode_ = false;
+    std::string saved_;  // the trigger to go back to
+    std::string land_;   // the base the mission puts the player on
+    std::string docked_, room_;
+    bool started_ = false;
+    MissionRunner runner_;  // last: it works on the rest
+};
+
+}  // namespace fl

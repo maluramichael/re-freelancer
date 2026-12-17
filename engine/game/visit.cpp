@@ -1,6 +1,7 @@
 #include "game/visit.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <stdexcept>
 
@@ -46,30 +47,60 @@ Visit::Visit(const Install& install, const std::string& base, bool german)
 void Visit::enter(const Room& room) {
     view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname));
     room_ = room.nickname;
-    buttons_ = {{"", german_ ? "Start" : "Launch"}};
+    buttons_ = {{"", german_ ? "Start" : "Launch", ""}};
     for (const Hotspot& hotspot : room.hotspots) {
         if (!same_name(hotspot.behavior, "ExitDoor") || same_name(hotspot.room, room_)) continue;
         const Room* target = rooms_.room(hotspot.room);
         const bool listed = std::any_of(buttons_.begin(), buttons_.end(),
                                         [&](const Button& b) { return same_name(b.room, hotspot.room); });
-        if (target && !listed) buttons_.push_back({target->nickname, room_label(target->nickname, german_)});
+        if (target && !listed) buttons_.push_back({target->nickname, room_label(target->nickname, german_), ""});
     }
     chosen_ = 0;
+    fixed_ = buttons_.size();
+    people_.clear();
 }
 
-Visit::Step Visit::take(size_t index) {
-    if (index >= buttons_.size()) return Step::Stay;
-    if (buttons_[index].room.empty()) return Step::Launch;
-    const Room* target = rooms_.room(buttons_[index].room);
-    if (!target) return Step::Stay;
+void Visit::set_people(const std::vector<std::string>& names) {
+    if (names == people_) return;
+    people_ = names;
+    buttons_.resize(fixed_);
+    for (const std::string& name : names) {
+        std::string label = name;
+        if (!label.empty()) label[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(label[0])));
+        buttons_.push_back({"", label, name});
+    }
+    chosen_ = std::min(chosen_, buttons_.size() - 1);
+}
+
+bool Visit::go(const std::string& room) {
+    const Room* target = rooms_.room(room);
+    if (!target) return false;
     try {
         enter(*target);
     } catch (const std::exception& error) {
         // A room that cannot be built leaves the player where they are.
         std::printf("room %s: %s\n", target->nickname.c_str(), error.what());
-        return Step::Stay;
+        return false;
     }
-    return Step::Room;
+    return true;
+}
+
+std::vector<std::string> Visit::buttons() const {
+    std::vector<std::string> out;
+    out.reserve(buttons_.size());
+    for (const Button& button : buttons_) out.push_back(button.person.empty() ? button.room : "@" + button.person);
+    return out;
+}
+
+Visit::Step Visit::take(size_t index) {
+    if (index >= buttons_.size()) return Step::Stay;
+    if (!buttons_[index].person.empty()) {
+        person_ = buttons_[index].person;
+        return Step::Person;
+    }
+    if (buttons_[index].room.empty()) return Step::Launch;
+    const std::string target = buttons_[index].room;  // entering builds new buttons
+    return go(target) ? Step::Room : Step::Stay;
 }
 
 Visit::Step Visit::press(int code) {

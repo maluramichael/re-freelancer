@@ -55,6 +55,22 @@ void keep(fl::FrontEnd& front, const char* name) {
                   fl::render_software(front.frame(0.0, 1280, 720), 1280, 720));
 }
 
+// A new game begins the first mission in space; this lets its prologue run to the planet and closes the windows that
+// open on the way.
+void play_prologue(fl::FrontEnd& front) {
+    check(front.voyage() && front.voyage()->docked().empty(), "a new game begins the first mission in space");
+    keep(front, "new-game");
+    for (int i = 0; i < 1200; ++i) {
+        const bool paused = front.voyage()->story()->paused();
+        if (paused)
+            front.key(kEnter);
+        else if (i % 20 == 0 && !front.voyage()->docked().empty())
+            break;
+        front.frame(0.1, 640, 360);
+    }
+    check(!front.voyage()->docked().empty(), "and lands on the planet");
+}
+
 }  // namespace
 
 RE_TEST(mixer_resamples_loops_and_ends) {
@@ -211,8 +227,7 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
     check(front->screen() == fl::Screen::Menu, "a greyed entry does nothing");
     click_item(*front, 0, 640, 360);
     check(front->screen() == fl::Screen::Space, "new game, by the mouse");
-    check(front->voyage() && !front->voyage()->docked().empty(), "a new game stands on the planet");
-    keep(*front, "new-game");
+    play_prologue(*front);
     const int pictures = front->generation();
     front->key('2');
     check(front->generation() != pictures, "the second button leads to another room");
@@ -303,6 +318,7 @@ RE_TEST_DATA(data_front_end_trades_and_loads) {
         check(!front->items()[1].enabled, "nothing to load yet");
         front->key(kEnter);
         check(front->voyage()->player().money == 500, "the money of a new game");
+        play_prologue(*front);
         for (int button = '2'; button <= '6' && front->voyage()->player().money == 500; ++button) {
             front->key(button);
             front->key(kPadPlus);

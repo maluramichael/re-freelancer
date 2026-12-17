@@ -48,6 +48,8 @@ A draw marked `front` (the cockpit) comes after the world: both renderers clear 
 | `game/sector` | one system as a place: things with docks and collision hulls, fields, kinds of rock |
 | `game/field` | the rocks around a place: a field's cube repeated on a grid, the same every time |
 | `game/space` | the player's ship in a sector: orders (goto, dock), trade lanes, jumps, collisions, events |
+| `game/lane` | riding a trade lane, ring by ring; the same for the player and for other ships |
+| `game/permits` | what a mission forbids: docking, lanes, maneuvers |
 | `game/pilot` | the autopilot: a route across systems, given as the orders a player would give |
 | `data/mission`, `game/mission` | a story mission read from its ini and run; `MissionWorld` and `MissionEvent` are its only tie to the game |
 | `game/flight_view` | chase camera or cockpit view, sky, fog, sun glow |
@@ -62,7 +64,20 @@ A draw marked `front` (the cockpit) comes after the world: both renderers clear 
 | `game/battle_view` | the other ships and the effects of shots, hits and explosions |
 | `game/skirmish` | the battle inside a running flight: the player's guns, the combat autopilot, target marks |
 
-A mission adds ships with `Skirmish::add`, orders them through `Skirmish::battle()` (`attack`, `go_to`, `follow`, `idle`), asks `Battle::find` for alive, place and hull and reads `Skirmish::take_events()` (fired, hit, destroyed). Computer ships and the player move by the same `fly()` with the same `Controls`.
+## Story missions
+
+| File | What it does |
+|---|---|
+| `data/mission`, `game/mission*` | the mission file and its triggers, without a game (see above) |
+| `game/story` | owns runner, radio and ships of a running mission; frame of a tick, events from flight and fight, restart at a save |
+| `game/story_world` | `MissionWorld`: spawn, place, orders, attitudes, radio, objectives, permits, the other actions |
+| `game/story_base` | on bases: room scripts, offers, people, dialog windows; the keys and clicks of a mission |
+| `game/story_hud` | chosen and marked ships, objective, radio, windows |
+| `game/fleet`, `game/fleet_orders` | the mission's ships by name: attitudes, protection, and how they carry out order lists |
+
+`Voyage::begin_mission` creates the `Story`; `Voyage` calls it before and after the flight's tick. "New game" begins M01a. `tests/test_story.cpp` plays it to its success with keys and the combat autopilot.
+
+The fleet adds ships with `Skirmish::add`, orders them through `Skirmish::battle()` (`order`, `attack`, `follow`, `idle`), asks `Battle::find` for alive, place and hull; the story reads `Skirmish::take_events()` (fired, hit, destroyed). Computer ships and the player move by the same `fly()` with the same `Controls`.
 
 ## Bases
 

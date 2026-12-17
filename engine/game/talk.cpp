@@ -15,23 +15,6 @@ int first_row(int chosen, int count) {
     return std::max(0, std::min(chosen - kShown / 2, count - kShown));
 }
 
-// Breaks at blanks so that every line fits.
-std::vector<std::string> wrapped(Painter& painter, const std::string& text, int size, float wide) {
-    std::vector<std::string> lines{""};
-    size_t at = 0;
-    while (at < text.size()) {
-        const size_t end = std::min(text.find(' ', at), text.size());
-        const std::string word = text.substr(at, end - at);
-        const std::string longer = lines.back().empty() ? word : lines.back() + " " + word;
-        if (!lines.back().empty() && painter.text_width(longer, size) > wide)
-            lines.push_back(word);
-        else
-            lines.back() = longer;
-        at = end + 1;
-    }
-    return lines;
-}
-
 }  // namespace
 
 Talk::Talk(const std::vector<Patron>& patrons, const Texts& texts) {

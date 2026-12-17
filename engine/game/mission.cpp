@@ -166,6 +166,7 @@ bool MissionRunner::resume(const std::string& trigger) {
     for (Trigger& each : triggers_) each.state = State::Idle;
     talks_.clear();
     events_.clear();
+    ships_.clear();  // gone with the world; the save builds them anew
     arm(static_cast<size_t>(at));
     return true;
 }
@@ -368,9 +369,9 @@ bool MissionRunner::matches(const MissionCall& condition, const MissionEvent& ev
         case MissionEvent::Type::LaneEntered:
             return contains(word(condition, 0), event.a) && fits(word(condition, 1), event.b) &&
                    fits(word(condition, 2), event.c);
-        case MissionEvent::Type::LaneLeft:  // "ship, ring left at" or "ship, ring got on at, ring left at"
-            return contains(word(condition, 0), event.a) && (words < 3 || fits(word(condition, 1), event.b)) &&
-                   fits(word(condition, words - 1), event.c);
+        case MissionEvent::Type::LaneLeft:  // "ship, ring left at[, ring got on at]"
+            return contains(word(condition, 0), event.a) && fits(word(condition, 1), event.c) &&
+                   (words < 3 || fits(word(condition, 2), event.b));
         case MissionEvent::Type::SystemEnter: {  // "system, ship, ..."
             if (!fits(word(condition, 0), event.a)) return false;
             for (size_t i = 1; i < words; ++i)

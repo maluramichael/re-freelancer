@@ -397,11 +397,24 @@ void read_ship_archs(Mission& mission, const std::string& path) {
             if (npc.ship.empty() && same_name(npc.arch, arch)) {
                 npc.ship = text_value(section, "ship_archetype");
                 npc.loadout = text_value(section, "loadout");
+                npc.fighter = same_name(text_value(section, "state_graph"), "FIGHTER");
             }
     }
 }
 
 }  // namespace
+
+FormationShapes load_formation_shapes(const Install& install) {
+    FormationShapes shapes;
+    const std::string path = resolve(install.data_dir, "MISSIONS/formations.ini");
+    if (path.empty()) return shapes;
+    for (const IniSection& section : parse_ini(read_file(path))) {
+        std::vector<Vec3>& slots = shapes[lower(text_value(section, "nickname"))];
+        for (const IniEntry& entry : section.entries)
+            if (is(entry, "pos")) slots.push_back(point(entry, 0));
+    }
+    return shapes;
+}
 
 template <class Named>
 const Named* find_named(const std::vector<Named>& list, const std::string& name) {

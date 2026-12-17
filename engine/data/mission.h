@@ -1,6 +1,7 @@
 // A story mission as DATA/MISSIONS/<name>/<name>.ini describes it: triggers, ships, solars, formations, order lists,
 // dialogs and objectives (docs/formate.md). Plain data; game/mission runs it.
 #pragma once
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -84,6 +85,7 @@ struct MissionNpc {
     std::string arch;  // NPCShipArch of the mission's npcships.ini
     std::string ship;  // ship_archetype and loadout of that arch, "" if it was not found
     std::string loadout;
+    bool fighter = false;  // its state_graph is FIGHTER: it attacks what is hostile
     std::string voice;
     std::vector<std::string> costume;  // head, body, accessory
     int name_ids = 0;
@@ -180,6 +182,10 @@ const Named* find_named(const std::vector<Named>& list, const std::string& name)
 Mission parse_mission(const std::vector<IniSection>& sections);
 // DATA/MISSIONS/<name>/<name>.ini with the ships of its npcships files. Throws std::runtime_error if it is missing.
 Mission load_mission(const Install& install, const std::string& name);
+
+// The places of DATA/MISSIONS/formations.ini by nickname in lower case: slot 0 leads, +Z is behind the nose.
+using FormationShapes = std::map<std::string, std::vector<Vec3>>;
+FormationShapes load_formation_shapes(const Install& install);
 
 extern template const MissionTrigger* find_named(const std::vector<MissionTrigger>&, const std::string&);
 extern template const MissionShip* find_named(const std::vector<MissionShip>&, const std::string&);

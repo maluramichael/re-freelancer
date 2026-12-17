@@ -31,6 +31,7 @@ public:
     // Adds a ship with the given loadout. Throws std::runtime_error for an unknown ship or loadout.
     int add(const std::string& arch, const std::string& loadout, int side, const ShipState& state);
     Battle& battle();                       // for orders and questions
+    void join(const Space& space);          // the player takes part from now on
     int player() const { return player_; }  // the player's id in the battle, 0 before there is one
     // What happened, for the mission; the oldest are dropped if nobody asks.
     std::vector<BattleEvent> take_events();
@@ -55,6 +56,8 @@ public:
 
     bool lost() const;  // the player's ship was destroyed
     void repair();      // hull, shield and energy of the player full again
+    // Its keys: R chooses the nearest enemy, G takes a repair kit, F a shield battery.
+    void press(int code);
 
     void draw(Scene& scene);
     void draw_hud(Painter& painter, const FlightView& view, const Space& space) const;

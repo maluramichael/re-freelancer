@@ -55,6 +55,11 @@ void Skirmish::ensure(const Space& space) {
     battle_->fly_outside(player_);
 }
 
+void Skirmish::join(const Space& space) {
+    battle();
+    ensure(space);
+}
+
 std::vector<BattleEvent> Skirmish::take_events() {
     std::vector<BattleEvent> events;
     events.swap(events_);
@@ -161,6 +166,12 @@ void Skirmish::repair() {
     if (battle_) battle_->restore(player_);
 }
 
+void Skirmish::press(int code) {
+    if (code == 'R') select_enemy();
+    if (code == 'G' && battle_) battle_->use_repair_kit(player_);
+    if (code == 'F' && battle_) battle_->use_battery(player_);
+}
+
 void Skirmish::draw(Scene& scene) {
     if (view_) view_->draw(scene, *battle_, player_);
 }
@@ -198,6 +209,9 @@ void Skirmish::draw_own(Painter& painter) const {
     bar(painter, {left, 0.88f * h, wide, thin}, share_of(own->shield, own->spec.shield.capacity), kShieldColor);
     bar(painter, {left, 0.90f * h, wide, thin}, share_of(own->hull, own->spec.hull), kHullColor);
     bar(painter, {left, 0.92f * h, wide, thin}, share_of(own->energy, own->spec.power.capacity), kEnergyColor);
+    char kits[32];
+    std::snprintf(kits, sizeof(kits), "G %d  F %d", own->repairs, own->batteries);
+    painter.text({left, 0.94f * h}, kits, static_cast<int>(0.024f * h), kShieldColor);
 }
 
 void Skirmish::draw_hud(Painter& painter, const FlightView& view, const Space& space) const {

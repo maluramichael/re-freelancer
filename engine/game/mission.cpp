@@ -19,6 +19,9 @@ enum class Test {
     HealthDec,
     ProjHit,
     InSpace,
+    InZone,
+    DistCircle,
+    WatchVibe,
     HasMission,
     Event
 };
@@ -47,6 +50,9 @@ constexpr ConditionKind kConditions[] = {
     {"SpaceExit", Test::Event, Type::SpaceExit},
     {"SystemExit", Test::Event, Type::SystemExit},
     {"InSpace", Test::InSpace, {}},
+    {"InZone", Test::InZone, {}},
+    {"DistCircle", Test::DistCircle, {}},
+    {"WatchVibe", Test::WatchVibe, {}},
     {"LocExit", Test::Event, Type::RoomExit},
     {"CargoScanned", Test::Event, Type::CargoScanned},
     {"LootAcquired", Test::Event, Type::LootTaken},
@@ -274,6 +280,14 @@ bool MissionRunner::met(const MissionCall& condition, size_t at, Watch& watch) {
             Vec3 spot;
             return world_.position("Player", spot) == (word(condition, 0).empty() || yes(condition, 0));
         }
+        case Test::InZone: {  // "true|false, ship, zone": no zone is known by that name (assumed), nobody is inside
+            Vec3 spot;
+            return !yes(condition, 0) && world_.position(word(condition, 1), spot);
+        }
+        case Test::DistCircle:
+            return circle_met(condition);
+        case Test::WatchVibe:
+            return vibe_met(condition);
         case Test::HasMission:  // "yes|no": there is no job board yet, so the player never has one besides the story
             return !same_name(word(condition, 0), "yes");
         case Test::Event:
@@ -347,6 +361,19 @@ bool MissionRunner::distance_met(const MissionCall& condition, Watch& watch) con
     }
     if (watch.held_since < 0) watch.held_since = time_;
     return time_ - watch.held_since >= seconds;
+}
+
+// "ship, ring": the ship is at the ring. ponytail: the ring is a model of 109 across (measured on the track rings of
+// Br05); being inside a ball of that size around its centre counts as flying through it.
+bool MissionRunner::circle_met(const MissionCall& condition) const {
+    constexpr float kRingRange = 110;
+    Vec3 ring;
+    if (!world_.position(word(condition, 1), ring)) return false;
+    for (const std::string& name : members(word(condition, 0))) {
+        Vec3 at;
+        if (world_.position(name, at) && length(at - ring) <= kRingRange) return true;
+    }
+    return false;
 }
 
 // "ship, share": its health is down to that share or below (assumed).

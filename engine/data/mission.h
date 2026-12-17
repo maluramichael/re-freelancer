@@ -175,6 +175,7 @@ struct Mission {
     std::vector<MissionObjective> objectives;
     std::vector<MissionLoot> loot;
     std::vector<IniSection> encounters;  // [MsnRandEnc], not read further
+    std::vector<std::string> behaviors;  // nicknames of the [MetaBehavior]s, not read further
     std::set<std::string> unknown;       // sections, entries and orders nothing here reads
 };
 

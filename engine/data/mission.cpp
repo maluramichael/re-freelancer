@@ -390,8 +390,9 @@ void read_section(Mission& mission, const IniSection& section) {
         }
     if (same_name(section.name, "MsnRandEnc"))
         mission.encounters.push_back(section);
-    else if (!same_name(section.name,
-                        "MetaBehavior"))  // ponytail: a guide route no trigger names (M02), nothing runs it
+    else if (same_name(section.name, "MetaBehavior"))  // ponytail: only the name is read (GiveMB needs to know it)
+        mission.behaviors.push_back(text_value(section, "nickname"));
+    else
         mission.unknown.insert("[" + section.name + "]");
 }
 

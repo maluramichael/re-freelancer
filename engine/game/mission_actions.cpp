@@ -1,5 +1,6 @@
 // What the actions of a mission do: keep the runner's own books, or ask the world.
 #include <algorithm>
+#include <cmath>
 
 #include "core/text.h"
 #include "game/mission.h"
@@ -46,7 +47,6 @@ constexpr ActKind kActs[] = {
     {"Jumper", MissionActKind::Jumper, true},
     {"DisableFriendlyFire", MissionActKind::FriendlyFire, true},
     {"SetPriority", MissionActKind::Priority, true},
-    {"GiveMB", MissionActKind::MetaBehavior, true},
     {"NNPath", MissionActKind::ObjectivePath, false},
     {"SetVibeOfferBaseHack", MissionActKind::OfferHack, false},
     {"RemoveCargo", MissionActKind::RemoveCargo, false},
@@ -109,6 +109,7 @@ bool attitude_of(const IniValue& value, float& out) {
     };
     static const Level levels[] = {{"REP_FRIEND_MAXIMUM", 1.0f},     {"REP_FRIEND_THRESHOLD", 0.6f},
                                    {"REP_NEUTRAL_FRIENDLY", 0.3f},   {"REP_NEUTRAL", 0.0f},
+                                   {"REP_NEUTRAL_HOSTILE", -0.3f},
                                    {"REP_HOSTILE_THRESHOLD", -0.6f}, {"REP_HOSTILE_MAXIMUM", -1.0f}};
     for (const Level& level : levels)
         if (same_name(value.text, level.name)) {
@@ -139,6 +140,7 @@ MissionRunner::Handler MissionRunner::handler_of(const std::string& name) {
         {"RelocateShip", &MissionRunner::relocate},
         {"MovePlayer", &MissionRunner::move_player},
         {"SetInitialPlayerPos", &MissionRunner::initial_player_place},
+        {"GiveMB", &MissionRunner::give_behavior},
         {"SetVibe", &MissionRunner::set_attitudes},
         {"SetVibeLbl", &MissionRunner::set_attitudes},
         {"SetVibeLblToShip", &MissionRunner::set_attitudes},
@@ -248,7 +250,7 @@ void MissionRunner::spawn(const MissionSpawn& spawn) {
 const MissionOrderList* MissionRunner::order_list(const std::string& name) {
     if (name.empty() || same_name(name, "no_ol")) return nullptr;
     const MissionOrderList* list = find_named(mission_.order_lists, name);
-    if (!list) unknown_.insert("order list " + name);
+    if (!list) dangling_.insert(name);  // the files of M05 and M07 name a list they do not define: nothing to give
     return list;
 }
 
@@ -346,7 +348,37 @@ void MissionRunner::initial_player_place(const MissionCall& action) {
     world_.place("Player", place);
 }
 
+// "ship, behavior": a behavior the file does not define has nothing to run (M06 names one that no file has, assumed to
+// be left over); one it defines goes to the world, which may not do it yet.
+void MissionRunner::give_behavior(const MissionCall& action) {
+    const bool defined = std::any_of(mission_.behaviors.begin(), mission_.behaviors.end(),
+                                     [&](const std::string& name) { return same_name(name, word(action, 1)); });
+    if (!defined) {
+        dangling_.insert(word(action, 1));
+        return;
+    }
+    for (const std::string& ship : members(word(action, 0)))
+        send_act({MissionActKind::MetaBehavior, ship, {action.args.begin() + 1, action.args.end()}}, action.name);
+}
+
 // All four forms are "who, towards whom, how": ships, labels and formations alike.
+// "ship, toward, level, op": how the ship sees the other, by what the mission set; the game changes nothing itself.
+// Only "eq" is in the files.
+bool MissionRunner::vibe_met(const MissionCall& condition) {
+    float level = 0;
+    if (!attitude_of(condition.args.size() > 2 ? condition.args[2] : IniValue(), level) ||
+        !same_name(word(condition, 3), "eq")) {
+        unknown_.insert("WatchVibe " + word(condition, 2) + " " + word(condition, 3));
+        return false;
+    }
+    for (const std::string& of : members(word(condition, 0)))
+        for (const std::string& toward : members(word(condition, 1))) {
+            const auto row = vibes_.find({lower(of), lower(toward)});
+            if (std::fabs((row == vibes_.end() ? 0.0f : row->second) - level) < 0.01f) return true;
+        }
+    return false;
+}
+
 void MissionRunner::set_attitudes(const MissionCall& action) {
     float attitude = 0;
     if (action.args.size() < 3 || !attitude_of(action.args[2], attitude)) {
@@ -355,7 +387,10 @@ void MissionRunner::set_attitudes(const MissionCall& action) {
     }
     for (const std::string& of : members(word(action, 0)))
         for (const std::string& toward : members(word(action, 1)))
-            if (!same_name(of, toward)) world_.set_attitude(of, toward, attitude);
+            if (!same_name(of, toward)) {
+                vibes_[{lower(of), lower(toward)}] = attitude;
+                world_.set_attitude(of, toward, attitude);
+            }
 }
 
 // "speaker, listener, line"
@@ -384,7 +419,7 @@ void MissionRunner::ether_comm(const MissionCall& action) {
 void MissionRunner::show_objective(const MissionCall& action) {
     const MissionObjective* objective = find_named(mission_.objectives, word(action, 0));
     if (!objective) {
-        unknown_.insert("objective " + word(action, 0));
+        dangling_.insert(word(action, 0));  // M06 shows one its file does not define: nothing to show
         return;
     }
     const bool history = same_name(word(action, 1), "OBJECTIVE_HISTORY");

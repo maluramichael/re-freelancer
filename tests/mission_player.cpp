@@ -86,7 +86,11 @@ bool MissionPlayer::act_on_one(fl::MissionRunner& runner) {
         if (trigger->conditions.empty()) continue;
         const fl::MissionCall& condition = trigger->conditions.front();
         if (time_ - since_[trigger] < patience(condition)) continue;
-        if (fl::same_name(word(condition, 0), "outside") && leads_to_failure(runner.mission(), *trigger, 0)) continue;
+        // Not on purpose: what ends in a failed mission (leaving a range, shooting at a friend, flying through a ring
+        // too early). For a ship to shoot down only the failure that comes straight from it counts (depth 8: no
+        // further), what a timer does comes by itself.
+        const int depth = is(condition, "Destroyed") ? 8 : 0;
+        if (!is(condition, "Timer") && leads_to_failure(runner.mission(), *trigger, depth)) continue;
         if (!perform(runner, condition)) continue;
         ++tries_[trigger];
         return true;
@@ -113,12 +117,19 @@ bool MissionPlayer::leads_to_failure(const fl::Mission& mission, const fl::Missi
 bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& condition) {
     if (is(condition, "DistShip")) return approach(runner, condition);
     if (is(condition, "DistVec") || is(condition, "DistVecLbl")) return reach_point(runner, condition);
+    if (is(condition, "DistCircle")) return fly_through(runner, condition);
     if (is(condition, "Destroyed")) return shoot_down(runner, condition);
     if (is(condition, "ProjHit") || is(condition, "ProjHitShipToLbl")) return shoot_at(runner, condition);
     if (is(condition, "SpaceEnter") || is(condition, "LaunchComplete") || is(condition, "BaseExit"))
         return launch(runner);
     if (is(condition, "SpaceExit")) return land(runner, "some_base");
     if (is(condition, "BaseEnter")) return land(runner, word(condition, 0));
+    if (is(condition, "InSpace")) return (word(condition, 0).empty() || word(condition, 0) == "true") ? launch(runner) : land(runner, "some_base");
+    if (is(condition, "LocEnter") && !fl::same_name(word(condition, 1), base_))  // a room of another base: go there
+        return base_.empty() ? land(runner, word(condition, 1)) : launch(runner);
+    if (is(condition, "SystemExit") || is(condition, "SystemEnter") || is(condition, "NPCSystemEnter") ||
+        is(condition, "JumpInComplete"))
+        return jump(runner, condition);
     if (is(condition, "HealthDec")) {
         health_[fl::lower(word(condition, 0))] = amount(condition, 1) / 2;
         return true;
@@ -156,6 +167,18 @@ bool MissionPlayer::reach_point(const fl::MissionRunner& runner, const fl::Missi
     return false;
 }
 
+// "ship, ring": the ship goes to the ring.
+bool MissionPlayer::fly_through(const fl::MissionRunner& runner, const fl::MissionCall& condition) {
+    fl::Vec3 ring;
+    if (!position(word(condition, 1), ring)) return false;
+    for (const std::string& name : runner.members(word(condition, 0))) {
+        if (!there(name)) continue;
+        ships_[fl::lower(name)] = ring;
+        return true;
+    }
+    return false;
+}
+
 float MissionPlayer::attitude(const std::string& of, const std::string& toward) const {
     const auto row = attitudes_.find(fl::lower(of));
     if (row == attitudes_.end()) return 0;
@@ -182,7 +205,15 @@ bool MissionPlayer::shoot_down(fl::MissionRunner& runner, const fl::MissionCall&
     return false;
 }
 
-// "target, hits[, shooter]": without a shooter it is the player, who only fires at enemies.
+// The ship that is an enemy of this one and can hit it (for a hit by anyone).
+std::string MissionPlayer::enemy_of(const std::string& name) const {
+    for (const auto& ship : ships_)
+        if (attitude(ship.first, name) < 0) return ship.first;
+    return "";
+}
+
+// "target, hits[, shooter]": without a shooter it is the player, who only fires at enemies, or else an enemy of the
+// target.
 bool MissionPlayer::shoot_at(fl::MissionRunner& runner, const fl::MissionCall& condition) {
     std::string shooter = "Player";
     if (condition.args.size() > 2) {
@@ -192,7 +223,11 @@ bool MissionPlayer::shoot_at(fl::MissionRunner& runner, const fl::MissionCall& c
     }
     if (!there(shooter)) return false;
     for (const std::string& name : runner.members(word(condition, 0))) {
-        if (!there(name) || (condition.args.size() < 3 && !hostile(name))) continue;
+        if (!there(name)) continue;
+        if (condition.args.size() < 3 && !hostile(name)) {
+            shooter = enemy_of(name);
+            if (shooter.empty()) continue;
+        }
         for (int i = 0; i < static_cast<int>(amount(condition, 1)); ++i) runner.post({Type::Hit, name, shooter, ""});
         return true;
     }
@@ -209,6 +244,8 @@ bool MissionPlayer::on_base(fl::MissionRunner& runner, const fl::MissionCall& co
         runner.post({Type::OfferAnswered, "accept", "", ""});
     } else if (is(condition, "LocEnter") && fl::same_name(word(condition, 1), base_)) {
         runner.post({Type::RoomEnter, word(condition, 0), base_, ""});
+    } else if (is(condition, "LocExit") && fl::same_name(word(condition, 1), base_)) {
+        runner.post({Type::RoomExit, word(condition, 0), base_, ""});
     } else if (is(condition, "CharSelect") && fl::same_name(word(condition, 2), base_)) {
         runner.post({Type::CharacterSelected, word(condition, 0), word(condition, 1), base_});
     } else {
@@ -230,6 +267,19 @@ bool MissionPlayer::in_flight(fl::MissionRunner& runner, const fl::MissionCall& 
     } else {
         return false;
     }
+    return true;
+}
+
+// Through a jump gate: "SystemExit(from, to)", "SystemEnter(to[, from])", "NPCSystemEnter(to, ...)", "JumpInComplete(to)".
+bool MissionPlayer::jump(fl::MissionRunner& runner, const fl::MissionCall& condition) {
+    if (!base_.empty()) return launch(runner);
+    const bool leaving = is(condition, "SystemExit");
+    const std::string to = leaving ? word(condition, 1) : word(condition, 0);
+    const std::string from = leaving ? word(condition, 0) : word(condition, 1);
+    runner.post({Type::SystemExit, "", "", ""});
+    runner.post({Type::SystemEnter, to, "Player", ""});
+    runner.post({Type::PlayerSystemEnter, to, from, ""});
+    runner.post({Type::JumpDone, to, "", ""});
     return true;
 }
 

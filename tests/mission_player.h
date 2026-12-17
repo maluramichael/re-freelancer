@@ -44,12 +44,15 @@ private:
     bool perform(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool approach(const fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool reach_point(const fl::MissionRunner& runner, const fl::MissionCall& condition);
+    bool fly_through(const fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool shoot_down(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool shoot_at(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool on_base(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool in_flight(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool launch(fl::MissionRunner& runner);
+    bool jump(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool land(fl::MissionRunner& runner, const std::string& base);
+    std::string enemy_of(const std::string& name) const;
     bool hostile(const std::string& name) const;
     float attitude(const std::string& of, const std::string& toward) const;
     bool there(const std::string& name) const;

@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "data/mission.h"
@@ -87,6 +88,8 @@ private:
     bool distance_met(const MissionCall& condition, Watch& watch) const;
     bool near_any(const MissionCall& condition) const;
     bool health_met(const MissionCall& condition) const;
+    bool circle_met(const MissionCall& condition) const;
+    bool vibe_met(const MissionCall& condition);
     void apply(const MissionEvent& event);
     void count(const MissionCall& condition, const MissionEvent& event, Watch& watch);
     bool matches(const MissionCall& condition, const MissionEvent& event) const;
@@ -112,6 +115,7 @@ private:
     void move_player(const MissionCall& action);
     void initial_player_place(const MissionCall& action);
     void set_attitudes(const MissionCall& action);
+    void give_behavior(const MissionCall& action);
     void send_comm(const MissionCall& action);
     void ether_comm(const MissionCall& action);
     void show_objective(const MissionCall& action);
@@ -129,6 +133,7 @@ private:
     std::set<std::string> unknown_;
     std::set<std::string> dangling_;
     std::set<std::string> not_done_;
+    std::map<std::pair<std::string, std::string>, float> vibes_;  // of, toward (lower-case): what the mission set
     MissionOutcome outcome_ = MissionOutcome::Running;
     int outcome_ids_ = 0;
     double time_ = 0;

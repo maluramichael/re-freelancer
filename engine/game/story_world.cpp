@@ -83,11 +83,21 @@ void Story::spawn(const MissionSpawn& spawn) {
 }
 
 void Story::remove(const std::string& name, MissionRemoval) {
+    if (const Fighter* own = fleet_.fighter(name)) wrecks_[lower(name)] = own->ship.position;
     fleet_.remove(name);
     solars_.erase(lower(name));
 }
 
+// ponytail: of the orders for the player only Idle is carried out (the ship stops); the others are what the player
+// does.
 void Story::give_orders(const std::string& ship, const MissionOrderList& orders) {
+    if (same_name(ship, "Player")) {
+        if (!orders.orders.empty() && orders.orders.front().kind == MissionOrderKind::Idle) {
+            formation_.clear();
+            voyage_.space().hold();
+        }
+        return;
+    }
     fleet_.give(ship, orders);
 }
 
@@ -127,6 +137,11 @@ bool Story::position(const std::string& name, Vec3& out) const {
     const auto solar = solars_.find(lower(name));
     if (solar != solars_.end()) {
         out = solar->second;
+        return true;
+    }
+    const auto lying = loot_.find(lower(name));
+    if (lying != loot_.end()) {
+        out = lying->second;
         return true;
     }
     const Sector& sector = voyage_.space().sector();
@@ -199,6 +214,15 @@ bool Story::ship_act(const MissionAct& act) {
         case MissionActKind::Mark:
             fleet_.mark(act.target, number_arg(act, 0) != 0);
             return true;
+        case MissionActKind::Orient: {  // w, x, y, z
+            const Fighter* own = fleet_.fighter(act.target);
+            if (!own) return false;
+            ShipState state = own->ship;
+            state.rotation =
+                from_quaternion(number_arg(act, 0), number_arg(act, 1), number_arg(act, 2), number_arg(act, 3));
+            fleet_.set_state(act.target, state);
+            return true;
+        }
         case MissionActKind::Fuse: {  // only the fuses that end a ship do something
             const auto fuse = death_fuses_.find(lower(text_arg(act, 0)));
             if (fuse == death_fuses_.end() || !there) return false;
@@ -238,6 +262,49 @@ bool Story::maneuver_act(const MissionAct& act) {
     }
 }
 
+// ponytail: loot is a spot in space the player picks up by flying into it; what it is does not matter yet (no cargo
+// hold).
+bool Story::loot_act(const MissionAct& act) {
+    const std::string name = lower(text_arg(act, 0));
+    if (act.kind == MissionActKind::RemoveCargo) return cargo_.erase(name) > 0;
+    const MissionLoot* loot = find_named(runner_.mission().loot, name);
+    if (!loot) return false;
+    Vec3 at;
+    const auto wreck = wrecks_.find(lower(loot->near_to));
+    if (wreck != wrecks_.end())
+        at = wreck->second;
+    else if (!position(loot->near_to, at))
+        return false;
+    loot_[name] = at + loot->offset;
+    return true;
+}
+
+// ponytail: the way to a thing is shown as an objective of its own; the drawing of the marker comes with the HUD.
+bool Story::path_act(const MissionAct& act) {
+    switch (act.kind) {
+        case MissionActKind::ObjectivePath:  // text, text, the thing, its system
+            path_ = MissionObjective{"path",
+                                     "rep_inst",
+                                     text_arg(act, 3),
+                                     static_cast<int>(number_arg(act, 0)),
+                                     static_cast<int>(number_arg(act, 1)),
+                                     {},
+                                     text_arg(act, 2)};
+            show_objective(path_, MissionObjectiveShown::Current);
+            return true;
+        case MissionActKind::SpawnLoot:
+        case MissionActKind::RemoveCargo:
+            return loot_act(act);
+        case MissionActKind::OfferHack:  // the offers of this game are open as long as the scene is there
+            return true;
+        case MissionActKind::Reputation:  // who, faction, share
+            reputation_[lower(text_arg(act, 1))] = number_arg(act, 2);
+            return true;
+        default:
+            return false;
+    }
+}
+
 bool Story::player_act(const MissionAct& act) {
     switch (act.kind) {
         case MissionActKind::AddScene:
@@ -266,7 +333,7 @@ bool Story::player_act(const MissionAct& act) {
             voyage_.space().hold();
             return true;
         default:
-            return false;
+            return path_act(act);
     }
 }
 
@@ -278,6 +345,7 @@ bool Story::act(const MissionAct& act) {
         case MissionActKind::Fuse:
         case MissionActKind::Lifetime:
         case MissionActKind::Mark:
+        case MissionActKind::Orient:
             return ship_act(act);
         case MissionActKind::LockDock:
         case MissionActKind::EnableManeuver:

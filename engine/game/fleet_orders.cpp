@@ -191,6 +191,10 @@ bool Fleet::carry_out(Member& own, const MissionOrder& order, std::vector<Missio
             return true;
         case MissionOrderKind::Avoidance:  // nothing of ours collides
             return true;
+        case MissionOrderKind::Idle:  // what follows never comes
+            leave_formation(own);
+            skirmish_.battle().idle(own.id);
+            return false;
     }
     return true;
 }

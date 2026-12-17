@@ -72,6 +72,7 @@ private:
     void arrive();
     void jump(const SystemObject& gate);
     void start_lane(int ring);
+    bool ride_ends_at(const LaneRide& ride) const;
     void go_on();
     const std::string& nickname(int thing) const { return sector_.things[static_cast<size_t>(thing)].object.nickname; }
 

@@ -51,6 +51,7 @@ enum class MissionActKind {
     Fuse,          // name of the fuse (fires, explosions)
     Lifetime,      // seconds until it vanishes (unit assumed)
     Mark,          // 1 marks as mission target, 0 takes it away
+    Orient,        // quaternion w, x, y, z
     // for the game as a whole, `target` is empty
     LockDock,
     EnableManeuver,
@@ -72,6 +73,10 @@ enum class MissionActKind {
     NagGreet,
     NagClamp,
     LogEntry,
+    ObjectivePath,  // text, text, the thing, its system: the way to a thing as an objective
+    OfferHack,      // keeps an offer on a base open
+    RemoveCargo,    // a loot taken before
+    Reputation,     // with whom, how much
     ObjectiveState,
     ObjectiveHidden,
     GiveObjectives,
@@ -144,6 +149,10 @@ struct MissionEvent {
         LaneLeft,           // a ship, b ring it got on at, c ring it left at
         Maneuver,           // a "Dock" or "formation", b target ("inverse": formation broken off)
         SystemEnter,        // a system, b ship
+        SystemExit,         // the player left a system
+        RoomExit,           // a room, b base
+        CargoScanned,       // a ship that scanned, b the ship it scanned
+        LootTaken,          // a loot, b who took it
         SceneDone,          // a file of AddScene
         OfferAnswered,      // a "accept" or "reject"
         PopupClosed

@@ -378,6 +378,7 @@ void Voyage::hear(const SpaceEvent& event) {
         message_ = word("Docked: ", "Angedockt: ") + place_name(event.name);
         if (pilot_ && same_name(pilot_->base(), event.name)) pilot_.reset();
     } else if (event.type == SpaceEvent::Type::Jumped) {
+        if (story_) story_->leave_system(space_.sector().system);
         skirmish_.enter(space_.sector().system);
         message_ = word("Jump complete", "Sprung beendet");
     } else if (event.type == SpaceEvent::Type::LaneEntered) {

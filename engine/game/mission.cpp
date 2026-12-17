@@ -8,7 +8,19 @@
 namespace fl {
 namespace {
 
-enum class Test { True, Timer, WatchTrigger, Destroyed, DistShip, DistVec, DistVecLabel, HealthDec, ProjHit, Event };
+enum class Test {
+    True,
+    Timer,
+    WatchTrigger,
+    Destroyed,
+    DistShip,
+    DistVec,
+    DistVecLabel,
+    HealthDec,
+    ProjHit,
+    InSpace,
+    Event
+};
 
 struct ConditionKind {
     const char* name;
@@ -32,6 +44,11 @@ constexpr ConditionKind kConditions[] = {
     {"CommComplete", Test::Event, Type::CommDone},
     {"SpaceEnter", Test::Event, Type::SpaceEnter},
     {"SpaceExit", Test::Event, Type::SpaceExit},
+    {"SystemExit", Test::Event, Type::SystemExit},
+    {"InSpace", Test::InSpace, {}},
+    {"LocExit", Test::Event, Type::RoomExit},
+    {"CargoScanned", Test::Event, Type::CargoScanned},
+    {"LootAcquired", Test::Event, Type::LootTaken},
     {"BaseEnter", Test::Event, Type::BaseEnter},
     {"BaseExit", Test::Event, Type::BaseExit},
     {"LocEnter", Test::Event, Type::RoomEnter},
@@ -58,6 +75,10 @@ std::string word(const MissionCall& call, size_t at) {
 
 float amount(const MissionCall& call, size_t at) {
     return at < call.args.size() ? number(call.args[at]) : 0.0f;
+}
+
+bool yes(const MissionCall& call, size_t at) {
+    return same_name(word(call, at), "true") || amount(call, at) != 0;
 }
 
 // Paths are written with one or two backslashes.
@@ -244,6 +265,10 @@ bool MissionRunner::met(const MissionCall& condition, size_t at, Watch& watch) {
             return health_met(condition);
         case Test::ProjHit:
             return watch.count >= amount(condition, 1);
+        case Test::InSpace: {  // "true|false": is the player out there
+            Vec3 spot;
+            return world_.position("Player", spot) == (word(condition, 0).empty() || yes(condition, 0));
+        }
         case Test::Event:
             return watch.happened;
     }
@@ -362,6 +387,7 @@ bool MissionRunner::matches(const MissionCall& condition, const MissionEvent& ev
     switch (event.type) {
         case MissionEvent::Type::SpaceEnter:
         case MissionEvent::Type::SpaceExit:
+        case MissionEvent::Type::SystemExit:
         case MissionEvent::Type::PopupClosed:
             return true;  // "no_params" or the button
         case MissionEvent::Type::LaunchDone:

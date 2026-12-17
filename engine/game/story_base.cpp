@@ -35,6 +35,8 @@ void Story::add_scene(const std::string& file) {
     const std::string path = resolve(install_.data_dir, plain_path(file));
     if (path.empty()) return;
     for (const IniSection& section : parse_ini(read_file(path))) {
+        if (same_name(section.name, "Char") && !scenes_.empty() && same_name(scenes_.back().file, file))
+            scenes_.back().people.push_back(text_value(section, "npc"));
         if (!same_name(section.name, "CharacterEncounter")) continue;
         const IniEntry* location = find_entry(section, "Location");
         if (!location || location->values.size() < 2) continue;
@@ -43,6 +45,7 @@ void Story::add_scene(const std::string& file) {
         scene.base = location->values[0].text;
         scene.room = location->values[1].text;
         scene.relocate = text_value(section, "relocate_player");
+        scene.start = text_value(section, "start_room");
         scene.offer = find_entry(section, "offer") != nullptr;
         scene.autoplay = find_entry(section, "autoplay") != nullptr;
         scenes_.push_back(scene);
@@ -59,15 +62,29 @@ void Story::remove_scene(const std::string& file) {
 void Story::play_scenes() {
     for (size_t i = 0; i < scenes_.size(); ++i) {
         const RoomScene& scene = scenes_[i];
+        if (scene.autoplay && !scene.offer && !scene.start.empty() && voyage_.visit() &&
+            same_name(scene.base, docked_) && !same_name(scene.room, room_) && !voyage_.visit()->go(scene.room)) {
+            finish_scene(i);
+            post(MissionEvent::Type::RoomExit, scene.room, scene.base);
+            return;
+        }
         if (!scene.autoplay || !same_name(scene.base, docked_) || !same_name(scene.room, room_)) continue;
         if (scene.offer) {
             offering_ = static_cast<int>(i);
             return;
         }
-        post(MissionEvent::Type::SceneDone, scene.file);
-        scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(i));
+        finish_scene(i);
         return;  // one a tick
     }
+}
+
+// A script with a room of its own to start in ends with the player in the room it names (ponytail: also for a room the
+// player cannot walk into, a place of the films: then the scene plays at once and the room is left in the same tick).
+void Story::finish_scene(size_t at) {
+    const RoomScene scene = scenes_[at];
+    scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(at));
+    post(MissionEvent::Type::SceneDone, scene.file);
+    if (!scene.start.empty() && !scene.relocate.empty() && voyage_.visit()) voyage_.enter_room(scene.relocate);
 }
 
 void Story::answer(bool accept) {
@@ -104,10 +121,30 @@ std::vector<std::string> Story::characters() const {
                 out.push_back(who);
         }
     }
+    for (const RoomScene& scene : scenes_)
+        if (scene.offer && !scene.autoplay && same_name(scene.base, docked_) && same_name(scene.room, room_))
+            for (const std::string& who : scene.people)
+                if (std::none_of(out.begin(), out.end(), [&](const std::string& s) { return same_name(s, who); }))
+                    out.push_back(who);
     return out;
 }
 
+int Story::open_offer(const std::string& person) const {
+    for (size_t i = 0; i < scenes_.size(); ++i) {
+        const RoomScene& scene = scenes_[i];
+        if (!scene.offer || scene.autoplay || !same_name(scene.base, docked_) || !same_name(scene.room, room_))
+            continue;
+        if (std::any_of(scene.people.begin(), scene.people.end(),
+                        [&](const std::string& s) { return same_name(s, person); }))
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+// An offer a character makes is a conversation: it is open from the moment the player talks to one of them.
 void Story::choose(const std::string& person) {
+    offering_ = open_offer(person);
+    if (offering_ >= 0) return;
     post(MissionEvent::Type::CharacterSelected, person, room_, docked_);
 }
 

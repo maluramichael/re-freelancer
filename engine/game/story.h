@@ -4,6 +4,7 @@
 #pragma once
 #include <deque>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -58,16 +59,21 @@ public:
     bool click(Point share);                 // true if it took the click
     bool cancel();                           // Escape: closes a window
     void choose(const std::string& person);  // talks to somebody in the room
+    // The player came into `system` (before the battle is cleared): who the mission waits for comes along.
+    void leave_system(const std::string& system);
     void draw(Painter& painter, const FlightView& view) const;
 
     // What the player can see.
     const std::string& objective() const { return objective_; }  // its nickname, "" before the first
-    const MissionObjective* objective_data() const { return find_named(runner_.mission().objectives, objective_); }
+    const MissionObjective* objective_data() const {
+        return objective_ == path_.nickname ? &path_ : find_named(runner_.mission().objectives, objective_);
+    }
     const std::string& picked() const { return picked_; }        // the ship chosen
     const std::string& formation() const { return formation_; }  // the ship the player flies with
     std::vector<std::string> characters() const;                 // to talk to in this room
     const MissionRunner& runner() const { return runner_; }
     const Fleet& fleet() const { return fleet_; }
+    const std::map<std::string, Vec3>& loot() const { return loot_; }  // lying about, by name in lower case
 
     void spawn(const MissionSpawn& spawn) override;
     void remove(const std::string& name, MissionRemoval removal) override;
@@ -84,21 +90,27 @@ public:
 private:
     // A room script that is to be played.
     struct RoomScene {
-        std::string file, base, room, relocate;
+        std::string file, base, room, relocate, start;
         bool offer = false;
         bool autoplay = false;
+        std::vector<std::string> people;  // [Char] npc: who is there to talk to
     };
 
     ShipState placed(const MissionSpawn& spawn) const;
     bool ship_act(const MissionAct& act);
     bool player_act(const MissionAct& act);
     bool maneuver_act(const MissionAct& act);
+    bool path_act(const MissionAct& act);
+    bool loot_act(const MissionAct& act);
+    void take_loot();
+    int open_offer(const std::string& person) const;  // index of the offer the person stands for, -1 for none
     void add_scene(const std::string& file);
     void remove_scene(const std::string& file);
     void open_popup(int title, int body);
     void close_popup();
     void answer(bool accept);
     void play_scenes();
+    void finish_scene(size_t at);
     void watch_place();  // bases and rooms entered and left
     void hear_battle();
     void form_up();
@@ -123,14 +135,19 @@ private:
     Fleet fleet_;
     std::map<std::string, double> death_fuses_;  // lower-case name to the seconds until the ship blows up
     std::map<std::string, Vec3> solars_;         // by name in lower case
+    std::map<std::string, Vec3> loot_;           // what lies in space and can be picked up
+    std::set<std::string> cargo_;                // what the player picked up, lower case
+    std::map<std::string, Vec3> wrecks_;         // where ships blew up, by name in lower case
     std::vector<RoomScene> scenes_;
     std::deque<StoryPopup> popups_;
     int offering_ = -1;  // index of the scene whose offer is open
     std::string objective_, objective_text_;
     std::string picked_, formation_;
     bool leader_rode_ = false;
-    std::string saved_;  // the trigger to go back to
-    std::string land_;   // the base the mission puts the player on
+    MissionObjective path_;                    // set by NNPath
+    std::map<std::string, float> reputation_;  // by faction, as the mission sets it (not kept in saves yet)
+    std::string saved_;                        // the trigger to go back to
+    std::string land_;                         // the base the mission puts the player on
     std::string docked_, room_;
     bool started_ = false;
     MissionRunner runner_;  // last: it works on the rest

@@ -12,7 +12,7 @@ struct Permits {
     bool dock = true;  // bases and jump gates
     std::vector<std::string> dock_except;
     bool lane = true;                      // getting on a trade lane
-    std::vector<std::string> lane_except;  // the ring one may get on at, then the next one
+    std::vector<std::string> lane_except;  // the ring one may get on at, then a ring further on (the next or the end)
     std::set<std::string> locked;          // docks that stay shut whatever else holds, lower case
     bool dock_maneuver = true;             // the order "dock" at all
     bool formation_maneuver = true;
@@ -25,8 +25,8 @@ struct Permits {
             if (same_name(name, nickname)) return true;
         return false;
     }
-    bool may_board(const std::string& ring, const std::string& next) const {
-        return lane || (lane_except.size() > 1 && same_name(lane_except[0], ring) && same_name(lane_except[1], next));
+    bool may_board_at(const std::string& ring) const {
+        return lane || (lane_except.size() > 1 && same_name(lane_except[0], ring));
     }
 };
 

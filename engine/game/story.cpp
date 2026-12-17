@@ -11,6 +11,7 @@ namespace {
 // Where the player flies in somebody's formation: behind and beside, in the leader's axes.
 // ponytail: one place for all leaders; pl_pos of formations.ini when a mission needs the exact one.
 constexpr Vec3 kWingPlace{60, 30, 150};
+constexpr float kPickUp = 150;  // how close the ship has to come to loot to take it
 
 // The fuses Freelancer.ini lists that end with the ship blowing up, and after how long.
 std::map<std::string, double> load_death_fuses(const Install& install) {
@@ -124,10 +125,53 @@ void Story::hear(const SpaceEvent& event) {
             if (event.order == Order::Dock) post(MissionEvent::Type::Maneuver, "Dock", event.name);
             break;
         case SpaceEvent::Type::Jumped:
+            post(MissionEvent::Type::SystemExit);
             post(MissionEvent::Type::SystemEnter, event.name, "Player");
             break;
         case SpaceEvent::Type::Docked:  // watch_place sees it
             break;
+    }
+}
+
+// ponytail: the ships of the system left stay behind, except those a waiting NPCSystemEnter names for the new one: they
+// come through the gate with the player and stand beside them (assumed; the files only say the mission waits for them).
+void Story::leave_system(const std::string& system) {
+    std::vector<std::string> bring;
+    for (const MissionTrigger* trigger : runner_.waiting())
+        for (const MissionCall& condition : trigger->conditions) {
+            if (!same_name(condition.name, "NPCSystemEnter") || condition.args.empty()) continue;
+            if (!same_name(condition.args[0].text, system)) continue;
+            for (size_t i = 1; i < condition.args.size(); ++i)
+                if (!same_name(condition.args[i].text, "Player")) bring.push_back(condition.args[i].text);
+        }
+    const ShipState player = voyage_.space().ship();
+    for (const std::string& name : fleet_.names()) {
+        const auto kept =
+            std::find_if(bring.begin(), bring.end(), [&](const std::string& s) { return same_name(s, name); });
+        if (kept == bring.end()) {
+            fleet_.remove(name);
+            continue;
+        }
+        ShipState state = player;
+        state.position = player.position + transform_direction(player.rotation, {150, 0, -250});
+        fleet_.set_state(name, state);
+        voyage_.skirmish().carry(fleet_.id(name));
+    }
+    solars_.clear();
+    formation_.clear();
+}
+
+// Flying into loot picks it up.
+void Story::take_loot() {
+    const Vec3 at = voyage_.space().ship().position;
+    for (auto it = loot_.begin(); it != loot_.end();) {
+        if (length(it->second - at) > kPickUp) {
+            ++it;
+            continue;
+        }
+        cargo_.insert(it->first);
+        post(MissionEvent::Type::LootTaken, it->first, "Player");
+        it = loot_.erase(it);
     }
 }
 
@@ -137,6 +181,7 @@ void Story::hear_battle() {
         const std::string ship = fleet_.name(event.ship);
         if (ship.empty()) continue;
         if (event.type == BattleEvent::Type::Hit) fleet_.provoke(ship);
+        if (event.type == BattleEvent::Type::Destroyed) wrecks_[lower(ship)] = event.position;
         post(event.type == BattleEvent::Type::Hit ? MissionEvent::Type::Hit : MissionEvent::Type::Destroyed, ship,
              fleet_.name(event.by));
     }
@@ -168,6 +213,7 @@ void Story::watch_place() {
     Visit* visit = voyage_.visit();
     if (!visit) return;
     if (visit->room() != room_) {
+        if (!room_.empty()) post(MissionEvent::Type::RoomExit, room_, docked_);
         room_ = visit->room();
         post(MissionEvent::Type::RoomEnter, room_, docked_);
     }
@@ -180,6 +226,7 @@ void Story::tick() {
     play_scenes();
     if (docked_.empty()) {
         hear_battle();  // first: the fleet drops what is gone
+        take_loot();
         std::vector<MissionEvent> events;
         fleet_.step(events);
         for (MissionEvent& event : events) runner_.post(std::move(event));

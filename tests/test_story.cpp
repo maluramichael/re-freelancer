@@ -51,9 +51,12 @@ struct Autopilot {
         if (objective == "mlog_equip") wanted = "Equipment";
         if (objective == "mlog_54747" || objective == "mlog_meetking") wanted = "";  // launch
         if (story().name() == "M01b") wanted = "";
+        const bool offered = story().name() == "M02" && objective != "meet_juni" && objective != "talk_to_juni";
+        if (offered) wanted = "";
+        if (offered && fl::same_name(voyage.docked(), "Li01_03_Base")) return;  // the story ends there by itself
         const std::vector<std::string> buttons = voyage.visit()->buttons();
         for (size_t i = 0; i < buttons.size(); ++i) {
-            const bool person = !buttons[i].empty() && buttons[i][0] == '@';
+            const bool person = !offered && !buttons[i].empty() && buttons[i][0] == '@';
             const bool here = fl::same_name(voyage.visit()->room(), wanted);
             if (person || (!here && fl::same_name(buttons[i], wanted))) {
                 voyage.press('1' + static_cast<int>(i));
@@ -66,6 +69,13 @@ struct Autopilot {
     // takes the lane).
     void order_to(const std::string& nickname, int key) {
         if (voyage.space().current_order() != fl::Order::None || time < again) return;
+        if (mouse_flight) {  // the mouse would take the ship back from the order
+            voyage.press(kSpace);
+            voyage.release(kSpace);
+            voyage.point(0, 0);
+            mouse_flight = false;
+            for (const int key_held : {static_cast<int>('W'), static_cast<int>('S'), kTab}) voyage.release(key_held);
+        }
         const fl::Sector& sector = voyage.space().sector();
         const int wanted = sector.find(nickname);
         for (size_t i = 0; i < sector.things.size() && voyage.space().target() != wanted; ++i) voyage.press('T');
@@ -120,6 +130,22 @@ struct Autopilot {
             fly_to_point(king->ship.position, 700);
     }
 
+    void third_mission() {
+        const std::string& objective = story().objective();
+        fl::Vec3 place;
+        if (objective == "meet_juni" || objective == "path" || objective == "talk_to_juni")
+            order_to("dock_ring_Li01_01", kF3);
+        else if (objective.rfind("take_tl", 0) == 0 || objective == "jump" || objective == "dock_li03_to_li01" ||
+                 objective == "goto_gate" || objective == "return" || objective == "dock_missouri")
+            order_to(story().objective_data()->target, kF3);
+        else if (!story().loot().empty())
+            fly_to_point(story().loot().begin()->second, 60);
+        else if (objective_place(place))
+            fly_to_point(place, 150);
+        else if (const fl::Fighter* king = story().fleet().fighter("King"))
+            fly_to_point(king->ship.position, 120);
+    }
+
     void fly_with(const std::string& ship) {
         if (fl::same_name(story().formation(), ship) || time < again || !story().fleet().fighter(ship)) return;
         for (size_t i = 0; i < story().fleet().names().size() && !fl::same_name(story().picked(), ship); ++i) {
@@ -151,6 +177,10 @@ struct Autopilot {
         if (fight || voyage.space().current_order() == fl::Order::Lane) return;
         if (story().name() == "M01b") {
             second_mission();
+            return;
+        }
+        if (story().name() == "M02") {
+            third_mission();
             return;
         }
         if (objective == "mlog_TL1" || objective == "mlog_stop")
@@ -190,8 +220,9 @@ struct Autopilot {
     void trace() const {
         if (!std::getenv("FREELANCER_TRACE") || static_cast<long long>(time * 10) % 50 != 0) return;
         const fl::Vec3 at = voyage.space().ship().position;
-        std::printf("   t=%.0f player (%.0f %.0f %.0f) speed %.0f cruise %d |", time, at.x, at.y, at.z,
-                    fl::length(voyage.space().ship().velocity), voyage.space().ship().cruise >= 0);
+        std::printf("   t=%.0f player (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |", time, at.x, at.y,
+                    at.z, fl::length(voyage.space().ship().velocity), voyage.space().ship().cruise >= 0,
+                    static_cast<int>(voyage.space().current_order()), voyage.space().target());
         for (const std::string& name : story().fleet().names()) {
             const fl::Fighter* ship = story().fleet().fighter(name);
             std::printf(" %s %.0f/%.0f d%.0f", name.c_str(), ship->hull, ship->spec.hull,
@@ -253,7 +284,7 @@ RE_TEST_DATA(data_story_first_mission_flown) {
     check(current(voyage) == "M01b", "M01b follows: " + current(voyage));
 }
 
-RE_TEST_DATA(data_story_second_mission_flown) {
+RE_TEST_DATA(data_story_second_and_third_mission_flown) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
@@ -262,6 +293,7 @@ RE_TEST_DATA(data_story_second_mission_flown) {
     Autopilot pilot{voyage};
     play_through(voyage, pilot, "M01a");
     play_through(voyage, pilot, "M01b");
+    play_through(voyage, pilot, "M02");
 }
 
 // Saved at the mission's second save point, a new start loads that and the autopilot plays on to the success: the way

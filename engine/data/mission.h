@@ -103,7 +103,8 @@ enum class MissionOrderKind {
     Delay,
     Avoidance,
     Priority,
-    Lifetime
+    Lifetime,
+    Idle  // stands still
 };
 
 // One step of an order list. Which fields count depends on the kind; `args` keeps the line as written.

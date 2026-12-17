@@ -137,7 +137,8 @@ void Skirmish::withdraw() {
     if (!battle_) return;
     std::vector<int> others;
     for (const auto& entry : battle_->fighters())
-        if (entry.first != player_) others.push_back(entry.first);
+        if (entry.first != player_ && !carried_.count(entry.first)) others.push_back(entry.first);
+    carried_.clear();
     for (const int id : others) battle_->remove(id);
     groups_.clear();
     battle_->clear_shots();

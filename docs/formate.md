@@ -306,11 +306,32 @@ Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet;
 - Die Zahlen zu `REP_FRIEND_MAXIMUM` bis `REP_HOSTILE_MAXIMUM` (1 bis -1) sind gesetzt, nicht gemessen.
 - Pfade stehen mit einem oder zwei Backslashes darin (belegt).
 
-### Offen: M02 bis M13
+### M01b und M02 im Spiel
 
-Sie werden gelesen, aber nicht vollständig ausgeführt. Was fehlt, meldet `mission_unhandled`; eine unbekannte Bedingung wird nie wahr.
+`data_story_second_and_third_mission_flown` (`tests/test_story.cpp`) spielt M01a, M01b und M02 hintereinander mit dem Autopiloten des Tests, der nur Tasten, Maus und Befehle des Spielers benutzt (`MissionOutcome::Succeeded` ist belegt). Der Anschluss: `Voyage::follow_on()` startet nach dem Erfolg die Mission, die `[Mission]` als nächste nennt. Angenommen:
 
-- Bedingungen: `SystemEnter`, `SystemExit`, `PlayerLaunch`, `InSpace`, `InZone`, `InTradelane`, `JumpInComplete`, `LocExit`, `DistCircle`, `EncLaunched`, `TetherBroke`, `WatchVibe`, `LootAcquired`, `CargoScanned`, `HasMsn`
-- Aktionen: `SetRep`, `NNPath`, `SetVibeOfferBaseHack`, `Jumper`, `SetPriority`, `SetOrient`, `DisableFriendlyFire`, `DisableEnc`, `DockRequest`, `RemoveCargo`, `GiveMB`, `RpopTLAttacksEnabled`
-- Befehle: `FollowPlayer`, `Idle`, `StayOutOfRange`
-- Abschnitte: `[MetaBehavior]`, `[Constants]`
+- M01b beginnt sofort auf der Basis, an der M01a endet (die Datei setzt den Start-Zustand auf aktiv). Die Anschlussmission wird nirgends angeboten.
+- M02 wird in der Bar von Li01_01 angeboten: ein Raumskript ohne `autoplay`, das einen Angebotsdialog hat. Es beginnt, wenn der Spieler eine der Personen des Skripts anspricht (`[Char] npc`). Der Auslöser in der Datei ist `CharacterSelected`.
+- `SetVibeOfferBaseHack` tut nichts: das Angebot bleibt offen, solange das Skript da ist.
+- Wer in einer Datei kein Befehlsfeld bekam oder in `Delay` steht, schießt erst, wenn er getroffen wurde (`Fleet::waits`). Ohne das erschießen die Piraten das Gefängnisschiff in M01b sofort.
+- Plattformen und Basen der Mission (`MsnSolar` mit Trefferpunkten) sind Ziele ohne Waffen und ohne Flug (`Armory::solar_spec`, `Skirmish::add_solar`). `NNObjective ... History` löscht das aktuelle Ziel.
+- `PlayerCanTradelane(false, A, B)`: Einsteigen ist nur bei A erlaubt, und die Fahrt muss an B enden, dem folgenden Ring oder dem Ende der Strecke (`Space::ride_ends_at`).
+- Beim Sprung in ein anderes System bleiben die Schiffe, die ein wartender `NPCSystemEnter` nennt, beim Spieler und kommen neben ihm heraus (`Story::leave_system`, `Skirmish::carry`); alle anderen Schiffe der Mission bleiben zurück. Das Original macht es vermutlich anders.
+- `SetOrient`: Quaternion w, x, y, z. `NNPath` zeigt ein Ziel an einem Punkt (`rep_inst`). `SetRep` merkt sich den Wert nur im Speicher.
+- Beute (`MsnLoot`, `SpawnLoot`) liegt als Punkt im Raum und wird aufgenommen, wenn der Spieler auf 150 m herankommt (`LootAcquired`). Wo sie liegt: am Ort, an dem das genannte Schiff zerstört wurde. Einen Laderaum gibt es nicht, `RemoveCargo` nimmt sie nur aus dem Merker.
+- Raumskript mit `start_room`, das sich nicht betreten lässt (Filmorte): läuft sofort und endet im Raum von `relocate_player` (M02: `s011x` in Li01_03).
+- Befehl `Idle` hält ein Schiff an; für `Player` hält er das Schiff des Spielers an.
+- `[MetaBehavior]` wird gelesen und nicht ausgeführt; kein Trigger nennt es.
+
+Übergangen als erledigt: `CallThorn`, `RevertCam`, `StaticCam` und die `AddRTC`-Raumskripte (`M01_space_enter.thn`, `m01b_king_01.thn`, `m01b_11.thn`, die `.thn` von M02).
+
+Nicht getan, aber nie vorgetäuscht: `CargoScanned` kommt im Spiel nicht vor, weil es keinen Frachtscan gibt. M02 hat dafür einen Zeitgeber (`convoy_timer`, 40 s), auf den der Lauf wartet. Darstellung ohne Wirkung: `SetTitle`, `SetOffer`, `NagDist*`, Musik.
+
+### Offen: M03 bis M13
+
+Sie werden gelesen, aber nicht vollständig ausgeführt. Was fehlt, meldet `mission_unhandled` (für M01a, M01b und M02 ist die Liste leer); eine unbekannte Bedingung wird nie wahr.
+
+- Bedingungen: `SystemEnter`, `PlayerLaunch`, `InZone`, `InTradelane`, `JumpInComplete`, `DistCircle`, `EncLaunched`, `TetherBroke`, `WatchVibe`, `HasMsn`
+- Aktionen: `Jumper`, `SetPriority`, `DisableFriendlyFire`, `DisableEnc`, `DockRequest`, `GiveMB`, `RpopTLAttacksEnabled`
+- Befehle: `FollowPlayer`, `StayOutOfRange`
+- Abschnitte: `[Constants]`

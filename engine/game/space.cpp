@@ -100,7 +100,7 @@ std::vector<SpaceEvent> Space::take_events() {
     return events;
 }
 
-// One detour point beside the first planet or sun that is in the way.
+// One detour point beside the first planet, sun or station that is in the way.
 Vec3 Space::around_obstacles(Vec3 goal) const {
     const Vec3 way = goal - ship_.position;
     const float far = length(way);
@@ -110,7 +110,7 @@ Vec3 Space::around_obstacles(Vec3 goal) const {
     Vec3 result = goal;
     for (const Thing& thing : sector_.things) {
         const bool sun = same_name(thing.type, "SUN");
-        if (!sun && !same_name(thing.type, "PLANET")) continue;
+        if (!sun && !same_name(thing.type, "PLANET") && !same_name(thing.type, "STATION")) continue;
         const float keep = std::max(thing.radius, thing.object.atmosphere) * 1.15f + 100;
         const float at = dot(thing.object.position - ship_.position, along);
         if (at <= 0 || at >= first) continue;
@@ -210,10 +210,22 @@ void Space::jump(const SystemObject& gate) {
     events_.push_back({SpaceEvent::Type::Jumped, sector_.system});
 }
 
+// ponytail: the two rings of a permit are where one gets on and a ring further along the lane (the next or the end of
+// the stretch); the ride has to lead there when that is all that is allowed.
+bool Space::ride_ends_at(const LaneRide& ride) const {
+    if (permits_.lane || permits_.lane_except.size() < 2) return true;
+    int at = ride.ring;
+    for (int i = 0; i < 200 && at >= 0; ++i) {
+        if (same_name(nickname(at), permits_.lane_except[1])) return true;
+        at = ring_after(sector_, at, ride.way);
+    }
+    return false;
+}
+
 void Space::start_lane(int ring) {
     LaneRide ride;
     if (!board_lane(sector_, ring, ship_, ride) || broken_.count(lower(nickname(ride.ring))) ||
-        !permits_.may_board(nickname(ring), nickname(ride.ring))) {
+        !permits_.may_board_at(nickname(ring)) || !ride_ends_at(ride)) {
         order_ = Order::None;
         return;
     }

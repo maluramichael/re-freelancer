@@ -74,3 +74,11 @@ RE_TEST_DATA(data_mission_m01a_runs_to_its_end) {
 RE_TEST_DATA(data_mission_m01b_runs_to_its_end) {
     run_to_the_end(fl::open_install(game_dir), "M01b", "Li01_02_base");
 }
+
+// M02 needs a scan, the player's cargo and other systems that the scripted player does not have; the flight test plays
+// it. Here only that the runner knows everything its file uses.
+RE_TEST_DATA(data_mission_m02_is_known_to_the_runner) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Mission mission = fl::load_mission(install, "M02");
+    check(fl::mission_unhandled(mission).empty(), "M02 unhandled:" + listed(fl::mission_unhandled(mission)));
+}

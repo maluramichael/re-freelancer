@@ -4,6 +4,7 @@
 #pragma once
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -40,9 +41,10 @@ public:
     int add(const std::string& arch, const std::string& loadout, int side, const ShipState& state);
     // A solar that can be shot at and does not move. 0 if it is not destructible.
     int add_solar(const std::string& arch, int side, const ShipState& state);
-    Battle& battle();                       // for orders and questions
-    void join(const Space& space);          // the player takes part from now on
-    int player() const { return player_; }  // the player's id in the battle, 0 before there is one
+    void carry(int id) { carried_.insert(id); }  // the ship stays when the player changes system, once
+    Battle& battle();                            // for orders and questions
+    void join(const Space& space);               // the player takes part from now on
+    int player() const { return player_; }       // the player's id in the battle, 0 before there is one
     // What happened, for the mission; the oldest are dropped if nobody asks.
     std::vector<BattleEvent> take_events();
     GunSounds take_sounds();
@@ -101,6 +103,7 @@ private:
     Install install_;
     std::string ship_, loadout_, system_;
     std::unique_ptr<Armory> armory_;  // read with the first ship or shot
+    std::set<int> carried_;           // ships that go through the next change of system
     std::unique_ptr<Battle> battle_;
     std::unique_ptr<BattleView> view_;
     std::vector<BattleEvent> events_;

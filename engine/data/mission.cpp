@@ -259,6 +259,7 @@ void read_order_fields(const IniEntry& entry, MissionOrder& order) {
             order.target = word(entry, 0);
             break;
         case MissionOrderKind::BreakFormation:
+        case MissionOrderKind::Idle:
             break;
     }
 }
@@ -281,6 +282,7 @@ bool read_order(const IniEntry& entry, MissionOrderList& list) {
         {"Avoidance", MissionOrderKind::Avoidance},
         {"SetPriority", MissionOrderKind::Priority},
         {"SetLifetime", MissionOrderKind::Lifetime},
+        {"Idle", MissionOrderKind::Idle},
     };
     for (const Kind& kind : kinds) {
         if (!is(entry, kind.name)) continue;
@@ -384,7 +386,8 @@ void read_section(Mission& mission, const IniSection& section) {
         }
     if (same_name(section.name, "MsnRandEnc"))
         mission.encounters.push_back(section);
-    else
+    else if (!same_name(section.name,
+                        "MetaBehavior"))  // ponytail: a guide route no trigger names (M02), nothing runs it
         mission.unknown.insert("[" + section.name + "]");
 }
 

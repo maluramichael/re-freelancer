@@ -56,6 +56,9 @@ Without `-data` the program looks for the game in its own folder. `re-freelancer
 | Space or left mouse button | steer with the mouse |
 | Right mouse button | fire the guns at the cursor |
 | R | pick the nearest enemy |
+| Q, Shift+Q | missile, torpedo |
+| E, C | mine, countermeasure |
+| B, Shift+B | tractor beam: all crates in reach, the nearest crate |
 | T, Shift+T | next or previous target |
 | F2, F3 | fly to the target, dock with it |
 | F6, then Up, Down or a click | map of the system, choose a target on it |

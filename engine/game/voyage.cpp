@@ -259,7 +259,7 @@ void Voyage::fly_to(const std::string& base) {
 void Voyage::press(int code) {
     // Story and Skirmish know their keys by the defaults; they are told the one that belongs to what was pressed.
     const int relayed = keys_.relay(code, KeyBindings::modifiers(held_));
-    if (story_ && relayed && story_->press(relayed)) return;
+    if (story_ && relayed && story_->press(relayed & kKeyCode)) return;
     if (visit_ && code != kF5 && code != kF9) {
         base_key(code);
         return;

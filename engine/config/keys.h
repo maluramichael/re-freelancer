@@ -26,6 +26,12 @@ enum class KeyAction {
     NextEnemy,
     RepairHealth,
     RepairShield,
+    Missile,
+    Torpedo,
+    Mine,
+    Countermeasure,
+    TractorAll,
+    TractorNearest,
     Goto,
     Dock,
     FormUp,
@@ -71,8 +77,8 @@ public:
     // Is a key of the action held? `down` are the virtual key codes held, the modifiers among them.
     bool held(KeyAction action, const std::set<int>& down) const;
     static int modifiers(const std::set<int>& down);
-    // What Skirmish and Story are to be told for a key: the default code of the action it is bound to, 0 if the key
-    // is the default of an action that has been given another key, else the key itself.
+    // What Skirmish and Story are to be told for a key: the default key of the action it is bound to (code and
+    // modifier bits), 0 if the key is the default of an action that has been given another key, else the key itself.
     int relay(int code, int modifiers) const;
 
 private:

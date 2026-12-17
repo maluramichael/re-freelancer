@@ -85,6 +85,15 @@ RE_TEST(skirmish_and_story_are_told_their_own_key) {
     check(keys.relay('R', 0) == 'R', "the others stay");
 }
 
+RE_TEST(a_key_with_a_modifier_is_told_with_it) {
+    fl::KeyBindings keys;
+    check(keys.relay('Q', 0) == 'Q', "the missile");
+    check(keys.relay('Q', fl::kKeyShift) == ('Q' | fl::kKeyShift), "the torpedo");
+    keys.set(row_of("missile"), 'M');
+    check(keys.relay('M', 0) == 'Q' && keys.relay('Q', 0) == 0, "a missile on another key");
+    check(keys.relay('Q', fl::kKeyShift) == ('Q' | fl::kKeyShift), "the torpedo stays");
+}
+
 RE_TEST(the_launcher_has_a_control_for_every_key) {
     for (const fl::KeyRow& row : fl::key_rows())
         check(std::any_of(fl::launcher_fields().begin(), fl::launcher_fields().end(),

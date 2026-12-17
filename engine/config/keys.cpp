@@ -34,6 +34,14 @@ const std::vector<KeyRow> all_rows = {
     {"next_enemy", "Next enemy", "Nächster Gegner", KeyAction::NextEnemy, "R", "keys_combat", true},
     {"repair_health", "Repair kit", "Reparaturset", KeyAction::RepairHealth, "G", "keys_combat", true},
     {"repair_shield", "Shield battery", "Schildbatterie", KeyAction::RepairShield, "F", "keys_combat", true},
+    {"missile", "Missile", "Rakete", KeyAction::Missile, "Q", "keys_combat", true},
+    {"torpedo", "Torpedo", "Torpedo", KeyAction::Torpedo, "Shift+Q", "keys_combat", true},
+    {"mine", "Mine", "Mine", KeyAction::Mine, "E", "keys_combat", true},
+    {"countermeasure", "Countermeasure", "Täuschkörper", KeyAction::Countermeasure, "C", "keys_combat", true},
+    {"tractor_all", "Tractor beam, all crates", "Traktorstrahl, alle Kisten", KeyAction::TractorAll, "B", "keys_combat",
+     true},
+    {"tractor_nearest", "Tractor beam, nearest crate", "Traktorstrahl, nächste Kiste", KeyAction::TractorNearest,
+     "Shift+B", "keys_combat", true},
     {"goto", "Fly to target", "Zum Ziel fliegen", KeyAction::Goto, "F2", "keys_other", false},
     {"dock", "Dock", "Andocken", KeyAction::Dock, "F3", "keys_other", false},
     {"form_up", "Formation", "Formation", KeyAction::FormUp, "F4", "keys_other", true},
@@ -152,7 +160,7 @@ bool KeyBindings::held(KeyAction action, const std::set<int>& down) const {
 int KeyBindings::relay(int code, int held_modifiers) const {
     const KeyBindings defaults;
     for (size_t i = 0; i < all_rows.size(); ++i)
-        if (all_rows[i].relayed && matches(all_rows[i].action, code, held_modifiers)) return defaults.key(i) & kKeyCode;
+        if (all_rows[i].relayed && matches(all_rows[i].action, code, held_modifiers)) return defaults.key(i);
     for (size_t i = 0; i < all_rows.size(); ++i)
         if (all_rows[i].relayed && (defaults.key(i) & kKeyCode) == code && keys_[i] != defaults.key(i)) return 0;
     return code;

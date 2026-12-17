@@ -17,8 +17,10 @@ enum class Task { Idle, Attack, Goto, Formation };
 
 struct Orders {
     Task task = Task::Idle;
-    int other = 0;  // the ship to attack or to follow, 0 for the nearest enemy
-    Vec3 point;     // where to go, or the offset in the formation
+    int other = 0;       // the ship to attack or to follow, 0 for the nearest enemy
+    Vec3 point;          // where to go, or the offset in the formation
+    float arrive = 100;  // of Goto: this close is there
+    bool cruise = true;  // of Goto: may use the cruise engine
 };
 
 struct Fighter {
@@ -28,7 +30,7 @@ struct Fighter {
     float hull = 0, shield = 0, energy = 0;
     double shield_down = 0;  // how long the collapsed shield stays off
     bool alive = true;
-    bool invulnerable = false;
+    float shrugged = 0;     // share of the damage that is ignored
     bool external = false;  // the caller flies it and pulls its trigger
     Orders orders;
     Helm helm;                  // of the last tick, or what the caller set
@@ -74,15 +76,20 @@ public:
     // Orders for a ship the battle flies. Unknown ids are ignored.
     void attack(int id, int target);  // target 0: the nearest enemy, then the next one
     void go_to(int id, Vec3 point);
+    void order(int id, const Orders& orders);
     void follow(int id, int leader, Vec3 offset);
     void idle(int id);
 
     // For a ship somebody else flies: the battle then only shoots for it and takes its damage.
     void fly_outside(int id);
+    void fly_inside(int id);  // the battle flies it again
     void set_state(int id, const ShipState& state);
     void set_trigger(int id, const Trigger& trigger);
-    void set_invulnerable(int id, bool invulnerable);
-    void restore(int id);  // hull, shield and energy full, alive again
+    void protect(int id, float share);  // share of the damage it ignores, 1: all of it
+    // How `of` sees `toward`, whatever their sides say.
+    void set_hostile(int of, int toward, bool hostile);
+    void heal(int id, float share);  // of the full hull, may be negative; never below a sliver
+    void restore(int id);            // hull, shield and energy full, alive again
 
     void step();  // one tick of kTick
 
@@ -96,7 +103,6 @@ public:
 
 private:
     Fighter* fighter(int id);
-    void order(int id, const Orders& orders);
     Helm think(int id, Fighter& own) const;
     Helm fight(int id, Fighter& own) const;
     void shoot(int id, Fighter& own);
@@ -107,6 +113,7 @@ private:
 
     DamageRules rules_;
     std::map<int, Fighter> fighters_;
+    std::map<std::pair<int, int>, bool> views_;  // set_hostile
     std::vector<Shot> shots_;
     std::vector<BattleEvent> events_;
     int next_id_ = 1, next_shot_ = 1;

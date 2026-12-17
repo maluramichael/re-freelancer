@@ -14,7 +14,6 @@ constexpr float kRockReach = 600;
 constexpr float kApproach = 500;     // where the straight leg into a dock begins
 constexpr float kCruiseFrom = 2500;  // further away the cruise engine pays
 constexpr float kCruiseUntil = 700;
-constexpr float kExitSpeed = 80;
 
 float unit(float value) {
     return std::max(-1.0f, std::min(1.0f, value));
@@ -32,7 +31,9 @@ Space::Space(Install install, const FlightStats& stats) : install_(std::move(ins
 void Space::enter(const std::string& system) {
     sector_ = load_sector(install_, system);
     order_ = Order::None;
-    target_ = leaving_ = ring_ = -1;
+    target_ = leaving_ = -1;
+    ride_ = {};
+    broken_.clear();
 }
 
 void Space::undock(int thing) {
@@ -66,11 +67,31 @@ void Space::select_next(int step) {
 }
 
 void Space::order(Order order) {
-    if (order_ == Order::Lane) return;  // a lane is left at its end
-    if (target_ < 0 || (order == Order::Dock && !sector_.things[static_cast<size_t>(target_)].dockable))
-        order = Order::None;
+    if (order_ == Order::Lane || permits_.maneuvers_locked) return;  // a lane is left at its end
+    if (target_ < 0) order = Order::None;
+    if (order == Order::Dock) {
+        const Thing& thing = sector_.things[static_cast<size_t>(target_)];
+        const bool dock = !thing.object.dock_with.empty() || !thing.object.goto_system.empty();
+        const bool allowed = permits_.dock_maneuver && (!dock || permits_.may_dock(thing.object.nickname));
+        if (!thing.dockable || !allowed) order = Order::None;
+    }
     order_ = order;
     final_ = false;
+    if (order != Order::None) events_.push_back({SpaceEvent::Type::Ordered, nickname(target_), "", order});
+}
+
+void Space::hold() {
+    if (order_ != Order::Lane) order_ = Order::None;
+    ship_.throttle = 0;
+    ship_.cruise = -1;
+}
+
+bool Space::join(const LaneRide& ride) {
+    if (order_ == Order::Lane || ride.ring < 0 || ride.from < 0) return false;
+    ride_ = ride;
+    order_ = Order::Lane;
+    events_.push_back({SpaceEvent::Type::LaneEntered, nickname(ride.from), nickname(ride.ring)});
+    return true;
 }
 
 std::vector<SpaceEvent> Space::take_events() {
@@ -189,59 +210,39 @@ void Space::jump(const SystemObject& gate) {
     events_.push_back({SpaceEvent::Type::Jumped, sector_.system});
 }
 
-int Space::ring_after(int ring, Way way) const {
-    const SystemObject& object = sector_.things[static_cast<size_t>(ring)].object;
-    const std::string& name = way == Way::Onwards ? object.next_ring : object.prev_ring;
-    return name.empty() ? -1 : sector_.find(name);
-}
-
 void Space::start_lane(int ring) {
-    const int next = ring_after(ring, Way::Onwards), previous = ring_after(ring, Way::Back);
-    way_ = next >= 0 ? Way::Onwards : Way::Back;
-    if (next >= 0 && previous >= 0) {
-        // In the middle of a lane: the side the nose points to.
-        const Vec3 to_next = sector_.things[static_cast<size_t>(next)].object.position - ship_.position;
-        way_ = dot(to_next, forward_of(ship_)) >= 0 ? Way::Onwards : Way::Back;
+    LaneRide ride;
+    if (!board_lane(sector_, ring, ship_, ride) || broken_.count(lower(nickname(ride.ring))) ||
+        !permits_.may_board(nickname(ring), nickname(ride.ring))) {
+        order_ = Order::None;
+        return;
     }
-    ring_ = way_ == Way::Onwards ? next : previous;
-    order_ = ring_ >= 0 ? Order::Lane : Order::None;
-    if (order_ == Order::Lane)
-        events_.push_back({SpaceEvent::Type::LaneEntered, sector_.things[static_cast<size_t>(ring)].object.nickname});
+    order_ = Order::None;
+    join(ride);
 }
 
-void Space::ride() {
-    float step = kLaneSpeed * kTick;
-    while (order_ == Order::Lane) {
-        const Thing& ring = sector_.things[static_cast<size_t>(ring_)];
-        const Vec3 way = ring.object.position - ship_.position;
-        if (length(way) > step) {
-            ship_.rotation = heading(way);
-            ship_.position = ship_.position + normalize(way) * step;
-            ship_.velocity = normalize(way) * kLaneSpeed;
-            return;
+void Space::go_on() {
+    const LaneStep step = ride_lane(sector_, broken_, ride_, ship_);
+    for (size_t i = 0; i < step.passed.size(); ++i) {
+        const int ring = step.passed[i];
+        if (step.left && i + 1 == step.passed.size()) {
+            order_ = Order::None;
+            leaving_ = ring;
+            events_.push_back({SpaceEvent::Type::LaneLeft, nickname(ring), nickname(ride_.from)});
+        } else {
+            const int next = ring_after(sector_, ring, ride_.way);
+            events_.push_back({SpaceEvent::Type::LanePassed, nickname(ring), nickname(next)});
         }
-        step -= length(way);
-        ship_.position = ring.object.position;
-        const int next = ring_after(ring_, way_);
-        if (next >= 0) {
-            ring_ = next;
-            continue;
-        }
-        order_ = Order::None;
-        ship_.velocity = forward_of(ship_) * kExitSpeed;
-        ship_.throttle = 0.5f;
-        leaving_ = ring_;
-        events_.push_back({SpaceEvent::Type::LaneLeft, ring.object.nickname});
     }
 }
 
 void Space::step(const Controls& player) {
     ++ticks_;
     if (order_ == Order::Lane) {
-        ride();
+        go_on();
         return;
     }
-    if (order_ != Order::None && steers(player)) order_ = Order::None;
+    if (order_ != Order::None && steers(player) && !permits_.maneuvers_locked) order_ = Order::None;
     const Controls controls = order_ == Order::None ? player : steer();
     fly(ship_, controls, stats_);
     collisions();

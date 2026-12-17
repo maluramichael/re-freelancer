@@ -4,25 +4,27 @@
 #include <string>
 #include <vector>
 
+#include "core/text.h"
 #include "data/flight_stats.h"
 #include "data/install.h"
 #include "game/flight.h"
+#include "game/lane.h"
+#include "game/permits.h"
 #include "game/sector.h"
 
 namespace fl {
 
-constexpr float kLaneSpeed = 2500;  // assumption, like the cruise speed
-constexpr float kShipRadius = 12;   // ponytail: the ship collides as a ball, its own hull when fights need it
+constexpr float kShipRadius = 12;  // ponytail: the ship collides as a ball, its own hull when fights need it
 
 enum class Order { None, Goto, Dock, Lane };
 
 struct SpaceEvent {
-    enum class Type { Docked, Jumped, LaneEntered, LaneLeft };
+    enum class Type { Docked, Jumped, LaneEntered, LanePassed, LaneLeft, Ordered };
     Type type = Type::Docked;
-    std::string name;  // the base, the system or the ring
+    std::string name;           // the base, the system, the ring or the target of an order
+    std::string next;           // of a lane: the ring flown to; LaneLeft: the ring got on at
+    Order order = Order::None;  // of Ordered
 };
-
-enum class Way { Onwards, Back };  // along next_ring or prev_ring
 
 class Space {
 public:
@@ -38,6 +40,15 @@ public:
     void select(int thing);      // -1 for none
     void select_next(int step);  // through the things that can be a target, nearest first
     void order(Order order);     // Goto or Dock at the target, None to stop
+    void hold();                 // no order, engines back: the ship comes to a rest
+    // Gets on the lane beside somebody who does. false while an order cannot be changed.
+    bool join(const LaneRide& ride);
+
+    Permits& permits() { return permits_; }
+    const Permits& permits() const { return permits_; }
+    void break_ring(const std::string& nickname) { broken_.insert(lower(nickname)); }
+    const BrokenRings& broken_rings() const { return broken_; }
+    const LaneRide& ride() const { return ride_; }  // while the order is Lane
 
     const Sector& sector() const { return sector_; }
     const ShipState& ship() const { return ship_; }
@@ -55,8 +66,8 @@ private:
     void arrive();
     void jump(const SystemObject& gate);
     void start_lane(int ring);
-    void ride();
-    int ring_after(int ring, Way way) const;
+    void go_on();
+    const std::string& nickname(int thing) const { return sector_.things[static_cast<size_t>(thing)].object.nickname; }
 
     Install install_;
     FlightStats stats_;
@@ -66,8 +77,9 @@ private:
     int target_ = -1;
     int leaving_ = -1;    // no collision with it until the ship is clear
     bool final_ = false;  // last straight leg into a dock
-    int ring_ = -1;       // the ring of the lane flown to
-    Way way_ = Way::Onwards;
+    LaneRide ride_;
+    Permits permits_;
+    BrokenRings broken_;
     long long ticks_ = 0;
     std::vector<SpaceEvent> events_;
 };

@@ -1,0 +1,61 @@
+#include "game/lane.h"
+
+#include "core/text.h"
+
+namespace fl {
+namespace {
+
+bool open(const Sector& sector, const BrokenRings& broken, int ring) {
+    return ring >= 0 && broken.count(lower(sector.things[static_cast<size_t>(ring)].object.nickname)) == 0;
+}
+
+}  // namespace
+
+int ring_after(const Sector& sector, int ring, Way way) {
+    const SystemObject& object = sector.things[static_cast<size_t>(ring)].object;
+    const std::string& name = way == Way::Onwards ? object.next_ring : object.prev_ring;
+    return name.empty() ? -1 : sector.find(name);
+}
+
+bool board_lane(const Sector& sector, int ring, const ShipState& ship, LaneRide& ride) {
+    const int next = ring_after(sector, ring, Way::Onwards), previous = ring_after(sector, ring, Way::Back);
+    Way way = next >= 0 ? Way::Onwards : Way::Back;
+    if (next >= 0 && previous >= 0) {
+        // In the middle of a lane: the side the nose points to.
+        const Vec3 to_next = sector.things[static_cast<size_t>(next)].object.position - ship.position;
+        way = dot(to_next, forward_of(ship)) >= 0 ? Way::Onwards : Way::Back;
+    }
+    const int first = way == Way::Onwards ? next : previous;
+    if (first < 0) return false;
+    ride = {first, ring, way};
+    return true;
+}
+
+LaneStep ride_lane(const Sector& sector, const BrokenRings& broken, LaneRide& ride, ShipState& ship) {
+    LaneStep done;
+    float step = kLaneSpeed * kTick;
+    while (!done.left) {
+        const Thing& ring = sector.things[static_cast<size_t>(ride.ring)];
+        const Vec3 way = ring.object.position - ship.position;
+        if (length(way) > step) {
+            ship.rotation = heading(way);
+            ship.position = ship.position + normalize(way) * step;
+            ship.velocity = normalize(way) * kLaneSpeed;
+            break;
+        }
+        step -= length(way);
+        ship.position = ring.object.position;
+        done.passed.push_back(ride.ring);
+        const int next = ring_after(sector, ride.ring, ride.way);
+        if (open(sector, broken, next)) {
+            ride.ring = next;
+            continue;
+        }
+        ship.velocity = forward_of(ship) * kExitSpeed;
+        ship.throttle = 0.5f;
+        done.left = true;
+    }
+    return done;
+}
+
+}  // namespace fl

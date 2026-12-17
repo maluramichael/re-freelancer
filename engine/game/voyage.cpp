@@ -234,6 +234,7 @@ std::string Voyage::place_name(const std::string& base) const {
 }
 
 void Voyage::hear(const SpaceEvent& event) {
+    if (event.type == SpaceEvent::Type::Ordered || event.type == SpaceEvent::Type::LanePassed) return;
     message_until_ = space_.time() + kMessageSeconds;
     if (event.type == SpaceEvent::Type::Docked) {
         land(event.name);

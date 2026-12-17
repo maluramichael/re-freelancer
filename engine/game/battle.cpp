@@ -81,6 +81,7 @@ void Battle::remove(int id) {
 
 void Battle::clear() {
     fighters_.clear();
+    views_.clear();
     shots_.clear();
     events_.clear();
 }
@@ -124,6 +125,10 @@ void Battle::go_to(int id, Vec3 point) {
     order(id, {Task::Goto, 0, point});
 }
 
+void Battle::fly_inside(int id) {
+    if (Fighter* own = fighter(id)) own->external = false;
+}
+
 void Battle::follow(int id, int leader, Vec3 offset) {
     order(id, {Task::Formation, leader, offset});
 }
@@ -144,14 +149,27 @@ void Battle::set_trigger(int id, const Trigger& trigger) {
     if (Fighter* own = fighter(id)) own->helm.trigger = trigger;
 }
 
-void Battle::set_invulnerable(int id, bool invulnerable) {
-    if (Fighter* own = fighter(id)) own->invulnerable = invulnerable;
+void Battle::protect(int id, float share) {
+    if (Fighter* own = fighter(id)) own->shrugged = std::max(0.0f, std::min(1.0f, share));
+}
+
+void Battle::set_hostile(int of, int toward, bool hostile) {
+    views_[{of, toward}] = hostile;
+}
+
+void Battle::heal(int id, float share) {
+    Fighter* own = fighter(id);
+    if (!own || !own->alive) return;
+    own->hull = std::max(own->spec.hull * 0.01f, std::min(own->spec.hull, own->hull + share * own->spec.hull));
 }
 
 bool Battle::hostile(int a, int b) const {
     const Fighter* one = find(a);
     const Fighter* other = find(b);
-    return one && other && one->side != other->side && one->side != kNeutral && other->side != kNeutral;
+    if (!one || !other) return false;
+    const auto view = views_.find({a, b});
+    if (view != views_.end()) return view->second;
+    return one->side != other->side && one->side != kNeutral && other->side != kNeutral;
 }
 
 int Battle::nearest_enemy(int id) const {
@@ -203,8 +221,14 @@ Helm Battle::think(int id, Fighter& own) const {
     Helm helm;
     if (own.orders.task == Task::Attack) return fight(id, own);
     if (own.orders.task == Task::Goto) {
-        helm.controls = fly_towards(own.ship, own.spec.flight, own.orders.point, 100);
-        if (length(own.orders.point - own.ship.position) <= 100) own.orders = {};
+        const float arrive = own.orders.arrive;
+        helm.controls = fly_towards(own.ship, own.spec.flight, own.orders.point, arrive);
+        const float far = length(own.orders.point - own.ship.position);
+        if (!own.orders.cruise && far > arrive) {
+            helm.controls.toggle_cruise = own.ship.cruise >= 0;  // off
+            helm.controls.throttle = 1;
+        }
+        if (far <= arrive) own.orders = {};
         return helm;
     }
     if (own.orders.task == Task::Formation) {
@@ -278,17 +302,18 @@ void Battle::damage(int id, const Shot& shot, Vec3 at) {
     const ShieldStats& shield = target.spec.shield;
     const bool shielded = shield.capacity > 0 && target.shield > 0 && target.shield_down <= 0;
     events_.push_back({BattleEvent::Type::Hit, id, shot.owner, at, "", shot.hit_effect, shielded});
-    if (target.invulnerable) return;
+    const float taken = 1 - target.shrugged;
+    if (taken <= 0) return;
     if (shielded) {
         // Assumption: energy damage goes to the shield, a gun without it takes the share of its hull damage.
         const float base = shot.energy_damage > 0 ? shot.energy_damage : shot.hull_damage * rules_.hull_to_shield;
-        target.shield -= base * rules_.modifier(shot.weapon_type, shield.type);
+        target.shield -= base * taken * rules_.modifier(shot.weapon_type, shield.type);
         if (target.shield > 0) return;
         target.shield = 0;
         target.shield_down = shield.rebuild_delay;
         return;
     }
-    target.hull -= shot.hull_damage;
+    target.hull -= shot.hull_damage * taken;
     if (target.hull > 0) return;
     target.hull = 0;
     target.alive = false;

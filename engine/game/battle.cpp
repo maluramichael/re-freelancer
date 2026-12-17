@@ -107,6 +107,9 @@ void Battle::restore(int id) {
         own->energy = own->spec.power.capacity;
         own->shield_down = 0;
         own->alive = true;
+        // ponytail: kits come back with the ship; refill only by trade once the dealer sells them.
+        own->repairs = own->spec.repairs;
+        own->batteries = own->spec.batteries;
     }
 }
 
@@ -161,6 +164,23 @@ void Battle::heal(int id, float share) {
     Fighter* own = fighter(id);
     if (!own || !own->alive) return;
     own->hull = std::max(own->spec.hull * 0.01f, std::min(own->spec.hull, own->hull + share * own->spec.hull));
+}
+
+bool Battle::use_repair_kit(int id) {
+    Fighter* own = fighter(id);
+    if (!own || !own->alive || own->repairs <= 0 || own->hull >= own->spec.hull) return false;
+    --own->repairs;
+    own->hull = std::min(own->spec.hull, own->hull + own->spec.repair_hull);
+    return true;
+}
+
+bool Battle::use_battery(int id) {
+    Fighter* own = fighter(id);
+    if (!own || !own->alive || own->batteries <= 0 || own->shield >= own->spec.shield.capacity) return false;
+    --own->batteries;
+    own->shield = std::min(own->spec.shield.capacity, own->shield + own->spec.battery_shield);
+    own->shield_down = 0;
+    return true;
 }
 
 bool Battle::hostile(int a, int b) const {

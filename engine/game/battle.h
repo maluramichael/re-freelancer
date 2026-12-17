@@ -30,8 +30,9 @@ struct Fighter {
     float hull = 0, shield = 0, energy = 0;
     double shield_down = 0;  // how long the collapsed shield stays off
     bool alive = true;
-    float shrugged = 0;     // share of the damage that is ignored
-    bool external = false;  // the caller flies it and pulls its trigger
+    float shrugged = 0;              // share of the damage that is ignored
+    int repairs = 0, batteries = 0;  // left of the repair kits and shield batteries
+    bool external = false;           // the caller flies it and pulls its trigger
     Orders orders;
     Helm helm;                  // of the last tick, or what the caller set
     bool breaking = false;      // of the attack run
@@ -89,7 +90,10 @@ public:
     // How `of` sees `toward`, whatever their sides say.
     void set_hostile(int of, int toward, bool hostile);
     void heal(int id, float share);  // of the full hull, may be negative; never below a sliver
-    void restore(int id);            // hull, shield and energy full, alive again
+    // What a player does with a key. false if there is nothing left or nothing to mend.
+    bool use_repair_kit(int id);
+    bool use_battery(int id);  // also brings a fallen shield back (assumed)
+    void restore(int id);      // hull, shield and energy full, kits refilled, alive again
 
     void step();  // one tick of kTick
 

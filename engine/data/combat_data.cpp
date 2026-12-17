@@ -77,12 +77,18 @@ void Armory::read_equipment() {
         if (same_name(section.name, "ShieldGenerator")) shields_[nickname_of(section)] = read_shield(section);
         if (same_name(section.name, "Power"))
             powers_[nickname_of(section)] = {read_number(section, "capacity"), read_number(section, "charge_rate")};
+        if (same_name(section.name, "RepairKit")) repair_kits_[nickname_of(section)] = read_number(section, "hit_pts");
+        if (same_name(section.name, "ShieldBattery"))
+            batteries_[nickname_of(section)] = read_number(section, "hit_pts");
     });
     listed_sections(install_, "loadouts", [this](const IniSection& section) {
         std::vector<Fitting>& fittings = loadouts_[nickname_of(section)];
         fittings.clear();
         for (const IniEntry& entry : section.entries) {
-            if (!same_name(entry.name, "equip") || entry.values.empty()) continue;
+            if (entry.values.empty()) continue;
+            if (same_name(entry.name, "cargo") && entry.values.size() > 1)
+                fittings.push_back({lower(entry.values[0].text), "", static_cast<int>(number(entry.values[1]))});
+            if (!same_name(entry.name, "equip")) continue;
             const std::string hardpoint = entry.values.size() > 1 ? entry.values[1].text : std::string();
             fittings.push_back({lower(entry.values[0].text), lower(hardpoint)});
         }
@@ -125,6 +131,10 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
     // ponytail: one ball a bit smaller than the box around the model; the .sur hulls when shots must be exact.
     if (radius > 0) spec.radius = radius * 0.7f;
     for (const Fitting& fitting : fittings) {
+        if (fitting.cargo) {
+            carry(spec, fitting);
+            continue;
+        }
         const auto shield = shields_.find(fitting.equipment);
         if (shield != shields_.end()) spec.shield = shield->second;
         const auto power = powers_.find(fitting.equipment);
@@ -132,6 +142,19 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
         const auto gun = guns_.find(fitting.equipment);
         if (gun != guns_.end())
             spec.guns.push_back({gun->first, gun->second, hardpoint_position(model, fitting.hardpoint)});
+    }
+}
+
+void Armory::carry(ShipSpec& spec, const Fitting& fitting) const {
+    const auto kit = repair_kits_.find(fitting.equipment);
+    if (kit != repair_kits_.end()) {
+        spec.repairs += fitting.cargo;
+        spec.repair_hull = kit->second;
+    }
+    const auto battery = batteries_.find(fitting.equipment);
+    if (battery != batteries_.end()) {
+        spec.batteries += fitting.cargo;
+        spec.battery_shield = battery->second;
     }
 }
 

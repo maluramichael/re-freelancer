@@ -163,6 +163,21 @@ RE_TEST(battle_shield_comes_back_and_weapons_differ) {
     check(std::fabs(soft.find(other)->shield - 45) < 0.5f, "the modifier of weapon against shield");
 }
 
+RE_TEST(battle_repair_kits_and_shield_batteries) {
+    fl::ShipSpec spec = duelist();
+    spec.repairs = spec.batteries = 1;
+    spec.repair_hull = 60;
+    spec.battery_shield = 30;
+    fl::Battle battle;
+    const int own = battle.add(spec, 0, at({0, 0, 0}));
+    check(!battle.use_repair_kit(own) && !battle.use_battery(own), "a whole ship keeps its kits");
+    battle.heal(own, -0.8f);
+    check(battle.use_repair_kit(own) && battle.find(own)->hull == 80, "a kit mends the hull");
+    check(!battle.use_repair_kit(own), "and is then gone");
+    battle.restore(own);
+    check(battle.find(own)->repairs == 1 && battle.find(own)->batteries == 1, "a ship made whole has them again");
+}
+
 RE_TEST(battle_guns_need_energy_and_aim_within_their_cone) {
     Range range;
     // The aim is behind the ship: the shot leaves at the edge of the cone, not backwards.

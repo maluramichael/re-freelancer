@@ -43,6 +43,9 @@ struct ShipSpec {
     PowerStats power;
     std::vector<GunMount> guns;
     std::string explosion_effect;  // an [Effect] name, "" for none
+    // Repair kits and shield batteries of the loadout, and what one of them gives back.
+    int repairs = 0, batteries = 0;
+    float repair_hull = 0, battery_shield = 0;
 };
 
 // The first gun that shoots without ammunition: what a pilot plans with. nullptr if there is none.
@@ -69,6 +72,7 @@ public:
 private:
     struct Fitting {
         std::string equipment, hardpoint;  // lower case
+        int cargo = 0;                     // pieces carried, 0: fitted
     };
     struct ArchData {
         float hull = 0;
@@ -78,11 +82,13 @@ private:
     void read_ships();
     void read_rules();
     void fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const;
+    void carry(ShipSpec& spec, const Fitting& fitting) const;
 
     Install install_;
     std::map<std::string, GunArch> guns_;
     std::map<std::string, ShieldStats> shields_;
     std::map<std::string, PowerStats> powers_;
+    std::map<std::string, float> repair_kits_, batteries_;  // what one gives back
     std::map<std::string, std::vector<Fitting>> loadouts_;
     std::map<std::string, ArchData> ships_;
     std::map<std::string, std::string> explosions_;  // nickname to [Effect] name

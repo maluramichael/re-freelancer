@@ -13,6 +13,7 @@
 #include "game/battle.h"
 #include "game/battle_view.h"
 #include "game/flight_view.h"
+#include "game/loot.h"
 #include "game/space.h"
 #include "ui/painter.h"
 
@@ -65,6 +66,12 @@ public:
     // Its keys: R chooses the nearest enemy, G takes a repair kit, F a shield battery, Q launches missiles (with Shift
     // torpedoes), E drops mines, C countermeasures. A launch goes off with the next tick.
     void press(int code, bool shift = false);
+    // Loot: B has the tractor beam take hold of every crate in reach, Shift+B of the nearest one. What it brings in
+    // is collected with take_pickups; `room` is what the hold can still take (units of volume), set before.
+    void set_room(float room) { room_ = room; }
+    std::vector<Pickup> take_pickups();
+    const LootTable& loot_table();  // read with the first ship
+    LootField& loot() { return field_; }
 
     void draw(Scene& scene);
     void draw_hud(Painter& painter, const FlightView& view, const Space& space) const;
@@ -75,6 +82,8 @@ private:
     void hear(const std::vector<BattleEvent>& events);
     void draw_marks(Painter& painter, const FlightView& view, const Space& space) const;
     void draw_own(Painter& painter) const;
+    void leave_loot(const std::vector<BattleEvent>& events);
+    void pull_loot();
 
     Install install_;
     std::string ship_, loadout_, system_;
@@ -88,6 +97,11 @@ private:
     bool fitted_ = false;  // the ship is given by mounted_ and hold_, not by the loadout
     std::vector<Mounted> mounted_;
     std::map<std::string, int> hold_;
+    std::unique_ptr<LootTable> loot_table_;
+    LootField field_;
+    std::vector<Pickup> picked_;
+    float room_ = 0;
+    int grab_ = 0;      // 1: the nearest crate, 2: every one in reach
     Trigger launches_;  // what keys asked for since the last tick; only the launch members count
 };
 

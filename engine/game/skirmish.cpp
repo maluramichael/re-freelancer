@@ -10,6 +10,8 @@ namespace {
 
 constexpr size_t kKeptEvents = 4096;
 constexpr float kDefaultRange = 600;  // where the guns meet with nothing chosen
+// ponytail: the INI gives the tractor's reach and nothing about how close a crate must come to be taken in.
+constexpr float kTakeIn = 25;
 
 constexpr std::uint32_t kHostile = 0xFFFF6050u, kChosen = 0xFFFFD040u, kShieldColor = 0xFF60A0FFu,
                         kHullColor = 0xFFE06040u, kEnergyColor = 0xFF70E090u, kBack = 0x80203040u;
@@ -126,6 +128,7 @@ void Skirmish::withdraw() {
         if (entry.first != player_) others.push_back(entry.first);
     for (const int id : others) battle_->remove(id);
     battle_->clear_shots();
+    field_.clear();
     view_->clear();
     target_ = 0;
 }
@@ -139,6 +142,43 @@ void Skirmish::hear(const std::vector<BattleEvent>& events) {
         if (event.type == BattleEvent::Type::Fired) once(sounds_.fired, event.weapon);
         if (event.type == BattleEvent::Type::Empty) once(sounds_.empty, event.weapon);
     }
+}
+
+const LootTable& Skirmish::loot_table() {
+    if (!loot_table_) loot_table_ = std::make_unique<LootTable>(load_loot_table(install_));
+    return *loot_table_;
+}
+
+std::vector<Pickup> Skirmish::take_pickups() {
+    std::vector<Pickup> picked;
+    picked.swap(picked_);
+    return picked;
+}
+
+// A wreck of the enemies leaves what it carried: its cargo and its fitted equipment, by the rules of the loot file.
+void Skirmish::leave_loot(const std::vector<BattleEvent>& events) {
+    for (const BattleEvent& event : events) {
+        const Fighter* wreck = battle_->find(event.ship);
+        if (event.type != BattleEvent::Type::Destroyed || event.ship == player_ || !wreck) continue;
+        std::vector<Carried> carried;
+        for (const std::string& item : wreck->spec.fitted) carried.push_back({item, 1});
+        for (const auto& cargo : wreck->spec.cargo) carried.push_back({cargo.first, cargo.second});
+        // The same wreck rolls the same drops every time.
+        Dice dice(static_cast<std::uint32_t>(event.ship) * 2654435761u +
+                  static_cast<std::uint32_t>(battle_->time() * 60));
+        field_.leave(roll_drops(loot_table(), carried, wreck->spec.level, dice), event.position, wreck->ship.velocity,
+                     dice);
+    }
+}
+
+// The player's tractor beam takes hold of crates, and the ones it brought in are picked up.
+void Skirmish::pull_loot() {
+    const Fighter* own = battle_->find(player_);
+    if (!own) return;
+    const float range = own->spec.tractor_range;
+    if (grab_ && range > 0) field_.tractor(loot_table(), own->ship.position, range, grab_ == 2, room_);
+    grab_ = 0;
+    for (const Pickup& pickup : field_.step(own->ship.position, kTakeIn, range)) picked_.push_back(pickup);
 }
 
 void Skirmish::tick(Space& space, const Trigger& trigger) {
@@ -164,6 +204,8 @@ void Skirmish::tick(Space& space, const Trigger& trigger) {
     battle_->set_trigger(player_, pulled);
     battle_->step();
     const std::vector<BattleEvent> events = battle_->take_events();
+    leave_loot(events);
+    pull_loot();
     view_->update(*battle_, events);
     hear(events);
     events_.insert(events_.end(), events.begin(), events.end());
@@ -185,6 +227,7 @@ void Skirmish::repair() {
 void Skirmish::press(int code, bool shift) {
     if (code == 'R') select_enemy();
     if (code == 'Q') (shift ? launches_.torpedo : launches_.missile) = true;
+    if (code == 'B') grab_ = shift ? 1 : 2;
     if (code == 'E') launches_.mine = true;
     if (code == 'C') launches_.counter = true;
     if (code == 'G' && battle_) battle_->use_repair_kit(player_);
@@ -192,7 +235,9 @@ void Skirmish::press(int code, bool shift) {
 }
 
 void Skirmish::draw(Scene& scene) {
-    if (view_) view_->draw(scene, *battle_, player_);
+    if (!view_) return;
+    view_->show_loot(&field_, loot_table_.get());
+    view_->draw(scene, *battle_, player_);
 }
 
 void Skirmish::draw_marks(Painter& painter, const FlightView& view, const Space& space) const {

@@ -8,6 +8,7 @@
 #include "assets/model.h"
 #include "core/files.h"
 #include "core/text.h"
+#include "data/loot.h"
 #include "data/ships.h"
 
 namespace fl {
@@ -72,6 +73,7 @@ Armory::Armory(const Install& install) : install_(install), guns_(load_guns(inst
     for (const auto& gun : guns_)
         if (gun.second.needs_ammo) ammo_names_.insert(gun.second.ammo);
     read_equipment();
+    levels_ = load_pilot_levels(install);
     read_ships();
     read_rules();
 }
@@ -81,6 +83,7 @@ void Armory::read_equipment() {
         if (same_name(section.name, "ShieldGenerator")) shields_[nickname_of(section)] = read_shield(section);
         if (same_name(section.name, "Power"))
             powers_[nickname_of(section)] = {read_number(section, "capacity"), read_number(section, "charge_rate")};
+        if (same_name(section.name, "Tractor")) tractors_[nickname_of(section)] = read_number(section, "max_length");
         if (same_name(section.name, "RepairKit")) repair_kits_[nickname_of(section)] = read_number(section, "hit_pts");
         if (same_name(section.name, "ShieldBattery"))
             batteries_[nickname_of(section)] = read_number(section, "hit_pts");
@@ -139,6 +142,9 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
             carry(spec, fitting);
             continue;
         }
+        spec.fitted.push_back(fitting.equipment);
+        const auto tractor = tractors_.find(fitting.equipment);
+        if (tractor != tractors_.end()) spec.tractor_range = tractor->second;
         const auto shield = shields_.find(fitting.equipment);
         if (shield != shields_.end()) spec.shield = shield->second;
         const auto power = powers_.find(fitting.equipment);
@@ -150,6 +156,7 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
 }
 
 void Armory::carry(ShipSpec& spec, const Fitting& fitting) const {
+    spec.cargo[fitting.equipment] += fitting.cargo;
     if (ammo_names_.count(fitting.equipment)) spec.ammo[fitting.equipment] += fitting.cargo;
     const auto kit = repair_kits_.find(fitting.equipment);
     if (kit != repair_kits_.end()) {
@@ -200,6 +207,8 @@ const ShipSpec& Armory::spec(const std::string& arch, const std::string& loadout
     spec.hull = ship->second.hull;
     const auto explosion = explosions_.find(ship->second.explosion);
     if (explosion != explosions_.end()) spec.explosion_effect = explosion->second;
+    const auto level = levels_.find(lower(loadout));
+    if (level != levels_.end()) spec.level = level->second;
     fit(spec, fittings->second);
     return specs_.emplace(key, std::move(spec)).first->second;
 }

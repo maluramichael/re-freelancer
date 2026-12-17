@@ -10,6 +10,7 @@
 #include "data/install.h"
 #include "data/scenery.h"
 #include "game/battle.h"
+#include "game/loot.h"
 #include "game/particles.h"
 #include "render/scene.h"
 
@@ -24,6 +25,12 @@ public:
     // Appends the ships except `own`, the shots and the bursts, before what lies in front (a cockpit). The scene must
     // not outlive the next update.
     void draw(Scene& scene, const Battle& battle, int own);
+    // The crates to draw with the next draws, and the tractor beams that hold some: from the ship `own`. nullptr for
+    // none.
+    void show_loot(const LootField* field, const LootTable* table) {
+        loot_ = field;
+        loot_table_ = table;
+    }
     void clear();  // forgets shots and bursts, keeps what was loaded
 
     size_t effects_alive() const { return shots_.size() + bursts_.size(); }
@@ -46,11 +53,16 @@ private:
     const BeamStyle* beam(const std::string& effect);  // nullptr if the [Effect] has none
     void add_beam(Scene& scene, const Shot& shot, const BeamStyle& style);
     void add_bolt(Scene& scene, const Shot& shot);
+    const Asset* crate_model(const LootCrate& crate);
+    void add_loot(Scene& scene, const Battle& battle, int own);
 
     Install install_;
     std::unique_ptr<EffectCatalogue> catalogue_;  // read with the first effect
     std::map<std::string, std::unique_ptr<EffectAsset>> effects_;
     std::map<std::string, std::unique_ptr<Asset>> models_;
+    std::map<std::string, std::unique_ptr<Asset>> crates_;  // by model path
+    const LootField* loot_ = nullptr;
+    const LootTable* loot_table_ = nullptr;
     std::map<int, Playing> shots_;  // by shot id
     std::vector<Playing> bursts_;
     std::vector<std::vector<Vertex>> bolts_;  // of the last draw

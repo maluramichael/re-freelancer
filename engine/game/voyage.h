@@ -104,6 +104,8 @@ private:
     Trigger trigger() const;
     void destroyed();  // the player's ship is gone
     void tick();
+    void collect_loot();
+    int hold();
     void hear(const SpaceEvent& event);
     void undock();
     void base_key(int code);  // on a base: the trader, the people, the rooms
@@ -127,6 +129,7 @@ private:
     FlightView view_;
     NavMap map_{texts_, german_};
     Skirmish skirmish_;
+    int hold_ = -1;  // of the player's ship, read when first needed
     std::unique_ptr<Pilot> pilot_;
     KeyBindings keys_;
     float mouse_reach_ = 0.6f;  // this far from the middle the ship turns at full rate

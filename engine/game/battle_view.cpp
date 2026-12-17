@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "assets/model.h"
+#include "assets/utf.h"
 #include "core/files.h"
 #include "core/text.h"
 #include "data/ships.h"
@@ -15,6 +17,8 @@ namespace {
 constexpr size_t kBursts = 48;  // at once; the oldest goes first
 constexpr double kFlashSeconds = 0.2, kHitSeconds = 1.5, kExplosionSeconds = 4;
 constexpr float kBoltLength = 14, kBoltWidth = 0.35f;
+constexpr float kTetherWidth = 0.25f;
+constexpr std::uint32_t kTetherColor = 0xFF7070FFu;  // the tractor's own colour is in the INI: 178, 178, 255
 
 // At `place`, looking along `direction` (the nose of models and effects is -Z).
 Mat4 looking(Vec3 place, Vec3 direction) {
@@ -171,6 +175,7 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
         else if (playing == shots_.end() || !playing->second.system)
             add_bolt(scene, shot);
     }
+    add_loot(scene, battle, own);
     // Particles last: they test the depth of what is solid and leave none.
     for (auto& entry : shots_)
         if (entry.second.system) entry.second.system->draw(scene, entry.second.asset->sprites);
@@ -179,6 +184,52 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     const auto middle = scene.draws.begin() + static_cast<std::ptrdiff_t>(before);
     const auto front = std::find_if(scene.draws.begin(), middle, [](const Draw& draw) { return draw.front; });
     std::rotate(front, middle, scene.draws.end());
+}
+
+const Asset* BattleView::crate_model(const LootCrate& crate) {
+    if (crate.model.empty()) return nullptr;
+    const auto found = crates_.find(crate.model);
+    if (found != crates_.end()) return found->second.get();
+    std::unique_ptr<Asset>& asset = crates_[crate.model];
+    try {
+        const Utf utf = Utf::parse(read_file(crate.model));
+        asset = std::make_unique<Asset>();
+        asset->model = load_model(utf);
+        asset->materials.add(utf);
+        if (!crate.material.empty()) asset->materials.add(Utf::parse(read_file(crate.material)));
+    } catch (const std::exception& error) {
+        std::printf("crate %s: %s\n", crate.model.c_str(), error.what());
+        asset.reset();
+    }
+    return asset.get();
+}
+
+// The crates as models, and a plain ribbon from the ship to each one the tractor holds.
+void BattleView::add_loot(Scene& scene, const Battle& battle, int own) {
+    if (!loot_ || !loot_table_) return;
+    const Fighter* ship = battle.find(own);
+    const Vec3 eye = transform_point(inverse_rigid(scene.view), {});
+    for (const Crate& crate : loot_->crates()) {
+        const LootCrate* look = loot_table_->crate_of(crate.item);
+        const Asset* asset = look ? crate_model(*look) : nullptr;
+        if (asset) add_model(scene, asset->model, asset->materials, translation(crate.position));
+        if (!crate.pulled || !ship) continue;
+        const Vec3 way = ship->ship.position - crate.position;
+        const Vec3 side = normalize(cross(way, crate.position - eye)) * kTetherWidth;
+        bolts_.emplace_back(std::vector<Vertex>{{crate.position - side, {0, 1, 0}, kTetherColor, 0, 0},
+                                                {crate.position + side, {0, 1, 0}, kTetherColor, 0, 0},
+                                                {ship->ship.position + side, {0, 1, 0}, 0x00000000u, 0, 0},
+                                                {ship->ship.position - side, {0, 1, 0}, 0x00000000u, 0, 0}});
+        static constexpr std::uint16_t kQuad[] = {0, 1, 2, 0, 2, 3};
+        Draw draw;
+        draw.vertices = bolts_.back().data();
+        draw.vertex_count = 4;
+        draw.indices = kQuad;
+        draw.index_count = 6;
+        draw.two_sided = draw.backdrop = true;
+        draw.blend = Blend::Add;
+        scene.draws.push_back(draw);
+    }
 }
 
 void BattleView::clear() {

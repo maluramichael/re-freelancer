@@ -63,6 +63,7 @@ void Voyage::set_player(PlayerState player) {
 }
 
 void Voyage::refit() {
+    hold_ = -1;  // of the ship, read again when needed
     std::string key = player_.ship;
     std::set<std::string> equipment;
     for (const Mounted& mounted : player_.equipment) {
@@ -415,6 +416,22 @@ void Voyage::destroyed() {
     message_until_ = space_.time() + kMessageSeconds;
 }
 
+// The room the tractor beam may fill: what the hold has left.
+void Voyage::collect_loot() {
+    skirmish_.set_room(static_cast<float>(hold()) - cargo_volume(player_.cargo, skirmish_.loot_table()));
+}
+
+int Voyage::hold() {
+    if (hold_ >= 0) return hold_;
+    hold_ = 0;
+    try {
+        hold_ = load_flight_stats(install_, player_.ship, "msn_playerloadout").hold;
+    } catch (const std::exception& error) {
+        std::printf("hold: %s\n", error.what());
+    }
+    return hold_;
+}
+
 void Voyage::tick() {
     if (pilot_ && !skirmish_.fighting()) pilot_->think(space_);
     Helm helm{controls(), trigger()};
@@ -427,7 +444,10 @@ void Voyage::tick() {
         if (story_) story_->hear(event);
     }
     if (!docked_.empty()) return;
+    collect_loot();
     skirmish_.tick(space_, helm.trigger);
+    for (const Pickup& pickup : skirmish_.take_pickups())
+        stow(player_.cargo, skirmish_.loot_table(), pickup.item, pickup.count, hold());
     if (skirmish_.lost()) destroyed();
 }
 

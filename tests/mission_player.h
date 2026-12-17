@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <deque>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -52,7 +53,8 @@ private:
     bool in_flight(fl::MissionRunner& runner, const fl::MissionCall& condition);
     void arrive(const fl::MissionRunner& runner, const std::string& system);
     void move_to(const std::string& name, const fl::Vec3& goal);
-    bool loot(fl::MissionRunner& runner, const fl::MissionCall& condition);
+    static bool loot(fl::MissionRunner& runner, const fl::MissionCall& condition);
+    std::optional<bool> move_between(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool launch(fl::MissionRunner& runner);
     bool jump(fl::MissionRunner& runner, const fl::MissionCall& condition);
     bool land(fl::MissionRunner& runner, const std::string& base);

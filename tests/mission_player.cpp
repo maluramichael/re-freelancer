@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 #include <utility>
 
 #include "core/text.h"
@@ -125,12 +126,8 @@ bool MissionPlayer::leads_to_failure(const fl::Mission& mission, const fl::Missi
     return false;
 }
 
-bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& condition) {
-    if (is(condition, "DistShip")) return approach(runner, condition);
-    if (is(condition, "DistVec") || is(condition, "DistVecLbl")) return reach_point(runner, condition);
-    if (is(condition, "DistCircle")) return fly_through(runner, condition);
-    if (is(condition, "Destroyed")) return shoot_down(runner, condition);
-    if (is(condition, "ProjHit") || is(condition, "ProjHitShipToLbl")) return shoot_at(runner, condition);
+// Launch, land, jump: the conditions that carry the player from one place to another; empty if it is none of them.
+std::optional<bool> MissionPlayer::move_between(fl::MissionRunner& runner, const fl::MissionCall& condition) {
     if (is(condition, "SpaceEnter") && base_.empty()) {  // armed after the start: say it again
         runner.post({Type::SpaceEnter, "", "", ""});
         return true;
@@ -148,10 +145,20 @@ bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& co
     if (is(condition, "SystemExit") || is(condition, "SystemEnter") || is(condition, "NPCSystemEnter") ||
         is(condition, "JumpInComplete"))
         return jump(runner, condition);
+    return std::nullopt;
+}
+
+bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& condition) {
+    if (is(condition, "DistShip")) return approach(runner, condition);
+    if (is(condition, "DistVec") || is(condition, "DistVecLbl")) return reach_point(runner, condition);
+    if (is(condition, "DistCircle")) return fly_through(runner, condition);
+    if (is(condition, "Destroyed")) return shoot_down(runner, condition);
+    if (is(condition, "ProjHit") || is(condition, "ProjHitShipToLbl")) return shoot_at(runner, condition);
     if (is(condition, "HealthDec")) {
         health_[fl::lower(word(condition, 0))] = amount(condition, 1) / 2;
         return true;
     }
+    if (const std::optional<bool> moved = move_between(runner, condition)) return *moved;
     if (is(condition, "LocEnter") && !fl::same_name(base_, word(condition, 1))) return land(runner, word(condition, 1));
     return on_base(runner, condition) || in_flight(runner, condition);
 }

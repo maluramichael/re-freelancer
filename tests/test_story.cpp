@@ -49,7 +49,7 @@ bool flees(const Autopilot& pilot) {
 }
 
 void second_mission(Autopilot& pilot) {
-    fl::Story& story = pilot.story();
+    const fl::Story& story = pilot.story();
     const std::string& objective = story.objective();
     fl::Vec3 place;
     if (objective == "nn_22010")
@@ -61,7 +61,7 @@ void second_mission(Autopilot& pilot) {
 }
 
 void third_mission(Autopilot& pilot) {
-    fl::Story& story = pilot.story();
+    const fl::Story& story = pilot.story();
     const std::string& objective = story.objective();
     fl::Vec3 place;
     if (objective == "meet_juni" || objective == "path" || objective == "talk_to_juni")
@@ -78,7 +78,7 @@ void third_mission(Autopilot& pilot) {
 }
 
 void fly(Autopilot& pilot) {
-    fl::Story& story = pilot.story();
+    const fl::Story& story = pilot.story();
     const std::string& objective = story.objective();
     if (story.name() == "M01b") {
         second_mission(pilot);

@@ -53,10 +53,11 @@ fl::Catalog shop() {
     return catalog;
 }
 
-const std::vector<fl::GearOffer> kGear = {{"gun_a", 100, 0, -1, true},   {"gun_b", 300, 2, -1, true},
-                                          {"drive_b", 500, 0, -1, true}, {"kit", 10, 0, -1, true},
-                                          {"launcher", 50, 0, -1, true}, {"rocket", 5, 0, -1, false}};
-const std::vector<fl::ShipOffer> kShips = {{"small_package", 1200, 0, -1, true}, {"big_package", 5800, 0, -1, true}};
+const std::vector<fl::GearOffer> gear_offers = {{"gun_a", 100, 0, -1, true},   {"gun_b", 300, 2, -1, true},
+                                                {"drive_b", 500, 0, -1, true}, {"kit", 10, 0, -1, true},
+                                                {"launcher", 50, 0, -1, true}, {"rocket", 5, 0, -1, false}};
+const std::vector<fl::ShipOffer> ship_offers = {{"small_package", 1200, 0, -1, true},
+                                                {"big_package", 5800, 0, -1, true}};
 
 fl::PlayerState pilot() {
     fl::PlayerState player;
@@ -71,23 +72,24 @@ fl::PlayerState pilot() {
 RE_TEST(dealer_buying_needs_money_rank_room_and_limits) {
     const fl::Catalog catalog = shop();
     fl::PlayerState player = pilot();
-    check(fl::buy_gear(player, catalog, kGear, {"gun_a", 1}) == fl::Refusal::None && player.money == 1900 &&
+    check(fl::buy_gear(player, catalog, gear_offers, {"gun_a", 1}) == fl::Refusal::None && player.money == 1900 &&
               player.cargo["gun_a"] == 1,
           "a gun goes into the hold");
-    check(fl::buy_gear(player, catalog, kGear, {"gun_b", 1}) == fl::Refusal::Rank && player.money == 1900,
+    check(fl::buy_gear(player, catalog, gear_offers, {"gun_b", 1}) == fl::Refusal::Rank && player.money == 1900,
           "the level asks first");
-    check(fl::buy_gear(player, catalog, kGear, {"rocket", 1}) == fl::Refusal::Unknown, "a base that only buys");
-    check(fl::buy_gear(player, catalog, kGear, {"nothing", 1}) == fl::Refusal::Unknown, "what is not listed");
+    check(fl::buy_gear(player, catalog, gear_offers, {"rocket", 1}) == fl::Refusal::Unknown, "a base that only buys");
+    check(fl::buy_gear(player, catalog, gear_offers, {"nothing", 1}) == fl::Refusal::Unknown, "what is not listed");
     player.rank = 2;
-    check(fl::buy_gear(player, catalog, kGear, {"gun_b", 1}) == fl::Refusal::None, "with the rank it works");
+    check(fl::buy_gear(player, catalog, gear_offers, {"gun_b", 1}) == fl::Refusal::None, "with the rank it works");
     player.money = 50;
-    check(fl::buy_gear(player, catalog, kGear, {"gun_a", 1}) == fl::Refusal::Money && player.cargo["gun_a"] == 1,
+    check(fl::buy_gear(player, catalog, gear_offers, {"gun_a", 1}) == fl::Refusal::Money && player.cargo["gun_a"] == 1,
           "no money, nothing changes");
     player.money = 100000;
-    check(fl::buy_gear(player, catalog, kGear, {"kit", 100}) == fl::Refusal::None && player.cargo["kit"] == 3,
+    check(fl::buy_gear(player, catalog, gear_offers, {"kit", 100}) == fl::Refusal::None && player.cargo["kit"] == 3,
           "the ship carries three kits");
-    check(fl::buy_gear(player, catalog, kGear, {"kit", 1}) == fl::Refusal::Limit, "and no more");
-    check(fl::buy_gear(player, catalog, kGear, {"launcher", 2}) == fl::Refusal::None && player.cargo["rocket"] == 10,
+    check(fl::buy_gear(player, catalog, gear_offers, {"kit", 1}) == fl::Refusal::Limit, "and no more");
+    check(fl::buy_gear(player, catalog, gear_offers, {"launcher", 2}) == fl::Refusal::None &&
+              player.cargo["rocket"] == 10,
           "the missiles come with the launcher");
 }
 
@@ -109,10 +111,10 @@ RE_TEST(dealer_selling_gives_the_price_of_the_base) {
     fl::PlayerState player = pilot();
     player.cargo["gun_a"] = 2;
     player.cargo["gun_b"] = 1;
-    check(fl::sell_gear(player, catalog, kGear, {"gun_a", 5}) == fl::Refusal::None && player.money == 2200 &&
+    check(fl::sell_gear(player, catalog, gear_offers, {"gun_a", 5}) == fl::Refusal::None && player.money == 2200 &&
               !player.cargo.count("gun_a"),
           "all there is, at the price of the list");
-    check(fl::sell_gear(player, catalog, kGear, {"gun_a", 1}) == fl::Refusal::Missing, "nothing left");
+    check(fl::sell_gear(player, catalog, gear_offers, {"gun_a", 1}) == fl::Refusal::Missing, "nothing left");
     check(fl::sell_gear(player, catalog, {}, {"gun_b", 1}) == fl::Refusal::Unknown,
           "a base without a list takes nothing");
 }
@@ -149,17 +151,17 @@ RE_TEST(dealer_ship_takes_the_old_one_in_part_payment) {
     fl::PlayerState player = pilot();
     check(fl::ship_worth(player, catalog) == 1200, "hull and drive");
     player.money = 5000;
-    check(fl::buy_ship(player, catalog, kShips, "big_package") == fl::Refusal::None, "the big ship");
+    check(fl::buy_ship(player, catalog, ship_offers, "big_package") == fl::Refusal::None, "the big ship");
     check(player.money == 5000 - (5800 - 1200) && player.ship == "big", "the old one is counted against it");
     check(player.equipment.size() == 1 && player.equipment[0].item == "drive_b" && player.cargo["kit"] == 2,
           "it comes as the package says");
     player.money = 100;
-    check(fl::buy_ship(player, catalog, kShips, "small_package") == fl::Refusal::None && player.ship == "small",
+    check(fl::buy_ship(player, catalog, ship_offers, "small_package") == fl::Refusal::None && player.ship == "small",
           "selling down pays the difference");
     check(player.money > 100, "and gives money back");
-    check(fl::buy_ship(player, catalog, kShips, "nothing") == fl::Refusal::Unknown, "an unknown ship");
+    check(fl::buy_ship(player, catalog, ship_offers, "nothing") == fl::Refusal::Unknown, "an unknown ship");
     player.money = 1;
-    check(fl::buy_ship(player, catalog, kShips, "big_package") == fl::Refusal::Money, "too little money");
+    check(fl::buy_ship(player, catalog, ship_offers, "big_package") == fl::Refusal::Money, "too little money");
 }
 
 RE_TEST(dealer_ship_must_hold_what_is_in_the_hold) {
@@ -168,10 +170,10 @@ RE_TEST(dealer_ship_must_hold_what_is_in_the_hold) {
     fl::PlayerState player = pilot();
     player.money = 100000;
     player.cargo["ore"] = 20;
-    check(fl::buy_ship(player, catalog, kShips, "small_package") == fl::Refusal::Room && player.ship == "small",
+    check(fl::buy_ship(player, catalog, ship_offers, "small_package") == fl::Refusal::Room && player.ship == "small",
           "twenty units do not fit a hold of six");
     player.cargo["ore"] = 2;
-    check(fl::buy_ship(player, catalog, kShips, "big_package") == fl::Refusal::None && player.cargo["ore"] == 2,
+    check(fl::buy_ship(player, catalog, ship_offers, "big_package") == fl::Refusal::None && player.cargo["ore"] == 2,
           "the hold stays with the player");
 }
 
@@ -190,7 +192,7 @@ RE_TEST(dealer_save_keeps_rank_and_equipment) {
 RE_TEST(dealer_screen_buys_mounts_and_sells_with_keys) {
     const fl::Catalog catalog = shop();
     fl::Dealer::Stock stock;
-    stock.gear = kGear;
+    stock.gear = gear_offers;
     fl::Dealer dealer(catalog, stock, kEnglish);
     fl::PlayerState player = pilot();
     check(dealer.press(kPlus, player) && player.cargo["gun_a"] == 1 && player.money == 1900, "plus buys the chosen");
@@ -199,23 +201,23 @@ RE_TEST(dealer_screen_buys_mounts_and_sells_with_keys) {
     check(dealer.press(kTab, player), "tab changes the list");
     check(dealer.press(kDown, player) && dealer.press(kDown, player), "down moves along the ship");
     // Rows of the ship: the drive, the two hardpoints, the gun in the hold.
-    check(dealer.press(kPlus, player) == true && dealer.message().empty(), "a row that is no piece does nothing");
+    check(dealer.press(kPlus, player) && dealer.message().empty(), "a row that is no piece does nothing");
     for (int i = 0; i < 8; ++i) dealer.press(kDown, player);
     check(!dealer.press('X', player), "other keys are left to the room");
     // Going down to the gun in the hold and mounting it.
     for (int i = 0; i < 4; ++i) {
-        if (dealer.press(kPlus, player) && !player.equipment.empty() && player.equipment.size() > 1) break;
+        if (dealer.press(kPlus, player) && player.equipment.size() > 1) break;
         dealer.press(kDown, player);
     }
     check(player.equipment.size() == 2, "plus on a piece in the hold mounts it");
-    check(dealer.click({0.9f, 0.5f}, player) == false, "a click beside the lists is left to the room");
+    check(!dealer.click({0.9f, 0.5f}, player), "a click beside the lists is left to the room");
 }
 
 RE_TEST(dealer_ship_screen_buys_the_chosen_ship) {
     const fl::Catalog catalog = shop();
     fl::Dealer::Stock stock;
     stock.kind = fl::Dealer::Kind::Ships;
-    stock.ships = kShips;
+    stock.ships = ship_offers;
     fl::Dealer dealer(catalog, stock, kGerman);
     fl::PlayerState player = pilot();
     player.money = 4700;
@@ -233,20 +235,20 @@ RE_TEST(dealer_screens_are_drawn) {
     player.equipment.push_back({"gun_a", "hpweapon01"});
     player.cargo = {{"gun_b", 1}, {"kit", 2}};
     fl::Dealer::Stock gear;
-    gear.gear = kGear;
+    gear.gear = gear_offers;
     fl::Dealer::Stock ships;
     ships.kind = fl::Dealer::Kind::Ships;
-    ships.ships = kShips;
+    ships.ships = ship_offers;
     const char* folder = std::getenv("FREELANCER_PICTURES");
     const struct {
         const char* name;
         const fl::Dealer::Stock* stock;
     } screens[] = {{"dealer-equipment", &gear}, {"dealer-ships", &ships}};
     fl::Scene empty;
-    fl::Painter nothing(empty, cache, 1280, 720);
+    const fl::Painter nothing(empty, cache, 1280, 720);
     const fl::Image blank = fl::render_software(empty, 1280, 720);
     for (const auto& screen : screens) {
-        fl::Dealer dealer(catalog, *screen.stock, kEnglish);
+        const fl::Dealer dealer(catalog, *screen.stock, kEnglish);
         fl::Scene scene;
         fl::Painter painter(scene, cache, 1280, 720);
         dealer.draw(painter, player);
@@ -396,7 +398,7 @@ RE_TEST_DATA(data_a_bought_ship_flies) {
     check(fl::same_name(voyage.player().ship, package.ship), "the voyage has the ship");
     check(voyage.space().stats().hold == catalog.hull(package.ship)->hold, "and its hold");
     for (int i = 0; i < 50; ++i) voyage.advance(0.1);
-    check(voyage.show(16.0f / 9).draws.size() > 0, "its model is drawn");
+    check(!voyage.show(16.0f / 9).draws.empty(), "its model is drawn");
     voyage.press(kRightButton);
     for (int i = 0; i < 5; ++i) voyage.advance(0.1);
     check(voyage.skirmish().battle().find(voyage.skirmish().player()) != nullptr, "and it is in the fight");

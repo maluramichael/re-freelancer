@@ -229,7 +229,8 @@ void Skirmish::pull_loot() {
     const Fighter* own = battle_->find(player_);
     if (!own) return;
     const float range = own->spec.tractor_range;
-    if (grab_ && range > 0) field_.tractor(loot_table(), own->ship.position, range, grab_ == 2, room_);
+    if (grab_ && range > 0)
+        field_.tractor(loot_table(), {own->ship.position, range, room_}, grab_ == 2 ? Grab::All : Grab::Nearest);
     grab_ = 0;
     for (const Pickup& pickup : field_.step(own->ship.position, kTakeIn, range)) picked_.push_back(pickup);
 }

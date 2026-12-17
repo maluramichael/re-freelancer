@@ -190,14 +190,15 @@ float cargo_volume(const std::map<std::string, int>& cargo, const LootTable& tab
     return total;
 }
 
-int stow(std::map<std::string, int>& cargo, const LootTable& table, const std::string& item, int count, int hold) {
+int stow(Stowage stowage, const LootTable& table, const std::string& item, int count) {
     const std::string name = lower(item);
     const float volume = table.volume(name);
     int room = count;
     if (volume > 0)
-        room = static_cast<int>(std::floor((static_cast<float>(hold) - cargo_volume(cargo, table)) / volume + 1e-4f));
+        room = static_cast<int>(
+            std::floor((static_cast<float>(stowage.hold) - cargo_volume(stowage.cargo, table)) / volume + 1e-4f));
     const int taken = std::max(0, std::min(count, room));
-    if (taken > 0) cargo[name] += taken;
+    if (taken > 0) stowage.cargo[name] += taken;
     return taken;
 }
 

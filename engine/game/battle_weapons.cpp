@@ -68,27 +68,45 @@ void Battle::divert(Shot& shot) {
     }
 }
 
+// A mine drifts, then sets its sights on the nearest hostile ship in reach.
+void Battle::steer_mine(Shot& shot) {
+    const GunArch& gun = shot.gun;
+    shot.velocity = shot.velocity * std::exp(-gun.drag * static_cast<float>(kTick));
+    int prey = 0;
+    float near = gun.mine_seek;
+    for (const auto& entry : fighters_) {
+        const float distance = length(entry.second.ship.position - shot.position);
+        if (!entry.second.alive || !hostile(shot.owner, entry.first) || distance >= near) continue;
+        prey = entry.first;
+        near = distance;
+    }
+    if (!prey) return;
+    shot.velocity = shot.velocity + normalize(find(prey)->ship.position - shot.position) * (gun.mine_accel * kTick);
+    const float speed = length(shot.velocity);
+    if (speed > gun.mine_speed) shot.velocity = shot.velocity * (gun.mine_speed / speed);
+}
+
+// Where a missile turns to: its decoy while there is one, else its target while that is in the seeker's reach.
+bool Battle::seek_point(Shot& shot, Vec3& point) {
+    if (shot.target && !shot.decoy) divert(shot);
+    const Shot* flare = nullptr;
+    for (const Shot& other : shots_)
+        if (shot.decoy && other.id == shot.decoy) flare = &other;
+    if (shot.decoy && !flare) shot.target = shot.decoy = 0;  // the flare burnt out: the lock is gone
+    const Fighter* prey = find(shot.target);
+    point = flare ? flare->position : prey ? prey->ship.position : shot.position;
+    if (!flare && (!prey || !prey->alive || length(point - shot.position) > shot.gun.seek_range)) shot.target = 0;
+    return flare || shot.target;
+}
+
 void Battle::steer(Shot& shot) {
     const GunArch& gun = shot.gun;
-    const float drag = std::exp(-gun.drag * static_cast<float>(kTick));
     if (shot.kind == Weapon::Countermeasure) {
-        shot.velocity = shot.velocity * drag;
+        shot.velocity = shot.velocity * std::exp(-gun.drag * static_cast<float>(kTick));
         return;
     }
     if (shot.kind == Weapon::Mine) {
-        shot.velocity = shot.velocity * drag;
-        int prey = 0;
-        float near = gun.mine_seek;
-        for (const auto& entry : fighters_) {
-            const float distance = length(entry.second.ship.position - shot.position);
-            if (!entry.second.alive || !hostile(shot.owner, entry.first) || distance >= near) continue;
-            prey = entry.first;
-            near = distance;
-        }
-        if (!prey) return;
-        shot.velocity = shot.velocity + normalize(find(prey)->ship.position - shot.position) * (gun.mine_accel * kTick);
-        const float speed = length(shot.velocity);
-        if (speed > gun.mine_speed) shot.velocity = shot.velocity * (gun.mine_speed / speed);
+        steer_mine(shot);
         return;
     }
     float speed = length(shot.velocity);
@@ -96,15 +114,8 @@ void Battle::steer(Shot& shot) {
     Vec3 heading = shot.velocity * (1 / speed);
     if (shot.age >= gun.motor_delay && shot.age < gun.motor_delay + gun.motor_lifetime)
         speed += gun.motor_accel * kTick;
-    if (shot.target && !shot.decoy) divert(shot);
-    const Shot* flare = nullptr;
-    for (const Shot& other : shots_)
-        if (shot.decoy && other.id == shot.decoy) flare = &other;
-    if (shot.decoy && !flare) shot.target = shot.decoy = 0;  // the flare burnt out: the lock is gone
-    const Fighter* prey = find(shot.target);
-    Vec3 point = flare ? flare->position : prey ? prey->ship.position : shot.position;
-    if (!flare && (!prey || !prey->alive || length(point - shot.position) > gun.seek_range)) shot.target = 0;
-    if (flare || shot.target)
+    Vec3 point;
+    if (seek_point(shot, point))
         heading = turned_towards(heading, normalize(point - shot.position), gun.turn_rate * kTick);
     shot.velocity = heading * speed;
 }
@@ -115,7 +126,7 @@ int Battle::near_victim(const Shot& shot, Vec3 at) const {
     float near = 0;
     for (const auto& entry : fighters_) {
         const Fighter& ship = entry.second;
-        if (!ship.alive || !(hostile(shot.owner, entry.first) || (armed && entry.first == shot.owner))) continue;
+        if (!ship.alive || (!hostile(shot.owner, entry.first) && (!armed || entry.first != shot.owner))) continue;
         const float distance = length(ship.ship.position - at) - ship.spec.radius;
         if (distance > shot.gun.fuse || (best && distance >= near)) continue;
         best = entry.first;

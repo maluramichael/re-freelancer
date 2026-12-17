@@ -162,6 +162,12 @@ bool Dealer::click(Point share, PlayerState& player) {
     return false;
 }
 
+const char* Dealer::title_of(int list) const {
+    if (stock_.kind != Kind::Equipment) return german_ ? "Schiffe" : "Ships";
+    if (list == 0) return german_ ? "Angebot" : "Offer";
+    return german_ ? "Dein Schiff" : "Your ship";
+}
+
 void Dealer::draw_list(Painter& painter, int list, const PlayerState& player) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const Layout& place = layout_of(list, stock_.kind == Kind::Equipment);
@@ -177,11 +183,7 @@ void Dealer::draw_list(Painter& painter, int list, const PlayerState& player) co
     const auto text = [&](float x, int row, const std::string& words, std::uint32_t color) {
         painter.text({(place.left + x) * w, (kTop + static_cast<float>(row) * kRow + 0.008f) * h}, words, size, color);
     };
-    const bool equipment = stock_.kind == Kind::Equipment;
-    const char* title = !equipment  ? (german_ ? "Schiffe" : "Ships")
-                        : list == 0 ? (german_ ? "Angebot" : "Offer")
-                                    : (german_ ? "Dein Schiff" : "Your ship");
-    text(place.name, 0, title, 0xFF7088A0u);
+    text(place.name, 0, title_of(list), 0xFF7088A0u);
     for (int i = first; i < last; ++i) {
         const Line& line = shown[static_cast<size_t>(i)];
         const int row = i - first + 1;

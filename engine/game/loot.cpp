@@ -36,10 +36,12 @@ void LootField::leave(const std::vector<Drop>& drops, Vec3 position, Vec3 veloci
     }
 }
 
-int LootField::tractor(const LootTable& table, Vec3 ship, float range, bool all, float room) {
+int LootField::tractor(const LootTable& table, Reach reach, Grab grab) {
+    const Vec3 ship = reach.ship;
+    float room = reach.room;
     std::vector<Crate*> near;
     for (Crate& crate : crates_)
-        if (!crate.pulled && length(crate.position - ship) <= range) near.push_back(&crate);
+        if (!crate.pulled && length(crate.position - ship) <= reach.range) near.push_back(&crate);
     std::sort(near.begin(), near.end(),
               [&](const Crate* a, const Crate* b) { return length(a->position - ship) < length(b->position - ship); });
     int taken = 0;
@@ -49,7 +51,7 @@ int LootField::tractor(const LootTable& table, Vec3 ship, float range, bool all,
         room -= volume;
         crate->pulled = true;
         ++taken;
-        if (!all) break;
+        if (grab == Grab::Nearest) break;
     }
     return taken;
 }

@@ -82,7 +82,11 @@ std::vector<Drop> roll_drops(const LootTable& table, const std::vector<Carried>&
 
 // Puts `count` of `item` into the hold as far as the room goes (`hold` is its size, units of volume); returns how many
 // went in. What says volume 0 in its file takes no room.
-int stow(std::map<std::string, int>& cargo, const LootTable& table, const std::string& item, int count, int hold);
+struct Stowage {
+    std::map<std::string, int>& cargo;
+    int hold;
+};
+int stow(Stowage stowage, const LootTable& table, const std::string& item, int count);
 
 // The room the cargo takes.
 float cargo_volume(const std::map<std::string, int>& cargo, const LootTable& table);

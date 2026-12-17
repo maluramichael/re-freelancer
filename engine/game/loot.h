@@ -23,6 +23,14 @@ struct Pickup {
     int count = 0;
 };
 
+// Where the tractor beam holds on: the ship, how far it reaches and the room left in the hold (units of volume).
+struct Reach {
+    Vec3 ship;
+    float range = 0;
+    float room = 0;
+};
+enum class Grab { Nearest, All };
+
 class LootField {
 public:
     // Returns the crate's id. Missions spawn their loot (MsnLoot) the same way.
@@ -30,9 +38,9 @@ public:
     // The crates a wreck leaves, thrown a few metres from where it was and adrift with a share of its speed.
     void leave(const std::vector<Drop>& drops, Vec3 position, Vec3 velocity, Dice& dice);
 
-    // The tractor beam takes hold: the nearest crate within `range` of `ship` (the rest too if `all`) that fits into
-    // `room` units of the hold. Returns how many it took hold of.
-    int tractor(const LootTable& table, Vec3 ship, float range, bool all, float room);
+    // The tractor beam takes hold: the nearest crate within reach (the rest too for Grab::All) that fits into the
+    // room of the hold. Returns how many it took hold of.
+    int tractor(const LootTable& table, Reach reach, Grab grab);
 
     // One tick: crates drift or are pulled, a crate within `reach` of the ship is picked up, an old one is gone.
     // `range` is how far the beam holds on to a crate.

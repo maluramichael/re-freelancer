@@ -168,7 +168,7 @@ RE_TEST(missile_needs_ammunition_and_its_own_key) {
 
 RE_TEST(countermeasures_draw_a_missile_away) {
     for (const float diversion : {1.0f, 0.0f}) {
-        fl::ShipSpec own = hull_only(100);
+        const fl::ShipSpec own = hull_only(100);
         fl::Battle battle;
         const int shooter = battle.add(launcher(missile(), 1), 0, at({0, 0, 0}));
         fl::ShipSpec spec = hull_only(200);
@@ -225,7 +225,7 @@ RE_TEST(mine_is_dropped_behind_seeks_and_spares_its_owner_for_a_while) {
 }
 
 RE_TEST(computer_pilots_launch_and_drop_flares) {
-    fl::ShipSpec hunter = launcher(missile(), 4);
+    const fl::ShipSpec hunter = launcher(missile(), 4);
     fl::Battle battle;
     const int one = battle.add(hunter, 0, at({0, 0, 0}));
     fl::ShipSpec prey = hull_only(1000);

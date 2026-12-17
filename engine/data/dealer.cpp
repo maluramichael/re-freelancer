@@ -55,40 +55,50 @@ struct Goods {
     std::map<std::string, std::string> package_hull;
 };
 
+void read_equipment(const IniSection& section, const std::string& nickname, int price, Catalog& catalog) {
+    std::string item = lower(text_value(section, "equipment"));
+    if (item.empty()) item = nickname;
+    const auto gear = catalog.gear.find(item);
+    if (gear == catalog.gear.end()) return;
+    gear->second.price = price;
+    const IniEntry* ammo = find_entry(section, "free_ammo");
+    if (ammo && ammo->values.size() >= 2) {
+        gear->second.free_ammo = lower(ammo->values[0].text);
+        gear->second.free_count = static_cast<int>(number(ammo->values[1]));
+    }
+}
+
+// "addon = item, hardpoint, count": a mountable piece goes on its hardpoint ("internal": anywhere), the rest into the
+// hold.
+void read_package(const IniSection& section, const std::string& nickname, Catalog& catalog, Goods& goods) {
+    Package package;
+    package.nickname = nickname;
+    for (const IniEntry& entry : section.entries) {
+        if (!same_name(entry.name, "addon") || entry.values.size() < 2) continue;
+        const std::string item = lower(entry.values[0].text);
+        const std::string at = lower(entry.values[1].text);
+        const int count = entry.values.size() > 2 ? static_cast<int>(number(entry.values[2])) : 1;
+        const auto gear = catalog.gear.find(item);
+        if (gear != catalog.gear.end() && gear->second.mountable())
+            package.fittings.push_back({item, at == "internal" ? std::string() : at});
+        else
+            package.hold[item] += count;
+    }
+    goods.package_hull[nickname] = lower(text_value(section, "hull"));
+    catalog.packages[nickname] = std::move(package);
+}
+
 void read_good(const IniSection& section, const Texts& texts, Catalog& catalog, Goods& goods) {
     const std::string kind = lower(text_value(section, "category"));
     const std::string nickname = nickname_of(section);
     const int price = static_cast<int>(value_of(section, "price", 0));
     if (kind == "equipment" || kind == "commodity") {
-        std::string item = lower(text_value(section, "equipment"));
-        if (item.empty()) item = nickname;
-        const auto gear = catalog.gear.find(item);
-        if (gear == catalog.gear.end()) return;
-        gear->second.price = price;
-        const IniEntry* ammo = find_entry(section, "free_ammo");
-        if (ammo && ammo->values.size() >= 2) {
-            gear->second.free_ammo = lower(ammo->values[0].text);
-            gear->second.free_count = static_cast<int>(number(ammo->values[1]));
-        }
+        read_equipment(section, nickname, price, catalog);
     } else if (kind == "shiphull") {
         const std::string name = texts.name(static_cast<std::uint32_t>(value_of(section, "ids_name", 0)));
         goods.hulls[nickname] = {lower(text_value(section, "ship")), name, price};
     } else if (kind == "ship") {
-        Package package;
-        package.nickname = nickname;
-        for (const IniEntry& entry : section.entries) {
-            if (!same_name(entry.name, "addon") || entry.values.size() < 2) continue;
-            const std::string item = lower(entry.values[0].text);
-            const std::string at = lower(entry.values[1].text);
-            const int count = entry.values.size() > 2 ? static_cast<int>(number(entry.values[2])) : 1;
-            const auto gear = catalog.gear.find(item);
-            if (gear != catalog.gear.end() && gear->second.mountable())
-                package.fittings.push_back({item, at == "internal" ? std::string() : at});
-            else
-                package.hold[item] += count;
-        }
-        goods.package_hull[nickname] = lower(text_value(section, "hull"));
-        catalog.packages[nickname] = std::move(package);
+        read_package(section, nickname, catalog, goods);
     }
 }
 

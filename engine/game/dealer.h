@@ -48,6 +48,7 @@ private:
     std::vector<Line> ship_lines(const PlayerState& player) const;
     std::string name_of(const std::string& item) const;
     void act(PlayerState& player, const Line& line, int amount);
+    const char* title_of(int list) const;
     void draw_list(Painter& painter, int list, const PlayerState& player) const;
     void draw_details(Painter& painter, const PlayerState& player) const;
 

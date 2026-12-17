@@ -68,7 +68,7 @@ RE_TEST(beam_ribbons_run_back_from_the_head_and_face_the_eye) {
           "a spear: two ribbons of three, a head");
     spear.head_brightness = 0;
     check(fl::beam_vertices(spear, {}, {0, 0, -1}, {20, 0, 0}).size() / 4 == 6, "no brightness, no head");
-    check(fl::beam_vertices(spear, {}, {0, 0, -1}, {0, 0, 5}).size() > 0, "looking along it does not break it");
+    check(!fl::beam_vertices(spear, {}, {0, 0, -1}, {0, 0, 5}).empty(), "looking along it does not break it");
 }
 
 RE_TEST(beam_is_seen_in_a_picture) {

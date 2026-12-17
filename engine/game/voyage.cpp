@@ -459,7 +459,7 @@ void Voyage::tick() {
     collect_loot();
     skirmish_.tick(space_, helm.trigger);
     for (const Pickup& pickup : skirmish_.take_pickups())
-        stow(player_.cargo, skirmish_.loot_table(), pickup.item, pickup.count, hold());
+        stow({player_.cargo, hold()}, skirmish_.loot_table(), pickup.item, pickup.count);
     if (skirmish_.lost()) destroyed();
 }
 

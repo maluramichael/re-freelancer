@@ -32,7 +32,12 @@ std::vector<Section> ribbon(const BeamStyle& style, float width, std::uint32_t c
     return sections;
 }
 
-void add_ribbon(std::vector<Vertex>& out, const std::vector<Section>& sections, Vec3 head, Vec3 back, Vec3 side) {
+struct Frame {
+    Vec3 head, back, side;
+};
+
+void add_ribbon(std::vector<Vertex>& out, const std::vector<Section>& sections, const Frame& frame) {
+    const auto& [head, back, side] = frame;
     for (size_t i = 0; i + 1 < sections.size(); ++i) {
         const Section& a = sections[i];
         const Section& b = sections[i + 1];
@@ -56,8 +61,8 @@ std::vector<Vertex> beam_vertices(const BeamStyle& style, Vec3 head, Vec3 direct
     Vec3 side = cross(back, eye - head);
     side = length(side) > 1e-4f ? normalize(side) : normalize(cross(back, Vec3{0, 1, 0}));
     std::vector<Vertex> out;
-    add_ribbon(out, ribbon(style, style.head_width, style.outer, style.tail), head, back, side);
-    add_ribbon(out, ribbon(style, style.core_width, style.core, style.tail), head, back, side);
+    add_ribbon(out, ribbon(style, style.head_width, style.outer, style.tail), {head, back, side});
+    add_ribbon(out, ribbon(style, style.core_width, style.core, style.tail), {head, back, side});
     // The head (the file's head texture, so `head_brightness`) is a diamond in the plane of the ribbons; 0 hides it.
     if (style.head_brightness > 0) {
         const Vec3 up = back * (style.head_width * 0.75f);
@@ -67,7 +72,7 @@ std::vector<Vertex> beam_vertices(const BeamStyle& style, Vec3 head, Vec3 direct
             out.push_back({corner, {0, 1, 0}, glow, 0, 0});
     }
     if (style.bolt && style.sec_core_width > 0)
-        add_ribbon(out, ribbon(style, style.sec_core_width, style.sec_core, style.tail), head, back, side);
+        add_ribbon(out, ribbon(style, style.sec_core_width, style.sec_core, style.tail), {head, back, side});
     return out;
 }
 

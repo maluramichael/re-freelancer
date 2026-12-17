@@ -124,7 +124,9 @@ private:
     void damage(int id, const Shot& shot, Vec3 at);
     // battle_weapons.cpp: missiles, mines and countermeasures.
     int lock_for(int id, const Fighter& own, const GunArch& gun) const;
-    void steer(Shot& shot);                            // thrust, drag and the seeker
+    void steer(Shot& shot);  // thrust, drag and the seeker
+    void steer_mine(Shot& shot);
+    bool seek_point(Shot& shot, Vec3& point);
     int near_victim(const Shot& shot, Vec3 at) const;  // the ship its fuse sees, 0 for none
     void blast(const Shot& shot, Vec3 at, int victim);
     bool spent_on_decoy(Shot& shot, Vec3 at);

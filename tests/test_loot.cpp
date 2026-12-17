@@ -22,7 +22,7 @@
 using re::test::check;
 
 namespace {
-constexpr bool kEnglish = false, kAll = true, kNearest = false;
+constexpr bool kEnglish = false;
 
 fl::LootTable made_up() {
     fl::LootTable table;
@@ -109,11 +109,12 @@ RE_TEST(wreck_drops_follow_the_rules) {
 RE_TEST(hold_takes_loot_as_far_as_it_has_room) {
     const fl::LootTable table = made_up();
     std::map<std::string, int> cargo;
-    check(fl::stow(cargo, table, "ore", 4, 5) == 2 && cargo["ore"] == 2, "two ore of volume 2 into 5 units");
-    check(fl::stow(cargo, table, "ore", 1, 5) == 0, "no room left");
-    check(fl::stow(cargo, table, "GUN", 3, 5) == 1 && cargo["gun"] == 1, "a gun of volume 1 takes one unit, any case");
+    check(fl::stow({cargo, 5}, table, "ore", 4) == 2 && cargo["ore"] == 2, "two ore of volume 2 into 5 units");
+    check(fl::stow({cargo, 5}, table, "ore", 1) == 0, "no room left");
+    check(fl::stow({cargo, 5}, table, "GUN", 3) == 1 && cargo["gun"] == 1,
+          "a gun of volume 1 takes one unit, any case");
     check(fl::cargo_volume(cargo, table) == 5, "the hold is full");
-    check(fl::stow(cargo, table, "gun", 1, 100) == 1 && cargo["gun"] == 2, "a larger hold takes more");
+    check(fl::stow({cargo, 100}, table, "gun", 1) == 1 && cargo["gun"] == 2, "a larger hold takes more");
 }
 
 RE_TEST(tractor_pulls_the_nearest_crate_and_the_hold_decides) {
@@ -122,13 +123,14 @@ RE_TEST(tractor_pulls_the_nearest_crate_and_the_hold_decides) {
     field.spawn("ore", 1, {0, 0, -400}, {});
     field.spawn("gun", 1, {0, 0, -100}, {});
     field.spawn("gun", 1, {0, 0, -3000}, {});
-    check(field.tractor(table, {}, 1500, kNearest, 10) == 1, "one crate, the nearest");
+    check(field.tractor(table, {{}, 1500, 10}, fl::Grab::Nearest) == 1, "one crate, the nearest");
     check(field.crates()[1].pulled && !field.crates()[0].pulled, "the gun at 100 m");
     fl::LootField second;
     second.spawn("ore", 1, {0, 0, -400}, {});
     second.spawn("gun", 1, {0, 0, -100}, {});
     second.spawn("gun", 1, {0, 0, -3000}, {});
-    check(second.tractor(table, {}, 1500, kAll, 1) == 1 && second.crates()[1].pulled && !second.crates()[0].pulled,
+    check(second.tractor(table, {{}, 1500, 1}, fl::Grab::All) == 1 && second.crates()[1].pulled &&
+              !second.crates()[0].pulled,
           "all in reach, but only what fits: the ore of volume 2 stays");
     std::vector<fl::Pickup> got;
     for (int i = 0; i < 600 && got.empty(); ++i) got = second.step({}, 25, 1500);
@@ -137,7 +139,7 @@ RE_TEST(tractor_pulls_the_nearest_crate_and_the_hold_decides) {
     // A crate beyond the reach is let go again.
     fl::LootField far;
     far.spawn("gun", 1, {0, 0, -1400}, {});
-    far.tractor(table, {}, 1500, kAll, 10);
+    far.tractor(table, {{}, 1500, 10}, fl::Grab::All);
     far.step({0, 0, 5000}, 25, 1500);
     check(!far.crates()[0].pulled, "the beam loses a crate that is out of its reach");
     // Free crates come to rest.
@@ -157,7 +159,7 @@ RE_TEST_DATA(data_loot_files) {
         known += table.kinds.count(rule.first) > 0;
         crated += table.crate_of(rule.first) != nullptr;
         lootable_ruled += table.lootable.count(rule.first) > 0;
-        wrong += !(rule.second.percent >= 0 && rule.second.percent <= 100 && rule.second.most >= rule.second.fewest);
+        wrong += rule.second.percent < 0 || rule.second.percent > 100 || rule.second.most < rule.second.fewest;
     }
     check(wrong == 0, "every rule has a chance of 0 to 100 and a count range");
     re::test::progress("loot_rules_with_item", known, static_cast<int>(table.rules.size()));
@@ -171,8 +173,8 @@ RE_TEST_DATA(data_loot_files) {
     check(models == 29, "all crates have a model file");
     wrong = 0;
     for (const fl::PhantomRule& phantom : table.phantoms)
-        wrong += !(phantom.level_low <= phantom.level_high && phantom.fewest <= phantom.most &&
-                   table.kinds.count(phantom.item));
+        wrong += phantom.level_low > phantom.level_high || phantom.fewest > phantom.most ||
+                 table.kinds.count(phantom.item) == 0;
     check(wrong == 0, "every phantom has levels, counts and an item");
     const std::map<std::string, int> levels = fl::load_pilot_levels(install);
     check(levels.size() > 100 && levels.at("fc_lr_pi_fighter_loadout01") == 1, "the pilots' levels, d1 to d25");
@@ -211,13 +213,10 @@ RE_TEST_DATA(data_tractor_and_wrecks_of_the_original) {
     check(leaves > 30 && leaves < 270 && strange == 0, "now and then, and never what it did not have");
 }
 
-// In a flight: ships destroy each other, the wrecks leave crates, the tractor brings them into the hold.
-RE_TEST_DATA(data_voyage_wrecks_leave_loot_that_the_tractor_collects) {
-    const fl::Install install = fl::open_install(game_dir);
-    const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, kEnglish);
-    voyage.launch("Li01_01_Base");
-    for (int i = 0; i < 80; ++i) voyage.advance(0.1);
+namespace {
+
+// Twelve ships on two sides shoot each other down in front of the player; returns how many are dead after a while.
+int make_wrecks(fl::Voyage& voyage) {
     fl::Skirmish& fight = voyage.skirmish();
     fight.join(voyage.space());
     fight.battle().protect(fight.player(), 1);
@@ -242,6 +241,20 @@ RE_TEST_DATA(data_voyage_wrecks_leave_loot_that_the_tractor_collects) {
             dead += !ship || !ship->alive;
         }
     }
+    return dead;
+}
+
+}  // namespace
+
+// In a flight: ships destroy each other, the wrecks leave crates, the tractor brings them into the hold.
+RE_TEST_DATA(data_voyage_wrecks_leave_loot_that_the_tractor_collects) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kEnglish);
+    voyage.launch("Li01_01_Base");
+    for (int i = 0; i < 80; ++i) voyage.advance(0.1);
+    fl::Skirmish& fight = voyage.skirmish();
+    const int dead = make_wrecks(voyage);
     const size_t crates = fight.loot().crates().size();
     std::printf("     %d wrecks left %zu crates\n", dead, crates);
     check(dead >= 6, "the ships shoot each other down");
@@ -252,7 +265,7 @@ RE_TEST_DATA(data_voyage_wrecks_leave_loot_that_the_tractor_collects) {
         volume += fight.loot_table().volume(crate.item) * static_cast<float>(crate.count);
         pieces += crate.count;
     }
-    check(voyage.show(16.0f / 9).draws.size() > 0, "the scene with crates can be built");
+    check(!voyage.show(16.0f / 9).draws.empty(), "the scene with crates can be built");
     int before = 0;
     for (const auto& entry : voyage.player().cargo) before += entry.second;
     // The wrecks drifted off while the ships fought; the player flies to them and stops.

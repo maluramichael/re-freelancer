@@ -49,6 +49,7 @@ A draw marked `front` (the cockpit) comes after the world: both renderers clear 
 | `game/field` | the rocks around a place: a field's cube repeated on a grid, the same every time |
 | `game/space` | the player's ship in a sector: orders (goto, dock), trade lanes, jumps, collisions, events |
 | `game/pilot` | the autopilot: a route across systems, given as the orders a player would give |
+| `data/mission`, `game/mission` | a story mission read from its ini and run; `MissionWorld` and `MissionEvent` are its only tie to the game |
 | `game/flight_view` | chase camera or cockpit view, sky, fog, sun glow |
 | `game/cockpit` | the cockpit model of the ship from its ini, and the eye at the camera node inside it |
 | `game/nav_map` | the map of a system, our own drawing: places seen from above and as a list; a chosen one becomes the target |

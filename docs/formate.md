@@ -172,3 +172,74 @@ Offen: von den Feldern wirkt nur die Schwerkraft (Luft, Radial, Turbulenz, Kolli
 | Zonenformen | `SPHERE`, `ELLIPSOID`, `BOX`, `CYLINDER`, `RING` | Quader als volle Seitenlängen, Zylinder entlang Y: Annahme |
 | Himmel | `[Background] basic_stars, nebulae`; Materialtyp `Nebula` wird addiert, Typen mit `Oc`/`Ot` nach Alpha gemischt, Farben je Eckpunkt | am Bild geprüft |
 
+
+## Missionen (Welle 6)
+
+Je Story-Mission eine BINI-Datei `DATA/MISSIONS/<Name>/<Name>.ini`, 14 Stück (M01a, M01b, M02 bis M13). Zahlen stehen als Zahlen darin, nicht als Text. Leser: `engine/data/mission.cpp`, Ablauf: `engine/game/mission.cpp` und `mission_actions.cpp`, Schnittstelle zum Spiel: `engine/game/mission_world.h`.
+
+"Belegt" heißt hier: alle 14 Dateien werden gelesen, und M01a und M01b laufen mit einem Stellvertreter für Spiel und Spieler bis zum Erfolg (`tests/test_mission_data.cpp`; 167 von 254 und 119 von 183 Triggern lösen dabei aus). Das belegt den Aufbau und die Verkettung. Was ein Argument bedeutet, ist aus Namen und Werten geschlossen und **nicht** am Original gemessen.
+
+| Abschnitt | Inhalt |
+|---|---|
+| `[Mission]` | Titel und Angebot (Textnummern), Belohnung, `npc_ship_file` |
+| `[Trigger]` | `nickname`, `InitState = ACTIVE` (wartet von Anfang an), `repeatable`, `Cnd_*` Bedingungen, `Act_*` Aktionen |
+| `[MsnShip]` | Schiff: `NPC`, `label` (mehrfach), `position`, `orientation`, `rel_pos = Abstand min, Objekt, Abstand max`, `arrival_obj`, `jumper`, `random_name`, `init_objectives` (Befehlsliste) |
+| `[NPC]` | Pilot: `affiliation`, `npc_ship_arch`, Stimme, Name, Kostüm. Schiff und Ausrüstung zum `npc_ship_arch` stehen in `npc_ship_file` oder `MISSIONS/npcships.ini` (`ship_archetype`, `loadout`) |
+| `[MsnFormation]` | Form, Ort, `ship` je Mitglied (das erste führt), `label` |
+| `[MsnSolar]` | Station, Wrack, Kiste: `archetype`, `loadout`, `faction`, Ort |
+| `[ObjList]` | Befehlsliste eines Schiffs, der Reihe nach |
+| `[Dialog]` | `line = Sprecher, Hörer, Sprachzeile[, Pause]`, eine nach der anderen |
+| `[NNObjective]` | Missionsziel: `type = ids, Textnummer` oder `navmarker\|rep_inst, System, Textnummer, Textnummer, x, y, z[, Objekt]` |
+| `[MsnLoot]` | Beute |
+| `[MsnRandEnc]` | Zufallsbegegnungen der Mission; nur aufbewahrt, noch nicht ausgewertet |
+
+### Ablauf
+
+Ein Trigger ist aus, wartet oder hat ausgelöst. `Act_ActTrig` lässt ihn warten, `Act_DeactTrig` nimmt ihn zurück. Sind alle Bedingungen erfüllt, laufen die Aktionen der Reihe nach; mit `repeatable` wartet er danach wieder. Ereignisse (Abschuss, Treffer, Sprachzeile zu Ende, Landung) zählen nur, solange der Trigger wartet. `Act_ChangeState = SUCCEED` oder `FAIL, Textnummer` beendet die Mission. Annahme: ein Trigger löst je Schritt höchstens einmal aus.
+
+Ein Name in Bedingungen und Aktionen ist ein Schiff, eine Station, ein `label`, eine Formation, `Player` oder ein Objekt des Systems. Die Groß- und Kleinschreibung zählt nicht.
+
+### Bedingungen
+
+| `Cnd_` | Argumente (Bedeutung meist vermutet) |
+|---|---|
+| `True` | keine |
+| `Timer` | Sekunden seit Beginn des Wartens |
+| `WatchTrigger` | Trigger, `ON`/`ACTIVE` (wartet), `OFF` (wartet nicht), `COMPLETE` (hat ausgelöst) |
+| `Destroyed` | Ziel, Anzahl (-1: keines mehr da), Grund, Täter. Der Grund wird nicht ausgewertet |
+| `DistShip` | `inside`/`outside`, a, b, Abstand[, Sekunden am Stück, `TICK_AWAY`] |
+| `DistVec` | `inside`/`outside`, Name, x, y, z, Abstand[, Sekunden, `TICK_AWAY`] |
+| `DistVecLbl` | `inside`, `any`, Label, x, y, z, Abstand |
+| `HealthDec` | Schiff, Anteil, auf den die Hülle gefallen ist |
+| `ProjHit`, `ProjHitShipToLbl` | Ziel, Treffer[, Schütze] |
+| `CommComplete` | Sprachzeile |
+| `SpaceEnter`, `SpaceExit`, `BaseEnter`, `BaseExit`, `LaunchComplete` | Start, Landung; Basis bzw. Schiff |
+| `LocEnter`, `CharSelect` | Raum und Basis; Figur, Raum, Basis |
+| `TLEntered`, `TLExited` | Schiff, Ring, nächster Ring; Schiff, (Einstieg,) Ausstieg |
+| `PlayerManeuver` | `Dock` mit Ziel oder `formation` (`inverse`: verlassen) |
+| `NPCSystemEnter` | System, Schiffe |
+| `RTCDone`, `MsnResponse`, `PopUpDialog` | Raumskript zu Ende, Angebot angenommen oder abgelehnt, Fenster geschlossen |
+
+### Aktionen und Befehle
+
+Vom Ablauf selbst oder über einen eigenen Aufruf der Schnittstelle: `ActTrig`, `DeactTrig`, `ChangeState`, `StartDialog`, `SendComm`, `EtherComm` (Funkspruch mit Gesicht), `SpawnShip`, `SpawnFormation`, `SpawnSolar`, `Destroy` (`SILENT` zählt nicht als Abschuss), `GiveObjList`, `RelocateShip`, `MovePlayer`, `SetInitialPlayerPos`, `SetVibe*` (wer wen wie sieht), `SetNNObj`, `PlayerCanDock`, `PlayerCanTradelane`.
+
+Alle anderen Aktionen von M01a und M01b gehen mit ihren Argumenten an `MissionWorld::act` (`MissionActKind`); meldet das Spiel "nicht getan", merkt sich der Ablauf den Namen.
+
+`[ObjList]`: `GotoVec`, `GotoShip`, `GotoSpline` (Flugart zuerst), `Dock`, `Follow`, `StayInRange` (Schiff oder Punkt, Abstand), `MakeNewFormation`, `BreakFormation`, `Delay`, `Avoidance`, `SetPriority`, `SetLifetime`.
+
+### Eigenheiten der Dateien
+
+- M01a nennt fünf Trigger, die es nicht gibt, M01b einen (belegt). Der Ablauf übergeht sie und führt sie in `dangling()`.
+- M01a definiert drei Schiffe und eine Formation zweimal (belegt). Dass die erste Definition gilt, ist angenommen.
+- Die Zahlen zu `REP_FRIEND_MAXIMUM` bis `REP_HOSTILE_MAXIMUM` (1 bis -1) sind gesetzt, nicht gemessen.
+- Pfade stehen mit einem oder zwei Backslashes darin (belegt).
+
+### Offen: M02 bis M13
+
+Sie werden gelesen, aber nicht vollständig ausgeführt. Was fehlt, meldet `mission_unhandled`; eine unbekannte Bedingung wird nie wahr.
+
+- Bedingungen: `SystemEnter`, `SystemExit`, `PlayerLaunch`, `InSpace`, `InZone`, `InTradelane`, `JumpInComplete`, `LocExit`, `DistCircle`, `EncLaunched`, `TetherBroke`, `WatchVibe`, `LootAcquired`, `CargoScanned`, `HasMsn`
+- Aktionen: `SetRep`, `NNPath`, `SetVibeOfferBaseHack`, `Jumper`, `SetPriority`, `SetOrient`, `DisableFriendlyFire`, `DisableEnc`, `DockRequest`, `RemoveCargo`, `GiveMB`, `RpopTLAttacksEnabled`
+- Befehle: `FollowPlayer`, `Idle`, `StayOutOfRange`
+- Abschnitte: `[MetaBehavior]`, `[Constants]`

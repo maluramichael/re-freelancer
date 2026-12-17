@@ -6,7 +6,7 @@
 
 An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later, with a native macOS build planned. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
 
-"New game" starts on Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods and take off: flight with mouse and keyboard, chase camera or cockpit, a system map, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds, drawn with Direct3D 9 (GDI as fallback). An autopilot can take you to any base, using only the orders a player has. Ships can fight with hull, shield, energy and guns read from the game files, and computer pilots fly them, but no mission brings enemies into the game yet, so it is not a finished game. Cruise and trade lane speed are estimates.
+"New game" starts with the first story mission: a radio talk in space, objectives, an escort, a fight with pirates and the way to Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods and take off: flight with mouse and keyboard, chase camera or cockpit, a system map, shooting, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds and effects, drawn with Direct3D 9 (GDI as fallback). An autopilot plays the first mission with only the orders a player has. There are no later missions yet, so it is not a finished game. Cruise and trade lane speed are estimates.
 
 ## Status
 
@@ -29,7 +29,7 @@ The pictures are drawn by this engine from the original game data. The art in th
 
 ## Install
 
-`re-freelancer-setup.exe` installs the engine and its launcher for the current user, without administrator rights. It contains no part of the game: it looks for your installation of Freelancer and asks for the folder if it finds none. It is not signed, so Windows SmartScreen warns on the first start. Uninstalling keeps your save and settings. There is no published release yet; build the setup with `pwsh -File tools/build-setup.ps1`.
+`re-freelancer-setup.exe` installs the engine and its launcher for the current user, without administrator rights. It contains no part of the game: it looks for your installation of Freelancer and asks for the folder if it finds none. It is not signed, so Windows SmartScreen warns on the first start. Uninstalling keeps your save and settings. Download it from the [releases](https://github.com/maluramichael/re-freelancer/releases) page, or build it with `pwsh -File tools/build-setup.ps1`.
 
 ## Requirements
 

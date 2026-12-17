@@ -4,12 +4,14 @@
 // mission's save point, as for a player.
 #include <cstdio>
 #include <cstdlib>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "core/bmp.h"
 #include "core/text.h"
 #include "data/install.h"
+#include "data/save.h"
 #include "data/texts.h"
 #include "game/voyage.h"
 #include "platform/text.h"
@@ -166,4 +168,48 @@ RE_TEST_DATA(data_story_first_mission_flown) {
           "M01a flown to success; after " + std::to_string(static_cast<int>(pilot.time)) + " s, objective " +
               voyage.story()->objective() + ", waiting:" + waiting(runner));
     check(fl::same_name(voyage.docked(), "Li01_02_Base"), "M01a ends docked at the second base: " + voyage.docked());
+}
+
+// Saved at the mission's second save point, a new start loads that and the autopilot plays on to the success: the way
+// "Load game" goes. The file is read from its text, as the front end reads it.
+// ponytail: the second one, because the fight after the first is not won by the autopilot from a save (the ships of
+// the save are made anew there, not the ones that the fight began with).
+RE_TEST_DATA(data_story_goes_on_from_a_save_point) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    std::string saved;
+    {
+        fl::Voyage voyage(install, texts, kGerman);
+        std::set<std::string> points;
+        voyage.on_save([&](const fl::PlayerState& player) {
+            if (player.resume.empty()) return;
+            points.insert(player.resume);
+            if (points.size() == 2) saved = fl::player_text(player);
+        });
+        voyage.begin_mission("M01a", nullptr);
+        Autopilot pilot{voyage};
+        while (pilot.time < kLongest && saved.empty() &&
+               voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
+            pilot.step();
+        check(!saved.empty(), "the mission saves at its second save point");
+    }
+    const fl::PlayerState player = fl::parse_player(fl::Bytes(saved.begin(), saved.end()));
+    check(player.mission == "M01a" && !player.resume.empty() && player.done.empty(), "a mission under way: " + saved);
+
+    fl::Voyage voyage(install, texts, kGerman);
+    fl::PlayerState last;
+    voyage.on_save([&](const fl::PlayerState& state) { last = state; });
+    voyage.set_player(player);
+    voyage.resume_mission(player.mission, player.resume, nullptr);
+    check(voyage.story() && voyage.story()->saved() == player.resume, "the mission waits at its save point");
+    Autopilot pilot{voyage};
+    const fl::MissionRunner& runner = voyage.story()->runner();
+    while (pilot.time < kLongest && runner.outcome() == fl::MissionOutcome::Running) pilot.step();
+    check(runner.outcome() == fl::MissionOutcome::Succeeded, "M01a flown on from the save to success; objective " +
+                                                                 voyage.story()->objective() +
+                                                                 ", waiting:" + waiting(runner));
+    check(fl::same_name(voyage.docked(), "Li01_02_Base"), "docked at the second base: " + voyage.docked());
+    check(last.done == std::vector<std::string>{"M01a"} && last.mission.empty() && last.resume.empty(),
+          "the save now says the mission is done");
 }

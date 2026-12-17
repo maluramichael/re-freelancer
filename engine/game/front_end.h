@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "audio/mixer.h"
+#include "config/keys.h"
 #include "config/settings.h"
 #include "data/install.h"
 #include "data/scenery.h"
@@ -86,6 +87,11 @@ private:
     void menu_key(int code);
     void options_key(int code);
     void options_changed();
+    void click_options(int x, int y);           // a click on the settings screen
+    void key_changed(const char* id, int key);  // a key of the settings screen was set
+    void reset_keys();
+    bool capture_key(int code);  // true if a key to be bound took it
+    void use_controls();         // tells the flight
     int item_at(int x, int y) const;
     void draw_menu(Painter& painter) const;
     void draw_options(Painter& painter);
@@ -99,6 +105,8 @@ private:
     std::string save_file_;
     IniFile& ini_;
     Settings settings_;
+    KeyBindings keys_;   // of the ini, as the options last showed them
+    int modifiers_ = 0;  // kKeyShift and kKeyControl while held
     Mixer& mixer_;
     TextCache texts_;
     bool changed_ = false;

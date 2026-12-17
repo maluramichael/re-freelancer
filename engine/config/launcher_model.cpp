@@ -1,9 +1,13 @@
 #include "config/launcher_model.h"
 
+#include "config/keys.h"
+
 namespace fl {
 
-const std::vector<LauncherField>& launcher_fields() {
-    static const std::vector<LauncherField> fields = {
+namespace {
+
+std::vector<LauncherField> make_fields() {
+    std::vector<LauncherField> fields = {
         {"Game", "Game folder", FieldKind::Text, nullptr, nullptr, "-data", nullptr, ""},
         {"Game", "Skip intro films", FieldKind::Check, "game", "skip_intro", "-skipintro", nullptr, "1"},
         {"Graphics", "Window", FieldKind::Choice, "display", "window", nullptr, "windowed|borderless", "windowed"},
@@ -12,6 +16,14 @@ const std::vector<LauncherField>& launcher_fields() {
         {"Graphics", "Renderer", FieldKind::Choice, "display", "renderer", "-renderer", "auto|gdi", "auto"},
         {"Sound", "Music (0 to 100)", FieldKind::Number, "audio", "music", nullptr, nullptr, "70"},
         {"Sound", "Sounds (0 to 100)", FieldKind::Number, "audio", "sound", nullptr, nullptr, "100"},
+        {"Controls", "Mouse sensitivity (10 to 100)", FieldKind::Number, "controls", "mouse_sensitivity", nullptr,
+         nullptr, "50"},
+    };
+    // One field per key of the bindings, written as its name ("Shift+W", "F2", "none").
+    for (const KeyRow& row : key_rows())
+        fields.push_back(
+            {"Controls", row.english, FieldKind::Text, "controls", row.id, nullptr, nullptr, row.fallback});
+    const std::vector<LauncherField> developer = {
         {"Developer", "Start at (base or object)", FieldKind::Text, nullptr, nullptr, "-start", nullptr, ""},
         {"Developer", "Autopilot to base", FieldKind::Text, nullptr, nullptr, "-autopilot", nullptr, ""},
         {"Developer", "Time factor", FieldKind::Number, nullptr, nullptr, "-timefactor", nullptr, ""},
@@ -22,6 +34,14 @@ const std::vector<LauncherField>& launcher_fields() {
         {"Developer", "Write picture to", FieldKind::Text, nullptr, nullptr, "-shot", nullptr, ""},
         {"Developer", "Check installation", FieldKind::Check, nullptr, nullptr, "-check", nullptr, "0"},
     };
+    fields.insert(fields.end(), developer.begin(), developer.end());
+    return fields;
+}
+
+}  // namespace
+
+const std::vector<LauncherField>& launcher_fields() {
+    static const std::vector<LauncherField> fields = make_fields();
     return fields;
 }
 

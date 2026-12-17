@@ -8,6 +8,7 @@
 #include <set>
 #include <string>
 
+#include "config/keys.h"
 #include "data/install.h"
 #include "data/save.h"
 #include "data/texts.h"
@@ -34,6 +35,10 @@ public:
     // Starts a story mission where it begins. Without a mixer (nullptr) its radio is silent.
     // Throws std::runtime_error if the mission or its system cannot be read.
     void begin_mission(const std::string& name, Mixer* mixer);
+    // Goes on with a saved game: the mission begins again and waits at `trigger` (a Save act named it), where it
+    // was saved. Without a trigger, or one the mission does not have, it begins from the start.
+    // Throws std::runtime_error if the mission or its system cannot be read.
+    void resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer);
     Story* story() { return story_.get(); }  // nullptr without a mission
     Visit* visit() { return visit_.get(); }  // while docked
     const FlightView& view() const { return view_; }
@@ -59,8 +64,12 @@ public:
     void refit();
     // The dealer of this room of the base, nullptr if it has none.
     Dealer* dealer() { return dealer_.get(); }
-    // Called with the state to keep whenever one lands or takes off.
+
+    // Called with the state to keep whenever one lands, takes off, at a save point of the mission and when it ends.
     void on_save(std::function<void(const PlayerState&)> save) { save_ = std::move(save); }
+    void save() const;
+    // The keys and the mouse as the player set them (defaults without a call).
+    void set_controls(const KeyBindings& keys, int mouse_sensitivity);
     // Lets the autopilot fly to a base.
     void fly_to(const std::string& base);
 
@@ -82,7 +91,7 @@ public:
     Skirmish& skirmish() { return skirmish_; }             // ships, shots and damage
     const std::string& docked() const { return docked_; }  // the base, "" in flight
     // For the sounds: the thruster key, and what is chosen on a base (button, person, ware).
-    bool thrusting() const { return held_.count(0x09) > 0; }
+    bool thrusting() const { return keys_.held(KeyAction::Thruster, held_); }
     std::array<int, 3> choice() const {
         return {visit_ ? visit_->chosen() : 0, talk_ ? talk_->chosen() : -1,
                 trade_    ? trade_->chosen()
@@ -103,11 +112,12 @@ private:
     void open_counter();  // the list of the room: the trader's wares, the people of the bar, the dealers' goods
     void open_dealer(Dealer::Kind kind);
     void close_counter();
-    void save() const;
+    void note_outcome();  // a finished mission goes into the save
     std::string place_name(const std::string& base) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
     void draw_target(Painter& painter) const;
     void draw_status(Painter& painter) const;
+    std::string key_hint() const;
 
     Install install_;
     const Texts& texts_;
@@ -118,6 +128,8 @@ private:
     NavMap map_{texts_, german_};
     Skirmish skirmish_;
     std::unique_ptr<Pilot> pilot_;
+    KeyBindings keys_;
+    float mouse_reach_ = 0.6f;  // this far from the middle the ship turns at full rate
     std::set<int> held_;
     Controls once_;  // switches pressed since the last tick
     float pointer_x_ = 0, pointer_y_ = 0;

@@ -242,6 +242,7 @@ bool Story::player_act(const MissionAct& act) {
             return true;
         case MissionActKind::Save:
             saved_ = text_arg(act, 0);
+            voyage_.save();
             return true;
         case MissionActKind::Money:
             voyage_.pay(static_cast<int>(number_arg(act, 0)));

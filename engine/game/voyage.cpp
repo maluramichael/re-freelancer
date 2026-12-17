@@ -11,18 +11,17 @@ namespace fl {
 namespace {
 
 // Virtual key codes, so that the logic also builds without windows.h. The keys are those of the original.
-constexpr int kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kControl = 0x11, kSpace = 0x20, kLeft = 0x25, kUp = 0x26,
-              kRight = 0x27, kDown = 0x28, kF2 = 0x71, kF3 = 0x72, kF5 = 0x74, kF6 = 0x75, kF9 = 0x78;
-// From DATA/INTERFACE/KeyMap.ini: all guns fire on the right mouse button, those ahead on this key too.
-constexpr int kRightButton = 0x02, kFireForward = 0xDE;
-constexpr float kMouseReach = 0.6f;  // this far from the middle the ship turns at full rate
+constexpr int kEnter = 0x0D, kF5 = 0x74, kF9 = 0x78;
+// The mouse turns the ship at full rate this far from the middle at the original's default sensitivity (50).
+constexpr float kMouseReach = 0.6f;
+constexpr int kDefaultSensitivity = 50;
 constexpr float kDeadZone = 0.04f;
 constexpr double kMessageSeconds = 6;
 constexpr char kMissionLoadout[] = "msn_playerloadout";
 
-float deflection(float from_middle) {
+float deflection(float from_middle, float reach) {
     if (std::fabs(from_middle) < kDeadZone) return 0;
-    return std::max(-1.0f, std::min(1.0f, from_middle / kMouseReach));
+    return std::max(-1.0f, std::min(1.0f, from_middle / reach));
 }
 
 std::string distance_text(float metres) {
@@ -83,6 +82,12 @@ void Voyage::refit() {
     }
 }
 
+void Voyage::set_controls(const KeyBindings& keys, int mouse_sensitivity) {
+    keys_ = keys;
+    // More sensitivity: the full rate is reached nearer to the middle.
+    mouse_reach_ = kMouseReach / (static_cast<float>(std::max(1, mouse_sensitivity)) / kDefaultSensitivity);
+}
+
 void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     auto story = std::make_unique<Story>(*this, install_, texts_, name, mixer);
     story->set_german(german_);
@@ -123,6 +128,16 @@ void Voyage::launch(const std::string& place) {
 }
 
 // Without rooms (a damaged or unknown set) one still stands there and can launch.
+void Voyage::resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer) {
+    begin_mission(name, mixer);
+    if (trigger.empty() || !story_->restore(trigger)) return;
+    const std::string system = story_->system_of(trigger);
+    if (system.empty() || same_name(system, space_.sector().system)) return;
+    space_.enter(system);
+    skirmish_.enter(space_.sector().system);
+    skirmish_.join(space_);
+}
+
 void Voyage::land(const std::string& base) {
     // A mission puts the player on a base of another system.
     const auto found = bases_.find(lower(base));
@@ -145,8 +160,25 @@ void Voyage::land(const std::string& base) {
     save();
 }
 
+// The mission under way goes into the save with its last save point; the player's state is the rest.
 void Voyage::save() const {
-    if (save_) save_(player_);
+    if (!save_) return;
+    PlayerState state = player_;
+    state.mission.clear();
+    state.resume.clear();
+    if (story_ && story_->runner().outcome() == MissionOutcome::Running) {
+        state.mission = story_->name();
+        state.resume = story_->saved();
+    }
+    save_(state);
+}
+
+void Voyage::note_outcome() {
+    if (!story_ || story_->runner().outcome() != MissionOutcome::Succeeded) return;
+    for (const std::string& done : player_.done)
+        if (same_name(done, story_->name())) return;
+    player_.done.push_back(story_->name());
+    save();
 }
 
 void Voyage::close_counter() {
@@ -224,21 +256,25 @@ void Voyage::fly_to(const std::string& base) {
 }
 
 void Voyage::press(int code) {
-    if (story_ && story_->press(code)) return;
+    // Story and Skirmish know their keys by the defaults; they are told the one that belongs to what was pressed.
+    const int relayed = keys_.relay(code, KeyBindings::modifiers(held_));
+    if (story_ && relayed && story_->press(relayed)) return;
     if (visit_ && code != kF5 && code != kF9) {
         base_key(code);
         return;
     }
     if (view_key(code)) return;
     held_.insert(code);
-    const bool shift = held_.count(kShift) > 0;
-    if (code == 'W' && shift) once_.toggle_cruise = true;
-    if (code == 'Z') once_.toggle_engine = true;
-    if (code == 'T') space_.select_next(shift ? -1 : 1);
-    skirmish_.press(code);
-    if (code == kF2) space_.order(Order::Goto);
-    if (code == kF3) space_.order(Order::Dock);
-    if (code == kSpace) mouse_flight_ = !mouse_flight_;
+    const int modifiers = KeyBindings::modifiers(held_);
+    const auto is = [&](KeyAction action) { return keys_.matches(action, code, modifiers); };
+    if (is(KeyAction::Cruise)) once_.toggle_cruise = true;
+    if (is(KeyAction::EngineKill)) once_.toggle_engine = true;
+    if (is(KeyAction::NextTarget)) space_.select_next(1);
+    if (is(KeyAction::PrevTarget)) space_.select_next(-1);
+    if (relayed) skirmish_.press(relayed);
+    if (is(KeyAction::Goto)) space_.order(Order::Goto);
+    if (is(KeyAction::Dock)) space_.order(Order::Dock);
+    if (is(KeyAction::MouseFlight)) mouse_flight_ = !mouse_flight_;
     if (code == kEnter && !docked_.empty()) undock();
     if (code == kF5) snapshot_ = {true, space_.sector().system, space_.ship(), space_.target()};
     if (code == kF9 && snapshot_.taken) {
@@ -263,8 +299,9 @@ void Voyage::base_key(int code) {
 }
 
 bool Voyage::view_key(int code) {
-    if (code == kF6) map_.toggle();
-    if (code == 'V' && held_.count(kControl)) view_.toggle_cockpit();
+    const int modifiers = KeyBindings::modifiers(held_);
+    if (keys_.matches(KeyAction::Map, code, modifiers)) map_.toggle();
+    if (keys_.matches(KeyAction::Cockpit, code, modifiers)) view_.toggle_cockpit();
     if (!map_.press(code, space_)) return false;
     pilot_.reset();
     return true;
@@ -301,17 +338,16 @@ bool Voyage::cancel() {
 }
 
 Controls Voyage::controls() const {
-    const auto down = [this](int code) { return held_.count(code) > 0; };
+    const auto down = [this](KeyAction action) { return keys_.held(action, held_); };
     Controls controls = once_;
-    const bool forward = (down('W') && !down(kShift)) || down(kUp);
-    controls.throttle = (forward ? 1.0f : 0.0f) - (down('S') || down(kDown) ? 1.0f : 0.0f);
-    controls.strafe = (down('D') || down(kRight) ? 1.0f : 0.0f) - (down('A') || down(kLeft) ? 1.0f : 0.0f);
-    controls.thruster = down(kTab);
-    controls.reverse = down('X');
+    controls.throttle = (down(KeyAction::ThrottleUp) ? 1.0f : 0.0f) - (down(KeyAction::ThrottleDown) ? 1.0f : 0.0f);
+    controls.strafe = (down(KeyAction::StrafeRight) ? 1.0f : 0.0f) - (down(KeyAction::StrafeLeft) ? 1.0f : 0.0f);
+    controls.thruster = down(KeyAction::Thruster);
+    controls.reverse = down(KeyAction::Reverse);
     // The mouse steers only by hand flight: an order must not end because the cursor lies beside the middle.
     if ((mouse_flight_ || button_) && !map_.open() && space_.current_order() == Order::None) {
-        controls.yaw = deflection(pointer_x_);
-        controls.pitch = -deflection(pointer_y_);
+        controls.yaw = deflection(pointer_x_, mouse_reach_);
+        controls.pitch = -deflection(pointer_y_, mouse_reach_);
     }
     return controls;
 }
@@ -354,7 +390,7 @@ void Voyage::undock() {
 
 Trigger Voyage::trigger() const {
     Trigger trigger;
-    trigger.fire = !map_.open() && (held_.count(kRightButton) > 0 || held_.count(kFireForward) > 0);
+    trigger.fire = !map_.open() && keys_.held(KeyAction::Fire, held_);
     trigger.aim = view_.aim_point(space_, {pointer_x_, pointer_y_}, skirmish_.aim_distance(space_));
     return trigger;
 }
@@ -414,6 +450,7 @@ void Voyage::advance(double seconds) {
         if (story_ && story_->paused()) break;
         if (docked_.empty()) tick();
         if (story_) story_->tick();
+        note_outcome();
     }
 }
 
@@ -459,6 +496,20 @@ void Voyage::draw_status(Painter& painter) const {
     painter.text({0.5f * w - painter.text_width(state, size) / 2, 0.92f * h}, state, size, 0xFF70D0FFu);
 }
 
+// The keys the player has set, in the order of what one needs first.
+std::string Voyage::key_hint() const {
+    const auto key = [this](KeyAction action) { return keys_.name(action); };
+    const std::string gap = "   ";
+    return key(KeyAction::MouseFlight) + word(": mouse flight", ": Maussteuerung") + gap + key(KeyAction::ThrottleUp) +
+           "/" + key(KeyAction::ThrottleDown) + word(": throttle", ": Schub") + gap + key(KeyAction::Cruise) +
+           word(": cruise", ": Reiseantrieb") + gap + key(KeyAction::Thruster) + word(": thruster", ": Nachbrenner") +
+           gap + key(KeyAction::NextTarget) + word(": target", ": Ziel") + gap + key(KeyAction::Goto) +
+           word(": goto", ": Anflug") + gap + key(KeyAction::Dock) + word(": dock", ": Andocken") + gap +
+           key(KeyAction::Map) + word(": map", ": Karte") + gap + key(KeyAction::Cockpit) +
+           word(": cockpit", ": Cockpit") + gap + key(KeyAction::Fire) + word(": fire", ": Feuer") + gap +
+           key(KeyAction::NextEnemy) + word(": enemy", ": Gegner");
+}
+
 void Voyage::draw_hud(Painter& painter) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const int size = static_cast<int>(0.028f * h);
@@ -480,7 +531,7 @@ void Voyage::draw_hud(Painter& painter) const {
     skirmish_.draw_hud(painter, view_, space_);
     draw_status(painter);
     if (story_) story_->draw(painter, view_);
-    if (mouse_flight_ || button_ || held_.count(kRightButton) > 0) {
+    if (mouse_flight_ || button_ || keys_.held(KeyAction::Fire, held_)) {
         const float x = 0.5f * w + pointer_x_ * 0.5f * h, y = 0.5f * h + pointer_y_ * 0.5f * h;
         painter.fill({x - 8, y - 1, 16, 2}, 0xC0FFFFFFu);
         painter.fill({x - 1, y - 8, 2, 16}, 0xC0FFFFFFu);
@@ -495,13 +546,7 @@ void Voyage::draw_hud(Painter& painter) const {
             painter.text({0.5f * w - painter.text_width(hint, size) / 2, 0.25f * h}, hint, size, 0xFF90B8E0u);
         }
     }
-    painter.text(
-        {0.01f * w, 0.965f * h},
-        word("Space: mouse flight   W/S: throttle   Shift+W: cruise   Tab: thruster   T: target   "
-             "F2: goto   F3: dock   F6: map   Ctrl+V: cockpit   Right button: fire   R: enemy",
-             "Leertaste: Maussteuerung   W/S: Schub   Umschalt+W: Reiseantrieb   Tab: Nachbrenner   "
-             "T: Ziel   F2: Anflug   F3: Andocken   F6: Karte   Strg+V: Cockpit   Rechte Taste: Feuer   R: Gegner"),
-        static_cast<int>(0.022f * h), 0xFF707880u);
+    painter.text({0.01f * w, 0.965f * h}, key_hint(), static_cast<int>(0.022f * h), 0xFF707880u);
 }
 
 }  // namespace fl

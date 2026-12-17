@@ -113,7 +113,8 @@ Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigen
 - Belegt: `EXE/NewPlayer.FL` ist die Vorlage eines neuen Spiels (500 Credits, Schiff `ge_fighter`). Die Datei beginnt mit `FLS1`, danach steht jedes Byte XOR `(("Gene"[i % 4] + i) % 256) | 0x80`; entschlüsselt ist sie eine INI.
 - Belegt: `market_commodities.ini` listet je Basis `MarketGood = Ware, Rang, Ruf, Bestand von, Bestand bis, Art, Preisfaktor`. Art 0 kommt nur mit Bestand vor (die Basis verkauft), Art 1 nur ohne (die Basis kauft nur). Der Grundpreis steht in `goods.ini`, der Laderaum in `shiparch.ini` (`hold_size`).
 - Vermutet: Preis = Grundpreis mal Faktor, gerundet; An- und Verkauf kosten an einer Basis gleich viel.
-- Unser Spielstand ist dieselbe INI im Klartext (`autosave.fl` neben dem Programm), mit `money`, `base`, `ship_archetype` und `cargo`.
+- Unser Spielstand ist dieselbe INI im Klartext (`autosave.fl` neben dem Programm), mit `money`, `base`, `ship_archetype` und `cargo`. Dazu ein eigener Abschnitt `[Story]` (das Original liest ihn nicht): `done` (je beendete Story-Mission eine Zeile, in der Reihenfolge), `mission` (die laufende) und `resume` (der Auslöser ihres letzten `Act_Save`). Geschrieben wird beim Landen, beim Start, beim Handel, bei jedem `Act_Save` und wenn eine Mission gelingt.
+- Laden: mit `resume` beginnt die Mission neu und nur dieser Auslöser wartet (`MissionRunner::resume`), der Spieler steht dort, wo er ihn hinsetzt, und das System kommt vom Auslöser. Ohne `resume` steht man auf der Basis, eine Mission läuft dann nicht weiter. Eigene Vereinfachung: Schiffe, Raumskripte und Fenster werden nicht gespeichert, die Mission baut sie vom Auslöser aus neu. Gemessen: ab dem zweiten Haltepunkt von M01a spielt der Autopilot bis zum Erfolg; ab dem ersten gewinnt er den Kampf danach nicht (derselbe Weg wie nach dem Tod des Schiffs; ob das am Kampf oder an der Wiederherstellung liegt, ist nicht untersucht).
 
 ### Händler für Ausrüstung und Schiffe
 
@@ -191,7 +192,8 @@ Eigene Vereinfachungen: getroffen wird eine Kugel um das Schiff (0,7 mal die Kug
 | Kollision | die Hüllen als Ebenen, Schiff als Kugel; Planeten und Sonnen als Kugel | eigene Vereinfachung, an Kanten etwas zu weit |
 | Flugwerte | Masse, Widerstand, Schub, Drehmoment, Trägheit und Kamera aus `shiparch.ini`, `engine_equip.ini`, `st_equip.ini`, `cameras.ini`, Ausstattung `msn_playerloadout` | belegt: 80 m/s Grundschub, 200 m/s mit Nachbrenner ergeben sich aus den Werten |
 | Reisegeschwindigkeit, Handelsroute | 300 m/s und 2500 m/s | Annahme, in den INI-Dateien nicht gefunden |
-| Tasten | `DATA/INTERFACE/KeyMap.ini` | belegt (Karte F6, Cockpit Strg+V). F5 und F9 (Schnappschuss) sind eigene Zutaten |
+| Tasten | `DATA/INTERFACE/KeyMap.ini` (BINI, je `[KeyCmd]` ein `nickname`, `key` mit Tastencode oder Buchstabe und Umschalter wie `SHIFT`, `control`, `ALT`) | belegt (Karte F6, Cockpit Strg+V). F5 und F9 (Schnappschuss) sind eigene Zutaten |
+| Tasten umbelegen | `[controls]` in `freelancer.ini`, je Taste ein Name (`W`, `Shift+W`, `F2`, `RightMouse`, `none`; sonst `Key<Nummer>`); `mouse_sensitivity` 10 bis 100, Vorgabe 50 | Vorgaben wie bisher im Flug. Die Namen der Aktionen folgen `KeyMap.ini`, die Tabelle steht in `engine/config/keys.cpp`. Die Mausempfindlichkeit ist der Regler aus `optlist.ini` (Vorgabe 50, Gruppe Steuerung); wie das Original sie umrechnet, ist nicht bekannt, hier: halbe Empfindlichkeit, doppelter Weg bis zum vollen Ausschlag. Ein Joystick fehlt |
 | Cockpit | `cockpit = ...ini` je Schiff in `shiparch.ini`; darin `[Cockpit] mesh, int_brightness, head_turn`. Das Modell (`.cmp`) hat einen Kameraknoten als Teil ohne Fläche (`cockpit cam` oder `cockpit camera`, mit `Fovx, Fovy, Znear, Zfar`), er ist das Auge. Am Schiff sitzt das Cockpit am Hardpoint `HpCockpit` | belegt: alle 40 Einträge mit Cockpit laden samt Kamera. Sichtwinkel aus `Cameras.ini` (`[CockpitCamera] fovx = 70`); dabei zeigt das Cockpit des Startschiffs nur einen Rand unten, ob das Original genauso aussieht, ist nicht geprüft. `int_brightness` und `head_turn` werden nicht genutzt |
 | Andocken | `docking_sphere` in `solararch.ini` und der genannte Hardpoint | Aufbau belegt, Anflugseite eigene Regel (weg vom nächsten Planeten) |
 | Sprungtore | `goto = System, Ziel, Effekt` | belegt |
@@ -271,7 +273,7 @@ Code: `engine/game/story*.cpp` (Ablauf, Welt, Basis, Anzeige) und `engine/game/f
 - Die Ausrichtung eines Schiffs steht als Quaternion in der Reihenfolge w, x, y, z.
 - Kamerafahrten (`CallThorn`) und Raumskripte (`AddRTC`) gelten sofort als gespielt.
 
-Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet; Musik, Klänge, Ermahnungen (`Nag*`) und Zufallsverkehr; der Spielstand merkt sich keine laufende Mission.
+Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet; Musik, Klänge, Ermahnungen (`Nag*`) und Zufallsverkehr; der Spielstand merkt nur den letzten Haltepunkt, nicht den ganzen Zustand der Mission.
 
 ### Eigenheiten der Dateien
 

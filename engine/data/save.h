@@ -1,4 +1,5 @@
-// The player's state and the save file: an INI in the form of the original's ([Player], money, base, cargo).
+// The player's state and the save file: an INI in the form of the original's ([Player], money, base, cargo), plus our
+// own [Story]: the missions done, the one under way and the save point it goes on at. The original never reads that.
 #pragma once
 #include <map>
 #include <string>
@@ -17,6 +18,12 @@ struct PlayerState {
     std::map<std::string, int> cargo;  // goods by nickname
     int rank = 0;                      // what a dealer asks for before it shows its better goods
     std::vector<Mounted> equipment;    // what the ship carries; empty: the flight chooses
+    std::vector<std::string> done;     // story missions finished, in the order they were
+    std::string mission;               // the story mission under way, "" between missions
+    std::string resume;                // the trigger that mission goes on at (its last Save act), "" before the first
+
+    // Is there something to continue: a base to stand on or a mission to go on with?
+    bool loadable() const { return !base.empty() || !resume.empty(); }
 };
 
 // The original's files may be encrypted ("FLS1"); plain ones come back as they are.

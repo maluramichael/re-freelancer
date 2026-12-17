@@ -19,9 +19,24 @@ Bytes decode_save(Bytes bytes) {
     return bytes;
 }
 
+namespace {
+
+void parse_story(const IniSection& section, PlayerState& player) {
+    for (const IniEntry& entry : section.entries) {
+        if (entry.values.empty()) continue;
+        const std::string& first = entry.values[0].text;
+        if (same_name(entry.name, "mission")) player.mission = first;
+        if (same_name(entry.name, "resume")) player.resume = first;
+        if (same_name(entry.name, "done")) player.done.push_back(first);
+    }
+}
+
+}  // namespace
+
 PlayerState parse_player(const Bytes& bytes) {
     PlayerState player;
     for (const IniSection& section : parse_ini(decode_save(bytes))) {
+        if (same_name(section.name, "Story")) parse_story(section, player);
         if (!same_name(section.name, "Player")) continue;
         for (const IniEntry& entry : section.entries) {
             if (entry.values.empty()) continue;
@@ -47,6 +62,10 @@ std::string player_text(const PlayerState& player) {
     for (const Mounted& mounted : player.equipment)
         text += "equip = " + mounted.item + (mounted.hardpoint.empty() ? "" : ", " + mounted.hardpoint) + "\n";
     for (const auto& good : player.cargo) text += "cargo = " + good.first + ", " + std::to_string(good.second) + "\n";
+    text += "[Story]\n";
+    for (const std::string& name : player.done) text += "done = " + name + "\n";
+    if (!player.mission.empty()) text += "mission = " + player.mission + "\n";
+    if (!player.resume.empty()) text += "resume = " + player.resume + "\n";
     return text;
 }
 

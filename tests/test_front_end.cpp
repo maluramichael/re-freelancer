@@ -5,17 +5,20 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "assets/wave.h"
 #include "audio/mixer.h"
+#include "config/keys.h"
 #include "config/settings.h"
 #include "core/bmp.h"
 #include "core/files.h"
 #include "core/text.h"
 #include "data/install.h"
+#include "data/mission.h"
 #include "game/front_end.h"
 #include "platform/text.h"
 #include "re/test.h"
@@ -299,6 +302,74 @@ RE_TEST_DATA(data_front_end_starts_in_the_menu) {
     size_t drawn = 0;
     for (size_t i = 0; i < with.pixels.size(); ++i) drawn += with.pixels[i] != without.pixels[i];
     check(drawn > with.pixels.size() / 20, "logo and entries lie over the scene");
+}
+
+// The settings screen: keys are bound by pressing them, the ini gets them, a key that another action had swaps, Escape
+// leaves the old one, and the page with the mouse and the way back to the defaults.
+RE_TEST_DATA(data_front_end_sets_the_keys) {
+    constexpr int kShift = 0x10, kPageDown = 0x22;
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->skip_films();
+    front->frame(0.0, 640, 360);
+    front->key(kF10);
+    check(front->screen() == fl::Screen::Options, "the settings open");
+    for (int tab = 0; tab < 3; ++tab) front->key(kPageDown);  // video, audio, general, then the keys of the flight
+    keep(*front, "keys-flight");
+    front->key(kEnter);
+    front->key('Q');
+    check(ini.read("controls", "throttle_up") == "Q",
+          "a key is bound by pressing it: " + ini.read("controls", "throttle_up"));
+    front->key(kEnter);
+    front->key('S');
+    check(ini.read("controls", "throttle_up") == "S" && ini.read("controls", "throttle_down") == "Q",
+          "S was the other throttle: the two swap");
+    for (int row = 0; row < 10; ++row) front->key(kDown);  // the cruise
+    front->key(kEnter);
+    front->key(kShift);
+    front->key('H');
+    front->release(kShift);
+    check(ini.read("controls", "cruise") == "Shift+H",
+          "a modifier goes with the key: " + ini.read("controls", "cruise"));
+    front->key(kEnter);
+    front->key(kEscape);
+    check(front->screen() == fl::Screen::Options && ini.read("controls", "cruise") == "Shift+H",
+          "Escape keeps the key");
+    for (int tab = 0; tab < 2; ++tab) front->key(kPageDown);  // the keys of the fight, then the rest
+    keep(*front, "keys-other");
+    for (int row = 0; row < 7; ++row) front->key(kDown);  // the mouse
+    front->key(kRight);
+    check(front->settings().mouse_sensitivity == 60 && ini.read("controls", "mouse_sensitivity") == "60",
+          "the mouse sensitivity");
+    front->key(kDown);  // the way back
+    front->key(kEnter);
+    check(ini.read("controls", "throttle_up") == "W" && ini.read("controls", "cruise") == "Shift+W",
+          "back to the defaults");
+    check(fl::read_bindings(ini).key(0) == 'W', "which the flight reads");
+}
+
+// "Load game" with a save point goes into the mission, not onto a base.
+RE_TEST_DATA(data_front_end_loads_a_save_point) {
+    const std::string save = "freelancer-test-point.fl";
+    const fl::Install install = fl::open_install(game_dir);
+    const std::string trigger = fl::load_mission(install, "M01a").triggers.front().nickname;
+    {
+        std::ofstream file(save, std::ios::binary);
+        file << "[Player]\nmoney = 321\n[Story]\nmission = M01a\nresume = " << trigger << "\n";
+    }
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->skip_films();
+    front->set_save_file(save);
+    check(front->items()[1].enabled, "a save point is something to load");
+    front->frame(0.0, 640, 360);
+    click_item(*front, 1, 640, 360);
+    check(front->screen() == fl::Screen::Space && front->voyage()->player().money == 321, "the money is kept");
+    check(front->voyage()->story() && front->voyage()->story()->saved() == trigger,
+          "in the mission, at its save point");
+    std::remove(save.c_str());
 }
 
 #endif

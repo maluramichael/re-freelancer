@@ -36,6 +36,7 @@ bool steers(const Controls& controls) {
 
 Story::Story(Voyage& voyage, const Install& install, const Texts& texts, const std::string& mission, Mixer* mixer)
     : voyage_(voyage),
+      name_(mission),
       install_(install),
       texts_(texts),
       voices_(install),
@@ -171,9 +172,14 @@ void Story::tick() {
     voyage_.land(base);
 }
 
+std::string Story::system_of(const std::string& trigger) const {
+    const MissionTrigger* found = find_named(runner_.mission().triggers, trigger);
+    return found ? found->system : "";
+}
+
 // ponytail: the original loads the whole saved state; here the ships go and the trigger of the save builds it anew.
-bool Story::lost() {
-    if (saved_.empty()) return false;
+// The room scripts a mission added before the save point are not kept (a save has only the trigger's name).
+bool Story::restore(const std::string& trigger) {
     formation_.clear();
     picked_.clear();
     popups_.clear();
@@ -181,7 +187,13 @@ bool Story::lost() {
     fleet_.clear();
     voyage_.skirmish().take_events();
     voyage_.space().permits().maneuvers_locked = false;
-    if (!runner_.resume(saved_)) return false;
+    if (!runner_.resume(trigger)) return false;
+    saved_ = trigger;
+    return true;
+}
+
+bool Story::lost() {
+    if (saved_.empty() || !restore(saved_)) return false;
     post(MissionEvent::Type::SpaceEnter);
     return true;
 }

@@ -14,8 +14,9 @@ namespace fl {
 namespace {
 
 // Virtual key codes, so that the logic also builds without windows.h.
-constexpr int kBackspace = 0x08, kTab = 0x09, kEnter = 0x0D, kEscape = 0x1B, kSpace = 0x20, kPageUp = 0x21,
-              kPageDown = 0x22, kLeft = 0x25, kUp = 0x26, kRight = 0x27, kDown = 0x28, kF10 = 0x79;
+constexpr int kBackspace = 0x08, kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kControl = 0x11, kEscape = 0x1B,
+              kSpace = 0x20, kPageUp = 0x21, kPageDown = 0x22, kLeft = 0x25, kUp = 0x26, kRight = 0x27, kDown = 0x28,
+              kDelete = 0x2E, kF10 = 0x79;
 
 // The labels of the original main menu, by their numbers in resources.dll.
 constexpr std::uint32_t kNewGame = 1268, kLoadGame = 1269, kMultiplayer = 1270, kOptions = 1272, kExit = 1273;
@@ -74,6 +75,21 @@ std::vector<re::menu::Entry> option_entries(const char* video, const char* audio
     };
 }
 
+// The rows of the three pages of keys, then the mouse and the way back to the defaults.
+std::vector<re::menu::Entry> key_entries() {
+    using re::menu::Kind;
+    std::vector<re::menu::Entry> entries;
+    const KeyBindings defaults;
+    const std::vector<KeyRow>& rows = key_rows();
+    entries.reserve(rows.size() + 2);
+    for (size_t i = 0; i < rows.size(); ++i)
+        entries.push_back({rows[i].id, rows[i].tab, Kind::Key, "controls", rows[i].id, defaults.key(i)});
+    entries.push_back(
+        {"mouse_sensitivity", "keys_other", Kind::Number, "controls", "mouse_sensitivity", 50, 10, 100, 10});
+    entries.push_back({"reset_keys", "keys_other", Kind::Action});
+    return entries;
+}
+
 std::string option_label(std::string_view id, bool german) {
     static constexpr struct {
         const char* id;
@@ -86,12 +102,19 @@ std::string option_label(std::string_view id, bool german) {
                    {"music", "Music", "Musik"},
                    {"sound", "Sounds", "Geräusche"},
                    {"skip_intro", "Skip intro films", "Vorspann überspringen"},
+                   {"mouse_sensitivity", "Mouse sensitivity", "Mausempfindlichkeit"},
+                   {"reset_keys", "Back to the default keys", "Zurück zu den Standardtasten"},
+                   {"keys_flight", "Flight", "Flug"},
+                   {"keys_combat", "Combat", "Kampf"},
+                   {"keys_other", "Controls", "Steuerung"},
                    {"windowed", "windowed", "Fenster"},
                    {"borderless", "full screen", "Vollbild"},
                    {"on", "on", "an"},
                    {"off", "off", "aus"}};
     for (const auto& label : kLabels)
         if (id == label.id) return german ? label.german : label.english;
+    for (const KeyRow& row : key_rows())
+        if (id == row.id) return german ? row.german : row.english;
     return std::string(id);
 }
 
@@ -102,6 +125,7 @@ FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSourc
       names_(load_texts(install)),
       ini_(ini),
       settings_(read_settings(ini)),
+      keys_(read_bindings(ini)),
       mixer_(mixer),
       texts_(std::move(texts)) {
     build_menu();
@@ -136,9 +160,13 @@ void FrontEnd::build_menu() {
     tabs_ = {name(kVideo, "VIDEO"), name(kAudio, "AUDIO"), name(kGeneral, "GENERAL")};
     re::menu::Hooks hooks;
     hooks.label = [german](std::string_view id) { return option_label(id, german); };
-    hooks.changed = [this](const char*, int) { options_changed(); };
-    options_ = std::make_unique<re::menu::Menu>(option_entries(tabs_[0].c_str(), tabs_[1].c_str(), tabs_[2].c_str()),
-                                                std::move(hooks));
+    hooks.changed = [this](const char* id, int value) { key_changed(id, value); };
+    hooks.act = [this](const char*) { reset_keys(); };  // the only action row
+    hooks.key_name = [](int key) { return key_name(key); };
+    hooks.key_code = [](std::string_view name) { return key_from_name(std::string(name)); };
+    std::vector<re::menu::Entry> entries = option_entries(tabs_[0].c_str(), tabs_[1].c_str(), tabs_[2].c_str());
+    for (const re::menu::Entry& entry : key_entries()) entries.push_back(entry);
+    options_ = std::make_unique<re::menu::Menu>(std::move(entries), std::move(hooks));
 }
 
 void FrontEnd::load_assets(const Install& install) {
@@ -249,20 +277,25 @@ void FrontEnd::fly(const FlightStart& start) {
 void FrontEnd::set_save_file(const std::string& path) {
     save_file_ = path;
     try {
-        items_[kLoadItem].enabled = !parse_player(read_file(path)).base.empty();
+        items_[kLoadItem].enabled = parse_player(read_file(path)).loadable();
     } catch (const std::exception&) {
         items_[kLoadItem].enabled = false;  // nothing saved yet
     }
 }
 
-// Stands where the game was saved.
+// Goes on where the game was saved: at the save point of the mission, else on the base.
 void FrontEnd::load_game() {
     try {
         const PlayerState player = parse_player(read_file(save_file_));
         auto voyage = std::make_unique<Voyage>(install_, names_, german_);
         voyage->set_player(player);
-        voyage->launch(player.base);
-        voyage->land(player.base);
+        if (!player.resume.empty()) {
+            voyage->resume_mission(player.mission, player.resume, &mixer_);
+            voyage->story()->set_volume(static_cast<float>(settings_.sound_volume) / 100.0f);
+        } else {
+            voyage->launch(player.base);
+            voyage->land(player.base);
+        }
         start(std::move(voyage));
     } catch (const std::exception& error) {
         std::printf("cannot load %s: %s\n", save_file_.c_str(), error.what());
@@ -278,6 +311,7 @@ void FrontEnd::start(std::unique_ptr<Voyage> voyage) {
             std::printf("cannot write %s\n", save_file_.c_str());
     });
     voyage_ = std::move(voyage);
+    use_controls();
     flight_sound_ = std::make_unique<FlightSound>(install_, mixer_);
     ++generation_;  // the pictures of an earlier flight are gone
     skip_films();
@@ -285,6 +319,8 @@ void FrontEnd::start(std::unique_ptr<Voyage> voyage) {
 }
 
 void FrontEnd::release(int code) {
+    if (code == kShift) modifiers_ &= ~kKeyShift;
+    if (code == kControl) modifiers_ &= ~kKeyControl;
     if (voyage_) voyage_->release(code);
 }
 
@@ -293,6 +329,7 @@ void FrontEnd::button_up() {
 }
 
 void FrontEnd::blur() {
+    modifiers_ = 0;
     if (voyage_) voyage_->release_all();
 }
 
@@ -311,9 +348,45 @@ void FrontEnd::open_options() {
 void FrontEnd::options_changed() {
     options_->save({{}, [this](const char* s, const char* k, const std::string& value) { ini_.write(s, k, value); }});
     settings_ = read_settings(ini_);
+    keys_ = read_bindings(ini_);
+    use_controls();
     changed_ = true;
     mixer_.set_volume(music_voice_, static_cast<float>(settings_.music_volume) / 100.0f);
     sound(rollover_);
+}
+
+void FrontEnd::use_controls() {
+    if (voyage_) voyage_->set_controls(keys_, settings_.mouse_sensitivity);
+}
+
+// A key set on the settings screen goes to the action; one that another action had gives it its old key.
+// ponytail: no question, the two swap.
+void FrontEnd::key_changed(const char* id, int key) {
+    const std::vector<KeyRow>& rows = key_rows();
+    const auto row = std::find_if(rows.begin(), rows.end(), [id](const KeyRow& r) { return std::string(r.id) == id; });
+    if (row != rows.end() && key) {
+        const size_t at = static_cast<size_t>(row - rows.begin());
+        for (size_t i = 0; i < rows.size(); ++i)
+            if (i != at && keys_.key(i) == key && rows[i].action != row->action)
+                options_->set(rows[i].id, keys_.key(at));
+    }
+    options_changed();
+}
+
+void FrontEnd::reset_keys() {
+    const KeyBindings defaults;
+    for (size_t i = 0; i < key_rows().size(); ++i) options_->set(key_rows()[i].id, defaults.key(i));
+    options_changed();
+}
+
+bool FrontEnd::capture_key(int code) {
+    if (!options_->capturing()) return false;
+    if (code == kShift || code == kControl) return true;  // it goes with the key that follows
+    if (code == kEscape)
+        options_->nav(re::menu::Nav::Back);
+    else
+        options_->capture(code == kDelete ? 0 : (code | modifiers_));
+    return true;
 }
 
 void FrontEnd::menu_key(int code) {
@@ -332,6 +405,7 @@ void FrontEnd::menu_key(int code) {
 
 void FrontEnd::options_key(int code) {
     using re::menu::Nav;
+    if (capture_key(code)) return;
     static constexpr struct {
         int code;
         Nav nav;
@@ -347,6 +421,8 @@ void FrontEnd::options_key(int code) {
 }
 
 void FrontEnd::key(int code) {
+    if (code == kShift) modifiers_ |= kKeyShift;
+    if (code == kControl) modifiers_ |= kKeyControl;
     switch (screen_) {
         case Screen::Film:
             if (code == kEscape || code == kEnter || code == kSpace) end_film();
@@ -417,19 +493,27 @@ void FrontEnd::click(int x, int y) {
         select(item_at(x, y));
         activate();
     } else if (screen_ == Screen::Options && canvas_.text_width) {
-        const float scale = static_cast<float>(height_) / kOptionsHeight;
-        const re::menu::Style style{{0, 0, static_cast<int>(static_cast<float>(width_) / scale), 360}, 420, 20, 12, 0};
-        const re::menu::Layout layout = options_->layout(canvas_, style);
-        const int vx = static_cast<int>(x / scale);
-        const re::menu::Hit hit = re::menu::hit(layout, vx, static_cast<int>(y / scale));
-        if (hit.area == re::menu::Hit::Area::Tab) options_->select(hit.index, 0);
-        if (hit.area == re::menu::Hit::Area::Row && options_->select(options_->tab(), hit.index)) {
-            // Left half of the row: down, right half: up.
-            options_->nav(vx < layout.window.x + layout.window.w / 2 ? re::menu::Nav::Left : re::menu::Nav::Right);
-        }
-        if (hit.area == re::menu::Hit::Area::Outside) options_->close();
-        if (!options_->is_open()) enter(behind_options_);
+        click_options(x, y);
     }
+}
+
+void FrontEnd::click_options(int x, int y) {
+    const float scale = static_cast<float>(height_) / kOptionsHeight;
+    const re::menu::Style style{{0, 0, static_cast<int>(static_cast<float>(width_) / scale), 360}, 420, 20, 12, 0};
+    const re::menu::Layout layout = options_->layout(canvas_, style);
+    const int vx = static_cast<int>(x / scale);
+    const re::menu::Hit hit = re::menu::hit(layout, vx, static_cast<int>(y / scale));
+    if (hit.area == re::menu::Hit::Area::Tab) options_->select(hit.index, 0);
+    if (hit.area == re::menu::Hit::Area::Row && options_->select(options_->tab(), hit.index)) {
+        // A key row waits for the key; else the left half of the row is down, the right half up.
+        const re::menu::Kind kind = options_->rows()[static_cast<size_t>(hit.index)]->kind;
+        if (kind == re::menu::Kind::Key || kind == re::menu::Kind::Action)
+            options_->nav(re::menu::Nav::Activate);
+        else
+            options_->nav(vx < layout.window.x + layout.window.w / 2 ? re::menu::Nav::Left : re::menu::Nav::Right);
+    }
+    if (hit.area == re::menu::Hit::Area::Outside) options_->close();
+    if (!options_->is_open()) enter(behind_options_);
 }
 
 void FrontEnd::draw_menu(Painter& painter) const {

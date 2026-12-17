@@ -14,7 +14,7 @@ engine/   library without any dependency upwards
   platform/ the window and text drawn by the system (Win32)
   audio/    software mixer and the sound card (waveOut)
   video/    films through the Windows Media Format SDK
-  config/   freelancer.ini next to the program, the table of the launcher
+  config/   freelancer.ini next to the program, the key bindings, the table of the launcher
   ui/       flat pictures and text over a scene
   game/     the front end (films, main menu, options) and the flight: sector, flight model, autopilot, HUD
 third_party/ minimp3
@@ -57,7 +57,8 @@ A draw marked `front` (the cockpit) comes after the world: both renderers clear 
 | `game/nav_map` | the map of a system, our own drawing: places seen from above and as a list; a chosen one becomes the target |
 | `data/sounds`, `game/flight_sound` | which sound belongs to what; watches the voyage and plays into the mixer |
 | `data/voices`, `game/comm` | the spoken lines by voice and name; says them one after another and draws the window with the speaker |
-| `game/voyage` | keys and mouse to controls, fixed ticks, HUD, developer tools |
+| `config/keys` | the key bindings: one table of actions with their defaults, read from `[controls]` of freelancer.ini; the settings screen and the launcher list the same table |
+| `game/voyage` | keys and mouse to controls through the bindings, fixed ticks, HUD, developer tools |
 | `data/combat_data` | what a ship brings into a fight: hull, shield, power, guns and their places |
 | `game/battle` | the fight without a screen: ships, orders, shots, damage, events; needs no game data |
 | `game/combat_pilot` | pure functions from what a pilot sees to controls and trigger: attack with lead, go to, formation |
@@ -89,7 +90,7 @@ The fleet adds ships with `Skirmish::add`, orders them through `Skirmish::battle
 | `data/market`, `game/trade` | what a base buys and sells, and the trader's list |
 | `data/dealer`, `game/outfit`, `game/dealer` | equipment and ships of the game with prices and hardpoint types, the rules of buying, selling and mounting, and the two dealers' list screens; `Voyage::refit` hands the ship as fitted to flight and fight |
 | `game/talk` | the people of the bar and what they tell |
-| `data/save` | the player's state, read from the game's new-player file and written when one lands or takes off |
+| `data/save` | the player's state, read from the game's new-player file and written when one lands, takes off, trades, reaches a save point of the mission or finishes it; with the missions done and the one under way |
 
 The autopilot calls nothing a player cannot: it selects targets and orders goto or dock. Drawing reads the space and never changes it.
 

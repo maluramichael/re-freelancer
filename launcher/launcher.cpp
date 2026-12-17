@@ -5,6 +5,7 @@
 
 #include <shellapi.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -14,7 +15,7 @@
 
 namespace {
 
-constexpr int kRow = 26, kWidth = 460, kLabel = 180, kMargin = 14;
+constexpr int kRow = 26, kWidth = 460, kLabel = 180, kMargin = 14, kColumn = 700;  // a column ends at this height
 constexpr int kPlay = 1000, kSave = 1001, kQuit = 1002;
 
 struct Launcher {
@@ -22,6 +23,8 @@ struct Launcher {
     fl::IniFile ini;
     std::vector<HWND> controls;  // one per field
     HWND window = nullptr;
+    int offset = 0;   // left edge of the column being built
+    int columns = 1;  // so many kWidth wide
 };
 
 Launcher g_launcher;
@@ -77,7 +80,8 @@ void play() {
 
 HWND control(const char* class_name, const char* text, DWORD style, int x, int y, int w, int h, int id = 0) {
     const HWND handle =
-        CreateWindowExA(0, class_name, text, WS_CHILD | WS_VISIBLE | style, x, y, w, h, g_launcher.window,
+        CreateWindowExA(0, class_name, text, WS_CHILD | WS_VISIBLE | style, x + g_launcher.offset, y, w, h,
+                        g_launcher.window,
                         reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), GetModuleHandleA(nullptr), nullptr);
     SendMessageA(handle, WM_SETFONT, reinterpret_cast<WPARAM>(GetStockObject(DEFAULT_GUI_FONT)), TRUE);
     return handle;
@@ -105,7 +109,15 @@ int build() {
     const std::vector<fl::LauncherField>& fields = fl::launcher_fields();
     int y = kMargin;
     std::string group;
+    int tallest = 0;
     for (const fl::LauncherField& field : fields) {
+        if (y + kRow > kColumn) {  // the next column; its first row says the group again
+            tallest = std::max(tallest, y);
+            ++g_launcher.columns;
+            g_launcher.offset += kWidth;
+            y = kMargin;
+            group.clear();
+        }
         if (group != field.group) {
             group = field.group;
             control("STATIC", field.group, SS_ETCHEDHORZ, kMargin, y + 18, kWidth - 2 * kMargin, 2);
@@ -116,7 +128,7 @@ int build() {
         g_launcher.controls.push_back(field_control(field, y));
         y += kRow;
     }
-    y += 8;
+    y = std::max(tallest, y) + 8;
     control("BUTTON", "Play", BS_DEFPUSHBUTTON | WS_TABSTOP, kWidth - kMargin - 300, y, 96, 28, kPlay);
     control("BUTTON", "Save", WS_TABSTOP, kWidth - kMargin - 198, y, 96, 28, kSave);
     control("BUTTON", "Quit", WS_TABSTOP, kWidth - kMargin - 96, y, 96, 28, kQuit);
@@ -190,7 +202,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int) {
     g_launcher.window = CreateWindowExA(WS_EX_CONTROLPARENT, window_class.lpszClassName, "re-freelancer launcher",
                                         kStyle, CW_USEDEFAULT, CW_USEDEFAULT, kWidth, 100, nullptr, nullptr, instance,
                                         nullptr);
-    RECT area{0, 0, kWidth, build()};
+    const int height = build();
+    RECT area{0, 0, kWidth * g_launcher.columns, height};
     AdjustWindowRect(&area, kStyle, FALSE);
     SetWindowPos(g_launcher.window, nullptr, 0, 0, area.right - area.left, area.bottom - area.top,
                  SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);

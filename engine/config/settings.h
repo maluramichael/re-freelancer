@@ -31,7 +31,8 @@ struct Settings {
     bool gdi = false;       // [display] renderer = auto|gdi
     int music_volume = 70;  // [audio] music, sound: 0..100
     int sound_volume = 100;
-    bool skip_intro = true;  // [game] skip_intro = 0|1
+    bool skip_intro = true;      // [game] skip_intro = 0|1
+    int mouse_sensitivity = 50;  // [controls] mouse_sensitivity, 10..100: the original's slider
 };
 
 Settings read_settings(const IniFile& ini);

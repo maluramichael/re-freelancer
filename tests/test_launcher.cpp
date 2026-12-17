@@ -47,7 +47,7 @@ RE_TEST(launcher_covers_every_switch_and_setting) {
 
     // Every key settings.cpp reads.
     const std::string settings = source("engine/config/settings.cpp");
-    for (const std::string section : {"display", "audio", "game"}) {
+    for (const std::string section : {"display", "audio", "game", "controls"}) {
         const std::vector<std::string> keys = quoted_after(settings, "ini.read(\"" + section + "\", \"");
         check(!keys.empty(), "keys of [" + section + "]");
         for (const std::string& key : keys)

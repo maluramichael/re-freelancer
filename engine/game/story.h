@@ -30,6 +30,12 @@ public:
     // `voyage` owns this, `texts` must outlive it; without a mixer (nullptr) nothing is heard.
     // Throws std::runtime_error if the mission cannot be read.
     Story(Voyage& voyage, const Install& install, const Texts& texts, const std::string& mission, Mixer* mixer);
+    const std::string& name() const { return name_; }
+    const std::string& saved() const { return saved_; }  // the trigger of the last Save act, "" before the first
+    // Goes back to a save point: only that trigger waits, the ships and windows are gone (see lost()). false if the
+    // mission has no such trigger.
+    bool restore(const std::string& trigger);
+    std::string system_of(const std::string& trigger) const;  // where a trigger waits, "" if it does not say
     std::string start_system() const;  // where the player is when it begins, "" if the mission does not say
     void set_german(bool german) { german_ = german; }
     void set_volume(float volume) { volume_ = volume; }  // of the radio, 0..1
@@ -95,6 +101,7 @@ private:
     void draw_window(Painter& painter) const;
 
     Voyage& voyage_;
+    std::string name_;
     Install install_;
     const Texts& texts_;
     bool german_ = false;

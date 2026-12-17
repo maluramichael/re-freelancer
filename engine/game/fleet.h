@@ -42,6 +42,7 @@ public:
     void expire(const std::string& name, double seconds);  // it vanishes then
     void kill(const std::string& name, double seconds);    // it blows up then
     void mark(const std::string& name, bool on);
+    void prioritize(const std::string& name, bool always);  // true: does not stop to fight
     // The ship was hit: one that waits (an order of Delay) takes up the fight.
     void provoke(const std::string& name);
     // The lane a ship is riding.
@@ -92,6 +93,7 @@ private:
     bool head_for(Member& own, Vec3 point, const MissionOrder& order);
     bool dock(Member& own, const MissionOrder& order, std::vector<MissionEvent>& events);
     void form(Member& own, const MissionOrder& order);
+    void follow_player(const MissionOrder& order);
     void leave_formation(Member& own);
     const std::string& ring_name(int thing) const;
 

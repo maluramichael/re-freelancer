@@ -136,6 +136,10 @@ void Fleet::provoke(const std::string& name) {
     if (Member* own = member(name)) own->provoked = true;
 }
 
+void Fleet::prioritize(const std::string& name, bool always) {
+    if (Member* own = member(name)) own->always = always;
+}
+
 void Fleet::mark(const std::string& name, bool on) {
     if (on)
         marked_.insert(lower(name));

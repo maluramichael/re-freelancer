@@ -214,6 +214,12 @@ bool Story::ship_act(const MissionAct& act) {
         case MissionActKind::Mark:
             fleet_.mark(act.target, number_arg(act, 0) != 0);
             return true;
+        case MissionActKind::Jumper:        // ponytail: the ships of a mission never use a gate on their own
+        case MissionActKind::FriendlyFire:  // ponytail: shots of ours do not pick their targets by friend or foe
+            return true;
+        case MissionActKind::Priority:
+            fleet_.prioritize(act.target, same_name(text_arg(act, 0), "ALWAYS_EXECUTE"));
+            return there;
         case MissionActKind::Orient: {  // w, x, y, z
             const Fighter* own = fleet_.fighter(act.target);
             if (!own) return false;
@@ -346,6 +352,9 @@ bool Story::act(const MissionAct& act) {
         case MissionActKind::Lifetime:
         case MissionActKind::Mark:
         case MissionActKind::Orient:
+        case MissionActKind::Jumper:
+        case MissionActKind::FriendlyFire:
+        case MissionActKind::Priority:
             return ship_act(act);
         case MissionActKind::LockDock:
         case MissionActKind::EnableManeuver:
@@ -355,6 +364,8 @@ bool Story::act(const MissionAct& act) {
         case MissionActKind::Scene:  // films and scripted cameras are passed over
         case MissionActKind::RevertCamera:
         case MissionActKind::StaticCamera:
+        case MissionActKind::EncounterOff:  // there are no random encounters to switch off
+        case MissionActKind::LaneRaids:
         case MissionActKind::Debug:
             return true;
         default:

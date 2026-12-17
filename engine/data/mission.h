@@ -97,7 +97,9 @@ enum class MissionOrderKind {
     GotoSpline,
     Dock,
     Follow,
+    FollowPlayer,  // the shape of a formation the player leads, then the ships that join it
     StayInRange,
+    StayOutOfRange,
     MakeFormation,
     BreakFormation,
     Delay,

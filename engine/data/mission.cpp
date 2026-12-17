@@ -240,6 +240,7 @@ void read_order_fields(const IniEntry& entry, MissionOrder& order) {
             break;
         case MissionOrderKind::Dock:
         case MissionOrderKind::MakeFormation:
+        case MissionOrderKind::FollowPlayer:
             order.target = word(entry, 0);
             for (size_t i = 1; i < entry.values.size(); ++i) order.names.push_back(word(entry, i));
             break;
@@ -258,6 +259,7 @@ void read_order_fields(const IniEntry& entry, MissionOrder& order) {
         case MissionOrderKind::Priority:
             order.target = word(entry, 0);
             break;
+        case MissionOrderKind::StayOutOfRange:  // ship, range, flag: only kept
         case MissionOrderKind::BreakFormation:
         case MissionOrderKind::Idle:
             break;
@@ -276,6 +278,8 @@ bool read_order(const IniEntry& entry, MissionOrderList& list) {
         {"Dock", MissionOrderKind::Dock},
         {"Follow", MissionOrderKind::Follow},
         {"StayInRange", MissionOrderKind::StayInRange},
+        {"FollowPlayer", MissionOrderKind::FollowPlayer},
+        {"StayOutOfRange", MissionOrderKind::StayOutOfRange},
         {"MakeNewFormation", MissionOrderKind::MakeFormation},
         {"BreakFormation", MissionOrderKind::BreakFormation},
         {"Delay", MissionOrderKind::Delay},

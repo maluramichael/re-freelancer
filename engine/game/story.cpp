@@ -126,6 +126,8 @@ void Story::hear(const SpaceEvent& event) {
         case SpaceEvent::Type::Jumped:
             post(MissionEvent::Type::SystemExit);
             post(MissionEvent::Type::SystemEnter, event.name, "Player");
+            post(MissionEvent::Type::PlayerSystemEnter, event.name, event.next);
+            post(MissionEvent::Type::JumpDone, event.name);
             break;
         case SpaceEvent::Type::Docked:  // watch_place sees it
             break;

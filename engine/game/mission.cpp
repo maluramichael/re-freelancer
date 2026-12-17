@@ -19,6 +19,7 @@ enum class Test {
     HealthDec,
     ProjHit,
     InSpace,
+    HasMission,
     Event
 };
 
@@ -58,6 +59,10 @@ constexpr ConditionKind kConditions[] = {
     {"TLExited", Test::Event, Type::LaneLeft},
     {"PlayerManeuver", Test::Event, Type::Maneuver},
     {"NPCSystemEnter", Test::Event, Type::SystemEnter},
+    {"SystemEnter", Test::Event, Type::PlayerSystemEnter},
+    {"JumpInComplete", Test::Event, Type::JumpDone},
+    {"PlayerLaunch", Test::Event, Type::LaunchDone},
+    {"HasMsn", Test::HasMission, {}},
     {"RTCDone", Test::Event, Type::SceneDone},
     {"MsnResponse", Test::Event, Type::OfferAnswered},
     {"PopUpDialog", Test::Event, Type::PopupClosed},
@@ -269,6 +274,8 @@ bool MissionRunner::met(const MissionCall& condition, size_t at, Watch& watch) {
             Vec3 spot;
             return world_.position("Player", spot) == (word(condition, 0).empty() || yes(condition, 0));
         }
+        case Test::HasMission:  // "yes|no": there is no job board yet, so the player never has one besides the story
+            return !same_name(word(condition, 0), "yes");
         case Test::Event:
             return watch.happened;
     }
@@ -391,7 +398,12 @@ bool MissionRunner::matches(const MissionCall& condition, const MissionEvent& ev
         case MissionEvent::Type::PopupClosed:
             return true;  // "no_params" or the button
         case MissionEvent::Type::LaunchDone:
+            if (same_name(condition.name, "PlayerLaunch")) return true;  // "no_params"
             return contains(word(condition, 0), event.a) && (words < 2 || fits(word(condition, 1), event.b));
+        case MissionEvent::Type::PlayerSystemEnter:  // "system[, system left]"
+            return fits(word(condition, 0), event.a) && (words < 2 || fits(word(condition, 1), event.b));
+        case MissionEvent::Type::JumpDone:
+            return fits(word(condition, 0), event.a);
         case MissionEvent::Type::LaneEntered:
             return contains(word(condition, 0), event.a) && fits(word(condition, 1), event.b) &&
                    fits(word(condition, 2), event.c);

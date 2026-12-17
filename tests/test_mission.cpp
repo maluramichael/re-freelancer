@@ -272,3 +272,64 @@ nickname = thing
     check(odd.outcome() == fl::MissionOutcome::Running, "an unknown condition never holds");
     check(odd.unknown().count("Act_Teleport") == 1 && odd.unknown().count("Cnd_MoonIsFull") == 1, "listed at run");
 }
+
+namespace {
+
+constexpr char kTrip[] = R"(
+[Trigger]
+nickname = begin
+InitState = ACTIVE
+Cnd_True = no_params
+Act_ActTrig = left
+Act_ActTrig = arrived
+Act_ActTrig = jumped
+Act_ActTrig = no_job
+Act_ActTrig = has_job
+[Trigger]
+nickname = left
+Cnd_PlayerLaunch = no_params
+Act_ActTrig = from_elsewhere
+[Trigger]
+nickname = from_elsewhere
+Cnd_SystemEnter = Li02, Li09
+Act_ChangeState = FAIL, 1
+[Trigger]
+nickname = arrived
+Cnd_SystemEnter = Li02, Li01
+Act_ActTrig = end
+[Trigger]
+nickname = jumped
+Cnd_JumpInComplete = Li02
+Act_ActTrig = end
+[Trigger]
+nickname = no_job
+Cnd_HasMsn = no
+Act_ActTrig = end
+[Trigger]
+nickname = has_job
+Cnd_HasMsn = yes
+Act_ChangeState = FAIL, 2
+[Trigger]
+nickname = end
+Cnd_WatchTrigger = jumped, COMPLETE
+Cnd_WatchTrigger = arrived, COMPLETE
+Cnd_WatchTrigger = no_job, COMPLETE
+Act_ChangeState = SUCCEED
+)";
+
+}  // namespace
+
+RE_TEST(mission_waits_for_a_launch_a_jump_and_a_job) {
+    const fl::Mission mission = mission_of(kTrip);
+    check(fl::mission_unhandled(mission).empty(), "all of it is known");
+    Notebook world;
+    fl::MissionRunner runner(mission, world);
+    runner.step(0.1);
+    check(runner.outcome() == fl::MissionOutcome::Running, "waits for the trip");
+    runner.post({Type::LaunchDone, "Player", "Li01_01_base", ""});
+    runner.post({Type::PlayerSystemEnter, "Li02", "Li01", ""});
+    runner.post({Type::JumpDone, "Li02", "", ""});
+    runner.step(0.1);
+    runner.step(0.1);
+    check(runner.outcome() == fl::MissionOutcome::Succeeded, "launch, jump and no job: succeeded, not failed");
+}

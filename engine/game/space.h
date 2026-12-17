@@ -22,7 +22,7 @@ struct SpaceEvent {
     enum class Type { Docked, Jumped, LaneEntered, LanePassed, LaneLeft, Ordered };
     Type type = Type::Docked;
     std::string name;           // the base, the system, the ring or the target of an order
-    std::string next;           // of a lane: the ring flown to; LaneLeft: the ring got on at
+    std::string next;           // of a lane: the ring flown to; LaneLeft: the ring got on at; Jumped: the system left
     Order order = Order::None;  // of Ordered
 };
 

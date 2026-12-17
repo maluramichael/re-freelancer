@@ -17,7 +17,8 @@ constexpr float kDockReach = 300;  // beyond the radius of a dock
 bool moves(const MissionOrder& order) {
     return order.kind == MissionOrderKind::GotoPoint || order.kind == MissionOrderKind::GotoShip ||
            order.kind == MissionOrderKind::GotoSpline || order.kind == MissionOrderKind::Dock ||
-           order.kind == MissionOrderKind::Follow || order.kind == MissionOrderKind::BreakFormation;
+           order.kind == MissionOrderKind::Follow || order.kind == MissionOrderKind::BreakFormation ||
+           order.kind == MissionOrderKind::FollowPlayer;
 }
 
 // Flying somewhere and waiting; everything else is done the moment it is read.
@@ -177,6 +178,12 @@ bool Fleet::carry_out(Member& own, const MissionOrder& order, std::vector<Missio
         case MissionOrderKind::MakeFormation:
             form(own, order);
             return true;
+        case MissionOrderKind::FollowPlayer:
+            follow_player(order);
+            return true;
+        case MissionOrderKind::StayOutOfRange:  // ponytail: read, no effect; the ships do not fly out of anyone's way
+                                                // yet
+            return true;
         case MissionOrderKind::BreakFormation:
             leave_formation(own);
             return true;
@@ -248,6 +255,21 @@ void Fleet::form(Member& own, const MissionOrder& order) {
         Member* follower = member(order.names[i]);
         if (!follower || follower == &own) continue;
         follower->leader = own.name;
+        follower->orders.clear();
+        follower->at = 0;
+        follower->engaged = false;
+        if (shape != shapes_.end() && i + 1 < shape->second.size())
+            follower->offset = shape->second[i + 1] - shape->second[0];
+    }
+}
+
+// The ships the order names join the player in the shape: the player leads, the first of them takes slot 1.
+void Fleet::follow_player(const MissionOrder& order) {
+    const auto shape = shapes_.find(lower(order.target));
+    for (size_t i = 0; i < order.names.size(); ++i) {
+        Member* follower = member(order.names[i]);
+        if (!follower) continue;
+        follower->leader = "Player";
         follower->orders.clear();
         follower->at = 0;
         follower->engaged = false;

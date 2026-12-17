@@ -204,10 +204,11 @@ void Space::arrive() {
 }
 
 void Space::jump(const SystemObject& gate) {
+    const std::string left = sector_.system;
     enter(gate.goto_system);
     const int exit = sector_.find(gate.goto_object);
     if (exit >= 0) undock(exit);
-    events_.push_back({SpaceEvent::Type::Jumped, sector_.system});
+    events_.push_back({SpaceEvent::Type::Jumped, sector_.system, left});
 }
 
 // ponytail: the two rings of a permit are where one gets on and a ring further along the lane (the next or the end of

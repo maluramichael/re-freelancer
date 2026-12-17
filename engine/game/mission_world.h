@@ -52,6 +52,10 @@ enum class MissionActKind {
     Lifetime,      // seconds until it vanishes (unit assumed)
     Mark,          // 1 marks as mission target, 0 takes it away
     Orient,        // quaternion w, x, y, z
+    Jumper,        // may it use jump gates, on
+    FriendlyFire,  // the ship does not hurt its friends
+    Priority,      // ALWAYS_EXECUTE (does not stop to fight) or NORMAL
+    MetaBehavior,  // the name of a [MetaBehavior]
     // for the game as a whole, `target` is empty
     LockDock,
     EnableManeuver,
@@ -94,6 +98,9 @@ enum class MissionActKind {
     GcsClamp,
     EnemyClamp,
     Encounter,
+    EncounterOff,
+    LaneRaids,    // random attacks in trade lanes on or off
+    DockRequest,  // the player's ship asks that object for a dock
     PlayerIdle,
     Debug
 };
@@ -149,6 +156,8 @@ struct MissionEvent {
         LaneLeft,           // a ship, b ring it got on at, c ring it left at
         Maneuver,           // a "Dock" or "formation", b target ("inverse": formation broken off)
         SystemEnter,        // a system, b ship
+        PlayerSystemEnter,  // a system the player came into, b the one they left
+        JumpDone,           // a system the player jumped into, after the ships came along
         SystemExit,         // the player left a system
         RoomExit,           // a room, b base
         CargoScanned,       // a ship that scanned, b the ship it scanned

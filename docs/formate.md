@@ -327,11 +327,16 @@ Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet;
 
 Nicht getan, aber nie vorgetäuscht: `CargoScanned` kommt im Spiel nicht vor, weil es keinen Frachtscan gibt. M02 hat dafür einen Zeitgeber (`convoy_timer`, 40 s), auf den der Lauf wartet. Darstellung ohne Wirkung: `SetTitle`, `SetOffer`, `NagDist*`, Musik.
 
-### Offen: M03 bis M13
+### M03 bis M13
 
-Sie werden gelesen, aber nicht vollständig ausgeführt. Was fehlt, meldet `mission_unhandled` (für M01a, M01b und M02 ist die Liste leer); eine unbekannte Bedingung wird nie wahr.
+Alle elf werden gelesen. Was der Ablauf noch nicht kennt, meldet `mission_unhandled`; eine unbekannte Bedingung wird nie wahr. Gemeinsam gebaut (Welle 8):
 
-- Bedingungen: `SystemEnter`, `PlayerLaunch`, `InZone`, `InTradelane`, `JumpInComplete`, `DistCircle`, `EncLaunched`, `TetherBroke`, `WatchVibe`, `HasMsn`
-- Aktionen: `Jumper`, `SetPriority`, `DisableFriendlyFire`, `DisableEnc`, `DockRequest`, `GiveMB`, `RpopTLAttacksEnabled`
-- Befehle: `FollowPlayer`, `StayOutOfRange`
-- Abschnitte: `[Constants]`
+- `SystemEnter` (neues System[, altes System]) und `JumpInComplete`: der Spieler ist durch ein Sprungtor gekommen, nach den Begleitschiffen. `PlayerLaunch` (`no_params`): Start von einer Basis.
+- `HasMsn`: Der Spieler hat nie einen Auftrag neben der Geschichte, weil es keine Auftragstafel gibt: `HasMsn(no)` ist wahr, `HasMsn(yes)` nie (angenommen).
+- `SetPriority` (`ALWAYS_EXECUTE`: hält nicht zum Kämpfen an, `NORMAL`: tut es). `Jumper`, `DisableFriendlyFire`, `DisableEnc` und `RpopTLAttacksEnabled` sind ohne Wirkung: Die Schiffe der Mission springen nie von selbst, schießen nicht nach Freund und Feind aus, und es gibt keine Zufallsbegegnungen.
+- Befehl `FollowPlayer = Form, Schiff, Schiff, ...`: die Schiffe fliegen in der Form hinter dem Spieler (der Spieler führt, das erste Schiff nimmt Platz 1). `StayOutOfRange` wird gelesen und tut nichts.
+
+Noch offen (Stand der Welle 8, `mission_unhandled`):
+
+- M04: Bedingungen `InTradelane`, `TetherBroke`, `WatchVibe`, Abschnitt `[Constants]`. M05: `InZone`. M06: `DistCircle`, `WatchVibe`. M12: `EncLaunched`, `[MsnLoot] position`, `[Trigger] system = St02`. M13: `EncLaunched`.
+- Gelesen, aber vom Spiel nicht getan (`not_done`): `GiveMB`, `DockRequest`, Zufallsverkehr (`RandomPop*`, `EnableEnc`).

@@ -62,8 +62,9 @@ public:
 
     bool lost() const;  // the player's ship was destroyed
     void repair();      // hull, shield and energy of the player full again
-    // Its keys: R chooses the nearest enemy, G takes a repair kit, F a shield battery.
-    void press(int code);
+    // Its keys: R chooses the nearest enemy, G takes a repair kit, F a shield battery, Q launches missiles (with Shift
+    // torpedoes), E drops mines, C countermeasures. A launch goes off with the next tick.
+    void press(int code, bool shift = false);
 
     void draw(Scene& scene);
     void draw_hud(Painter& painter, const FlightView& view, const Space& space) const;
@@ -87,6 +88,7 @@ private:
     bool fitted_ = false;  // the ship is given by mounted_ and hold_, not by the loadout
     std::vector<Mounted> mounted_;
     std::map<std::string, int> hold_;
+    Trigger launches_;  // what keys asked for since the last tick; only the launch members count
 };
 
 }  // namespace fl

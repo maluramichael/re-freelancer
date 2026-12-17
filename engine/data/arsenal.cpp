@@ -9,6 +9,8 @@
 namespace fl {
 namespace {
 
+constexpr float kDegrees = 3.14159265f / 180;
+
 // Calls `use` for every section of every file Freelancer.ini lists under `key`.
 template <class Use>
 void for_sections(const Install& install, const char* key, Use use) {
@@ -80,7 +82,7 @@ BeamStyle read_beam(const IniSection& section) {
 
 // The sections a gun is made of, by lower-case nickname.
 struct Parts {
-    std::map<std::string, IniSection> guns, munitions, explosions, motors;
+    std::map<std::string, IniSection> guns, droppers, munitions, explosions, motors;
 };
 
 Parts read_parts(const Install& install) {
@@ -89,7 +91,8 @@ Parts read_parts(const Install& install) {
         const std::string kind = lower(section.name);
         std::map<std::string, IniSection>* into = nullptr;
         if (kind == "gun") into = &parts.guns;
-        if (kind == "munition") into = &parts.munitions;
+        if (kind == "minedropper" || kind == "countermeasuredropper") into = &parts.droppers;
+        if (kind == "munition" || kind == "mine" || kind == "countermeasure") into = &parts.munitions;
         if (kind == "explosion") into = &parts.explosions;
         if (kind == "motor") into = &parts.motors;
         if (into) (*into)[lower(text_value(section, "nickname"))] = section;
@@ -108,6 +111,18 @@ void read_munition(const Parts& parts, const IniSection& ammo, GunArch& gun) {
     gun.energy_damage = value_of(ammo, "energy_damage");
     gun.seeks = !text_value(ammo, "seeker").empty();
     gun.needs_ammo = is_true(ammo, "requires_ammo");
+    gun.fuse = value_of(ammo, "detonation_dist");
+    gun.seek_range = value_of(ammo, "seeker_range");
+    gun.seek_cone =
+        value_of(ammo, "seeker_fov_deg") * kDegrees / 2;     // assumed: the opening is meant, half to each side
+    gun.turn_rate = value_of(ammo, "max_angular_velocity");  // assumed: radians per second
+    gun.mine_seek = value_of(ammo, "seek_dist");
+    gun.mine_speed = value_of(ammo, "top_speed");
+    gun.mine_accel = value_of(ammo, "acceleration");
+    gun.drag = value_of(ammo, "linear_drag");
+    gun.safe_time = value_of(ammo, "owner_safe_time");
+    gun.diversion = value_of(ammo, "diversion_pctg") / 100;
+    gun.decoy_range = value_of(ammo, "range");
     gun.weapon_type = text_value(ammo, "weapon_type");
     gun.projectile_effect = text_value(ammo, "const_effect");
     gun.hit_effect = text_value(ammo, "munition_hit_effect");
@@ -115,6 +130,8 @@ void read_munition(const Parts& parts, const IniSection& ammo, GunArch& gun) {
         gun.motor_accel = value_of(*motor, "accel");
         gun.motor_delay = value_of(*motor, "delay");
         gun.motor_lifetime = value_of(*motor, "lifetime");
+        // Assumed: a motor means a missile that needs ammunition from the hold, whatever requires_ammo says.
+        gun.needs_ammo = true;
     }
     // A bursting projectile has its damage and its effect there.
     if (const IniSection* blast = named(parts.explosions, text_value(ammo, "explosion_arch"))) {
@@ -166,21 +183,46 @@ float GunArch::range() const {
     return static_cast<float>(muzzle_velocity * lifetime + motor_accel * burn * (burn / 2 + coast));
 }
 
+namespace {
+
+// A gun or dropper with its munition; the caller sets `kind`.
+GunArch read_gun(const Parts& parts, const IniSection& section) {
+    GunArch gun;
+    gun.muzzle_velocity = value_of(section, "muzzle_velocity");
+    gun.refire_delay = value_of(section, "refire_delay");
+    gun.power_usage = value_of(section, "power_usage");
+    gun.flash_effect = text_value(section, "flash_particle_name");
+    gun.ammo = lower(text_value(section, "projectile_archetype"));
+    if (const IniSection* ammo = named(parts.munitions, gun.ammo)) read_munition(parts, *ammo, gun);
+    return gun;
+}
+
+}  // namespace
+
 std::map<std::string, GunArch> load_guns(const Install& install) {
     const Parts parts = read_parts(install);
     std::map<std::string, GunArch> guns;
     for (const auto& entry : parts.guns) {
-        const IniSection& section = entry.second;
-        GunArch gun;
-        gun.muzzle_velocity = value_of(section, "muzzle_velocity");
-        gun.refire_delay = value_of(section, "refire_delay");
-        gun.power_usage = value_of(section, "power_usage");
-        gun.flash_effect = text_value(section, "flash_particle_name");
-        if (const IniSection* ammo = named(parts.munitions, text_value(section, "projectile_archetype")))
-            read_munition(parts, *ammo, gun);
+        GunArch gun = read_gun(parts, entry.second);
+        if (gun.motor_accel > 0 || gun.seeks) {
+            const std::string mount = lower(text_value(entry.second, "hp_gun_type"));
+            gun.kind = mount.compare(0, 10, "hp_torpedo") == 0 ? Weapon::Torpedo : Weapon::Missile;
+        }
         guns.emplace(entry.first, gun);
     }
     return guns;
+}
+
+std::map<std::string, GunArch> load_droppers(const Install& install) {
+    const Parts parts = read_parts(install);
+    std::map<std::string, GunArch> droppers;
+    for (const auto& entry : parts.droppers) {
+        GunArch gun = read_gun(parts, entry.second);
+        gun.kind = same_name(entry.second.name, "MineDropper") ? Weapon::Mine : Weapon::Countermeasure;
+        gun.needs_ammo = true;
+        droppers.emplace(entry.first, gun);
+    }
+    return droppers;
 }
 
 }  // namespace fl

@@ -154,6 +154,12 @@ void Skirmish::tick(Space& space, const Trigger& trigger) {
     }
     Trigger pulled = trigger;
     pulled.fire = trigger.fire && space.current_order() != Order::Lane;
+    pulled.missile = launches_.missile;
+    pulled.torpedo = launches_.torpedo;
+    pulled.mine = launches_.mine;
+    pulled.counter = launches_.counter;
+    pulled.target = target_;
+    launches_ = {};
     battle_->set_state(player_, space.ship());
     battle_->set_trigger(player_, pulled);
     battle_->step();
@@ -176,8 +182,11 @@ void Skirmish::repair() {
     if (battle_) battle_->restore(player_);
 }
 
-void Skirmish::press(int code) {
+void Skirmish::press(int code, bool shift) {
     if (code == 'R') select_enemy();
+    if (code == 'Q') (shift ? launches_.torpedo : launches_.missile) = true;
+    if (code == 'E') launches_.mine = true;
+    if (code == 'C') launches_.counter = true;
     if (code == 'G' && battle_) battle_->use_repair_kit(player_);
     if (code == 'F' && battle_) battle_->use_battery(player_);
 }
@@ -219,8 +228,10 @@ void Skirmish::draw_own(Painter& painter) const {
     bar(painter, {left, 0.88f * h, wide, thin}, share_of(own->shield, own->spec.shield.capacity), kShieldColor);
     bar(painter, {left, 0.90f * h, wide, thin}, share_of(own->hull, own->spec.hull), kHullColor);
     bar(painter, {left, 0.92f * h, wide, thin}, share_of(own->energy, own->spec.power.capacity), kEnergyColor);
-    char kits[32];
-    std::snprintf(kits, sizeof(kits), "G %d  F %d", own->repairs, own->batteries);
+    char kits[64];
+    std::snprintf(kits, sizeof(kits), "G %d  F %d  Q %d  C %d  E %d", own->repairs, own->batteries,
+                  ammo_left(*own, Weapon::Missile) + ammo_left(*own, Weapon::Torpedo),
+                  ammo_left(*own, Weapon::Countermeasure), ammo_left(*own, Weapon::Mine));
     painter.text({left, 0.94f * h}, kits, static_cast<int>(0.024f * h), kShieldColor);
 }
 

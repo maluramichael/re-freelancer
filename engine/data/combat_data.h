@@ -2,6 +2,7 @@
 // and guns from its loadout, the places of the guns from its model, and the few rules of damage (docs/formate.md).
 #pragma once
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -47,6 +48,8 @@ struct ShipSpec {
     // Repair kits and shield batteries of the loadout, and what one of them gives back.
     int repairs = 0, batteries = 0;
     float repair_hull = 0, battery_shield = 0;
+    // Missiles, mines and countermeasures in the hold by the nickname of their ammunition, lower case.
+    std::map<std::string, int> ammo;
 };
 
 // The first gun that shoots without ammunition: what a pilot plans with. nullptr if there is none.
@@ -94,6 +97,7 @@ private:
     std::map<std::string, ShieldStats> shields_;
     std::map<std::string, PowerStats> powers_;
     std::map<std::string, float> repair_kits_, batteries_;  // what one gives back
+    std::set<std::string> ammo_names_;                      // what any gun or dropper uses up
     std::map<std::string, std::vector<Fitting>> loadouts_;
     std::map<std::string, ArchData> ships_;
     std::map<std::string, std::string> explosions_;  // nickname to [Effect] name

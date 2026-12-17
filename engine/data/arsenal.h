@@ -50,6 +50,10 @@ struct EffectCatalogue {
 // Throws std::runtime_error if a listed INI file cannot be read.
 EffectCatalogue load_effect_catalogue(const Install& install);
 
+// What a mount shoots. Missiles and torpedoes are [Gun]s whose [Munition] has a [Motor]; mines and countermeasures come
+// from their own droppers.
+enum class Weapon { Gun, Missile, Torpedo, Mine, Countermeasure };
+
 // [Gun] with its [Munition] and, for a munition that bursts, its [Explosion]. Lengths are metres, times seconds.
 struct GunArch {
     float muzzle_velocity = 0;
@@ -63,6 +67,15 @@ struct GunArch {
     double motor_lifetime = 0;  // how long it burns
     bool seeks = false;         // follows its target
     bool needs_ammo = false;
+    Weapon kind = Weapon::Gun;
+    std::string ammo;  // nickname of the [Munition], [Mine] or [CounterMeasure] it uses, lower case
+    // Missiles: how far and how wide the seeker sees, how fast the missile turns, and the proximity fuse.
+    float seek_range = 0, seek_cone = 0, turn_rate = 0, fuse = 0;  // metres, radians (half the opening), rad/s
+    // Mines: they drift to a ship within `mine_seek`, at most `mine_speed`, and spare their owner for `safe_time`.
+    float mine_seek = 0, mine_speed = 0, mine_accel = 0, drag = 0;
+    double safe_time = 0;
+    // Countermeasures: the share of the missiles within `decoy_range` that follow one.
+    float diversion = 0, decoy_range = 0;
     std::string weapon_type;        // what the shield modifiers name
     std::string flash_effect;       // at the muzzle, an [Effect] name
     std::string projectile_effect;  // flies with the shot
@@ -72,7 +85,9 @@ struct GunArch {
     float range() const;
 };
 
-// Every gun by lower-case nickname.
+// Every [Gun] by lower-case nickname.
 std::map<std::string, GunArch> load_guns(const Install& install);
+// Every [MineDropper] and [CounterMeasureDropper] by lower-case nickname.
+std::map<std::string, GunArch> load_droppers(const Install& install);
 
 }  // namespace fl

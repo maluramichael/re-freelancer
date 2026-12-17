@@ -30,9 +30,10 @@ struct Fighter {
     float hull = 0, shield = 0, energy = 0;
     double shield_down = 0;  // how long the collapsed shield stays off
     bool alive = true;
-    float shrugged = 0;              // share of the damage that is ignored
-    int repairs = 0, batteries = 0;  // left of the repair kits and shield batteries
-    bool external = false;           // the caller flies it and pulls its trigger
+    float shrugged = 0;               // share of the damage that is ignored
+    int repairs = 0, batteries = 0;   // left of the repair kits and shield batteries
+    std::map<std::string, int> ammo;  // missiles, mines and countermeasures left, by the nickname of the ammunition
+    bool external = false;            // the caller flies it and pulls its trigger
     Orders orders;
     Helm helm;                  // of the last tick, or what the caller set
     bool breaking = false;      // of the attack run
@@ -43,6 +44,10 @@ struct Shot {
     int id = 0;
     int owner = 0;
     size_t mount = 0;  // of the owner's gun
+    Weapon kind = Weapon::Gun;
+    GunArch gun;     // what it was fired from: a missile steers, a mine drifts by it
+    int target = 0;  // of a missile: the ship it follows, 0 for none
+    int decoy = 0;   // or the countermeasure it follows instead
     Vec3 position, velocity;
     double age = 0;
     double lifetime = 0;
@@ -60,6 +65,9 @@ struct BattleEvent {
     std::string effect;     // an [Effect] name: muzzle flash, impact or explosion
     bool shielded = false;  // a hit the shield took
 };
+
+// How many launches of this kind a ship has left, by the ammunition of its mounts.
+int ammo_left(const Fighter& ship, Weapon kind);
 
 // What a pilot sees when `own` attacks `target`.
 Engagement engagement_of(const Fighter& own, const Fighter& target);
@@ -114,6 +122,16 @@ private:
     void move_shots();
     int struck(const Shot& shot, Vec3 to) const;  // the ship on the way of the shot, 0 for none
     void damage(int id, const Shot& shot, Vec3 at);
+    // battle_weapons.cpp: missiles, mines and countermeasures.
+    int lock_for(int id, const Fighter& own, const GunArch& gun) const;
+    void steer(Shot& shot);                            // thrust, drag and the seeker
+    int near_victim(const Shot& shot, Vec3 at) const;  // the ship its fuse sees, 0 for none
+    void blast(const Shot& shot, Vec3 at, int victim);
+    bool spent_on_decoy(Shot& shot, Vec3 at);
+    bool strike(Shot& shot, Vec3 to);  // true if the shot is gone
+    void divert(Shot& shot);
+    bool chased(int id) const;                                                // a missile is after the ship
+    void order_launches(int id, const Fighter& own, Trigger& trigger) const;  // computer pilots: missiles
 
     DamageRules rules_;
     std::map<int, Fighter> fighters_;

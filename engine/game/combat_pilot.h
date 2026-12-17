@@ -11,6 +11,10 @@ namespace fl {
 struct Trigger {
     bool fire = false;
     Vec3 aim;
+    // One launch per press, each from every mount of its kind that is ready: missiles, torpedoes, mines,
+    // countermeasures.
+    bool missile = false, torpedo = false, mine = false, counter = false;
+    int target = 0;  // the ship a missile is locked on, 0: the nearest enemy in front
 };
 
 struct Helm {

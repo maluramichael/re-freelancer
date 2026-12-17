@@ -68,6 +68,9 @@ float DamageRules::modifier(const std::string& weapon_type, const std::string& s
 }
 
 Armory::Armory(const Install& install) : install_(install), guns_(load_guns(install)) {
+    for (const auto& dropper : load_droppers(install)) guns_.emplace(dropper);
+    for (const auto& gun : guns_)
+        if (gun.second.needs_ammo) ammo_names_.insert(gun.second.ammo);
     read_equipment();
     read_ships();
     read_rules();
@@ -147,6 +150,7 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
 }
 
 void Armory::carry(ShipSpec& spec, const Fitting& fitting) const {
+    if (ammo_names_.count(fitting.equipment)) spec.ammo[fitting.equipment] += fitting.cargo;
     const auto kit = repair_kits_.find(fitting.equipment);
     if (kit != repair_kits_.end()) {
         spec.repairs += fitting.cargo;

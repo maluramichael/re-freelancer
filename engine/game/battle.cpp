@@ -34,6 +34,22 @@ float enters(Vec3 from, Vec3 to, float radius) {
     return length(from + way * at) <= radius ? at : -1;
 }
 
+bool wants(const Trigger& trigger, Weapon kind) {
+    switch (kind) {
+        case Weapon::Gun:
+            return trigger.fire;
+        case Weapon::Missile:
+            return trigger.missile;
+        case Weapon::Torpedo:
+            return trigger.torpedo;
+        case Weapon::Mine:
+            return trigger.mine;
+        case Weapon::Countermeasure:
+            return trigger.counter;
+    }
+    return false;
+}
+
 void recharge(Fighter& own) {
     const ShieldStats& shield = own.spec.shield;
     float draw = 0;
@@ -110,6 +126,7 @@ void Battle::restore(int id) {
         // ponytail: kits come back with the ship; refill only by trade once the dealer sells them.
         own->repairs = own->spec.repairs;
         own->batteries = own->spec.batteries;
+        own->ammo = own->spec.ammo;
     }
 }
 
@@ -230,6 +247,7 @@ Helm Battle::fight(int id, Fighter& own) const {
     const double phase = time() + id * 0.7;
     run.helm.trigger.fire = run.helm.trigger.fire && std::fmod(phase, kBurst + kPause) < kBurst;
     const float reach = target->spec.radius * kWobble;
+    order_launches(id, own, run.helm.trigger);
     run.helm.trigger.aim = run.helm.trigger.aim + Vec3{static_cast<float>(std::sin(phase * 2.3)),
                                                        static_cast<float>(std::sin(phase * 3.1)),
                                                        static_cast<float>(std::cos(phase * 1.7))} *
@@ -266,37 +284,48 @@ Helm Battle::think(int id, Fighter& own) const {
 void Battle::launch(int id, Fighter& own, size_t mount) {
     const GunArch& gun = own.spec.guns[mount].gun;
     const Vec3 muzzle = muzzle_of(own, mount);
+    const Vec3 nose = forward_of(own.ship);
     Shot shot;
     shot.id = next_shot_++;
     shot.owner = id;
     shot.mount = mount;
+    shot.kind = gun.kind;
     shot.position = muzzle;
-    shot.velocity = gun_direction(own, muzzle, rules_.gun_cone) * gun.muzzle_velocity + own.ship.velocity;
+    // Assumed: mines and countermeasures are dropped backwards, missiles leave along the nose and turn themselves.
+    Vec3 way = gun_direction(own, muzzle, rules_.gun_cone);
+    if (gun.kind == Weapon::Missile || gun.kind == Weapon::Torpedo) way = nose;
+    if (gun.kind == Weapon::Mine || gun.kind == Weapon::Countermeasure) way = nose * -1.0f;
+    shot.velocity = way * gun.muzzle_velocity + own.ship.velocity;
     shot.lifetime = gun.lifetime;
     shot.hull_damage = gun.hull_damage;
     shot.energy_damage = gun.energy_damage;
     shot.weapon_type = gun.weapon_type;
     shot.projectile_effect = gun.projectile_effect;
     shot.hit_effect = gun.hit_effect;
+    if (gun.kind != Weapon::Gun) shot.gun = gun;
+    if (gun.seeks) shot.target = lock_for(id, own, gun);
     shots_.push_back(std::move(shot));
     events_.push_back({BattleEvent::Type::Fired, id, 0, muzzle, own.spec.guns[mount].weapon, gun.flash_effect, false});
 }
 
 void Battle::shoot(int id, Fighter& own) {
     // Assumption: no gun fires while the cruise engine is on, as players know it from the original.
-    if (!own.helm.trigger.fire || own.ship.cruise >= 0) return;
+    if (own.ship.cruise >= 0) return;
     const double now = time();
     for (size_t i = 0; i < own.spec.guns.size(); ++i) {
         const GunArch& gun = own.spec.guns[i].gun;
-        // Missiles and torpedoes need ammunition and have their own key in the original.
-        if (gun.needs_ammo || now < own.ready[i] - 1e-6) continue;
+        // A launcher or dropper only goes off on its own key; a gun that only works with ammunition never does.
+        const bool launcher = gun.kind != Weapon::Gun;
+        if (!wants(own.helm.trigger, gun.kind) || (gun.needs_ammo && !launcher) || now < own.ready[i] - 1e-6) continue;
         // Counted from the last time it was ready, so that the rate holds although shots leave on ticks.
         own.ready[i] = std::max(own.ready[i], now - kTick) + gun.refire_delay;
-        if (own.energy < gun.power_usage) {
+        int* left = launcher ? &own.ammo[gun.ammo] : nullptr;
+        if (own.energy < gun.power_usage || (left && *left <= 0)) {
             events_.push_back({BattleEvent::Type::Empty, id, 0, muzzle_of(own, i), own.spec.guns[i].weapon, "", false});
             continue;
         }
         own.energy -= gun.power_usage;
+        if (left) --*left;
         launch(id, own, i);
     }
 }
@@ -345,12 +374,9 @@ void Battle::move_shots() {
     std::vector<Shot> flying;
     flying.reserve(shots_.size());
     for (Shot& shot : shots_) {
+        if (shot.kind != Weapon::Gun) steer(shot);
         const Vec3 to = shot.position + shot.velocity * kTick;
-        const int target = struck(shot, to);
-        if (target) {
-            damage(target, shot, to);
-            continue;
-        }
+        if (strike(shot, to)) continue;
         shot.position = to;
         shot.age += kTick;
         if (shot.age < shot.lifetime) flying.push_back(std::move(shot));

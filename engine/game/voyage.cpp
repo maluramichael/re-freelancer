@@ -271,7 +271,7 @@ void Voyage::press(int code) {
     if (is(KeyAction::EngineKill)) once_.toggle_engine = true;
     if (is(KeyAction::NextTarget)) space_.select_next(1);
     if (is(KeyAction::PrevTarget)) space_.select_next(-1);
-    if (relayed) skirmish_.press(relayed);
+    if (relayed) skirmish_.press(relayed & kKeyCode, (relayed & kKeyShift) != 0);
     if (is(KeyAction::Goto)) space_.order(Order::Goto);
     if (is(KeyAction::Dock)) space_.order(Order::Dock);
     if (is(KeyAction::MouseFlight)) mouse_flight_ = !mouse_flight_;

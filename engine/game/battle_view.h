@@ -43,6 +43,8 @@ private:
     Playing start(const std::string& name, const Mat4& at);
     void burst(const Battle& battle, const BattleEvent& event);
     void age_bursts(const Battle& battle);
+    const BeamStyle* beam(const std::string& effect);  // nullptr if the [Effect] has none
+    void add_beam(Scene& scene, const Shot& shot, const BeamStyle& style);
     void add_bolt(Scene& scene, const Shot& shot);
 
     Install install_;

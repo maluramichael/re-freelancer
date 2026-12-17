@@ -46,6 +46,38 @@ bool is_true(const IniSection& section, const char* name) {
     return number(entry->values.front()) != 0 || same_name(entry->values.front().text, "true");
 }
 
+std::uint32_t color_of(const IniSection& section, const char* name) {
+    const IniEntry* entry = find_entry(section, name);
+    if (!entry || entry->values.size() < 3) return 0xFF000000u;
+    const auto channel = [&](size_t i) {
+        return static_cast<std::uint32_t>(std::max(0.0f, std::min(255.0f, number(entry->values[i]))));
+    };
+    return 0xFF000000u | channel(0) << 16 | channel(1) << 8 | channel(2);
+}
+
+BeamStyle read_beam(const IniSection& section) {
+    BeamStyle beam;
+    beam.bolt = same_name(section.name, "BeamBolt");
+    beam.tip_length = value_of(section, "tip_length");
+    beam.core_length = value_of(section, "core_length");
+    beam.tail_length = value_of(section, "tail_length");
+    beam.head_width = value_of(section, "head_width");
+    beam.core_width = value_of(section, "core_width");
+    beam.sec_core_width = value_of(section, "sec_core_width");
+    beam.tip = color_of(section, "tip_color");
+    beam.core = color_of(section, "core_color");
+    beam.outer = color_of(section, "outter_color");  // sic: the file spells it so
+    beam.tail = color_of(section, "tail_color");
+    beam.sec_core = color_of(section, "sec_core_color");
+    beam.sec_outer = color_of(section, "sec_outter_color");
+    beam.head_brightness = value_of(section, "head_brightness");
+    beam.trail_brightness = value_of(section, "trail_brightness");
+    beam.head_texture = text_value(section, "head_texture");
+    beam.trail_texture = text_value(section, "trail_texture");
+    beam.flash_size = value_of(section, "flash_size");
+    return beam;
+}
+
 // The sections a gun is made of, by lower-case nickname.
 struct Parts {
     std::map<std::string, IniSection> guns, munitions, explosions, motors;
@@ -102,11 +134,20 @@ const VisEffect* EffectCatalogue::visual(const std::string& effect) const {
     return visual == visuals.end() ? nullptr : &visual->second;
 }
 
+const BeamStyle* EffectCatalogue::beam(const std::string& effect) const {
+    const auto found = effects.find(lower(effect));
+    if (found == effects.end() || found->second.beam.empty()) return nullptr;
+    const auto style = beams.find(found->second.beam);
+    return style == beams.end() ? nullptr : &style->second;
+}
+
 EffectCatalogue load_effect_catalogue(const Install& install) {
     EffectCatalogue catalogue;
     for_sections(install, "effects", [&](const IniSection& section) {
         const std::string nickname = lower(text_value(section, "nickname"));
         if (same_name(section.name, "VisEffect")) catalogue.visuals[nickname] = read_visual(install, section);
+        if (same_name(section.name, "BeamSpear") || same_name(section.name, "BeamBolt"))
+            catalogue.beams[nickname] = read_beam(section);
         if (same_name(section.name, "Effect"))
             catalogue.effects[nickname] = {lower(text_value(section, "vis_effect")),
                                            lower(text_value(section, "vis_beam"))};

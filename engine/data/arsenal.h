@@ -23,13 +23,28 @@ struct NamedEffect {
     std::string beam;    // a beam of beam_effects.ini; "" for none
 };
 
+// [BeamSpear] and [BeamBolt] of beam_effects.ini: the streak a laser shot is drawn as. Lengths are metres, colours
+// ARGB with full alpha. A spear is tip and tail, a bolt has a core of `core_length` between them.
+struct BeamStyle {
+    bool bolt = false;
+    float tip_length = 0, core_length = 0, tail_length = 0;
+    float head_width = 0, core_width = 0, sec_core_width = 0;
+    std::uint32_t tip = 0, core = 0, outer = 0, tail = 0, sec_core = 0, sec_outer = 0;
+    float head_brightness = 1, trail_brightness = 1;
+    std::string head_texture, trail_texture;  // names in beam.txm; not used by our own drawing
+    float flash_size = 0;
+};
+
 struct EffectCatalogue {
     std::map<std::string, VisEffect> visuals;    // by lower-case nickname
     std::map<std::string, NamedEffect> effects;  // by lower-case nickname
+    std::map<std::string, BeamStyle> beams;      // by lower-case nickname
     std::vector<std::string> shape_libraries;    // effect_shapes.ini: textures any effect may use
 
     // The particles behind an [Effect] name; nullptr if it has none.
     const VisEffect* visual(const std::string& effect) const;
+    // The beam behind an [Effect] name; nullptr if it has none.
+    const BeamStyle* beam(const std::string& effect) const;
 };
 
 // Throws std::runtime_error if a listed INI file cannot be read.

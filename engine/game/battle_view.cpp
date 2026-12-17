@@ -6,6 +6,7 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/ships.h"
+#include "game/beam.h"
 #include "render/model_scene.h"
 
 namespace fl {
@@ -103,8 +104,33 @@ void BattleView::update(const Battle& battle, const std::vector<BattleEvent>& ev
     age_bursts(battle);
 }
 
-// For projectiles without particles (the game draws them as beams, which are not read yet): a plain streak of our own,
-// two crossed strips.
+const BeamStyle* BattleView::beam(const std::string& effect) {
+    if (effect.empty()) return nullptr;
+    try {
+        if (!catalogue_) catalogue_ = std::make_unique<EffectCatalogue>(load_effect_catalogue(install_));
+    } catch (const std::exception& error) {
+        std::printf("effects: %s\n", error.what());
+        return nullptr;
+    }
+    return catalogue_->beam(effect);
+}
+
+// The streak of a shot whose [Effect] names a beam: ribbons of beam_effects.ini, added to the picture.
+void BattleView::add_beam(Scene& scene, const Shot& shot, const BeamStyle& style) {
+    const Vec3 eye = transform_point(inverse_rigid(scene.view), {});
+    bolts_.push_back(beam_vertices(style, shot.position, shot.velocity, eye));
+    std::vector<Vertex>& strip = bolts_.back();
+    Draw draw;
+    draw.vertices = strip.data();
+    draw.vertex_count = strip.size();
+    draw.indices = beam_indices();
+    draw.index_count = strip.size() / 4 * 6;
+    draw.two_sided = draw.backdrop = true;
+    draw.blend = Blend::Add;
+    scene.draws.push_back(draw);
+}
+
+// For projectiles with neither particles nor a known beam: a plain streak of our own, two crossed strips.
 void BattleView::add_bolt(Scene& scene, const Shot& shot) {
     static constexpr std::uint16_t kIndices[] = {0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7};
     const Mat4 at = looking(shot.position, shot.velocity);
@@ -139,7 +165,11 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     bolts_.reserve(battle.shots().size());
     for (const Shot& shot : battle.shots()) {
         const auto playing = shots_.find(shot.id);
-        if (playing == shots_.end() || !playing->second.system) add_bolt(scene, shot);
+        const BeamStyle* style = beam(shot.projectile_effect);
+        if (style)
+            add_beam(scene, shot, *style);
+        else if (playing == shots_.end() || !playing->second.system)
+            add_bolt(scene, shot);
     }
     // Particles last: they test the depth of what is solid and leave none.
     for (auto& entry : shots_)

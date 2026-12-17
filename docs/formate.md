@@ -163,7 +163,20 @@ Regeln der Simulation, nach Librelancer und nicht am Original gemessen:
 - Erscheinungen: Rechteck zur Kamera (`Basic`), längs der Flugrichtung (`Rect`), quer dazu (`Perp`), zwei gekreuzte Bänder durch die Teilchen (`FLBeam`). `MotionBlur` zieht einen Schweif von 0,03 m je m/s (in Librelancer nach Augenmaß gewählt).
 - Mischfaktoren mit Ziel `ONE` oder `INVSRCCOLOR` werden addiert, alle anderen nach Alpha gemischt. Fern vor nah wird nur innerhalb einer Erscheinung sortiert.
 
-Offen: von den Feldern wirkt nur die Schwerkraft (Luft, Radial, Turbulenz, Kollision und Staub fehlen), Untereffekte (`FxParticleAppearance`) und Netze (`FxMeshAppearance`) werden nicht gezeichnet, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Die Strahlen der Lasergeschosse (`fx/beam_effects.ini`, `[BeamBolt]`, `[BeamSpear]`) sind noch nicht gelesen. Im Flug zeichnet `engine/game/battle_view.cpp` Mündungsblitz, Geschoss, Einschlag und Explosion; ein Geschoss ohne Teilchen (nur Strahl) wird als schlichter eigener Strich gezeichnet.
+Offen: von den Feldern wirkt nur die Schwerkraft (Luft, Radial, Turbulenz, Kollision und Staub fehlen), Untereffekte (`FxParticleAppearance`) und Netze (`FxMeshAppearance`) werden nicht gezeichnet, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Im Flug zeichnet `engine/game/battle_view.cpp` Mündungsblitz, Geschoss, Einschlag und Explosion; Strahlen siehe unten.
+
+### Strahlen
+
+Leser: `load_effect_catalogue` in `engine/data/arsenal.cpp`, Zeichnen: `engine/game/beam.cpp`. `[Effect] vis_beam` nennt einen `nickname` aus `fx/beam_effects.ini` (steht in `Freelancer.ini` unter `effects`, vor `effects.ini`).
+
+| Was | Aufbau | Stand |
+|---|---|---|
+| `[BeamSpear]` | `tip_length`, `tail_length`, `head_width`, `core_width`, `tip_color`, `core_color`, `outter_color` (so geschrieben), `tail_color`, `head_brightness`, `trail_brightness`, `head_texture` (`ball`, `star`), `trail_texture` (`thin`, `wide`), `flash_size` | belegt: 51 Abschnitte, alle mit Längen, Breiten und Spurhelligkeit |
+| `[BeamBolt]` | wie der Speer, dazu `core_length`, `sec_core_width`, `sec_core_color`, `sec_outter_color` | belegt: 4 Abschnitte |
+| Zuordnung | 92 Geschütze haben einen Strahl als einziges sichtbares Geschoss, alle 92 finden ihren Strahl | belegt |
+| `head_brightness` | bei 12 Photonenstrahlen 0 | belegt. Dass `head_brightness` den Kopf (Textur `ball`/`star`) und `trail_brightness` das Band meint, ist angenommen |
+
+Das Bild ist eine eigene Deutung der Zahlen, nicht dem Original abgeschaut: ein Band (Außenfarbe, Breite `head_width`), eins darin (`core_color`, `core_width`), beim Bolzen ein drittes (`sec_core_*`). Es läuft von einer Spitze über `tip_length` auf volle Breite, hält sie über `core_length` (nur Bolzen) und geht über `tail_length` in `tail_color` über und aus. Es steht quer zur Blickrichtung und wird addiert. Der Kopf ist eine Raute der Größe `head_width` in `tip_color`. Annahmen: `sec_outter_color`, `flash_size` und die Texturen `head_texture`/`trail_texture` werden nicht benutzt; die Breite gilt als ganze Breite; das Geschoss steckt mit dem Kopf vorn. Hat ein `[Effect]` Teilchen und Strahl (`vis_effect` und `vis_beam`), kommt beides ins Bild.
 
 ## Kampf (Welle 6)
 

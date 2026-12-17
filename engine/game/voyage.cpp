@@ -95,6 +95,13 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     const std::string system = story->start_system();
     if (system.empty()) throw std::runtime_error("mission " + name + " does not say where it begins");
     space_.enter(system);
+    const Sector& sector = space_.sector();
+    for (size_t i = 0; i < sector.things.size(); ++i)  // the ship does not begin inside a planet: at its dock then
+        if (sector.things[i].dockable &&
+            length(space_.ship().position - sector.things[i].object.position) < sector.things[i].radius) {
+            space_.undock(static_cast<int>(i));
+            break;
+        }
     skirmish_.enter(space_.sector().system);
     skirmish_.join(space_);
     docked_.clear();

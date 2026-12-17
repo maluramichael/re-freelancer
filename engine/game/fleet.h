@@ -95,6 +95,7 @@ private:
     bool head_for(Member& own, Vec3 point, const MissionOrder& order);
     bool dock(Member& own, const MissionOrder& order, std::vector<MissionEvent>& events);
     void form(Member& own, const MissionOrder& order);
+    void give_to_player(const MissionOrderList& orders);
     void leave_formation(Member& own);
     const std::string& ring_name(int thing) const;
 

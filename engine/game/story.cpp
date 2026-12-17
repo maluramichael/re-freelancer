@@ -67,6 +67,10 @@ void Story::finish() {
 }
 
 std::string Story::start_system() const {
+    for (const MissionTrigger& trigger : runner_.mission().triggers)  // the way to the offer's base, from the start
+        for (const MissionCall& action : trigger.actions)
+            if (trigger.active && same_name(action.name, "NNPath") && action.args.size() > 3)
+                return action.args[3].text;
     for (const MissionTrigger& trigger : runner_.mission().triggers)
         for (const MissionCall& condition : trigger.conditions)
             if (same_name(condition.name, "SpaceEnter") && !trigger.system.empty()) return trigger.system;

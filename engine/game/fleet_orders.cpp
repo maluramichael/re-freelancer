@@ -30,7 +30,18 @@ bool takes_time(const MissionOrder& order) {
 
 }  // namespace
 
+// The player has no orders to carry out (the player does what the player does), but who follows the player is the
+// story's: a list names the ships that join.
+void Fleet::give_to_player(const MissionOrderList& orders) {
+    for (const MissionOrder& order : orders.orders)
+        if (order.kind == MissionOrderKind::FollowPlayer) follow_player(order);
+}
+
 void Fleet::give(const std::string& name, const MissionOrderList& orders) {
+    if (same_name(name, "Player")) {
+        give_to_player(orders);
+        return;
+    }
     Member* own = member(name);
     if (!own) return;
     own->orders = orders.orders;
@@ -270,6 +281,7 @@ void Fleet::follow_player(const MissionOrder& order) {
         Member* follower = member(order.names[i]);
         if (!follower) continue;
         follower->leader = "Player";
+        follower->ordered = true;  // it has its orders now: it takes on what comes near
         follower->orders.clear();
         follower->at = 0;
         follower->engaged = false;
@@ -283,6 +295,7 @@ void Fleet::leave_formation(Member& own) {
     for (auto& entry : members_) {
         if (!same_name(entry.second.leader, own.name)) continue;
         entry.second.leader.clear();
+        entry.second.ordered = true;  // set free, it fights on its own now (it does not wait to be hit)
         skirmish_.battle().idle(entry.second.id);
     }
 }

@@ -391,3 +391,28 @@ Gespielt mit dem Autopiloten (`tests/test_story_m03.cpp`, Pläne in der Datei, n
 
 Nicht getan (`not_done`, nie vorgetäuscht): `PlayerEnemyClamp` und `EnemyClamp`, `Fuse` ohne Todeszünder (`fuse_MSN03_transport_mine`), Szenenschnitte und Kameras. Ein Lauf der Ersatzspielerin (`tests/mission_player`) über mehrere Systeme fehlt, sie kennt nur Li01. Keine Schummelei im Test: Es wird nichts gesetzt, nur Tasten gedrückt.
 
+
+### M08 bis M10 im Spiel
+
+`tests/test_story_m08.cpp` startet M08 und M09 jeweils unmittelbar mit `Voyage::begin_mission` (ohne Vorgänger) und lässt den Autopiloten des Tests fliegen: nur Tasten, Maus und die Befehle, die ein Spieler hat; der Test liest Ziel und Schiffe und setzt nichts. Der Läufer kennt alle drei Dateien (`mission_unhandled` ist leer, belegt).
+
+**M08 (Ku01, Ku04, Ku06): von der Bar bis zum Erfolg geflogen.** `data_story_m08_flown` (belegt). Rund 930 s Spielzeit, 4 bis 8 s Rechenzeit.
+
+- Beginn auf der Basis `Ku01_05_Base`, Angebot in der Bar (Raumskript mit Angebotsdialog, wie M02). Ausgang des Spiels: das Ziel `path` führt über Sprungtor und Handelsring; der Autopilot fliegt das Ziel an und gibt dort den Befehl F3.
+- Der Spieler hält sich aus den Kämpfen heraus (`run_away`: vom nächsten Feind weg, solange Verbündete da sind, die nicht sinken können) und fliegt mit dem Transporter. Das ist eine Taktik des Tests, kein Eingriff.
+- `not_done` am Ende (gelesen, nicht getan): `AdjHealth`, `Cloak`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `PlayerEnemyClamp`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` ist leer.
+
+**M09 (Ku06, Ku07): bis zum Kampf am Bogen geflogen, nicht bis zum Erfolg.** `data_story_m09_flown_to_the_generators` (belegt): erreicht das Ziel `mlog_destroy_the_generators` nach rund 340 s Spielzeit (3 s Rechenzeit). Der Lauf des Ersatzspielers `data_mission_m09_runs_to_its_end` schafft M09 bis zum Erfolg (belegt).
+
+Warum nicht weiter (belegt durch Läufe, Deutung angenommen): Das Schiff des Spielers hat 1100 Hülle und 600 Schild, kein Geld und kann nichts bekommen. Am Bogen von Ku07 stehen die Abwehrstaffel (Jäger mit 2800 bis 3600 Hülle), ein Kreuzer mit 43300 Hülle, vier Generatoren mit je 20000 und Wellen von je vier Jägern, die bei `Destroyed(..., -1)` neu kommen. Der Spieler stirbt dort binnen 12 bis 25 s; Ozu und die Drachen der ersten Staffel können nicht sinken, töten aber zu langsam. Ein Tod löst den Spielstand `key_save_at_ryuku` aus, der Kampf beginnt von vorn, am Ende steht `FAIL 23793`. Versucht: fliehen, bei Ozu bleiben, bei Verletzung zu Ozu zurückfliegen, bei den Verbündeten bleiben, Fraktionsfeindschaft. Ohne Eingriff (Teleport, Zustand setzen, Geschenk) ist das mit dem Anfangsschiff nicht zu gewinnen; keiner ist eingebaut, keiner ist nötig gewesen, um bis zu diesem Punkt zu kommen.
+
+Gebaut, damit M08 und M09 laufen:
+
+- Beginn nicht im Planeten: Die Mission beginnt im System des ersten aktiven `NNPath` (`Story::start_system`, vorher das erste `SpaceEnter` mit System, das in M09 Ku07 ergab). Steht der Spieler dort am Ursprung in einem Himmelsk�rper, an dem man andocken kann (M09: `Ku06_01`), fliegt er von dessen Andockstelle aus los (`Voyage::begin_mission`); in einer Sonne (M08) bleibt er, wo er ist.
+- `GiveObjList(Player, ...)`: Ein `FollowPlayer` darin lässt die genannten Schiffe hinter dem Spieler fliegen (`Fleet::give_to_player`); der Rest bleibt, was der Spieler tut. Wer so folgt oder aus einer Formation entlassen wird, gilt als befehligt und kämpft von selbst (`ordered`), statt zu warten, bis er getroffen wird.
+- Feindschaft nach Gruppe (angenommen): Zwei Schiffe, deren Gruppen in `initialworld.ini` den Wert -0,5 oder schlechter haben, sind einander feind, solange die Mission nichts anderes setzt (`Fleet::feel_by_group`). Vorher waren alle Schiffe der Mission neutral und griffen nur auf ausdrückliches `SetVibe` an.
+- `REP_NEUTRAL_HOSTILE` ist -0,3 (angenommen, das Spiegelbild von `REP_NEUTRAL_FRIENDLY`).
+- `PlayerCanDock(false)` sperrt das Andocken an Sprungtoren, bis die Geschichte es nahe dem Tor erlaubt (M09: unter 1000 m vom Tor). Der Autopilot fliegt darum bis auf rund 800 m heran und gibt erst dann F3.
+- Der Ersatzspieler (`tests/mission_player`) springt durch Sprungtore (`SystemEnter`, `NPCSystemEnter`, `JumpInComplete`), landet bei `LocEnter` an der Basis und löst `LocExit` aus. Das Ziel `objective mlog_dock_with_base` in M09 ist in der Datei nicht definiert (belegt); der Test lässt genau dieses Wort bei `unknown` durch.
+
+Annahmen, nicht belegt: der Wert -0,5 als Schwelle der Gruppenfeindschaft, `REP_NEUTRAL_HOSTILE = -0,3`, dass ein Schiff ohne Befehlsliste mit Anführer (nach `FollowPlayer`) von selbst kämpft.

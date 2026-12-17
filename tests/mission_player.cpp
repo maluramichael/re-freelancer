@@ -91,6 +91,7 @@ bool MissionPlayer::act_on_one(fl::MissionRunner& runner) {
         // further), what a timer does comes by itself.
         const int depth = is(condition, "Destroyed") ? 8 : 0;
         if (!is(condition, "Timer") && leads_to_failure(runner.mission(), *trigger, depth)) continue;
+        if (trigger->repeatable && tries_[trigger] > 0) continue;  // once is enough: it would call the player back
         if (!perform(runner, condition)) continue;
         ++tries_[trigger];
         return true;
@@ -122,7 +123,7 @@ bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& co
     if (is(condition, "ProjHit") || is(condition, "ProjHitShipToLbl")) return shoot_at(runner, condition);
     if (is(condition, "SpaceEnter") || is(condition, "LaunchComplete") || is(condition, "BaseExit"))
         return launch(runner);
-    if (is(condition, "SpaceExit")) return land(runner, "some_base");
+    if (is(condition, "SpaceExit")) return base_.empty() && land(runner, "some_base");
     if (is(condition, "BaseEnter")) return land(runner, word(condition, 0));
     if (is(condition, "InSpace"))
         return (word(condition, 0).empty() || word(condition, 0) == "true") ? launch(runner)
@@ -136,7 +137,30 @@ bool MissionPlayer::perform(fl::MissionRunner& runner, const fl::MissionCall& co
         health_[fl::lower(word(condition, 0))] = amount(condition, 1) / 2;
         return true;
     }
+    if (is(condition, "LocEnter") && !fl::same_name(base_, word(condition, 1))) return land(runner, word(condition, 1));
+    if (is(condition, "NPCSystemEnter") && !fl::same_name(word(condition, 1), "Player"))
+        return npc_jump(runner, word(condition, 0), word(condition, 1));
+    if (is(condition, "NPCSystemEnter") || is(condition, "SystemEnter") || is(condition, "JumpInComplete"))
+        return jump(runner, word(condition, 0));
     return on_base(runner, condition) || in_flight(runner, condition);
+}
+
+// The player goes through a gate into `system`; the ships that were to come along are there with them.
+bool MissionPlayer::jump(fl::MissionRunner& runner, const std::string& system) {
+    if (system.empty()) return false;
+    if (!base_.empty()) return launch(runner);  // from a base there is no jump
+    runner.post({Type::SystemExit, "", "", ""});
+    runner.post({Type::SystemEnter, system, "Player", ""});
+    runner.post({Type::PlayerSystemEnter, system, "", ""});
+    runner.post({Type::JumpDone, system, "", ""});
+    return true;
+}
+
+// A ship other than the player goes through a gate into `system`.
+bool MissionPlayer::npc_jump(fl::MissionRunner& runner, const std::string& system, const std::string& ship) {
+    if (system.empty()) return false;
+    runner.post({Type::SystemEnter, system, ship, ""});
+    return true;
 }
 
 bool MissionPlayer::there(const std::string& name) const {
@@ -153,8 +177,17 @@ bool MissionPlayer::approach(const fl::MissionRunner& runner, const fl::MissionC
     fl::Vec3 goal;
     if (!there(mover) || !position(other, goal)) return false;
     if (!fl::same_name(word(condition, 0), "inside")) goal.x += amount(condition, 3) * 3 + 1000;
-    ships_[fl::lower(mover)] = goal;
+    move_to(mover, goal);
     return true;
+}
+
+// A ship goes to a place; the player's escort goes along with the player, and the player with whom they escort.
+void MissionPlayer::move_to(const std::string& name, const fl::Vec3& goal) {
+    ships_[fl::lower(name)] = goal;
+    if (!base_.empty()) return;
+    if (!fl::same_name(name, "Player")) ships_["player"] = goal;
+    for (const std::string& follower : escort_)
+        if (ships_.count(follower)) ships_[follower] = goal;
 }
 
 bool MissionPlayer::reach_point(const fl::MissionRunner& runner, const fl::MissionCall& condition) {
@@ -163,7 +196,7 @@ bool MissionPlayer::reach_point(const fl::MissionRunner& runner, const fl::Missi
     if (!fl::same_name(word(condition, 0), "inside")) goal.x += amount(condition, first + 3) * 3 + 1000;
     for (const std::string& name : runner.members(word(condition, first - 1))) {
         if (!there(name)) continue;
-        ships_[fl::lower(name)] = goal;
+        move_to(name, goal);
         return true;
     }
     return false;
@@ -188,6 +221,11 @@ float MissionPlayer::attitude(const std::string& of, const std::string& toward) 
     return cell == row->second.end() ? 0 : cell->second;
 }
 
+// Is a ship that an enemy of its own is after.
+bool MissionPlayer::hunted(const std::string& name) const {
+    return std::any_of(ships_.begin(), ships_.end(), [&](const auto& ship) { return attitude(ship.first, name) < 0; });
+}
+
 // Against the player, or against one of the player's friends.
 bool MissionPlayer::hostile(const std::string& name) const {
     if (attitude(name, "player") < 0) return true;
@@ -197,9 +235,10 @@ bool MissionPlayer::hostile(const std::string& name) const {
 }
 
 bool MissionPlayer::shoot_down(fl::MissionRunner& runner, const fl::MissionCall& condition) {
-    if (!base_.empty()) return false;
+    const bool by_any = fl::same_name(word(condition, 2), "ALL");  // lost to whoever, not only to the player
     for (const std::string& name : runner.members(word(condition, 0))) {
-        if (!there(name) || !hostile(name)) continue;
+        if (!ships_.count(fl::lower(name)) || !(hostile(name) || (by_any && hunted(name)))) continue;
+        if (!base_.empty()) return !by_any && launch(runner);  // the fight is outside
         ships_.erase(fl::lower(name));
         runner.post({Type::Destroyed, name, "Player", ""});
         return true;
@@ -244,6 +283,8 @@ bool MissionPlayer::on_base(fl::MissionRunner& runner, const fl::MissionCall& co
         runner.post({Type::SceneDone, word(condition, 0), "", ""});
     } else if (is(condition, "MsnResponse") && fl::same_name(word(condition, 0), "accept") && !scenes_.empty()) {
         runner.post({Type::OfferAnswered, "accept", "", ""});
+    } else if (is(condition, "LocExit") && fl::same_name(word(condition, 1), base_)) {
+        runner.post({Type::RoomExit, word(condition, 0), base_, ""});
     } else if (is(condition, "LocEnter") && fl::same_name(word(condition, 1), base_)) {
         runner.post({Type::RoomEnter, word(condition, 0), base_, ""});
     } else if (is(condition, "LocExit") && fl::same_name(word(condition, 1), base_)) {
@@ -297,7 +338,7 @@ bool MissionPlayer::launch(fl::MissionRunner& runner) {
 }
 
 bool MissionPlayer::land(fl::MissionRunner& runner, const std::string& base) {
-    if (!base_.empty()) return false;
+    if (!base_.empty()) return !fl::same_name(base_, base) && launch(runner);  // another base: out first
     base_ = base;
     runner.post({Type::SpaceExit, "", "", ""});
     runner.post({Type::BaseEnter, base, "", ""});
@@ -323,7 +364,12 @@ void MissionPlayer::remove(const std::string& name, fl::MissionRemoval) {
 }
 
 // ponytail: nobody flies here; where a ship has to be, the player of this test puts it.
-void MissionPlayer::give_orders(const std::string&, const fl::MissionOrderList&) {}
+void MissionPlayer::give_orders(const std::string& ship, const fl::MissionOrderList& orders) {
+    if (!fl::same_name(ship, "Player")) return;
+    for (const fl::MissionOrder& order : orders.orders)
+        if (order.kind == fl::MissionOrderKind::FollowPlayer)
+            for (const std::string& name : order.names) escort_.insert(fl::lower(name));
+}
 
 void MissionPlayer::place(const std::string& ship, const fl::MissionPlace& place) {
     if (place.placed) ships_[fl::lower(ship)] = place.position;

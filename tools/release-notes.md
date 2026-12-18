@@ -12,7 +12,7 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 4. Start "re-freelancer" from the Start menu and click "Play" in the launcher. Leave "Game folder" in the launcher empty to use the folder you chose in the setup.
 
 **What you can do**
-- Start a new game: it begins with the first story mission, with its radio talk and objectives. The story goes on mission by mission up to the thirteenth. A test autopilot gets through missions 1, 2 and 5 to 13 (9 to 13 only with a much better ship than you would have by then).
+- Start a new game: it begins with the first story mission, with its radio talk and objectives. The story goes on mission by mission up to the thirteenth. A test autopilot gets through missions 1 to 3 and 5 to 13 (9 to 13 only with a much better ship than you would have by then).
 - Load a save made in the middle of a mission: you start again from the base where that mission began.
 - Walk through the rooms of a base, with the people in them.
 - Listen to what people in the bar have to tell, and buy and sell goods at the trader.

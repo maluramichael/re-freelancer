@@ -1,8 +1,8 @@
 // The story missions M03 and M04 played by our autopilot (tests/story_pilot.h), each started directly with
 // Voyage::begin_mission or loaded at a save point. The plans of the autopilot are here: they only use the keys, the
-// mouse and what the screen offers. What the autopilot does not win (the fights with the pirates of M03 and the wings
-// of M04, see docs/formate.md) ends the test at the objective where it begins; what lies behind it is played from the
-// save points the missions have.
+// mouse and what the screen offers. M03 is flown from its first order to success. What the autopilot does not win (the
+// wings of M04, see docs/formate.md) ends the test at the objective where it begins; what lies behind it is played
+// from the save points the mission has.
 #include <map>
 #include <set>
 #include <string>
@@ -46,6 +46,11 @@ bool through_gate(Autopilot& pilot, const std::string& system) {
 
 // ---- M03
 
+// The pirates of the convoy kill the starting ship in seconds, so the player draws them off: ahead of the convoy to
+// where they come from, then back east, away from the transports, while the escort shoots them down.
+constexpr fl::Vec3 kAmbush = {-31800, 0, 61500}, kAway = {-20000, 0, 62000};
+constexpr float kWatch = 3500;  // the distance from which the player watches the battle of the big ships
+
 // Where an objective of the mission file puts the player, whether it is the current one or not.
 fl::Vec3 objective_at(const Autopilot& pilot, const std::string& nickname) {
     const fl::MissionObjective* found = fl::find_named(pilot.story().runner().mission().objectives, nickname);
@@ -72,19 +77,29 @@ void m03_fly(Autopilot& pilot) {
         through_gate(pilot, "Li02");
     } else if (objective == "mlog_take_the_tradelane_to_san_diego" && data) {
         pilot.order_to(data->target, kF3);
+    } else if (objective == "mlog_proceed_to_the_third_buoy") {
+        pilot.fly_to_point(kAmbush, 150);
+    } else if (objective == "mlog_defend_the_convoy") {
+        pilot.fly_to_point(kAway, 100);
     } else if (objective == "mlog_meet_up_with_convoy" ||
                objective == "mlog_head_to_the_entrance_of_tha_barrera_passage" ||
-               objective.find("buoy") != std::string::npos || objective == "mlog_defend_the_convoy") {
+               objective.find("buoy") != std::string::npos) {
         pilot.fly_with("transport1");
     } else if (objective == "mlog_proceed_to_willard_station" || objective == "mlog_land_on_willard") {
-        pilot.order_to("Li02_04", kF3);
+        // Until the convoy is there the station is shut: the player stays with the transports.
+        if (pilot.voyage.space().permits().may_dock("Li02_04"))
+            pilot.order_to("Li02_04", kF3);
+        else
+            pilot.fly_with("transport1");
     } else if (objective.rfind("mlog_return_to_ca_minor", 0) == 0 || objective == "mlog_land_on_ca_minor") {
-        pilot.order_to("Li02_02_dock_ring", kF3);
+        // The dock is shut until Juni has asked for help there: until then the player flies to it.
+        const bool open = pilot.voyage.space().permits().may_dock("Li02_02_dock_ring");
+        pilot.order_to("Li02_02_dock_ring", open ? kF3 : fltest::kF2);
     } else if (objective == "mlog_join_up_with_walker") {
         pilot.fly_with("walker");
     } else if (objective == "mlog_respond_to_distress_call" || objective == "mlog_protect_willard_station") {
         // The enemies come to the station and are fought there.
-        pilot.fly_to_point(objective_at(pilot, "mlog_respond_to_distress_call"), 1500);
+        pilot.fly_to_point(objective_at(pilot, "mlog_respond_to_distress_call"), kWatch);
     }
 }
 
@@ -93,6 +108,10 @@ fltest::Autopilot m03_pilot(fl::Voyage& voyage) {
     pilot.room = m03_room;
     pilot.flight = m03_fly;
     pilot.pictures = "m03";
+    pilot.flees = [](const Autopilot& at) {
+        const std::string& objective = at.story().objective();
+        return objective == "mlog_defend_the_convoy" || objective == "mlog_protect_willard_station";
+    };
     return pilot;
 }
 
@@ -238,18 +257,40 @@ RE_TEST_DATA(data_story_m03_and_m04_are_known_to_the_runner) {
     }
 }
 
-// From the first order to the pirates of the convoy: the bar and the offer, the jump gate to the next system, the
-// trade lane, the convoy through the buoys. The pirates are not beaten by the autopilot (they kill the ship in
-// seconds), see docs/formate.md.
-FL_LONG_FLIGHT(data_story_m03_flown_to_the_pirates) {
+// From the first order to success, nothing set and nothing given: the bar and the offer, the jump gate, the trade
+// lane, the convoy and its pirates, the station, and the battle of the big ships. The player is shot down once at the
+// pirates and flies on from the save the game made.
+FL_LONG_FLIGHT(data_story_m03_flown) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
     voyage.begin_mission("M03", nullptr);
     Autopilot pilot = m03_pilot(voyage);
+    play_through(voyage, pilot, "M03");
+    check(fltest::current(voyage) == "M04", "M04 follows: " + fltest::current(voyage));
+}
+
+// Juni follows the first transport and is told to wait before attacking the pirates. The wait runs out for a ship
+// that follows too. Here the player stays with the convoy, which the pirates then attack.
+FL_LONG_FLIGHT(data_story_m03_escort_opens_fire) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.begin_mission("M03", nullptr);
+    Autopilot pilot = m03_pilot(voyage);
+    check(play_until(voyage, pilot, "mlog_proceed_to_the_second_buoy"), "with the convoy");
+    pilot.flight = [](Autopilot& at) { at.fly_with("transport1"); };
+    pilot.flees = nullptr;
     check(play_until(voyage, pilot, "mlog_defend_the_convoy"), "the convoy is under attack");
-    check(fl::same_name(system_of(pilot), "Li02"), "in the second system: " + system_of(pilot));
+    bool fires = false;
+    for (const double until = pilot.time + 12; pilot.time < until && !fires;) {
+        pilot.step();
+        const fl::Fighter* juni = pilot.story().fleet().fighter("Juni");
+        fires = juni && juni->helm.trigger.fire;
+    }
+    check(fires, "Juni fires at the pirates");
 }
 
 // The player loads the last save point of the mission, the one before the battle at the station, and flies on to the

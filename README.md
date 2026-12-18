@@ -6,12 +6,12 @@
 
 An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later, with a native macOS build planned. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
 
-"New game" starts with the first story mission: a radio talk in space, objectives, an escort, a fight with pirates and the way to Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods, buy equipment and ships and take off: flight with mouse and keyboard (the keys can be changed), chase camera or cockpit, a system map, shooting with guns, beams, missiles and mines, loot and a tractor beam, standing with the factions, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds and effects, drawn with Direct3D 9 (GDI as fallback). The story missions up to M13 are read and run. An autopilot with only the orders a player has plays the first three and M05 to M10 to their end; for M09 and M10 the test gives it the best civilian ship, far better than a player would own by then. In M03, M04 and M11 to M13 it does not get through the big fights with the starting ship, so it is not shown that those can be won, and it is not a finished game. Cruise and trade lane speed are estimates.
+"New game" starts with the first story mission: a radio talk in space, objectives, an escort, a fight with pirates and the way to Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods, buy equipment and ships and take off: flight with mouse and keyboard (the keys can be changed), chase camera or cockpit, a system map, shooting with guns, beams, missiles and mines, loot and a tractor beam, standing with the factions, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds and effects, drawn with Direct3D 9 (GDI as fallback). The story missions up to M13 are read and run. An autopilot with only the orders a player has plays the first three, M03 and M05 to M10 to their end; for M09 and M10 the test gives it the best civilian ship, far better than a player would own by then. In M04 and M11 to M13 it does not get through the big fights with the starting ship, so it is not shown that those can be won, and it is not a finished game. Cruise and trade lane speed are estimates.
 
 ## Status
 
 <!-- status:start -->
-**Features: 52 of 62 (84 %).** Data 14/14, Graphics 6/9, Front end 6/6, Space 10/11, Bases 5/7, Combat 5/5, Story 4/6, Extras 2/4. As of 2026-12-18 02:58, details in [docs/progress.md](docs/progress.md).
+**Features: 53 of 63 (84 %).** Data 14/14, Graphics 6/9, Front end 6/6, Space 10/11, Bases 5/7, Combat 5/5, Story 5/7, Extras 2/4. As of 2026-12-18 23:05, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->

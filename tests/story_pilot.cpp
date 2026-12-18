@@ -93,6 +93,7 @@ bool Autopilot::objective_place(fl::Vec3& out) const {
 
 void Autopilot::fly_with(const std::string& ship) {
     if (fl::same_name(story().formation(), ship) || time < again || !story().fleet().fighter(ship)) return;
+    hands_off();  // the mouse would take the ship back from the order
     for (size_t i = 0; i < story().fleet().names().size() && !fl::same_name(story().picked(), ship); ++i) {
         voyage.press('Y');
         voyage.release('Y');

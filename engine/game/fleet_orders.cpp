@@ -71,6 +71,12 @@ void Fleet::fly_member(Member& own, std::vector<MissionEvent>& events) {
         ride(own, events);
         return;
     }
+    // A wait runs out for a ship that follows too; else it would hold its fire for good (M03: Juni).
+    if (!own.leader.empty() && own.at < own.orders.size() && own.orders[own.at].kind == MissionOrderKind::Delay &&
+        carry_out(own, own.orders[own.at], events)) {
+        ++own.at;
+        own.until = -1;
+    }
     if (engage(own, *skirmish_.battle().find(own.id))) return;
     if (own.leader.empty()) {
         run_orders(own, events);

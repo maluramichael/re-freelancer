@@ -397,7 +397,7 @@ Nicht getan (`not_done`, nie vorgetäuscht): `Fuse` ohne Todeszünder (`fuse_MSN
 
 ### M08 bis M10 im Spiel
 
-`tests/test_story_m08.cpp` startet M08 und M09 jeweils unmittelbar mit `Voyage::begin_mission` (ohne Vorgänger) und lässt den Autopiloten des Tests fliegen: nur Tasten, Maus und die Befehle, die ein Spieler hat; der Test liest Ziel und Schiffe und setzt nichts. Der Läufer kennt alle drei Dateien (`mission_unhandled` ist leer, belegt).
+`tests/test_story_m08.cpp` startet M08, M09 und M10 jeweils unmittelbar mit `Voyage::begin_mission` (ohne Vorgänger) und lässt den Autopiloten des Tests fliegen: nur Tasten, Maus und die Befehle, die ein Spieler hat; der Test liest Ziel und Schiffe und setzt während des Flugs nichts. Alle drei sind im Spiel bis `SUCCEED` geflogen (belegt). Der Läufer kennt alle drei Dateien (`mission_unhandled` ist leer, belegt).
 
 **M08 (Ku01, Ku04, Ku06): von der Bar bis zum Erfolg geflogen.** `data_story_m08_flown` (belegt). Rund 930 s Spielzeit, 4 bis 8 s Rechenzeit.
 
@@ -405,11 +405,22 @@ Nicht getan (`not_done`, nie vorgetäuscht): `Fuse` ohne Todeszünder (`fuse_MSN
 - Der Spieler hält sich aus den Kämpfen heraus (`run_away`: vom nächsten Feind weg, solange Verbündete da sind, die nicht sinken können) und fliegt mit dem Transporter. Das ist eine Taktik des Tests, kein Eingriff.
 - `not_done` am Ende (gelesen, nicht getan): `AdjHealth`, `Cloak`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` ist leer.
 
-**M09 (Ku06, Ku07): bis zum Kampf am Bogen geflogen, nicht bis zum Erfolg.** `data_story_m09_flown_to_the_generators` (belegt): erreicht das Ziel `mlog_destroy_the_generators` nach rund 340 s Spielzeit (3 s Rechenzeit). Der Lauf des Ersatzspielers `data_mission_m09_runs_to_its_end` schafft M09 bis zum Erfolg (belegt).
+**Das Schiff für M09 und M10 (Annahme, nicht das Schiff eines Spielstands).** Mit dem Anfangsschiff (1100 Hülle) sind beide nicht zu gewinnen. Die beiden Tests geben dem Spieler vor dem Start das stärkste Zivilschiff `gf6` (ab Rang 30), Waffen `fc_bd_gun01_mark04` an jedem Waffenpunkt und volle Lager an Reparatursätzen und Batterien. So viel Geld und Rang hat ein Spieler vor M09 im Original vermutlich nicht. Versucht und an den Generatoren von M09 verloren (belegt): `gf4`, `kf` und `bhe` (ab Rang 10 bis 13) mit Waffen der Ränge 16 und 26, auch mit Schilden ab Rang 16 und anderen Anflugweisen. Vermutete Ursache, nicht untersucht: Feindliche Piloten treffen fast jeden Schuss, die Angaben ihrer `GunBlock`-Blöcke (Feuerpausen, Streuung) wendet der Kampfcode nicht an.
 
-Warum nicht weiter (belegt durch Läufe, Deutung angenommen): Das Schiff des Spielers hat 1100 Hülle und 600 Schild, kein Geld und kann nichts bekommen. Am Bogen von Ku07 stehen die Abwehrstaffel (Jäger mit 2800 bis 3600 Hülle), ein Kreuzer mit 43300 Hülle, vier Generatoren mit je 20000 und Wellen von je vier Jägern, die bei `Destroyed(..., -1)` neu kommen. Der Spieler stirbt dort binnen 12 bis 25 s; Ozu und die Drachen der ersten Staffel können nicht sinken, töten aber zu langsam. Ein Tod löst den Spielstand `key_save_at_ryuku` aus, der Kampf beginnt von vorn, am Ende steht `FAIL 23793`. Versucht: fliehen, bei Ozu bleiben, bei Verletzung zu Ozu zurückfliegen, bei den Verbündeten bleiben, Fraktionsfeindschaft. Ohne Eingriff (Teleport, Zustand setzen, Geschenk) ist das mit dem Anfangsschiff nicht zu gewinnen; keiner ist eingebaut, keiner ist nötig gewesen, um bis zu diesem Punkt zu kommen.
+**M09 (Ku06, Ku07): bis zum Erfolg geflogen.** `data_story_m09_flown` (belegt). Rund 670 s Spielzeit, wenige Sekunden Rechenzeit. Der Autopilot umkreist Ozu, fliegt die vier Generatoren mit offenen Waffen und seitlichem Ausweichen an, dockt am Bogen an, geht dort in Bar und Deck, fliegt nach Ku06 zurück und verlässt am Ende die `Cityscape` der Drachenbasis. Reparatursätze nimmt er früh (ab 85 % Hülle): Am Generator sind die 63 Sätze des `gf6` fast aufgebraucht.
 
-Gebaut, damit M08 und M09 laufen:
+**M10 (Ku06, Bw05, Rh01, Rh02, Rh04): bis zum Erfolg geflogen.** `data_story_m10_flown` (belegt). Rund 4760 s Spielzeit, rund 30 s Rechenzeit. Davon entfallen rund 3200 s auf die Werft in Rh04: Die Versuchsschiffe nehmen nach `Invulnerable(..., 0.99)` nur ein Hundertstel des Schadens, und die Geschichte geht erst weiter, wenn eines auf ein Zehntel seiner Hülle geschossen ist. Für einen Spieler wären das rund 50 Minuten Dauerfeuer. Vermutlich liest die Engine das zweite Argument (`true` oder `false`) falsch: Sie ignoriert es. Seine Bedeutung ist nicht belegt.
+
+Was das Spiel dabei in den Dateien liest und nicht tut (`not_done`), in M08 bis M10 zusammen: `AdjHealth`, `Cloak`, `LightFuse`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `RpopAttClamp`, `SetLifetime`, `SetNNState`, `SetOffer`, `SetPriority`, `SetTitle`.
+
+Für die beiden Flüge im Spiel behoben (belegt durch die Läufe):
+
+- `LockManeuvers(true)` ohne Freigabe (M09 am Bogen) endet jetzt mit dem Andocken. Vorher nahm das Schiff danach nie wieder einen Befehl an (`data_a_locked_dock_order_ends_with_the_dock`).
+- Verbündete, auf die erst ein Trigger zwei Schritte nach der Ankunft wartet (M10: `Hakkera` in Bw05, über einen `Cnd_True`), kommen mit durch das Sprungtor.
+- `PlayerCanTradelane(false, Ring_8, Ring_29)` in M10 nennt einen Ring, den es in Rh04 nicht gibt. Die Fahrt ab Ring 8 ist jetzt erlaubt (angenommen, so meint es die Datei); vorher blieb sie gesperrt.
+- `GiveObjList(Player, Follow ...)` (M10, Geleit durch Von Claussen) hält das Schiff des Spielers wie in einer Formation beim genannten Schiff. Abstand und Versatz aus der Befehlsliste werden nicht beachtet.
+
+Schon früher gebaut, damit M08 und M09 laufen:
 
 - Beginn nicht im Planeten: Die Mission beginnt im System des ersten aktiven `NNPath` (`Story::start_system`, vorher das erste `SpaceEnter` mit System, das in M09 Ku07 ergab). Steht der Spieler dort am Ursprung in einem Himmelskörper, an dem man andocken kann (M09: `Ku06_01`), fliegt er von dessen Andockstelle aus los (`Voyage::begin_mission`); in einer Sonne (M08) bleibt er, wo er ist.
 - `GiveObjList(Player, ...)`: Ein `FollowPlayer` darin lässt die genannten Schiffe hinter dem Spieler fliegen (`Fleet::give_to_player`); der Rest bleibt, was der Spieler tut. Wer so folgt, gilt als befehligt und kämpft von selbst (`ordered`), statt zu warten, bis er getroffen wird. Dasselbe gilt für Schiffe, die ein geschützter Anführer (`Invulnerable`) aus der Formation entlässt (M08: Ozu); entlassen andere Anführer, warten die Schiffe weiter, bis sie getroffen werden (angenommen; sonst kämpfen die Freunde in M07 gegen die Schlachtschiffe der Sperre und die Läufe dauern Stunden).
@@ -420,9 +431,7 @@ Gebaut, damit M08 und M09 laufen:
 
 Annahmen, nicht belegt: der Wert -0,5 als Schwelle der Gruppenfeindschaft, `REP_NEUTRAL_HOSTILE = -0,3`, dass ein Schiff ohne Befehlsliste mit Anführer (nach `FollowPlayer`) von selbst kämpft.
 
-**M10 (Ku06, Ku07, Bw05, Rh01, Rh02, Rh04): beim Ersatzspieler bis zum Erfolg, geflogen bis zur Flotte von Bw05.** `data_mission_m10_runs_to_its_end` (belegt): Der Ersatzspieler durchläuft alle sechs Systeme bis zu `ChangeState(SUCCEED)`, ohne Fehlschlag und ohne `unknown`. `data_story_m10_flown_to_the_fleet_of_bw05` (belegt): Der Autopilot nimmt das Angebot in der Bar von Ku06 an, fliegt zum Sprungtor nach Bw05, springt und erreicht das Ziel `NNObj_23830` nach rund 64 s Spielzeit (3 bis 8 s Rechenzeit).
-
-Warum nicht weiter (belegt für den Stand, Deutung angenommen): In Bw05 steht die Flotte der Sigma 13 mit zwei Schlachtschiffen zu je 69300 Hülle, vier Kreuzern zu je 43300 und Jägern. Das Anfangsschiff (1100 Hülle) kommt dort mit den Befehlen eines Spielers nicht weiter, ohne etwas zu bekommen oder zu setzen; es ist nichts davon eingebaut. M10 ist darum im Spiel nicht bis zum Erfolg geflogen. Was das Spiel für M10 nicht tut (`not_done`), ist nicht gemessen: es kommt nur zum Vorschein, wenn der Lauf die Stellen erreicht.
+**Ersatzspieler.** `data_mission_m08_runs_to_its_end` bis `data_mission_m10_runs_to_its_end` (belegt) durchlaufen jede Mission bis `ChangeState(SUCCEED)`, ohne Fehlschlag und ohne `unknown`.
 
 Was der Ersatzspieler dafür lernte (alles im Test, nichts im Spiel): `Destroyed(..., ALL)` trifft auch Schiffe, die ein anderes Schiff jagt (nicht nur die des Spielers). Eine Begleitung (`FollowPlayer`) und die Schiffe, die ein `NPCSystemEnter` erwartet, fliegen mit dem Spieler. Wer eine Strecke fliegt, nimmt zuerst den näheren Wegpunkt (`DistVec`) und springt zuletzt durch ein Tor. Wiederholte Trigger (`REPEAT`) ruft er nur einmal an, damit sie ihn nicht wieder auf die Basis holen. Der Stand-in spielt nur die Reihenfolge, die er für die Datei braucht: Dass die Geschichte so im Spiel läuft, ist damit nicht gezeigt.
 

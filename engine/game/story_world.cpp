@@ -105,14 +105,20 @@ void Story::remove(const std::string& name, MissionRemoval) {
                  docks_.end());
 }
 
-// ponytail: of the orders for the player an Idle stops the ship; who follows the player is the fleet's, the rest is
-// what the player does.
+// ponytail: of the orders for the player an Idle stops the ship and a Follow holds it to that ship as a formation does
+// (distance and offset are the formation's); who follows the player is the fleet's, the rest is what the player does.
 void Story::give_orders(const std::string& ship, const MissionOrderList& orders) {
     if (same_name(ship, "Player")) {
         if (!orders.orders.empty() && orders.orders.front().kind == MissionOrderKind::Idle) {
             formation_.clear();
             voyage_.space().hold();
         }
+        for (const MissionOrder& order : orders.orders)
+            if (order.kind == MissionOrderKind::Follow && fleet_.fighter(order.target)) {
+                voyage_.space().hold();
+                formation_ = order.target;
+                leader_rode_ = false;
+            }
     }
     fleet_.give(ship, orders);
 }

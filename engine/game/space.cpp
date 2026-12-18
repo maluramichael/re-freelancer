@@ -220,6 +220,7 @@ void Space::arrive() {
     if (!to.object.goto_system.empty()) {
         jump(SystemObject(to.object));
     } else if (!to.object.dock_with.empty()) {
+        permits_.maneuvers_locked = false;  // a lock holds the maneuver under way, which ends here
         events_.push_back({SpaceEvent::Type::Docked, to.object.dock_with});
         order_ = Order::None;
         ship_.velocity = {};
@@ -241,6 +242,7 @@ void Space::jump(const SystemObject& gate) {
 // the stretch); the ride has to lead there when that is all that is allowed.
 bool Space::ride_ends_at(const LaneRide& ride) const {
     if (permits_.lane || permits_.lane_except.size() < 2) return true;
+    if (sector_.find(permits_.lane_except[1]) < 0) return true;  // M10 names a ring Rh04 does not have
     int at = ride.ring;
     for (int i = 0; i < 200 && at >= 0; ++i) {
         if (same_name(nickname(at), permits_.lane_except[1])) return true;

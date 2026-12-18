@@ -43,6 +43,7 @@ struct Autopilot {
     double again = 0;                // when an order may be given again
     std::string said;                // the last line of the log
     double next_mend = 0;            // when a repair kit or a battery may be used again
+    float mend_below = 0.5f;         // the share of the hull from which a repair kit is used
     double mend_pause = kMendPause;  // a plan that needs more of them (the ambush of M06) takes less
     bool mouse_flight = false;
     std::string pictures = "m01a";  // the start of the file names of FREELANCER_PICTURES

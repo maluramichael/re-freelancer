@@ -198,20 +198,23 @@ void Story::hear(const SpaceEvent& event) {
 }
 
 // The triggers that wait now for the ships of the next system, or that a trigger waiting for the player's arrival there
-// arms (M11: the arrival arms the wait for the wing).
+// arms (M11: the arrival arms the wait for the wing), also by way of triggers that hold at once (M10: two steps).
 std::vector<const MissionTrigger*> Story::waiting_for_arrival(const std::string& system) const {
     std::vector<const MissionTrigger*> found = runner_.waiting();
-    for (const MissionTrigger* trigger : runner_.waiting()) {
-        bool arrival = false;
-        for (const MissionCall& condition : trigger->conditions)
-            arrival = arrival || (same_name(condition.name, "SystemEnter") && !condition.args.empty() &&
-                                  same_name(condition.args[0].text, system));
-        if (!arrival) continue;
-        for (const MissionCall& action : trigger->actions)
+    const size_t waiting = found.size();
+    for (size_t i = 0; i < found.size(); ++i) {
+        bool arms = false;
+        for (const MissionCall& condition : found[i]->conditions)
+            arms = arms || (i < waiting ? same_name(condition.name, "SystemEnter") && !condition.args.empty() &&
+                                              same_name(condition.args[0].text, system)
+                                        : same_name(condition.name, "True"));
+        if (!arms) continue;
+        for (const MissionCall& action : found[i]->actions)
             if (const MissionTrigger* armed = same_name(action.name, "ActTrig") && !action.args.empty()
                                                   ? find_named(runner_.mission().triggers, action.args[0].text)
                                                   : nullptr)
-                found.push_back(armed);
+                if (std::find(found.begin() + static_cast<std::ptrdiff_t>(waiting), found.end(), armed) == found.end())
+                    found.push_back(armed);
     }
     return found;
 }

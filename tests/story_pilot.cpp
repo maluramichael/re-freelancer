@@ -105,7 +105,7 @@ void Autopilot::mend() {
     voyage.release('G');
     voyage.release('F');
     if (time < next_mend) return;
-    const bool hurt = own->hull < own->spec.hull * 0.5f;
+    const bool hurt = own->hull < own->spec.hull * mend_below;
     const bool bare = own->shield < own->spec.shield.capacity * 0.3f && nearest_enemy() < kDanger;
     if (hurt) voyage.press('G');
     if (bare) voyage.press('F');

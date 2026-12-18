@@ -98,3 +98,17 @@ RE_TEST_DATA(data_autopilot_flies_from_base_to_base) {
     const Trip other = travel(install, space, "Br01_01_Base");
     check(other.docked && other.jumps >= 1, "through jump gates to New London");
 }
+
+// A mission locks the maneuver under way (M09 does at the arch and never unlocks): docked, the ship takes orders again.
+RE_TEST_DATA(data_a_locked_dock_order_ends_with_the_dock) {
+    fl::Space space(fl::open_install(game_dir),
+                    fl::load_flight_stats(fl::open_install(game_dir), "ge_fighter", "msn_playerloadout"));
+    space.enter("Li01");
+    const int base = space.sector().find_base("Li01_01_Base");
+    space.undock(base);
+    space.select(base);
+    space.order(fl::Order::Dock);
+    space.permits().maneuvers_locked = true;
+    for (int i = 0; i < 6000 && space.current_order() == fl::Order::Dock; ++i) space.step({});
+    check(space.current_order() == fl::Order::None && !space.permits().maneuvers_locked, "docked and free again");
+}

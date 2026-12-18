@@ -9,7 +9,7 @@ Aufbau, Werkzeuge und Regeln nach dem Playbook im Nachbarordner `../re-playbook`
 - Basisbranch `master`, direkt darauf arbeiten, nur eigene Dateien per Pfad committen (`git add <pfade>`). Keine Merge-Commits, kein Force-Push.
 - Alles Eingecheckte wird öffentlich, auch diese Datei: nie Zugangsdaten, Tokens oder Seriennummern, keine Rechnernamen, internen Adressen oder Benutzerpfade. Was nicht raus soll, liegt unter `.local/` oder in `CLAUDE.local.md` (beide gitignored).
 - Nie einchecken: Spieldateien, Exes, DLLs, Speicherabbilder.
-- Docs in `docs/` auf Deutsch, echte Umlaute, keine Em-Dashes. README, LICENSE und THIRD_PARTY.md englisch.
+- Docs in `docs/` auf Englisch, keine Em-Dashes. README, LICENSE und THIRD_PARTY.md englisch.
 - Python nur über `uv run --no-project python -I`.
 - Fremde Quellen (`docs/quellen.md`) lesen und eigenen Code schreiben, Herkunft nennen. Nichts aus fremden Klonen ausführen.
 - Belegt und vermutet trennen.

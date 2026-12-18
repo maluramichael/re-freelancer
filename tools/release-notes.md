@@ -28,7 +28,7 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 - Land or launch to save. A save also remembers the mission you are in and where it stands, and you load it from the main menu.
 
 **Not there yet**
-- The fights of missions 3, 4 and 9 to 13 are very hard. We have only seen 9 and 10 won, with the strongest civilian ship, and 3, 4 and 11 to 13 not at all.
+- The fights of missions 3, 4 and 9 to 13 are very hard. We have only seen 9 to 13 won with the strongest civilian ship, and 3 and 4 not from start to finish.
 - In mission 10 the ships at the shipyard take very little damage: you have to fire at one of them for a very long time.
 - Some mission details are missing, for example cloaking, camera cuts and mission music.
 - Free play between and after the missions.

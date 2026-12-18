@@ -105,6 +105,7 @@ private:
     Controls controls() const;
     Trigger trigger() const;
     void destroyed();  // the player's ship is gone
+    void enter_save_system(const std::string& trigger);
     void tick();
     void collect_loot();
     int hold();

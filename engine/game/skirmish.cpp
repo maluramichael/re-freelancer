@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <utility>
 
 #include "core/text.h"
 
@@ -229,10 +230,16 @@ void Skirmish::pull_loot() {
     const Fighter* own = battle_->find(player_);
     if (!own) return;
     const float range = own->spec.tractor_range;
-    if (grab_ && range > 0)
+    if (grab_ && range > 0) {
+        reached_ = range;
         field_.tractor(loot_table(), {own->ship.position, range, room_}, grab_ == 2 ? Grab::All : Grab::Nearest);
+    }
     grab_ = 0;
     for (const Pickup& pickup : field_.step(own->ship.position, kTakeIn, range)) picked_.push_back(pickup);
+}
+
+float Skirmish::take_reach() {
+    return std::exchange(reached_, 0.0f);
 }
 
 void Skirmish::tick(Space& space, const Trigger& trigger) {

@@ -318,7 +318,7 @@ Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet;
 - `PlayerCanTradelane(false, A, B)`: Einsteigen ist nur bei A erlaubt, und die Fahrt muss an B enden, dem folgenden Ring oder dem Ende der Strecke (`Space::ride_ends_at`).
 - Beim Sprung in ein anderes System bleiben die Schiffe, die ein wartender `NPCSystemEnter` nennt, beim Spieler und kommen neben ihm heraus (`Story::leave_system`, `Skirmish::carry`); alle anderen Schiffe der Mission bleiben zurück. Das Original macht es vermutlich anders.
 - `SetOrient`: Quaternion w, x, y, z. `NNPath` zeigt ein Ziel an einem Punkt (`rep_inst`). `SetRep` merkt sich den Wert nur im Speicher.
-- Beute (`MsnLoot`, `SpawnLoot`) liegt als Punkt im Raum und wird aufgenommen, wenn der Spieler auf 150 m herankommt (`LootAcquired`). Wo sie liegt: am Ort, an dem das genannte Schiff zerstört wurde. Einen Laderaum gibt es nicht, `RemoveCargo` nimmt sie nur aus dem Merker.
+- Beute (`MsnLoot`, `SpawnLoot`) liegt als Punkt im Raum und wird aufgenommen, wenn der Spieler auf 150 m herankommt oder sie mit dem Traktorstrahl auf dessen Reichweite holt (`LootAcquired`, angenommen). Wo sie liegt: am Ort, an dem das genannte Schiff zerstört wurde. Einen Laderaum gibt es nicht, `RemoveCargo` nimmt sie nur aus dem Merker.
 - Raumskript mit `start_room`, das sich nicht betreten lässt (Filmorte): läuft sofort und endet im Raum von `relocate_player` (M02: `s011x` in Li01_03).
 - Befehl `Idle` hält ein Schiff an; für `Player` hält er das Schiff des Spielers an.
 - `[MetaBehavior]` wird gelesen und nicht ausgeführt; kein Trigger nennt es.
@@ -336,10 +336,9 @@ Alle elf werden gelesen. Was der Ablauf noch nicht kennt, meldet `mission_unhand
 - `SetPriority` (`ALWAYS_EXECUTE`: hält nicht zum Kämpfen an, `NORMAL`: tut es). `Jumper`, `DisableFriendlyFire`, `DisableEnc` und `RpopTLAttacksEnabled` sind ohne Wirkung: Die Schiffe der Mission springen nie von selbst, schießen nicht nach Freund und Feind aus, und es gibt keine Zufallsbegegnungen.
 - Befehl `FollowPlayer = Form, Schiff, Schiff, ...`: die Schiffe fliegen in der Form hinter dem Spieler (der Spieler führt, das erste Schiff nimmt Platz 1). `StayOutOfRange` wird gelesen und tut nichts.
 
-Noch offen (Stand der Welle 8, `mission_unhandled`):
-- M12 und M13: siehe "M11 bis M13 im Spiel". M03 bis M11: nichts.
-- M12: `EncLaunched`, `[MsnLoot] position`, `[Trigger] system = St02`. M13: `EncLaunched`. (M03 bis M07: nichts.)
-- Gelesen, aber vom Spiel nicht getan (`not_done`): `DockRequest`, Zufallsverkehr (`RandomPop*`, `EnableEnc`).
+Noch offen (`mission_unhandled`): nichts, für alle elf.
+
+- Gelesen, aber vom Spiel nicht getan (`not_done`): Zufallsverkehr (`RandomPop*`, `EnableEnc`).
 
 ### M05 bis M07 im Spiel
 
@@ -380,7 +379,7 @@ Beide Missionen werden vom Ablauf ohne unbekannte Bedingung gelesen (`data_story
 - `[Constants]` in M04 hat keine Einträge, der Abschnitt wird gelesen und übergangen.
 - `REP_NEUTRAL_HOSTILE` ist `-0,3` (angenommen, siehe M05 bis M07). Vorher war der Name unbekannt und wurde ignoriert; `-0,5` ließ die Flotte in M02 schießen.
 - `Invulnerable(Schiff, an, ?, Anteil)`: Fehlt der Anteil (leeres Feld), gilt ganz. Vorher wurde ein leeres Feld als 0 gelesen, die Kreuzer von M04 waren damit verwundbar.
-- Das Ziel `History` löscht weiter das aktuelle Ziel (angenommen). M04 setzt eines und archiviert gleich darauf ein leeres: Der Spieler sieht dann keinen Auftragstext, der Autopilot erkennt den Abschnitt an den wartenden Auslösern.
+- Das Ziel `History` löscht weiter das aktuelle Ziel (angenommen), außer derselbe Trigger hat unmittelbar davor selbst ein Ziel gesetzt: dann ist es nur ein Eintrag im Logbuch (angenommen). M04 setzt eines und archiviert gleich darauf ein leeres: Der Spieler sieht dann keinen Auftragstext, der Autopilot erkennt den Abschnitt an den wartenden Auslösern.
 - Ladepunkte: Nach `Voyage::resume_mission` und nach dem Verlust des Schiffs wird `LaunchDone` vor `SpaceEnter` gemeldet, weil die Speicherpunkte der Geschichte (`launch_key_save_*`) auf den Start warten. Vorher blieb die Mission nach dem Laden stehen.
 
 Gespielt mit dem Autopiloten (`tests/test_story_m03.cpp`, Pläne in der Datei, nur Tasten, Maus und das, was der Bildschirm anbietet):
@@ -437,19 +436,31 @@ Was der Ersatzspieler dafür lernte (alles im Test, nichts im Spiel): `Destroyed
 
 ### M11 bis M13 im Spiel
 
-Die drei laufen durch den Stand-in (`tests/mission_player.h`) bis zum Erfolg und im Spiel bis zu je einem Meilenstein. Belegt durch `tests/test_story_m11.cpp`.
+Alle drei laufen durch den Stand-in (`tests/mission_player.h`) und im Spiel bis zum Erfolg. Belegt durch `tests/test_story_m11.cpp`.
 
 Belegt, Stand-in: `data_mission_m11_runs_to_its_end`, `data_mission_m12_runs_to_its_end` und `data_mission_m13_runs_to_its_end` enden mit `Succeeded`; `mission_unhandled`, `unknown` und `not_done` sind leer.
 
-Belegt, geflogen (Autopilot, `Voyage::begin_mission(name, nullptr)` ohne Kette, Startschiff, keine Hilfen):
+Belegt, geflogen (Autopilot, `Voyage::begin_mission(name, nullptr)` ohne Kette, nur Tasten, Maus und die Befehle eines Spielers):
 
-- M11 (`data_story_m11_flown_to_escape`, 10 s echte Zeit): Angebot in Li04, Sprungloch nach Li01, Basis Li01_12, Satellitenkampf (der Flügel kommt, wenn der Spieler 6000 m Abstand hält), Geleit der Walker-Schiffe zum Tor, Sprung nach Li05, Gefängnisbasis, Start in die Flucht (Ziel `mlog_20`, nach rund 1870 s Spielzeit).
-- M12 (`data_story_m12_flown_to_lair`, 6 s): Angebot in Li01_15, Start von St02_01_base, Flug zum Versteck, Ende des Ziels "zum Versteck" nach rund 62 s.
-- M13 (`data_story_m13_flown_to_defence`, 3 s): Start von St01_01_base, Verteidigung der Basis, Ziel `Cap1`.
+- **M11** (`data_story_m11_flown`, rund 2700 s Spielzeit): Angebot in Li04, Sprungloch nach Li01, Satellitenkampf, Geleit der Walker-Schiffe zum Tor, Sprung nach Li05, Gefängnisbasis, Flucht zurück bis zum Erfolg.
+- **M12** (`data_story_m12_flown`, rund 800 s): Angebot in Li01_15, Versteck der Nomaden (St02, St02c), Kraftzelle mit dem Traktorstrahl, Schleuse, drei Schildgeneratoren, Sprungloch hinaus.
+- **M13** (`data_story_m13_flown`, rund 3200 s): Verteidigung der Basis, die zwei großen Nomadenschiffe, Geleit zur Osiris, Sprungloch nach St03, vier Generatoren der Sphäre, St03b, zwei Generatoren der Stadt, Landung auf Manhattan. Danach kommt keine Mission mehr.
 
-Nicht erreicht: die drei Missionen sind im Spiel nicht bis `SUCCEED` geflogen. Belegt ist nur, woran es hängt: Das Startschiff (Rumpf 1100, Schild 600) stirbt in der Flucht von Li05 (M11) und im Nomadenkampf am Versteck (M12) und in der Verteidigung (M13). Die Nomadenschiffe tragen je 4000 Rumpf und treffen mit 232 Rumpfschaden je Schuss; ein Schiff mit Rumpf 9900 und Schild 4300 hielt am Versteck von M12 rund 15 Sekunden (einmal gemessen). Stärkere Schiffe aus den Paketen der Händler (nur zur Probe, nicht im Test) halfen nicht: M11 ging mit `br_elite`, `bh_elite` und `ge_fighter4` verloren, M12 mit `ge_fighter4`, `bw_elite`, `rh_fighter` und `ku_elite`. Offen, nicht untersucht: ob die Nomaden im Spiel zu genau schießen (gemeinsamer Kampfcode, nicht angefasst) oder ob ein Spieler die Kämpfe anders besteht (Vorbeiflug im Schutz der Schiffe von Juni und King, die unverwundbar sind). Daran scheitern auch die Reste der drei Missionen (Tor Li05 nach Li01, Zerstören der drei Schildgeneratoren, Kraftzelle, Stadt in St03b), die der Lauf nie sieht.
+**Das Schiff (Annahme, nicht das Schiff eines Spielstands).** Die Tests geben dem Spieler wie bei M09 und M10 vor dem Start `gf6` mit `fc_bd_gun01_mark04` und vollen Lagern (`fltest::buy_fighter`) und nehmen die Reparatursätze ab 85 % Hülle. Mit dem Startschiff (Rumpf 1100, Schild 600) stirbt man in allen drei Missionen: Die Nomadenschiffe tragen je 4000 Rumpf und treffen mit 232 Rumpfschaden je Schuss. Auch mit `gf6` stirbt der Testpilot in M12 noch einmal und macht am Speicherpunkt weiter. Ob ein Spieler im Original zu diesem Zeitpunkt ein solches Schiff hat, ist offen.
 
-Neu im Ablauf (belegt durch den Stand-in, im Spiel durch die Meilensteine):
+**Was der Testpilot selbst wissen muss** (alles im Test, nichts im Spiel): Wo die Mission keinen Marker setzt (Treffen mit der `Orillion`, Weg zur Sphäre), fliegt er zum genannten Schiff oder zur Systemmitte. In den Höhlen von M12 hat er feste Wegpunkte, weil er Wänden nicht ausweicht, und er setzt zurück, wenn er hängt. Bei den großen Schiffen und Generatoren greift er nur diese an, die Jäger wachsen nach.
+
+Grenze: Beim Verlust des Schiffs stellt die Engine den Auslöser des Speicherpunkts wieder her, nicht den ganzen Zustand der Mission.
+
+Für die Flüge im Spiel behoben (belegt durch die Läufe):
+
+- `[CollisionGroup]`-Zünder mit `death_fuse = false` zerstören ein Schiff nicht mehr. Vorher zählte jeder genannte Zünder, und die Generatoren von M12 gingen zu früh verloren.
+- Aus einer Schleuse (`AIRLOCK_GATE`) kommt ein Schiff nicht in eine Wand: Steht vor der Öffnung etwas, kommt es auf der anderen Seite heraus (angenommen; die Schleuse im Kern des Verstecks).
+- Der Verlust des Schiffs führt in das System des Speicherpunkts zurück, auch wenn man in einem anderen gestorben ist. Vorher blieb man auf dem Weg aus dem Versteck im falschen System und die Mission stand.
+- Missionsbeute holt auch der Traktorstrahl.
+- Ein Logbuch-Eintrag löscht das Ziel desselben Triggers nicht (`mission_log_entry_leaves_the_objective_of_its_trigger`).
+
+Neu im Ablauf (belegt durch Stand-in und Flüge):
 
 - Start in einer Basis: `Story::start_base` liest, wo die Mission auf den Spieler wartet (`BaseEnter`, `LocEnter(Raum, Basis)`), zuerst entlang der Trigger, die sofort feuern (`True`), sonst entlang der aktiven. `SpaceEnter`, `PlayerLaunch` und `LaunchComplete` heißen Start im Raum. M01a wartet von Anfang an auf eine Basis, beginnt aber im Raum; die Reihenfolge ist deshalb so.
 - `relocate_player = Raum [Basis]`: der zweite Wert ist eine andere Basis (angenommen, für alle Skripte).
@@ -460,4 +471,4 @@ Neu im Ablauf (belegt durch den Stand-in, im Spiel durch die Meilensteine):
 - `SetNNObj(0)` heißt: kein Ziel (angenommen). `REP_NEUTRAL_HOSTILE` ist -0,3 (angenommen). Befehlslisten und Schiffe, die die Mission nennt und die es nicht gibt (M13 `dock_with_St01`, M11 `chaser3` und `chaser4`), melden `dangling`.
 - Gelesen, nicht getan: `EnableEnc`, `DisableEnc`, `StayOutOfRange`.
 
-Abweichungen und Hilfen: keine. Kein Teleport, keine gesetzten Zustände; der Autopilot liest nur und gibt die Befehle eines Spielers (Tasten, Maus, Bildschirm). Die Meilenstein-Tests setzen sich ihr Ziel selbst: sie hören auf, wenn das Ziel erreicht ist, und sind deshalb keine Beweise für den Erfolg der Missionen.
+Abweichungen und Hilfen: kein Teleport, keine gesetzten Zustände. Die einzige Hilfe ist das gekaufte Schiff (siehe oben).

@@ -140,6 +140,7 @@ private:
     int outcome_ids_ = 0;
     double time_ = 0;
     long long step_ = 0;
+    bool showed_objective_ = false;  // the trigger that runs has made an objective current
 };
 
 }  // namespace fl

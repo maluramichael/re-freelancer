@@ -162,6 +162,11 @@ void Voyage::resume_mission(const std::string& name, const std::string& trigger,
     if (trigger.empty() || !story_->restore(trigger)) return;
     if (!docked_.empty() && story_->saved_on_base())
         launch(docked_);  // a launch save point is in space, not on the start base
+    enter_save_system(trigger);
+}
+
+// A save point waits in its system: the player goes there.
+void Voyage::enter_save_system(const std::string& trigger) {
     const std::string system = story_->system_of(trigger);
     if (system.empty() || same_name(system, space_.sector().system)) return;
     space_.enter(system);
@@ -431,6 +436,7 @@ Trigger Voyage::trigger() const {
 // ponytail: the original goes back to the last save; here the ship is repaired at the last base.
 void Voyage::destroyed() {
     if (story_ && story_->lost()) {
+        enter_save_system(story_->saved());  // lost in another system than the save (M12, the way out of the lair)
         skirmish_.repair();
         pilot_.reset();
         message_ = word("Ship destroyed", "Schiff zerstört");

@@ -23,8 +23,8 @@
 namespace {
 
 using fltest::Autopilot;
-constexpr int kRightButton = 0x02;  // the guns, in mouse flight
 using fltest::kF3;
+using fltest::kRightButton;
 using fltest::play_through;
 
 // What the runner has said so far: the story goes on at once after a success, so it is kept here.
@@ -140,16 +140,6 @@ bool waits_for(const Autopilot& pilot, const char* trigger) {
 }
 
 // Takes the hands off the mouse flight, as a player does before choosing a formation.
-void hands_off(Autopilot& pilot) {
-    if (!pilot.mouse_flight) return;
-    fl::Voyage& voyage = pilot.voyage;
-    voyage.press(fltest::kSpace);
-    voyage.release(fltest::kSpace);
-    voyage.point(0, 0);
-    pilot.mouse_flight = false;
-    for (const int key : {static_cast<int>('W'), static_cast<int>('S'), fltest::kTab}) voyage.release(key);
-}
-
 // Flies from the nearest enemy; the allies, who cannot be sunk, have the fight to themselves.
 void run_away(Autopilot& pilot) {
     const fl::Battle& battle = pilot.voyage.skirmish().battle();
@@ -185,7 +175,7 @@ void fly_m08(Autopilot& pilot) {
         if (pilot.nearest_enemy() < 6000)
             run_away(pilot);
         else {
-            hands_off(pilot);
+            pilot.hands_off();
             pilot.fly_with("Transport1");  // the allies escort it: stay in their midst
         }
     } else if (pilot.objective_place(place))
@@ -297,35 +287,13 @@ Autopilot mission_pilot(fl::Voyage& voyage, const char* pictures) {
     return pilot;
 }
 
-// M09 and M10 are not won with the starting ship. Assumption: the player has bought the strongest civilian ship (gf6),
-// put guns of class 4 on every weapon hardpoint and filled up with repair kits and batteries. No campaign state before
-// M09 pays for that; docs/formate.md has what was tried with cheaper ships.
-void buy_fighter(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage) {
-    const fl::Catalog catalog = fl::load_catalog(install, texts);
-    fl::PlayerState player = fl::load_new_player(install);
-    const fl::Package& package = catalog.packages.at("gf6_package");
-    player.ship = package.ship;
-    player.equipment = package.fittings;
-    player.cargo = package.hold;
-    const fl::Hull* hull = catalog.hull(player.ship);
-    for (const fl::Slot& slot : hull->slots) {
-        bool used = false;
-        for (const fl::Mounted& m : player.equipment) used = used || m.hardpoint == slot.hardpoint;
-        if (!used && slot.hardpoint.find("hpweapon") == 0)
-            player.equipment.push_back({"fc_bd_gun01_mark04", slot.hardpoint});
-    }
-    player.cargo["ge_s_repair_01"] = hull->repair_limit;
-    player.cargo["ge_s_battery_01"] = hull->battery_limit;
-    voyage.set_player(player);
-}
-
 void fly_mission(const std::string& game_dir, const char* name) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
     const bool armed = std::string(name) != "M08";
-    if (armed) buy_fighter(install, texts, voyage);
+    if (armed) fltest::buy_fighter(install, texts, voyage);
     voyage.begin_mission(name, nullptr);
     Autopilot pilot = mission_pilot(voyage, name);
     if (armed) {  // under the fire of capital ships and three fighters at once the kits are used early

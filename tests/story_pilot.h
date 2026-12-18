@@ -6,6 +6,8 @@
 #include <functional>
 #include <string>
 
+#include "data/install.h"
+#include "data/texts.h"
 #include "game/voyage.h"
 
 // A case that flies one of M03 to M13. The check builds (tools/check.ps1, ASan and debug heap) do not register it:
@@ -20,6 +22,8 @@
 // NOLINTEND(cppcoreguidelines-macro-usage)
 
 namespace fltest {
+
+constexpr int kRightButton = 0x02;  // the guns, in mouse flight
 
 constexpr int kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kSpace = 0x20, kF2 = 0x71, kF3 = 0x72, kF4 = 0x73;
 constexpr double kLongest = 6000;  // seconds of the game
@@ -46,6 +50,7 @@ struct Autopilot {
     float mend_below = 0.5f;         // the share of the hull from which a repair kit is used
     double mend_pause = kMendPause;  // a plan that needs more of them (the ambush of M06) takes less
     bool mouse_flight = false;
+    size_t way = 0;                 // the next point of a route a plan flies
     std::string pictures = "m01a";  // the start of the file names of FREELANCER_PICTURES
 
     RoomPlan room;
@@ -58,6 +63,8 @@ struct Autopilot {
     // Chooses a thing of the system with the target key and orders the ship there: F2 flies to it, F3 docks (a ring:
     // takes the lane).
     void order_to(const std::string& nickname, int key);
+    // Lets go of the mouse and the engine keys, so that an order of the ship is not taken back.
+    void hands_off();
     // Flies by hand to a point: the mouse steers, W and S open and close the throttle, Shift+W is the cruise engine.
     void fly_to_point(fl::Vec3 point, float arrive);
     // Where the mission wants the player to go: its marker, or the ship it names.
@@ -74,6 +81,11 @@ private:
     void log();
     void trace() const;
 };
+
+// M09 to M13 are not won with the starting ship. Assumption: the player has bought the strongest civilian ship (gf6),
+// put guns of class 4 on every weapon hardpoint and filled up with repair kits and batteries. No campaign state before
+// M09 pays for that; docs/formate.md has what was tried with cheaper ships.
+void buy_fighter(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage);
 
 // The mission the game is in, "" when the story is over.
 std::string current(fl::Voyage& voyage);

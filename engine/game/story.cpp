@@ -19,7 +19,7 @@ std::map<std::string, double> load_death_fuses(const Install& install) {
     for (const DataFile& file : install.data_files) {
         if (!same_name(file.key, "fuses") || file.path.empty()) continue;
         for (const IniSection& section : parse_ini(read_file(file.path)))
-            if (same_name(section.name, "fuse") && find_entry(section, "death_fuse")) {
+            if (same_name(section.name, "fuse") && same_name(text_value(section, "death_fuse"), "true")) {
                 const IniEntry* lifetime = find_entry(section, "lifetime");
                 fuses[lower(text_value(section, "name"))] =
                     lifetime && !lifetime->values.empty() ? number(lifetime->values[0]) : 0;
@@ -249,11 +249,12 @@ void Story::leave_system(const std::string& system) {
     formation_.clear();
 }
 
-// Flying into loot picks it up.
+// Flying into loot picks it up, and the tractor beam takes it from as far as it reaches.
 void Story::take_loot() {
     const Vec3 at = voyage_.space().ship().position;
+    const float reach = std::max(kPickUp, voyage_.skirmish().take_reach());
     for (auto it = loot_.begin(); it != loot_.end();) {
-        if (length(it->second - at) > kPickUp) {
+        if (length(it->second - at) > reach) {
             ++it;
             continue;
         }

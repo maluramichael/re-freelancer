@@ -5,6 +5,8 @@
 
 #include "core/bmp.h"
 #include "core/text.h"
+#include "data/dealer.h"
+#include "data/save.h"
 #include "game/combat_pilot.h"
 #include "platform/text.h"
 #include "re/test.h"
@@ -38,13 +40,7 @@ void Autopilot::on_base() {
 
 void Autopilot::order_to(const std::string& nickname, int key) {
     if (voyage.space().current_order() != fl::Order::None || time < again) return;
-    if (mouse_flight) {  // the mouse would take the ship back from the order
-        voyage.press(kSpace);
-        voyage.release(kSpace);
-        voyage.point(0, 0);
-        mouse_flight = false;
-        for (const int key_held : {static_cast<int>('W'), static_cast<int>('S'), kTab}) voyage.release(key_held);
-    }
+    hands_off();  // the mouse would take the ship back from the order
     const fl::Sector& sector = voyage.space().sector();
     const int wanted = sector.find(nickname);
     for (size_t i = 0; i < sector.things.size() && voyage.space().target() != wanted; ++i) voyage.press('T');
@@ -52,6 +48,15 @@ void Autopilot::order_to(const std::string& nickname, int key) {
     voyage.press(key);
     voyage.release(key);
     again = time + 2;
+}
+
+void Autopilot::hands_off() {
+    if (!mouse_flight) return;
+    voyage.press(kSpace);
+    voyage.release(kSpace);
+    voyage.point(0, 0);
+    mouse_flight = false;
+    for (const int key : {static_cast<int>('W'), static_cast<int>('S'), kTab}) voyage.release(key);
 }
 
 void Autopilot::fly_to_point(fl::Vec3 point, float arrive) {
@@ -182,6 +187,25 @@ std::string waiting(const fl::MissionRunner& runner) {
 
 }  // namespace
 
+void buy_fighter(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage) {
+    const fl::Catalog catalog = fl::load_catalog(install, texts);
+    fl::PlayerState player = fl::load_new_player(install);
+    const fl::Package& package = catalog.packages.at("gf6_package");
+    player.ship = package.ship;
+    player.equipment = package.fittings;
+    player.cargo = package.hold;
+    const fl::Hull* hull = catalog.hull(player.ship);
+    for (const fl::Slot& slot : hull->slots) {
+        bool used = false;
+        for (const fl::Mounted& m : player.equipment) used = used || m.hardpoint == slot.hardpoint;
+        if (!used && slot.hardpoint.find("hpweapon") == 0)
+            player.equipment.push_back({"fc_bd_gun01_mark04", slot.hardpoint});
+    }
+    player.cargo["ge_s_repair_01"] = hull->repair_limit;
+    player.cargo["ge_s_battery_01"] = hull->battery_limit;
+    voyage.set_player(player);
+}
+
 std::string current(fl::Voyage& voyage) {
     return voyage.story() ? voyage.story()->name() : "";
 }
@@ -193,7 +217,8 @@ void play_through(fl::Voyage& voyage, Autopilot& pilot, const std::string& missi
         pilot.step();
     const fl::MissionRunner& runner = voyage.story()->runner();
     re::test::check(
-        current(voyage) != mission,
+        // after the last mission there is no next one to go on with
+        current(voyage) != mission || runner.outcome() == fl::MissionOutcome::Succeeded,
         mission +
             (runner.outcome() == fl::MissionOutcome::Failed ? " FAILED " + std::to_string(runner.outcome_ids()) : "") +
             " flown to success; after " + std::to_string(static_cast<int>(pilot.time)) + " s, objective " +

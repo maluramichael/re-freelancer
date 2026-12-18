@@ -75,6 +75,7 @@ public:
     // is collected with take_pickups; `room` is what the hold can still take (units of volume), set before.
     void set_room(float room) { room_ = room; }
     std::vector<Pickup> take_pickups();
+    float take_reach();             // of the tractor beam, if it was switched on since the last call, else 0
     const LootTable& loot_table();  // read with the first ship
     LootField& loot() { return field_; }
 
@@ -119,7 +120,7 @@ private:
     std::unique_ptr<LootTable> loot_table_;
     LootField field_;
     std::vector<Pickup> picked_;
-    float room_ = 0;
+    float room_ = 0, reached_ = 0;
     int grab_ = 0;      // 1: the nearest crate, 2: every one in reach
     Trigger launches_;  // what keys asked for since the last tick; only the launch members count
 };

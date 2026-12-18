@@ -39,9 +39,20 @@ void Space::enter(const std::string& system) {
 void Space::undock(int thing) {
     const Thing& from = sector_.things.at(static_cast<size_t>(thing));
     ship_ = ShipState();
-    ship_.position = from.mount + from.outward * (kShipRadius * 3);
-    ship_.rotation = heading(from.outward);
-    ship_.velocity = from.outward * kExitSpeed;
+    // A ship does not come out of an airlock into a wall (assumed): behind the one in the core of the lair there is
+    // rock, so it comes out on the other side.
+    Vec3 out = from.outward;
+    if (same_name(from.type, "AIRLOCK_GATE")) {
+        for (const Thing& wall : sector_.things) {
+            Vec3 at = from.mount + from.outward * (kShipRadius * 3), still;
+            if (&wall == &from || !collide(wall, kShipRadius, at, still)) continue;
+            out = from.outward * -1.0f;
+            break;
+        }
+    }
+    ship_.position = from.mount + out * (kShipRadius * 3);
+    ship_.rotation = heading(out);
+    ship_.velocity = out * kExitSpeed;
     ship_.throttle = 0.5f;
     order_ = Order::None;
     leaving_ = thing;

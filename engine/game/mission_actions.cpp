@@ -429,6 +429,10 @@ void MissionRunner::show_objective(const MissionCall& action) {
         return;
     }
     const bool history = same_name(word(action, 1), "OBJECTIVE_HISTORY");
+    // A log entry after an objective of the same trigger is its text for the log (M12, the shield): the objective
+    // stays (assumed). On its own it clears what is current.
+    if (history && showed_objective_) return;
+    showed_objective_ = showed_objective_ || !history;
     world_.show_objective(*objective, history ? MissionObjectiveShown::History : MissionObjectiveShown::Current);
 }
 

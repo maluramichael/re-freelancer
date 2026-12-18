@@ -255,6 +255,7 @@ void MissionRunner::fire(size_t at) {
         arm(at);
     else
         triggers_[at].state = State::Fired;
+    showed_objective_ = false;
     for (const MissionCall& action : mission_.triggers[at].actions) run(action);
 }
 

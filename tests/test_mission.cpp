@@ -319,6 +319,35 @@ Act_ChangeState = SUCCEED
 
 }  // namespace
 
+RE_TEST(mission_log_entry_leaves_the_objective_of_its_trigger) {
+    const fl::Mission mission = mission_of(R"(
+[Mission]
+[NNObjective]
+nickname = shield
+[NNObjective]
+nickname = shield_log
+[NNObjective]
+nickname = blank
+[Trigger]
+nickname = both
+InitState = ACTIVE
+Cnd_True = no_params
+Act_SetNNObj = shield
+Act_SetNNObj = shield_log, OBJECTIVE_HISTORY
+[Trigger]
+nickname = later
+InitState = ACTIVE
+Cnd_Timer = 1
+Act_SetNNObj = blank, OBJECTIVE_HISTORY
+)");
+    Notebook world;
+    fl::MissionRunner runner(mission, world);
+    runner.step(0.1);
+    check(world.objectives == std::vector<std::string>{"shield"}, "the entry is not shown over the objective");
+    seconds(runner, 2);
+    check(world.objectives == std::vector<std::string>{"shield", "blank"}, "on its own it reaches the world");
+}
+
 RE_TEST(mission_waits_for_a_launch_a_jump_and_a_job) {
     const fl::Mission mission = mission_of(kTrip);
     check(fl::mission_unhandled(mission).empty(), "all of it is known");

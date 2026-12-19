@@ -3,6 +3,7 @@
 
 #include "core/files.h"
 #include "core/text.h"
+#include "game/keep.h"
 #include "game/voyage.h"
 
 namespace fl {
@@ -347,10 +348,28 @@ void Story::tick() {
     comm_.update(kTick, volume_);
     for (const std::string& line : comm_.take_finished()) post(MissionEvent::Type::CommDone, line);
     runner_.step(kTick);
-    if (land_.empty()) return;
-    const std::string base = land_;
-    land_.clear();
-    voyage_.land(base);
+    if (!land_.empty()) {
+        const std::string base = land_;
+        land_.clear();
+        voyage_.land(base);
+    }
+    if (!keep_due_) return;
+    keep_due_ = false;
+    keep();  // after the tick: what the trigger of the Save act did besides is part of it
+}
+
+// What tick() and the player can change; keep the list in step with the members.
+void Story::keep() {
+    auto mine =
+        keeper(solars_, docks_, loot_, cargo_, wrecks_, scenes_, popups_, offering_, objective_, objective_text_,
+               picked_, formation_, brought_, leader_rode_, path_, reputation_, saved_, docked_, room_, started_);
+    back_ = [mine, runner = runner_.keep(), fleet = fleet_.keep(), radio = comm_.keep(), world = voyage_.keep()] {
+        mine();
+        runner();
+        fleet();
+        radio();
+        world();  // last: it writes the save
+    };
 }
 
 std::string Story::system_of(const std::string& trigger) const {
@@ -358,9 +377,12 @@ std::string Story::system_of(const std::string& trigger) const {
     return found ? found->system : "";
 }
 
-// ponytail: the original loads the whole saved state; here the ships go and the trigger of the save builds it anew.
+// ponytail: the original loads the whole saved state; a save of ours has only the trigger's name, so after a load the
+// ships go and that trigger builds the mission anew (within a run lost() goes back to everything, see keep()).
 // The room scripts a mission added before the save point are not kept (a save has only the trigger's name).
 bool Story::restore(const std::string& trigger) {
+    back_ = nullptr;
+    keep_due_ = false;
     formation_.clear();
     picked_.clear();
     popups_.clear();
@@ -384,6 +406,10 @@ bool Story::saved_on_base() const {
 }
 
 bool Story::lost() {
+    if (back_) {
+        back_();
+        return true;
+    }
     if (saved_.empty() || !restore(saved_)) return false;
     if (saved_on_base()) {  // both launch events before the arrival, as after a load
         const std::string& base = voyage_.player().base;

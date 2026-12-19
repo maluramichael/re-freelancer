@@ -68,6 +68,8 @@ public:
     // The dealer of this room of the base, nullptr if it has none.
     Dealer* dealer() { return dealer_.get(); }
 
+    // The flight, the fight and the player as they are now; the call puts them back (a save point of the mission).
+    std::function<void()> keep();
     // Called with the state to keep whenever one lands, takes off, at a save point of the mission and when it ends.
     void on_save(std::function<void(const PlayerState&)> save) { save_ = std::move(save); }
     void save() const;

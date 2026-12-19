@@ -2,6 +2,7 @@
 // other ships are drawn around it, and an autopilot can fight with what a player has. A mission adds ships here, gives
 // them orders through the battle and reads what happened.
 #pragma once
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -60,6 +61,8 @@ public:
     // The player is in this system now. In a new one all other ships and all shots are gone.
     void enter(const std::string& system);
     void withdraw();  // the other ships and all shots are gone
+    // The fight as it is now, ships, shots, loot and reputation; the call puts it back.
+    std::function<void()> keep();
 
     // Before the flight's tick: takes over the controls and the trigger while fighting.
     void take_over(Space& space, Helm& helm);

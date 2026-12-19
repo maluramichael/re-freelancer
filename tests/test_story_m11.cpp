@@ -254,7 +254,69 @@ void fly_mission(const std::string& game_dir, const char* name) {
     fltest::play_through(voyage, pilot, name);
 }
 
+std::set<std::string> waiting_triggers(const fl::Story& story) {
+    std::set<std::string> out;
+    for (const fl::MissionTrigger* trigger : story.runner().waiting()) out.insert(trigger->nickname);
+    return out;
+}
+
+std::set<std::string> ships_of(const fl::Story& story) {
+    const std::vector<std::string> names = story.fleet().names();
+    return {names.begin(), names.end()};
+}
+
+// No key and no console kills the player: the hull is gone by hand, the game does the rest.
+void lose_ship(fl::Voyage& voyage) {
+    fl::Battle& battle = voyage.skirmish().battle();
+    const int losses = voyage.losses();
+    const_cast<fl::Fighter*>(battle.find(voyage.skirmish().player()))->alive = false;
+    voyage.advance(fl::kTick * 1.5);
+    check(voyage.losses() == losses + 1, "the ship is lost");
+}
+
 }  // namespace
+
+// Lost after M12's save point, the game is back where it saved: the same triggers wait and the same ships are there,
+// not only the trigger the save names. From there the mission is still flown to its success.
+FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    fltest::buy_fighter(install, texts, voyage);
+    voyage.begin_mission("M12", nullptr);
+    Autopilot pilot = m11_pilot(voyage);
+    pilot.mend_below = 0.85f;
+    pilot.mend_pause = 0.2;
+    while (pilot.time < fltest::kLongest && voyage.story()->saved().empty() &&
+           voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
+        pilot.step();
+    check(voyage.story()->kept(), "M12 saves");
+    const std::set<std::string> waiting = waiting_triggers(*voyage.story());
+    const std::set<std::string> ships = ships_of(*voyage.story());
+    const std::string system = voyage.space().sector().system, docked = voyage.docked();
+    const double saved_at = pilot.time;
+    while (pilot.time - saved_at < 120 && waiting_triggers(*voyage.story()) == waiting) pilot.step();
+    check(waiting_triggers(*voyage.story()) != waiting, "the mission goes on after the save");
+    while (voyage.story()->paused()) voyage.press(fltest::kEnter);
+    check(voyage.docked().empty(), "in space when lost");
+    lose_ship(voyage);
+    check(waiting_triggers(*voyage.story()) == waiting,
+          "waiting as when it saved:" + listed(waiting_triggers(*voyage.story())) + " instead of" + listed(waiting));
+    check(ships_of(*voyage.story()) == ships,
+          "the ships of the save:" + listed(ships_of(*voyage.story())) + " instead of" + listed(ships));
+    check(voyage.space().sector().system == system && voyage.docked() == docked, "where it saved");
+    // Lost again in another system (the way out of the lair): the flight goes back there as well.
+    while (pilot.time < fltest::kLongest && voyage.space().sector().system == system &&
+           voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
+        pilot.step();
+    check(voyage.space().sector().system != system, "on into another system");
+    while (voyage.story()->paused()) voyage.press(fltest::kEnter);
+    lose_ship(voyage);
+    check(voyage.space().sector().system == system && waiting_triggers(*voyage.story()) == waiting,
+          "back to the save from another system");
+    fltest::play_through(voyage, pilot, "M12");
+}
 
 RE_TEST_DATA(data_mission_m11_runs_to_its_end) {
     stand_in(fl::open_install(game_dir), "M11", "Li04_06_base", {"Li04", "Li01", "Li05"});

@@ -2,6 +2,7 @@
 // carry out order lists, hold formation, ride trade lanes and fight. What the orders mean is partly assumed
 // (docs/formate.md). All names are the mission's; "Player" is the player's ship.
 #pragma once
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -26,6 +27,8 @@ public:
     void add_solar(const MissionSpawn& spawn, const ShipState& state);
     void remove(const std::string& name);
     void clear();  // all ships and everything said about them
+    // The ships and their orders as they are now; the call puts them back (the battle is the skirmish's to keep).
+    std::function<void()> keep();
 
     int id(const std::string& name) const;  // in the battle, 0 if there is no such ship
     std::string name(int id) const;         // "" if it is not one of these

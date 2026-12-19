@@ -3,6 +3,7 @@
 // story_world.cpp, the bases, dialogs and keys in story_base.cpp, the screen in story_hud.cpp.
 #pragma once
 #include <deque>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -36,8 +37,8 @@ public:
     Story(Voyage& voyage, const Install& install, const Texts& texts, const std::string& mission, Mixer* mixer);
     const std::string& name() const { return name_; }
     const std::string& saved() const { return saved_; }  // the trigger of the last Save act, "" before the first
-    // Goes back to a save point: only that trigger waits, the ships and windows are gone (see lost()). false if the
-    // mission has no such trigger.
+    // For a loaded game: only that trigger waits, the ships and windows are gone (a save has no more than its name).
+    // false if the mission has no such trigger.
     bool restore(const std::string& trigger);
     std::string system_of(const std::string& trigger) const;  // where a trigger waits, "" if it does not say
     std::string start_system() const;  // where the player is when it begins, "" if the mission does not say
@@ -58,6 +59,8 @@ public:
     void hear(const SpaceEvent& event);  // after it
     void tick();                         // one kTick, in flight and on bases
     bool lost();                         // the player's ship is gone; true: the mission goes back to its save point
+    // true if the whole mission of the last Save act is still there to go back to; false after a load.
+    bool kept() const { return static_cast<bool>(back_); }
 
     bool paused() const { return !popups_.empty() || offering_ >= 0; }
     bool press(int code);                    // true if the mission took the key
@@ -105,6 +108,7 @@ private:
         std::vector<std::string> people;  // [Char] npc: who is there to talk to
     };
 
+    void keep();  // the mission as it is now is what a loss goes back to
     ShipState placed(const MissionSpawn& spawn) const;
     bool ship_act(const MissionAct& act);
     bool player_act(const MissionAct& act);
@@ -164,6 +168,8 @@ private:
     MissionObjective path_;                    // set by NNPath
     std::map<std::string, float> reputation_;  // by faction, as the mission sets it (not kept in saves yet)
     std::string saved_;                        // the trigger to go back to
+    std::function<void()> back_;               // puts the mission back as it was when it saved
+    bool keep_due_ = false;                    // it saved in this tick
     std::string land_;                         // the base the mission puts the player on
     std::string docked_, room_;
     bool started_ = false;

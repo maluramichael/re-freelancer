@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "core/text.h"
+#include "game/keep.h"
 
 namespace fl {
 namespace {
@@ -136,6 +137,18 @@ float Skirmish::aim_distance(const Space& space) const {
 void Skirmish::enter(const std::string& system) {
     if (!system_.empty() && !same_name(system, system_)) withdraw();
     system_ = system;
+}
+
+std::function<void()> Skirmish::keep() {
+    const auto battle = battle_ ? std::make_shared<const Battle>(*battle_) : nullptr;
+    auto mine = keeper(system_, carried_, events_, player_, target_, groups_, reputation_, field_, picked_, reached_,
+                       grab_, launches_);
+    return [this, battle, mine] {
+        if (battle) *battle_ = *battle;
+        mine();
+        sounds_ = {};
+        if (view_) view_->clear();
+    };
 }
 
 void Skirmish::withdraw() {

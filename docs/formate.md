@@ -381,7 +381,8 @@ Added to the runner, each as small as possible:
 - `[Constants]` in M04 has no entries, the section is read and skipped.
 - `REP_NEUTRAL_HOSTILE` is `-0.3` (assumed, see M05 to M07). The name used to be unknown and was ignored; `-0.5` made the fleet in M02 shoot.
 - The objective `History` still clears the current objective (assumed), unless the same trigger set an objective just before: then it is only a log entry (assumed). M04 sets one and files an empty one right after: the player sees no objective text then, the autopilot knows the section by the waiting triggers.
-- Save points: after `Voyage::resume_mission` and after the loss of the ship `LaunchDone` is reported before `SpaceEnter`, because the save points of the story (`launch_key_save_*`) wait for the launch.
+- Save points: after `Voyage::resume_mission` `LaunchDone` is reported before `SpaceEnter`, because the save points of the story (`launch_key_save_*`) wait for the launch.
+- Losing the ship goes back to the whole mission as it was at the end of the tick of the last `Act_Save`: triggers, ships and their orders, the fight, loot, radio, the player's money and hold. The player's own ship is repaired (assumed). This copy lives in memory only. After a load the save still has just the trigger's name, and a loss before the next `Act_Save` goes back to that trigger as before (`data_story_m12_lost_after_its_save_point`).
 - An order list given to a ship that follows another: a `Delay` at its head runs out as it does for a ship on its own. It used to stay for good, so Juni held fire in the ambush of M03.
 - `PlayerEnemyClamp = a, b`: at most `b` computer pilots fire at the player at a time, the nearest first. That the second number is the limit is assumed, the first is not used.
 

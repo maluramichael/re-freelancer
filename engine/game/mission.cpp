@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "core/text.h"
+#include "game/keep.h"
 
 namespace fl {
 namespace {
@@ -206,6 +207,11 @@ bool MissionRunner::resume(const std::string& trigger) {
     ships_.clear();  // gone with the world; the save builds them anew
     arm(static_cast<size_t>(at));
     return true;
+}
+
+std::function<void()> MissionRunner::keep() {
+    return keeper(triggers_, groups_, ships_, talks_, events_, in_lane_, vibes_, outcome_, outcome_ids_, time_, step_,
+                  showed_objective_);
 }
 
 void MissionRunner::post(MissionEvent event) {

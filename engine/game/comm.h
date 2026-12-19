@@ -3,6 +3,7 @@
 #pragma once
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -41,6 +42,8 @@ public:
     bool busy() const { return talking_ || !waiting_.empty(); }
     // Drops everything; nothing of it counts as finished.
     void clear();
+    // What is being said and waits now; the call says it all again, from the start of the line.
+    std::function<void()> keep();
     // Over the flight HUD, on the left under the name of the system.
     void draw(Painter& painter) const;
 

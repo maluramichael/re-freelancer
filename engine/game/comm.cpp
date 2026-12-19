@@ -43,6 +43,16 @@ void Comm::clear() {
     talking_ = false;
 }
 
+std::function<void()> Comm::keep() {
+    std::deque<CommLine> lines = waiting_;
+    if (talking_) lines.push_front(said_);
+    return [this, lines, ended = finished_] {
+        clear();
+        waiting_ = lines;
+        finished_ = ended;
+    };
+}
+
 void Comm::draw(Painter& painter) const {
     if (!talking_) return;
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());

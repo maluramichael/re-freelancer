@@ -2,6 +2,7 @@
 // What the words mean is partly assumed (docs/formate.md); anything not known is listed, never passed off as done.
 #pragma once
 #include <deque>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -30,6 +31,8 @@ public:
     void step(double seconds);
     // For a loaded game: only this trigger waits (the one a Save act named). false if there is none.
     bool resume(const std::string& trigger);
+    // How far the mission is now; the call puts it back.
+    std::function<void()> keep();
 
     MissionOutcome outcome() const { return outcome_; }
     int outcome_ids() const { return outcome_ids_; }  // the text that says why

@@ -1,6 +1,7 @@
 // The player's ship in a system: flying by hand, the orders of the original (goto, dock), trade lanes and jumps.
 // Time comes in the ticks of the flight model.
 #pragma once
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,10 @@ public:
     void enter(const std::string& system);
     // Puts the ship in front of the dock of that thing, nose away from it.
     void undock(int thing);
+
+    // System, ship, order and what the mission forbade as they are now; the call puts them back. The clock goes on.
+    // Not a copy of the whole: the sector holds what was read from the files.
+    std::function<void()> keep();
 
     // One tick with what the player holds; an order takes over until the player steers.
     void step(const Controls& player);

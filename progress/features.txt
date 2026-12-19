@@ -34,6 +34,7 @@ Front end | Settings for video and sound | settings_keep_what_they_do_not_know,d
 Front end | Settings for controls | key_names_come_back_as_codes,bindings_come_from_the_ini,a_key_with_a_modifier_beats_the_same_key_without,the_launcher_has_a_control_for_every_key,data_front_end_sets_the_keys,data_flight_follows_the_bindings
 Front end | Music | data_front_end_starts_in_the_menu
 Front end | Save and load | a_save_keeps_the_missions,a_save_between_missions_has_no_mission,a_save_of_the_original_form_still_loads,data_front_end_trades_and_loads,data_front_end_loads_a_save_point,data_story_goes_on_from_a_save_point
+Story | Losing the ship goes back to the whole mission of the save point | data_story_m12_lost_after_its_save_point
 
 Space | Star systems with their objects | data_all_systems_load,data_system_picture
 Space | Flight with mouse and keyboard | flight_speeds_of_the_starting_ship,flight_turns_the_way_of_the_stick,data_front_end_flies

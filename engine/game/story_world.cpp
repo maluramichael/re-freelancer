@@ -363,6 +363,7 @@ bool Story::player_act(const MissionAct& act) {
             return true;
         case MissionActKind::Save:
             saved_ = text_arg(act, 0);
+            keep_due_ = true;
             voyage_.save();
             return true;
         case MissionActKind::Money:

@@ -165,6 +165,29 @@ void Voyage::resume_mission(const std::string& name, const std::string& trigger,
     enter_save_system(trigger);
 }
 
+std::function<void()> Voyage::keep() {
+    const std::string room = visit_ ? visit_->room() : std::string();
+    return [this, room, docked = docked_, player = player_, space = space_.keep(), fight = skirmish_.keep()] {
+        player_ = player;
+        refit();  // before the flight and the fight come back: it changes both
+        space();
+        fight();
+        skirmish_.repair();  // assumed: who was nearly dead when the mission saved does not come back like that
+        pilot_.reset();
+        map_.close();
+        docked_.clear();
+        visit_.reset();
+        close_counter();
+        ++pictures_;
+        if (docked.empty()) {
+            save();
+            return;
+        }
+        land(docked);
+        enter_room(room);
+    };
+}
+
 // A save point waits in its system: the player goes there.
 void Voyage::enter_save_system(const std::string& trigger) {
     const std::string system = story_->system_of(trigger);
@@ -437,7 +460,8 @@ Trigger Voyage::trigger() const {
 void Voyage::destroyed() {
     ++losses_;
     if (story_ && story_->lost()) {
-        enter_save_system(story_->saved());  // lost in another system than the save (M12, the way out of the lair)
+        // Lost in another system than the save (M12, the way out of the lair): a kept mission has the system with it.
+        if (!story_->kept()) enter_save_system(story_->saved());
         skirmish_.repair();
         pilot_.reset();
         message_ = word("Ship destroyed", "Schiff zerstört");

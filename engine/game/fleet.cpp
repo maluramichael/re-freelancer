@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "core/text.h"
+#include "game/keep.h"
 
 namespace fl {
 namespace {
@@ -91,6 +92,10 @@ void Fleet::remove(const std::string& name) {
     if (!own) return;
     skirmish_.battle().remove(own->id);
     members_.erase(lower(name));
+}
+
+std::function<void()> Fleet::keep() {
+    return keeper(members_, attitudes_, protected_, marked_, docked_, time_, most_attackers_);
 }
 
 void Fleet::clear() {

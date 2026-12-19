@@ -269,8 +269,9 @@ std::set<std::string> ships_of(const fl::Story& story) {
 
 // No key and no console kills the player: the hull is gone by hand, the game does the rest.
 void lose_ship(fl::Voyage& voyage) {
-    fl::Battle& battle = voyage.skirmish().battle();
+    const fl::Battle& battle = voyage.skirmish().battle();
     const int losses = voyage.losses();
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): the battle gives no way to shoot a ship down by hand
     const_cast<fl::Fighter*>(battle.find(voyage.skirmish().player()))->alive = false;
     voyage.advance(fl::kTick * 1.5);
     check(voyage.losses() == losses + 1, "the ship is lost");

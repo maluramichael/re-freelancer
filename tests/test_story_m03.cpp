@@ -67,6 +67,11 @@ std::string m03_room(const Autopilot& pilot) {
     return objective == "mlog_meet_juni_in_the_bar" ? "Bar" : "";
 }
 
+// Who was shot down at the pirates once knows the ambush and does not fly ahead into it.
+void ahead_of_the_convoy(Autopilot& pilot) {
+    if (pilot.voyage.losses() == 0) pilot.fly_to_point(kAmbush, 150);
+}
+
 void m03_fly(Autopilot& pilot) {
     const fl::Story& story = pilot.story();
     const std::string& objective = story.objective();
@@ -78,8 +83,7 @@ void m03_fly(Autopilot& pilot) {
     } else if (objective == "mlog_take_the_tradelane_to_san_diego" && data) {
         pilot.order_to(data->target, kF3);
     } else if (objective == "mlog_proceed_to_the_third_buoy") {
-        // Who was shot down at the pirates once knows the ambush and does not fly ahead into it.
-        if (pilot.voyage.losses() == 0) pilot.fly_to_point(kAmbush, 150);
+        ahead_of_the_convoy(pilot);
     } else if (objective == "mlog_defend_the_convoy") {
         pilot.fly_to_point(kAway, 100);
     } else if (objective == "mlog_meet_up_with_convoy" ||

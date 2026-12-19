@@ -72,12 +72,12 @@ struct Autopilot {
     bool objective_place(fl::Vec3& out) const;
     // Picks the ship in the wing list and takes the formation with it (F4).
     void fly_with(const std::string& ship);
+    int losses_seen = 0;
+    double aside_until = 0;  // after a loss the run goes off to one side first
+    fl::Vec3 aside{};
     void step();
 
 private:
-    int losses_seen_ = 0;
-    double aside_until_ = 0;  // after a loss the run goes off to one side first
-    fl::Vec3 aside_{};
     void on_base();
     void in_space();
     void mend();

@@ -55,6 +55,10 @@ int Skirmish::add(const std::string& arch, const std::string& loadout, int side,
     return id;
 }
 
+void Skirmish::set_pilot(int id, const std::string& pilot) {
+    battle().set_preferences(id, armory_->preferences(pilot));
+}
+
 void Skirmish::refit(const std::string& arch, std::vector<Mounted> mounted, std::map<std::string, int> hold) {
     ship_ = arch;
     mounted_ = std::move(mounted);

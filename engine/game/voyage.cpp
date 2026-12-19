@@ -435,6 +435,7 @@ Trigger Voyage::trigger() const {
 
 // ponytail: the original goes back to the last save; here the ship is repaired at the last base.
 void Voyage::destroyed() {
+    ++losses_;
     if (story_ && story_->lost()) {
         enter_save_system(story_->saved());  // lost in another system than the save (M12, the way out of the lair)
         skirmish_.repair();

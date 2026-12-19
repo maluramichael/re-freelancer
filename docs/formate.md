@@ -369,41 +369,49 @@ Wie der Autopilot fliegt (Annahmen des Tests, nicht des Spiels):
 
 Zeiten (echt, ein Lauf des Autopiloten, unsichtbar im Hintergrund): M05 etwa 105 s (rund 1950 Spielsekunden), M06 etwa 148 s (1479 Spielsekunden), M07 etwa 24 s (2022 Spielsekunden). Das Ziel „keine Abkürzung" ist erreicht: gesetzt oder geschenkt wird nichts.
 
-### M03 und M04 im Spiel
+### M03 and M04 flown in the game
 
-The runner reads both missions without an unknown condition (`data_story_m03_and_m04_are_known_to_the_runner`). Added to the runner, each as small as possible:
+The runner reads both missions without an unknown condition (`data_story_m03_and_m04_are_known_to_the_runner`). Both fly from `Voyage::begin_mission` to `SUCCEED` with the starting ship (`data_story_m03_flown`, `data_story_m04_flown_from_the_start`, `tests/test_story_m03.cpp`). Nothing is set or given, the player has no invulnerability. When the ship is lost the mission goes back to its save point, as for a player (in the run of this writing M03 once in about 1950 s of game time, M04 three times). The engine hands back full kits and batteries with the ship (`Battle::restore`), which is kinder than a save would be.
+
+Added to the runner, each as small as possible:
 
 - `InTradelane(yes|no, ship)`: the runner keeps the set of ships on a trade lane (`LaneEntered` adds, `LaneLeft` and `Destroyed` remove). A ship that never entered one is not on it, so `InTradelane(no, ...)` holds at once (assumed).
 - `TetherBroke(ship, player, distance, seconds, ...)`: true when the ship has been farther than the distance from the player for longer than the seconds. The third number is read and ignored (assumed, its meaning is not proven).
 - `WatchVibe(from, to, level)`: the game has no feelings between ships of its own, the runner only remembers what `SetVibe` and its relatives set. Without a fourth value a negative level holds at or below it, a positive one at or above, and only after a set (M04); with `eq` as fourth value it holds on equality (M06).
 - `[Constants]` in M04 has no entries, the section is read and skipped.
 - `REP_NEUTRAL_HOSTILE` is `-0.3` (assumed, see M05 to M07). The name used to be unknown and was ignored; `-0.5` made the fleet in M02 shoot.
-- `Invulnerable(ship, on, ?, share)`: with no share (empty field) all of it holds. An empty field used to read as 0, which left the cruisers of M04 open to damage.
 - The objective `History` still clears the current objective (assumed), unless the same trigger set an objective just before: then it is only a log entry (assumed). M04 sets one and files an empty one right after: the player sees no objective text then, the autopilot knows the section by the waiting triggers.
 - Save points: after `Voyage::resume_mission` and after the loss of the ship `LaunchDone` is reported before `SpaceEnter`, because the save points of the story (`launch_key_save_*`) wait for the launch.
 - An order list given to a ship that follows another: a `Delay` at its head runs out as it does for a ship on its own. It used to stay for good, so Juni held fire in the ambush of M03.
 - `PlayerEnemyClamp = a, b`: at most `b` computer pilots fire at the player at a time, the nearest first. That the second number is the limit is assumed, the first is not used.
 
-Played with the autopilot (`tests/test_story_m03.cpp`, the plans are in the file, only keys, mouse and what the screen offers):
+What kept M04 from being flown was in the engine:
 
-- M03 from its first order to `SUCCEED`, M04 follows (`data_story_m03_flown`, about 2200 s of game time). Nothing is set or given. The player is shot down once at the ambush and flies on from the save the game made.
-- M03 from the last save point, before the battle at the station (`data_story_m03_goes_on_from_the_last_save`).
-- M04: offer, launch, the chase begins (`data_story_m04_flown_to_the_chase`). The wings of the Liberty fleet shoot the ship down, a player who stays with Juni does not get through. From the save point before the attack on the station the section begins (`data_story_m04_flown_from_the_save_to_the_station_attack`); the autopilot reaches neither the success of the mission nor Iw03 and Br04.
+- **Turrets**: gunboats, cruisers and battleships never fired. They now fire to every side at other warships and at bases, the kind their pilot's list names first (M04: the station), else the nearest. They do not fire at fighters, freighters or the player: when they did, M06, M09, M10 and M12 could not be flown. That is a limit of this engine, not what the original does.
+- **Pilot files** (`MISSIONS/pilots_population.ini`, `pilots_story.ini`: `job_id`, `inherit`, `attack_preference` of the `[JobBlock]`), only partly read: a fighter goes for the nearest enemy, but leaves a transport alone while there is something its list ranks higher. Following the whole list got Juni killed in M05 and kept M07 from ending.
+- **Armour** (`[Armor] hit_pts_scale`) multiplies the hull.
+- **`SpawnFormation` with the name of one ship** spawns that ship; without it M04's battleship and cruisers never appeared.
+- **`Invulnerable(ship, on, player_passes, share)`** is a floor, not a damage reduction: the hull does not fall below `1 - share` of its full value (0.9: a tenth is left); shields take full damage. With the second argument true the player's shots go through (M02: Ashcroft). Both readings are assumed. [Librelancer](https://codeberg.org/librelancer/librelancer) (MIT, read at a2f9c9fd: `ScriptedAction.cs`, `SHealthComponent.cs`, `DestructibleModel.cs`) keeps a hull floor too, a fixed 9%, and does not use the third argument. Before, `0.99` meant a hundredth of the damage, and an empty field read as 0.
+- **Distances**: `DistShip` ignored its seconds when the line had five arguments (M04's leashes failed at once). "Outside" of a point counts only in the system of its trigger (M04 failed right after the jump).
+- **Jumps**: a ship that a trigger of the new system wants near the player comes through the gate with them (Juni in Iw03).
 
-How the autopilot gets through M03, all of it things a player can do:
+Played with the autopilot (the plans are in the test file, only keys, mouse and what the screen offers). Besides the two full flights: M03 from the last save point before the battle at the station (`data_story_m03_goes_on_from_the_last_save`), M04 up to the chase (`data_story_m04_flown_to_the_chase`) and from the save point before the attack on the station (`data_story_m04_flown_from_the_save_to_the_station_attack`).
 
-- Ambush: the starting ship has 1100 hull, 600 shield and 272 damage per second, a pirate 1800 hull, 821 shield and about 1500 damage per second. The player flies ahead of the convoy to where the pirates come from and then back east, so the pirates follow the player and the escort shoots them down. A player who stays with the convoy loses `transport1` about 12 s after the ambush begins.
-- Battle at the station: the player watches from 3500 m. Flying among the big ships, the autopilot was shot down on every attempt.
+How the autopilot gets through, all of it things a player can do:
+
+- Ambush of M03: the starting ship has 1100 hull, 600 shield and 272 damage per second, a pirate 1800 hull, 821 shield and about 1500 damage per second. The player flies ahead of the convoy to where the pirates come from and then back east, so the pirates follow the player and the escort shoots them down. A player who stays with the convoy loses `transport1` about 12 s after the ambush begins.
+- Battle at the station in M03: the player watches from 3500 m. Flying among the big ships, the autopilot was shot down on every attempt.
 - Docks the story keeps shut: the player stays with the convoy until Willard opens, and flies to California Minor until Juni has asked for the dock there.
+- While M04 only wants survival the autopilot keeps away from the warships and near the friends; at West Point it waits in front of the lane entrance, so that the dock order takes it straight in.
+- The jump gate of M04 lets nobody in until Juni is there: the autopilot flies to it instead of ordering the dock.
+- Repair kit and shield battery have a pause of three seconds each (`kMendPause`); a held key used up the stock within a second.
 
 Money at the start of M03 in a campaign, from the game files: 500 (`NewPlayer.fl`) plus 750 (M01a), 3500 (M01b) and 5000 (M02) is 9750. `begin_mission` starts with 500 and `msn_playerloadout`. M01a also names `reward = 2000`, which the engine does not pay (whether the original does is not proven). The dealers of Li01 sell a light fighter package for 7600. The autopilot does not buy it: the starting ship gets through, and a flight with a bought ship was not tried.
 
-Open, both assumed:
+Open:
 
-- The pilot files (`gun_id`, `[GunBlock]`: burst, pause, cone) have no effect yet, so the pirates hit far better than a cone of 5 degrees would. Applied to all pilots as a trial, M03 from the save point, M05 and M06 no longer passed, because the companions hardly hit. In a trial that widened only the fire at the player, the player survived the ambush much longer.
+- The `[GunBlock]` values of the pilot files (`gun_id`: burst, pause, cone) have no effect yet, so the pirates hit far better than a cone of 5 degrees would. Applied to all pilots as a trial, other flown missions no longer passed (M08 ran out of its platform timer, M09 and M12 were lost).
 - The turrets of transports do not fire. Letting the turrets of every ship that does not turn to fight fire at will was tried and dropped: it made M03 fail in the battle at the station.
-
-The autopilot takes a repair kit or a shield battery only every three seconds (`kMendPause`); a held key used up the stock within a second.
 
 Not done (`not_done`, never faked): `Fuse` without a death fuse (`fuse_MSN03_transport_mine`), scene cuts and cameras. A run of the stand-in player (`tests/mission_player`) across several systems is missing, it only knows Li01. No cheating in the test: nothing is set, only keys are pressed.
 

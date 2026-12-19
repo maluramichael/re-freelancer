@@ -39,7 +39,8 @@ public:
     void set_state(const std::string& name, const ShipState& state);
     // How `of` sees `toward`, also for ships still to come.
     void set_attitude(const std::string& of, const std::string& toward, float attitude);
-    void protect(const std::string& name, float share);  // of the damage, also for a ship still to come
+    // See Battle::protect; also for a ship still to come.
+    void protect(const std::string& name, float floor, bool player_passes);
     void heal(const std::string& name, float share);
     void expire(const std::string& name, double seconds);  // it vanishes then
     void kill(const std::string& name, double seconds);    // it blows up then
@@ -105,7 +106,7 @@ private:
     const FormationShapes& shapes_;
     std::map<std::string, Member> members_;                           // by name in lower case
     std::map<std::pair<std::string, std::string>, float> attitudes_;  // of, toward
-    std::map<std::string, float> protected_;
+    std::map<std::string, std::pair<float, bool>> protected_;  // floor, player passes
     std::set<std::string> marked_;
     std::vector<std::string> docked_;  // gone into a dock in this step
     double time_ = 0;

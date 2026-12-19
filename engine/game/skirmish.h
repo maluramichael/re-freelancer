@@ -39,6 +39,8 @@ public:
 
     // Adds a ship with the given loadout. Throws std::runtime_error for an unknown ship or loadout.
     int add(const std::string& arch, const std::string& loadout, int side, const ShipState& state);
+    // The ship picks its targets as this [Pilot] of DATA/MISSIONS does; an unknown name changes nothing.
+    void set_pilot(int id, const std::string& pilot);
     // A solar that can be shot at and does not move. 0 if it is not destructible.
     int add_solar(const std::string& arch, int side, const ShipState& state);
     void carry(int id) { carried_.insert(id); }  // the ship stays when the player changes system, once

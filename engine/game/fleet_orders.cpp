@@ -148,7 +148,7 @@ bool Fleet::engage(Member& own, const Fighter& fighter) {
         if (!own.anchor_name.empty()) position(own.anchor_name, anchor);
         if (own.leash > 0 && length(at - anchor) > own.leash + kBeyond) fight = false;
     }
-    if (fight && (!own.engaged || fighter.orders.task != Task::Attack)) battle.attack(own.id, enemy);
+    if (fight && (!own.engaged || fighter.orders.task != Task::Attack)) battle.attack(own.id, battle.pick_enemy(own.id));
     if (!fight && own.engaged) battle.idle(own.id);
     own.engaged = fight;
     return fight;
@@ -304,7 +304,7 @@ void Fleet::leave_formation(Member& own) {
         // ponytail: set free, what a leader that is protected sets free fights on its own now (M08: Ozu); else it waits
         // to be hit as before (M07: friends that fight the blockade of battleships make the battle crawl)
         const auto safe = protected_.find(lower(own.name));
-        if (safe != protected_.end() && safe->second > 0) entry.second.ordered = true;
+        if (safe != protected_.end() && safe->second.first > 0) entry.second.ordered = true;
         skirmish_.battle().idle(entry.second.id);
     }
 }

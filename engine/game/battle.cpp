@@ -1,12 +1,13 @@
 #include "game/battle.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace fl {
 namespace {
 
-// What keeps a computer pilot from never missing. ponytail: one skill for all; the pilot files of DATA/MISSIONS
-// (pilots_story.ini and the like) when ships must differ.
+// What keeps a computer pilot from never missing. ponytail: one skill for all; the [GunBlock] of the pilot files
+// (burst, shot interval, accuracy cone) when ships must differ, tried in FRL-5259: the story fights got too hard.
 constexpr double kBurst = 1.2, kPause = 1.2;  // fire this long, then hold
 constexpr float kWobble = 1.0f;               // aim error in radii of the target
 
@@ -24,6 +25,15 @@ Vec3 gun_direction(const Fighter& own, Vec3 muzzle, float cone) {
     const Vec3 aside = way - nose * along;
     if (length(aside) < 1e-4f) return nose;
     return nose * std::cos(cone) + normalize(aside) * std::sin(cone);
+}
+
+// Gunboats, cruisers and battleships: their turrets fire by themselves and to every side, whatever the ship does.
+bool warship(const ShipSpec& spec) {
+    return spec.type == "gunboat" || spec.type == "cruiser" || spec.type == "capital";
+}
+
+bool big(const ShipSpec& spec) {  // what turrets fire at
+    return warship(spec) || spec.type == "solar";
 }
 
 // How far along the segment (0..1) it comes within `radius` of the origin, -1 if it does not.
@@ -170,8 +180,15 @@ void Battle::set_trigger(int id, const Trigger& trigger) {
     if (Fighter* own = fighter(id)) own->helm.trigger = trigger;
 }
 
-void Battle::protect(int id, float share) {
-    if (Fighter* own = fighter(id)) own->shrugged = std::max(0.0f, std::min(1.0f, share));
+void Battle::set_preferences(int id, const Preferences& prefers) {
+    if (Fighter* own = fighter(id)) own->prefers = prefers;
+}
+
+void Battle::protect(int id, float floor, bool player_passes) {
+    if (Fighter* own = fighter(id)) {
+        own->floor = std::max(0.0f, std::min(1.0f, floor));
+        own->player_passes = player_passes;
+    }
 }
 
 void Battle::limit_attackers(int id, int most) {
@@ -230,19 +247,36 @@ bool Battle::hostile(int a, int b) const {
     return one->side != other->side && one->side != kNeutral && other->side != kNeutral;
 }
 
-int Battle::nearest_enemy(int id) const {
+int Battle::nearest_of(int id, const std::string& type, float reach) const {
     const Fighter* own = find(id);
     if (!own) return 0;
     int best = 0;
-    float near = 0;
+    float near = reach;
     for (const auto& entry : fighters_) {
         if (!entry.second.alive || !hostile(id, entry.first)) continue;
+        if (!type.empty() && type != "anything" && entry.second.spec.type != type) continue;
         const float distance = length(entry.second.ship.position - own->ship.position);
-        if (best && distance >= near) continue;
+        if (best ? distance >= near : distance > near) continue;
         best = entry.first;
         near = distance;
     }
     return best;
+}
+
+int Battle::nearest_enemy(int id) const {
+    return nearest_of(id, "", std::numeric_limits<float>::max());
+}
+
+// ponytail: of the preferences only this much is read: a transport waits while there is something its list ranks
+// higher. Following the whole list got Juni killed in M05 and kept M07 from ending (FRL-5259).
+int Battle::pick_enemy(int id) const {
+    const int near = nearest_enemy(id);
+    if (!near || find(near)->spec.type != "transport") return near;
+    for (const auto& wanted : find(id)->prefers) {
+        if (wanted.first == "transport") break;
+        if (const int found = nearest_of(id, wanted.first, wanted.second)) return found;
+    }
+    return near;
 }
 
 std::vector<BattleEvent> Battle::take_events() {
@@ -254,7 +288,7 @@ std::vector<BattleEvent> Battle::take_events() {
 Helm Battle::fight(int id, Fighter& own) const {
     const Fighter* target = find(own.orders.other);
     if (!target || !target->alive) {
-        own.orders.other = nearest_enemy(id);
+        own.orders.other = pick_enemy(id);
         own.breaking = false;
         target = find(own.orders.other);
     }
@@ -306,6 +340,37 @@ Helm Battle::think(int id, Fighter& own) const {
     return helm;
 }
 
+// ponytail: turrets engage warships and bases only, all on one target, without pause. Firing at fighters too they
+// shot the player or the escort out of M06, M09, M10 and M12. One target per turret with its firing arc and the
+// [GunBlock]'s auto_turret_* times when turret fights must be right.
+void Battle::man_turrets(int id, Fighter& own) const {
+    own.helm.trigger = {};
+    const Fighter* target = nullptr;
+    for (const auto& entry : fighters_) {  // the nearest of them
+        if (!entry.second.alive || !big(entry.second.spec) || !hostile(id, entry.first)) continue;
+        if (!target || length(entry.second.ship.position - own.ship.position) <
+                           length(target->ship.position - own.ship.position))
+            target = &entry.second;
+    }
+    for (const auto& wanted : own.prefers) {  // unless the pilot names a kind first (the station before the cruiser)
+        const Fighter* named = find(nearest_of(id, wanted.first, wanted.second));
+        if (!named || !big(named->spec)) continue;
+        target = named;
+        break;
+    }
+    if (!target) return;
+    float reach = 0, speed = 0;
+    for (const GunMount& mount : own.spec.guns) {
+        const float far = mount.gun.muzzle_velocity * static_cast<float>(mount.gun.lifetime);
+        if (mount.gun.kind != Weapon::Gun || far <= reach) continue;
+        speed = mount.gun.muzzle_velocity;
+        reach = far;
+    }
+    if (length(target->ship.position - own.ship.position) - target->spec.radius > reach) return;
+    own.helm.trigger.fire = true;
+    own.helm.trigger.aim = lead_point(own.ship, target->ship, speed);
+}
+
 void Battle::launch(int id, Fighter& own, size_t mount) {
     const GunArch& gun = own.spec.guns[mount].gun;
     const Vec3 muzzle = muzzle_of(own, mount);
@@ -318,6 +383,7 @@ void Battle::launch(int id, Fighter& own, size_t mount) {
     shot.position = muzzle;
     // Assumed: mines and countermeasures are dropped backwards, missiles leave along the nose and turn themselves.
     Vec3 way = gun_direction(own, muzzle, rules_.gun_cone);
+    if (gun.kind == Weapon::Gun && warship(own.spec)) way = normalize(own.helm.trigger.aim - muzzle);
     if (gun.kind == Weapon::Missile || gun.kind == Weapon::Torpedo) way = nose;
     if (gun.kind == Weapon::Mine || gun.kind == Weapon::Countermeasure) way = nose * -1.0f;
     shot.velocity = way * gun.muzzle_velocity + own.ship.velocity;
@@ -376,18 +442,20 @@ void Battle::damage(int id, const Shot& shot, Vec3 at) {
     const ShieldStats& shield = target.spec.shield;
     const bool shielded = shield.capacity > 0 && target.shield > 0 && target.shield_down <= 0;
     events_.push_back({BattleEvent::Type::Hit, id, shot.owner, at, "", shot.hit_effect, shielded});
-    const float taken = 1 - target.shrugged;
-    if (taken <= 0) return;
     if (shielded) {
         // Assumption: energy damage goes to the shield, a gun without it takes the share of its hull damage.
         const float base = shot.energy_damage > 0 ? shot.energy_damage : shot.hull_damage * rules_.hull_to_shield;
-        target.shield -= base * taken * rules_.modifier(shot.weapon_type, shield.type);
+        target.shield -= base * rules_.modifier(shot.weapon_type, shield.type);
         if (target.shield > 0) return;
         target.shield = 0;
         target.shield_down = shield.rebuild_delay;
         return;
     }
-    target.hull -= shot.hull_damage * taken;
+    const auto shooter = fighters_.find(shot.owner);
+    const bool passes = target.player_passes && shooter != fighters_.end() && shooter->second.external;
+    const float floor = passes ? 0 : target.floor * target.spec.hull;
+    // A ship already below its floor stays where it is.
+    target.hull = std::max(target.hull - shot.hull_damage, std::min(target.hull, floor));
     if (target.hull > 0) return;
     target.hull = 0;
     target.alive = false;
@@ -414,7 +482,10 @@ void Battle::step() {
     // All pilots look before anybody moves, so the order of the ships does not matter.
     for (auto& entry : fighters_) {
         Fighter& own = entry.second;
-        if (own.alive && !own.external) own.helm = think(entry.first, own);
+        if (own.alive && !own.external) {
+            own.helm = think(entry.first, own);
+            if (warship(own.spec)) man_turrets(entry.first, own);
+        }
     }
     for (auto& entry : fighters_) {
         Fighter& own = entry.second;

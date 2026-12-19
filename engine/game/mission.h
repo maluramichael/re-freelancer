@@ -85,7 +85,7 @@ private:
     bool timer_met(const MissionCall& condition, size_t at) const;
     bool watch_met(const MissionCall& condition) const;
     bool gone_met(const MissionCall& condition, size_t at, const Watch& watch) const;
-    bool distance_met(const MissionCall& condition, Watch& watch) const;
+    bool distance_met(const MissionCall& condition, const std::string& system, Watch& watch) const;
     bool near_any(const MissionCall& condition) const;
     bool health_met(const MissionCall& condition) const;
     bool circle_met(const MissionCall& condition) const;

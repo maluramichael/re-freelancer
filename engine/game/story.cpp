@@ -221,10 +221,14 @@ std::vector<const MissionTrigger*> Story::waiting_for_arrival(const std::string&
 
 // ponytail: the ships of the system left stay behind, except those a waiting NPCSystemEnter names for the new one: they
 // come through the gate with the player and stand beside them (assumed; the files only say the mission waits for them).
+// The same for a ship that a trigger of the new system wants near the player (M04: Juni in Iw03).
 void Story::leave_system(const std::string& system) {
     std::vector<std::string> bring;
     for (const MissionTrigger* trigger : waiting_for_arrival(system))
         for (const MissionCall& condition : trigger->conditions) {
+            if (same_name(condition.name, "DistShip") && same_name(trigger->system, system) && condition.args.size() > 2 &&
+                same_name(condition.args[0].text, "inside") && same_name(condition.args[1].text, "Player"))
+                bring.push_back(condition.args[2].text);
             if (!same_name(condition.name, "NPCSystemEnter") || condition.args.empty()) continue;
             if (!same_name(condition.args[0].text, system)) continue;
             for (size_t i = 1; i < condition.args.size(); ++i)

@@ -53,6 +53,7 @@ void Fleet::add(const MissionSpawn& spawn, const ShipState& state) {
     own.name = spawn.nickname;
     own.warrior = spawn.npc->fighter;
     own.id = skirmish_.add(spawn.npc->ship, spawn.npc->loadout, kNeutral, state);
+    skirmish_.set_pilot(own.id, spawn.npc->pilot);
     own.ordered = spawn.orders != nullptr;
     settle(own, spawn);
 }
@@ -78,7 +79,8 @@ void Fleet::settle(Member& own, const MissionSpawn& spawn) {
             added.offset = shape->second[slot] - shape->second[0];
     }
     const auto protection = protected_.find(key);
-    if (protection != protected_.end()) skirmish_.battle().protect(own.id, protection->second);
+    if (protection != protected_.end())
+        skirmish_.battle().protect(own.id, protection->second.first, protection->second.second);
     for (const auto& entry : attitudes_)
         if (entry.first.first == key || entry.first.second == key)
             apply_attitude(entry.first.first, entry.first.second, entry.second);
@@ -116,9 +118,9 @@ void Fleet::set_attitude(const std::string& of, const std::string& toward, float
     apply_attitude(of, toward, attitude);
 }
 
-void Fleet::protect(const std::string& name, float share) {
-    protected_[lower(name)] = share;
-    if (const int found = id(name)) skirmish_.battle().protect(found, share);
+void Fleet::protect(const std::string& name, float floor, bool player_passes) {
+    protected_[lower(name)] = {floor, player_passes};
+    if (const int found = id(name)) skirmish_.battle().protect(found, floor, player_passes);
 }
 
 void Fleet::heal(const std::string& name, float share) {

@@ -88,6 +88,7 @@ public:
     void place(const std::string& ship, const MissionPlace& place) override;
     void set_attitude(const std::string& of, const std::string& toward, float attitude) override;
     bool position(const std::string& name, Vec3& out) const override;
+    bool player_in(const std::string& system) const override;
     float health(const std::string& name) const override;
     void say(const MissionComm& comm) override;
     void show_objective(const MissionObjective& objective, MissionObjectiveShown shown) override;

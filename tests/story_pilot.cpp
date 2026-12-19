@@ -103,19 +103,21 @@ void Autopilot::fly_with(const std::string& ship) {
     again = time + 2;
 }
 
-// Repair kit and shield battery, as soon as they are used up well; one press each, then a pause (a held key would
-// empty the stock in a second).
+// Repair kit and shield battery, as soon as they are used up well; one press each, then a pause for that key (a held
+// key would empty the stock in a second). One pause for both left the hull without a kit right after a battery.
 void Autopilot::mend() {
     const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
     if (!own) return;
     voyage.release('G');
     voyage.release('F');
-    if (time < next_mend) return;
-    const bool hurt = own->hull < own->spec.hull * mend_below;
-    const bool bare = own->shield < own->spec.shield.capacity * 0.3f && nearest_enemy() < kDanger;
-    if (hurt) voyage.press('G');
-    if (bare) voyage.press('F');
-    if (hurt || bare) next_mend = time + mend_pause;
+    if (time >= next_repair && own->hull < own->spec.hull * mend_below) {
+        voyage.press('G');
+        next_repair = time + mend_pause;
+    }
+    if (time >= next_battery && own->shield < own->spec.shield.capacity * 0.3f && nearest_enemy() < kDanger) {
+        voyage.press('F');
+        next_battery = time + mend_pause;
+    }
 }
 
 void Autopilot::in_space() {
@@ -153,8 +155,8 @@ void Autopilot::trace() const {
     if (!std::getenv("FREELANCER_TRACE") || static_cast<long long>(time * 10) % 50 != 0) return;
     const fl::Vec3 at = voyage.space().ship().position;
     const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
-    std::printf("   t=%.0f player %.0f+%.0f (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |", time,
-                own ? own->hull : 0, own ? own->shield : 0, at.x, at.y, at.z,
+    std::printf("   t=%.0f player %.0f+%.0f kits %d/%d (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |", time,
+                own ? own->hull : 0, own ? own->shield : 0, own ? own->repairs : 0, own ? own->batteries : 0, at.x, at.y, at.z,
                 fl::length(voyage.space().ship().velocity), voyage.space().ship().cruise >= 0,
                 static_cast<int>(voyage.space().current_order()), voyage.space().target());
     for (const std::string& name : story().fleet().names()) {

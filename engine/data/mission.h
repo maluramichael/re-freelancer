@@ -85,6 +85,7 @@ struct MissionNpc {
     std::string arch;  // NPCShipArch of the mission's npcships.ini
     std::string ship;  // ship_archetype and loadout of that arch, "" if it was not found
     std::string loadout;
+    std::string pilot;     // [Pilot] of DATA/MISSIONS, "" for none
     bool fighter = false;  // its state_graph is FIGHTER: it attacks what is hostile
     std::string voice;
     std::vector<std::string> costume;  // head, body, accessory

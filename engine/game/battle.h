@@ -30,11 +30,13 @@ struct Fighter {
     float hull = 0, shield = 0, energy = 0;
     double shield_down = 0;  // how long the collapsed shield stays off
     bool alive = true;
-    float shrugged = 0;               // share of the damage that is ignored
+    float floor = 0;                  // share of the full hull that damage does not take it below
+    bool player_passes = false;       // the floor does not hold the player's shots back
     int repairs = 0, batteries = 0;   // left of the repair kits and shield batteries
     std::map<std::string, int> ammo;  // missiles, mines and countermeasures left, by the nickname of the ammunition
     bool external = false;            // the caller flies it and pulls its trigger
     Orders orders;
+    Preferences prefers;          // of a computer pilot the data names
     Helm helm;                  // of the last tick, or what the caller set
     bool breaking = false;      // of the attack run
     std::vector<double> ready;  // per gun, when it can fire again
@@ -89,12 +91,14 @@ public:
     void follow(int id, int leader, Vec3 offset);
     void idle(int id);
 
+    void set_preferences(int id, const Preferences& prefers);
+
     // For a ship somebody else flies: the battle then only shoots for it and takes its damage.
     void fly_outside(int id);
     void fly_inside(int id);  // the battle flies it again
     void set_state(int id, const ShipState& state);
     void set_trigger(int id, const Trigger& trigger);
-    void protect(int id, float share);  // share of the damage it ignores, 1: all of it
+    void protect(int id, float floor, bool player_passes = false);  // see Fighter; floor 1: no hull damage
     // At most `most` computer pilots fire at `id` at once, the nearest ones; the others that go for it hold their
     // fire. Below 0: no limit.
     void limit_attackers(int id, int most);
@@ -112,6 +116,8 @@ public:
     const std::map<int, Fighter>& fighters() const { return fighters_; }
     const std::vector<Shot>& shots() const { return shots_; }
     int nearest_enemy(int id) const;  // 0 if there is none
+    // Whom a computer pilot goes for: the nearest, but see its preferences for a transport. 0 if there is none.
+    int pick_enemy(int id) const;
     bool hostile(int a, int b) const;
     double time() const { return static_cast<double>(ticks_) * kTick; }
     std::vector<BattleEvent> take_events();
@@ -119,6 +125,9 @@ public:
 private:
     Fighter* fighter(int id);
     Helm think(int id, Fighter& own) const;
+    void man_turrets(int id, Fighter& own) const;  // of a warship
+    // The nearest enemy of this type ("" or "anything": any) within `reach`.
+    int nearest_of(int id, const std::string& type, float reach) const;
     Helm fight(int id, Fighter& own) const;
     bool crowded_out(int id, const Fighter& own) const;  // enough nearer ones are after its target already
     void shoot(int id, Fighter& own);

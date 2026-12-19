@@ -129,6 +129,8 @@ public:
     virtual void set_attitude(const std::string& of, const std::string& toward, float attitude) = 0;
     // false if there is no such thing in the player's system right now.
     virtual bool position(const std::string& name, Vec3& out) const = 0;
+    // Whether the player is in this system now. A world of one system says yes.
+    virtual bool player_in(const std::string&) const { return true; }
     // 0 to 1 of the full health.
     virtual float health(const std::string& name) const = 0;
     // Play after the lines already waiting; post CommDone with the line once, also if it cannot be heard.

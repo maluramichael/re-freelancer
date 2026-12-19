@@ -38,6 +38,7 @@ struct GunMount {
 
 struct ShipSpec {
     std::string arch;  // shiparch nickname
+    std::string type;  // of shiparch: fighter, freighter, transport, gunboat, cruiser, capital; lower case
     FlightStats flight;
     float hull = 0;
     float radius = 10;  // the ball shots hit
@@ -61,6 +62,10 @@ struct ShipSpec {
 // The first gun that shoots without ammunition: what a pilot plans with. nullptr if there is none.
 const GunArch* main_gun(const ShipSpec& spec);
 
+// Whom a computer pilot goes for: the attack_preference lines of the [JobBlock] its [Pilot] names
+// (DATA/MISSIONS/pilots_*.ini), in the order of the file: ship type (lower case) and how far it may be.
+using Preferences = std::vector<std::pair<std::string, float>>;
+
 // What is the same for every fight.
 struct DamageRules {
     float hull_to_shield = 0.5f;  // share of the hull damage a shield takes from a gun without energy damage
@@ -82,6 +87,8 @@ public:
     ShipSpec fitted(const std::string& arch, const std::vector<Mounted>& mounted,
                     const std::map<std::string, int>& hold);
     const DamageRules& rules() const { return rules_; }
+    // Of a [Pilot] nickname, following `inherit`; empty for an unknown one.
+    Preferences preferences(const std::string& pilot) const;
     // What a solar (base, platform) takes in a fight: its hull and a ball for the shots. It has no guns and no flight.
     // ponytail: the platforms' guns come with the loadouts when somebody needs them. false for one that cannot be shot.
     bool solar_spec(const std::string& arch, ShipSpec& out) const;
@@ -94,10 +101,12 @@ private:
     struct ArchData {
         float hull = 0;
         std::string explosion;  // nickname of the [explosion]
+        std::string type;       // lower case
     };
     void read_equipment();
     void read_ships();
     void read_rules();
+    void read_pilots();
     void fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const;
     void carry(ShipSpec& spec, const Fitting& fitting) const;
 
@@ -107,6 +116,7 @@ private:
     std::map<std::string, PowerStats> powers_;
     std::map<std::string, float> repair_kits_, batteries_;  // what one gives back
     std::map<std::string, float> tractors_;                 // reach of the beam
+    std::map<std::string, float> armors_;                   // what the hull is multiplied by
     std::map<std::string, int> levels_;                     // of the pilots, by loadout
     std::set<std::string> ammo_names_;                      // what any gun or dropper uses up
     std::map<std::string, std::vector<Fitting>> loadouts_;
@@ -114,6 +124,8 @@ private:
     std::map<std::string, std::pair<float, float>> solars_;  // hull, radius
     std::map<std::string, std::string> explosions_;          // nickname to [Effect] name
     std::map<std::string, ShipSpec> specs_;                  // by "arch/loadout"
+    std::map<std::string, std::pair<std::string, std::string>> pilots_;  // job and inherit of a [Pilot], lower case
+    std::map<std::string, Preferences> jobs_;                           // of a [JobBlock]
     DamageRules rules_;
 };
 

@@ -147,6 +147,10 @@ void Story::set_attitude(const std::string& of, const std::string& toward, float
     fleet_.set_attitude(of, toward, attitude);
 }
 
+bool Story::player_in(const std::string& system) const {
+    return same_name(voyage_.space().sector().system, system);
+}
+
 bool Story::position(const std::string& name, Vec3& out) const {
     if (same_name(name, "Player")) {
         out = voyage_.space().ship().position;
@@ -222,11 +226,14 @@ void Story::permit(const MissionPermit& permit) {
 bool Story::ship_act(const MissionAct& act) {
     const bool there = fleet_.id(act.target) != 0;
     switch (act.kind) {
-        case MissionActKind::Invulnerable: {  // on, ?, share that is ignored
+        case MissionActKind::Invulnerable: {  // on, player passes, share of the hull it can lose
             const bool given =
                 act.args.size() > 2 && (act.args[2].type != IniValue::Type::String || !act.args[2].text.empty());
-            const float share = given ? number_arg(act, 2) : 1.0f;  // none given (or an empty field): all of it
-            fleet_.protect(act.target, yes_arg(act, 0) ? share : 0.0f);
+            // Assumption: the hull does not fall below the rest (0.9: a tenth is left). Librelancer keeps a floor too.
+            // Nothing given (or an empty field): no damage to the hull at all.
+            const float floor = given ? 1 - number_arg(act, 2) : 1.0f;
+            // Assumption for the second argument: set for ships the player has to damage (M02: Ashcroft down to 35%).
+            fleet_.protect(act.target, yes_arg(act, 0) ? floor : 0.0f, yes_arg(act, 1));
             return true;
         }
         case MissionActKind::AdjHealth:

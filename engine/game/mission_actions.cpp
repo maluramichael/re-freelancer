@@ -280,6 +280,8 @@ void MissionRunner::spawn_ship(const MissionCall& action) {
 void MissionRunner::spawn_formation(const MissionCall& action) {
     const MissionFormation* formation = find_named(mission_.formations, word(action, 0));
     if (!formation) {
+        // M04 names single ships here: the battleship and the cruisers of the chase.
+        if (find_named(mission_.ships, word(action, 0))) return spawn_ship(action);
         unknown_.insert("formation " + word(action, 0));
         return;
     }

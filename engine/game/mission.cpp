@@ -277,7 +277,7 @@ bool MissionRunner::met(const MissionCall& condition, size_t at, Watch& watch) {
         case Test::DistShip:
         case Test::DistVec:
         case Test::DistVecLabel:
-            return distance_met(condition, watch);
+            return distance_met(condition, mission_.triggers[at].system, watch);
         case Test::HealthDec:
             return health_met(condition);
         case Test::ProjHit:
@@ -349,8 +349,9 @@ bool MissionRunner::near_any(const MissionCall& condition) const {
     return false;
 }
 
-// With seconds after the range ("..., range, seconds, TICK_AWAY") it has to hold that long without a break.
-bool MissionRunner::distance_met(const MissionCall& condition, Watch& watch) const {
+// With seconds after the range ("..., range, seconds") it has to hold that long without a break; the distance to a
+// point has one more argument after them (TICK_AWAY), which DistShip has only sometimes.
+bool MissionRunner::distance_met(const MissionCall& condition, const std::string& system, Watch& watch) const {
     const Test test = condition_kind(condition.name)->test;
     size_t after = 4;  // DistShip: inside|outside, a, b, range
     bool holds = false;
@@ -362,9 +363,14 @@ bool MissionRunner::distance_met(const MissionCall& condition, Watch& watch) con
             holds = (length(a - b) <= amount(condition, 3)) == same_name(word(condition, 0), "inside");
     } else {
         after = test == Test::DistVecLabel ? 7 : 6;
-        holds = near_any(condition);
+        const bool inside = same_name(word(condition, 0), "inside");
+        // "outside" counts only in the trigger's system: M04 leaves Liberty before the trigger that switches the
+        // distance to the jump gate off has run.
+        const bool elsewhere = !inside && !system.empty() && !same_name(system, "ANY") && !world_.player_in(system);
+        holds = !elsewhere && near_any(condition);
     }
-    const double seconds = condition.args.size() > after + 1 ? amount(condition, after) : 0.0f;
+    const size_t needed = test == Test::DistShip ? after : after + 1;
+    const double seconds = condition.args.size() > needed ? amount(condition, after) : 0.0f;
     if (!holds) {
         watch.held_since = -1;
         return false;

@@ -34,6 +34,7 @@ public:
 
     // Starts a story mission where it begins. Without a mixer (nullptr) its radio is silent.
     // Throws std::runtime_error if the mission or its system cannot be read.
+    int losses() const { return losses_; }  // how often the player's ship was destroyed
     void begin_mission(const std::string& name, Mixer* mixer);
     // Goes on with a saved game: the mission begins again and waits at `trigger` (a Save act named it), where it
     // was saved. Without a trigger, or one the mission does not have, it begins from the start.
@@ -153,6 +154,7 @@ private:
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;
     double room_time_ = 0;  // seconds of motion of the people in a room
+    int losses_ = 0;
     std::string message_;
     double message_until_ = 0;
     double pending_ = 0;  // time not yet simulated

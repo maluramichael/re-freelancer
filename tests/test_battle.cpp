@@ -395,3 +395,38 @@ RE_TEST_DATA(data_voyage_ship_destroyed) {
                       }),
           "the loss is reported");
 }
+
+RE_TEST(battle_turrets_engage_warships_and_fighters_leave_the_transport) {
+    fl::Battle battle;
+    fl::ShipSpec cruiser = duelist(), transport = duelist();
+    cruiser.type = "cruiser";
+    transport.type = "transport";
+    fl::ShipSpec fighter = duelist();
+    fighter.type = "fighter";
+    const int ship = battle.add(cruiser, 0, at({0, 0, 0}));
+    const int small = battle.add(fighter, 1, at({300, 0, 0}));
+    battle.fly_outside(small);
+    check(count(run(battle, 3), fl::BattleEvent::Type::Fired) == 0, "turrets let a fighter be");
+    const int big = battle.add(cruiser, 1, at({0, 300, 0}));
+    battle.fly_outside(big);
+    check(count(run(battle, 3), fl::BattleEvent::Type::Fired) > 0, "and fire at a warship, to any side");
+
+    const int hunter = battle.add(fighter, 2, at({0, 0, 1000}));
+    const int freight = battle.add(transport, 3, at({0, 0, 900}));
+    battle.fly_outside(hunter);
+    battle.fly_outside(freight);
+    battle.remove(ship);
+    battle.remove(big);
+    check(battle.pick_enemy(hunter) == freight, "without preferences the nearest");
+    battle.set_preferences(hunter, {{"fighter", 5000.0f}, {"transport", 5000.0f}});
+    check(battle.pick_enemy(hunter) == small, "a transport waits while there is a fighter");
+}
+
+RE_TEST(battle_protected_hull_keeps_its_floor) {
+    Range range;
+    range.battle.protect(range.target, 0.5f);
+    range.pull({0, 0, -300});
+    run(range.battle, 8);
+    const fl::Fighter* target = range.battle.find(range.target);
+    check(target->alive && std::fabs(target->hull - 50) < 0.01f, "the hull stops at its floor");
+}

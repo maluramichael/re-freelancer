@@ -76,6 +76,38 @@ Armory::Armory(const Install& install) : install_(install), guns_(load_guns(inst
     levels_ = load_pilot_levels(install);
     read_ships();
     read_rules();
+    read_pilots();
+}
+
+void Armory::read_pilots() {
+    for (const char* file : {"MISSIONS/pilots_population.ini", "MISSIONS/pilots_story.ini"}) {
+        const std::string path = resolve(install_.data_dir, file);
+        if (path.empty()) continue;
+        for (const IniSection& section : parse_ini(read_file(path))) {
+            if (same_name(section.name, "Pilot"))
+                pilots_[nickname_of(section)] = {lower(text_value(section, "job_id")),
+                                                 lower(text_value(section, "inherit"))};
+            if (!same_name(section.name, "JobBlock")) continue;
+            Preferences& prefers = jobs_[nickname_of(section)];
+            for (const IniEntry& entry : section.entries)
+                if (same_name(entry.name, "attack_preference") && entry.values.size() > 1)
+                    prefers.emplace_back(lower(entry.values[0].text), number(entry.values[1]));
+        }
+    }
+}
+
+Preferences Armory::preferences(const std::string& pilot) const {
+    std::string at = lower(pilot);
+    for (int depth = 0; depth < 8; ++depth) {  // a file that inherits in a circle ends here
+        const auto found = pilots_.find(at);
+        if (found == pilots_.end()) break;
+        if (!found->second.first.empty()) {
+            const auto job = jobs_.find(found->second.first);
+            return job != jobs_.end() ? job->second : Preferences();
+        }
+        at = found->second.second;
+    }
+    return {};
 }
 
 void Armory::read_equipment() {
@@ -84,6 +116,7 @@ void Armory::read_equipment() {
         if (same_name(section.name, "Power"))
             powers_[nickname_of(section)] = {read_number(section, "capacity"), read_number(section, "charge_rate")};
         if (same_name(section.name, "Tractor")) tractors_[nickname_of(section)] = read_number(section, "max_length");
+        if (same_name(section.name, "Armor")) armors_[nickname_of(section)] = read_number(section, "hit_pts_scale");
         if (same_name(section.name, "RepairKit")) repair_kits_[nickname_of(section)] = read_number(section, "hit_pts");
         if (same_name(section.name, "ShieldBattery"))
             batteries_[nickname_of(section)] = read_number(section, "hit_pts");
@@ -105,7 +138,8 @@ void Armory::read_equipment() {
 void Armory::read_ships() {
     listed_sections(install_, "ships", [this](const IniSection& section) {
         if (!same_name(section.name, "Ship")) return;
-        ships_[nickname_of(section)] = {read_number(section, "hit_pts"), lower(text_value(section, "explosion_arch"))};
+        ships_[nickname_of(section)] = {read_number(section, "hit_pts"), lower(text_value(section, "explosion_arch")),
+                                        lower(text_value(section, "type"))};
     });
     listed_sections(install_, "solar", [this](const IniSection& section) {
         if (same_name(section.name, "Solar") && read_number(section, "hit_pts") > 0)
@@ -149,6 +183,8 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
         spec.fitted.push_back(fitting.equipment);
         const auto tractor = tractors_.find(fitting.equipment);
         if (tractor != tractors_.end()) spec.tractor_range = tractor->second;
+        const auto armor = armors_.find(fitting.equipment);
+        if (armor != armors_.end() && armor->second > 0) spec.hull *= armor->second;
         const auto shield = shields_.find(fitting.equipment);
         if (shield != shields_.end()) spec.shield = shield->second;
         const auto power = powers_.find(fitting.equipment);
@@ -188,6 +224,7 @@ ShipSpec Armory::fitted(const std::string& arch, const std::vector<Mounted>& mou
         if (cargo.second > 0) fittings.push_back({lower(cargo.first), "", cargo.second});
     ShipSpec spec;
     spec.arch = ship->first;
+    spec.type = ship->second.type;
     spec.flight = load_flight_stats(install_, arch, equipment);
     spec.hull = ship->second.hull;
     const auto explosion = explosions_.find(ship->second.explosion);
@@ -202,6 +239,7 @@ bool Armory::solar_spec(const std::string& arch, ShipSpec& out) const {
     out = ShipSpec();
     out.arch = found->first;
     out.hull = found->second.first;
+    out.type = "solar";
     out.radius = std::max(10.0f, found->second.second * 0.5f);
     return true;
 }
@@ -217,6 +255,7 @@ const ShipSpec& Armory::spec(const std::string& arch, const std::string& loadout
 
     ShipSpec spec;
     spec.arch = ship->first;
+    spec.type = ship->second.type;
     spec.flight = load_flight_stats(install_, arch, loadout);
     spec.hull = ship->second.hull;
     const auto explosion = explosions_.find(ship->second.explosion);

@@ -66,7 +66,8 @@ Story | First three missions flown by the autopilot | data_story_first_mission_f
 Story | Missions M05 to M08 flown by the autopilot | data_story_m05_flown,data_story_m06_flown,data_story_m07_flown,data_story_m08_flown
 Story | Missions M09 and M10 flown by the autopilot (with the best civilian ship) | data_story_m09_flown,data_story_m10_flown
 Story | M03 flown by the autopilot | data_story_m03_flown,data_story_m03_escort_opens_fire
-Story | M04 and M11 to M13 flown to their end | -
+Story | M04 flown by the autopilot | data_story_m04_flown_from_the_start
+Story | M11 to M13 flown to their end | -
 Story | Free play after the campaign | -
 
 Extras | Launcher | launcher_covers_every_switch_and_setting,launcher_arguments_survive_the_command_line

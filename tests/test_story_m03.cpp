@@ -1,8 +1,8 @@
 // The story missions M03 and M04 played by our autopilot (tests/story_pilot.h), each started directly with
 // Voyage::begin_mission or loaded at a save point. The plans of the autopilot are here: they only use the keys, the
-// mouse and what the screen offers. M03 is flown from its first order to success. What the autopilot does not win (the
-// wings of M04, see docs/formate.md) ends the test at the objective where it begins; what lies behind it is played
-// from the save points the mission has.
+// mouse and what the screen offers. Both missions are flown from their first order to success; shorter tests start at
+// the save points they have.
+#include <cstdio>
 #include <map>
 #include <set>
 #include <string>
@@ -22,6 +22,7 @@
 namespace {
 
 using fltest::Autopilot;
+using fltest::kF2;
 using fltest::kF3;
 using fltest::kLongest;
 using fltest::play_through;
@@ -134,6 +135,9 @@ bool takes_lane_or_dock(const std::string& target) {
 // The player is hunted by the wings of the system and runs for the lane, the jump gate, the base; he fights only
 // when there is nothing to run to.
 bool m04_flees(const Autopilot& pilot) {
+    // Three pursuers at once are more than the starting ship takes: with Juni to the friends who are on their way.
+    const std::string& now = pilot.story().objective();
+    if (now == "nn_defend_yourselves" || now == "nn_survive") return true;
     if (waits(pilot,
               "blow_up_station")) {  // the objective is archived at once: the cruisers of the story are left alone
         const fl::Battle& battle = pilot.voyage.skirmish().battle();
@@ -145,13 +149,71 @@ bool m04_flees(const Autopilot& pilot) {
            (takes_lane_or_dock(data->target) || pilot.story().objective() == "nn_tl_to_ft_bush");
 }
 
+// The lane out stays shut for a while after the battleship: as long as cruisers are close, keep away from them.
+bool warship_near(const Autopilot& pilot, float range) {
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    for (const std::string& name : pilot.story().fleet().names()) {
+        const fl::Fighter* ship = pilot.story().fleet().fighter(name);
+        if (name != "walker" && (ship->spec.type == "cruiser" || ship->spec.type == "capital") &&
+            fl::length(at - ship->ship.position) < range)
+            return true;
+    }
+    return false;
+}
+
+// The warships that hunt the ship are out to kill it with their turrets: of the spots around the ship the one that is
+// farthest from them and not far from the friend it stays with. Until the wing that is on its way is friendly (the
+// mission data) that friend is Juni, then the cruiser that deals with the battleship. Flying away without end fails
+// the mission: the story stays near the trade lane.
+void survive(Autopilot& pilot) {
+    const bool waiting = pilot.story().objective() == "nn_defend_yourselves";
+    const fl::Fighter* friendly = pilot.story().fleet().fighter(waiting ? "juni" : "walker");
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    const fl::Vec3 home = friendly ? friendly->ship.position : at;
+    fl::Vec3 ring = home, onwards = home;  // more than 6600 m from here and the mission is lost
+    for (const auto& thing : pilot.voyage.space().sector().things) {
+        if (fl::same_name(thing.object.nickname, "Li01_Trade_Lane_Ring_147")) ring = thing.object.position;
+        if (fl::same_name(thing.object.nickname, "Li01_Trade_Lane_Ring_148")) onwards = thing.object.position;
+    }
+    // The battleship is gone: the story goes on at the lane. The ship waits in front of its entrance, so that the dock
+    // order takes it straight in when the lane opens; from the side the Navy is on it before it has lined up.
+    if (waits(pilot, "take_west_point_trade_lane"))
+        return pilot.fly_to_point(ring + fl::normalize(ring - onwards) * 300, 100);
+    std::vector<fl::Vec3> hunters;
+    float nearest = 1e9f;
+    for (const std::string& name : pilot.story().fleet().names()) {
+        const fl::Fighter* ship = pilot.story().fleet().fighter(name);
+        if ((ship->spec.type != "cruiser" && ship->spec.type != "capital") || name == "walker") continue;
+        hunters.push_back(ship->ship.position);
+        nearest = std::min(nearest, fl::length(at - ship->ship.position));
+    }
+    if (waiting && nearest > 2000) return pilot.fly_with("juni");
+    fl::Vec3 best = home;
+    float score = -1e9f;
+    for (int i = 0; i < 27; ++i) {
+        const fl::Vec3 way{static_cast<float>(i % 3 - 1), static_cast<float>(i / 3 % 3 - 1),
+                           static_cast<float>(i / 9 - 1)};
+        const fl::Vec3 spot = at + fl::normalize(way) * 1500;
+        float room = 3000;
+        for (const fl::Vec3& hunter : hunters) room = std::min(room, fl::length(spot - hunter));
+        const float worth = room - 0.5f * std::max(0.0f, fl::length(spot - home) - 2000) -
+                            3 * std::max(0.0f, fl::length(spot - ring) - 4500);
+        if (i != 13 && worth > score) best = spot, score = worth;
+    }
+    pilot.fly_to_point(best, 100);
+}
+
 void m04_fly(Autopilot& pilot) {
     const fl::Story& story = pilot.story();
     const fl::MissionObjective* data = story.objective_data();
     fl::Vec3 place;
-    if (story.objective() == "nn_tl_to_ft_bush" || story.objective() == "nn_defend_yourselves")
+    if (story.objective() == "nn_survive" || story.objective() == "nn_defend_yourselves" ||
+        (story.objective() == "nn_tl_to_west_point" && warship_near(pilot, 1500)))
+        survive(pilot);
+    else if (story.objective() == "nn_tl_to_ft_bush")
         pilot.fly_with("juni");  // the lane is shut: Juni leads to where the story goes on
-    else if (data && data->kind == "rep_inst" && takes_lane_or_dock(data->target))
+    else if (data && data->kind == "rep_inst" && takes_lane_or_dock(data->target) &&
+             story.objective() != "nn_badlands_jumpgate")  // the gate lets nobody in yet: fly there, Juni follows
         pilot.order_to(data->target, kF3);
     else if (pilot.objective_place(place))
         pilot.fly_to_point(place, 300);
@@ -257,6 +319,17 @@ RE_TEST_DATA(data_story_m03_and_m04_are_known_to_the_runner) {
     }
 }
 
+FL_LONG_FLIGHT(data_story_m04_flown_from_the_start) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.begin_mission("M04", nullptr);
+    Autopilot pilot = m04_pilot(voyage);
+    play_through(voyage, pilot, "M04");
+    std::printf("M04: ship lost %d times\n", voyage.losses());  // each time back to the save point
+}
+
 // From the first order to success, nothing set and nothing given: the bar and the offer, the jump gate, the trade
 // lane, the convoy and its pirates, the station, and the battle of the big ships. The player is shot down once at the
 // pirates and flies on from the save the game made.
@@ -268,6 +341,7 @@ FL_LONG_FLIGHT(data_story_m03_flown) {
     voyage.begin_mission("M03", nullptr);
     Autopilot pilot = m03_pilot(voyage);
     play_through(voyage, pilot, "M03");
+    std::printf("M03: ship lost %d times\n", voyage.losses());  // each time back to the save point
     check(fltest::current(voyage) == "M04", "M04 follows: " + fltest::current(voyage));
 }
 

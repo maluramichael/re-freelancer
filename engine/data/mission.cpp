@@ -410,6 +410,7 @@ void read_ship_archs(Mission& mission, const std::string& path) {
             if (npc.ship.empty() && same_name(npc.arch, arch)) {
                 npc.ship = text_value(section, "ship_archetype");
                 npc.loadout = text_value(section, "loadout");
+                npc.pilot = text_value(section, "pilot");
                 npc.fighter = same_name(text_value(section, "state_graph"), "FIGHTER");
             }
     }

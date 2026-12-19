@@ -46,7 +46,8 @@ struct Autopilot {
     double time = 0;
     double again = 0;                // when an order may be given again
     std::string said;                // the last line of the log
-    double next_mend = 0;            // when a repair kit or a battery may be used again
+    double next_repair = 0;          // when a repair kit may be used again
+    double next_battery = 0;         // the same for a shield battery: a player presses the two apart
     float mend_below = 0.5f;         // the share of the hull from which a repair kit is used
     double mend_pause = kMendPause;  // a plan that needs more of them (the ambush of M06) takes less
     bool mouse_flight = false;

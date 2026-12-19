@@ -245,6 +245,19 @@ RE_TEST(mission_fails_resumes_and_lists_what_it_does_not_know) {
     seconds(runner, 40);
     check(runner.outcome() == fl::MissionOutcome::Failed && runner.outcome_ids() == 11, "too long outside");
 
+    const fl::Mission leash = mission_of(R"(
+[Trigger]
+nickname = leash
+InitState = ACTIVE
+Cnd_DistShip = outside, Player, depot, 100, 30
+Act_ChangeState = FAIL, 12
+)");
+    fl::MissionRunner held(leash, world);
+    seconds(held, 20);
+    check(held.outcome() == fl::MissionOutcome::Running, "seconds without TICK_AWAY count too");
+    seconds(held, 15);
+    check(held.outcome_ids() == 12, "outside for thirty seconds");
+
     const char* const strange = R"(
 [Trigger]
 nickname = odd

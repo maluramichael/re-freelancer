@@ -36,7 +36,7 @@ struct Fighter {
     std::map<std::string, int> ammo;  // missiles, mines and countermeasures left, by the nickname of the ammunition
     bool external = false;            // the caller flies it and pulls its trigger
     Orders orders;
-    Preferences prefers;          // of a computer pilot the data names
+    Preferences prefers;        // of a computer pilot the data names
     Helm helm;                  // of the last tick, or what the caller set
     bool breaking = false;      // of the attack run
     std::vector<double> ready;  // per gun, when it can fire again

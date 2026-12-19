@@ -106,7 +106,7 @@ private:
     const FormationShapes& shapes_;
     std::map<std::string, Member> members_;                           // by name in lower case
     std::map<std::pair<std::string, std::string>, float> attitudes_;  // of, toward
-    std::map<std::string, std::pair<float, bool>> protected_;  // floor, player passes
+    std::map<std::string, std::pair<float, bool>> protected_;         // floor, player passes
     std::set<std::string> marked_;
     std::vector<std::string> docked_;  // gone into a dock in this step
     double time_ = 0;

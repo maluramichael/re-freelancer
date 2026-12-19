@@ -191,8 +191,8 @@ void survive(Autopilot& pilot) {
     fl::Vec3 best = home;
     float score = -1e9f;
     for (int i = 0; i < 27; ++i) {
-        const fl::Vec3 way{static_cast<float>(i % 3 - 1), static_cast<float>(i / 3 % 3 - 1),
-                           static_cast<float>(i / 9 - 1)};
+        const int x = i % 3 - 1, y = i / 3 % 3 - 1, z = i / 9 - 1;
+        const fl::Vec3 way{static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)};
         const fl::Vec3 spot = at + fl::normalize(way) * 1500;
         float room = 3000;
         for (const fl::Vec3& hunter : hunters) room = std::min(room, fl::length(spot - hunter));

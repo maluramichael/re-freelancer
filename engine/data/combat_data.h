@@ -121,11 +121,11 @@ private:
     std::set<std::string> ammo_names_;                      // what any gun or dropper uses up
     std::map<std::string, std::vector<Fitting>> loadouts_;
     std::map<std::string, ArchData> ships_;
-    std::map<std::string, std::pair<float, float>> solars_;  // hull, radius
-    std::map<std::string, std::string> explosions_;          // nickname to [Effect] name
-    std::map<std::string, ShipSpec> specs_;                  // by "arch/loadout"
+    std::map<std::string, std::pair<float, float>> solars_;              // hull, radius
+    std::map<std::string, std::string> explosions_;                      // nickname to [Effect] name
+    std::map<std::string, ShipSpec> specs_;                              // by "arch/loadout"
     std::map<std::string, std::pair<std::string, std::string>> pilots_;  // job and inherit of a [Pilot], lower case
-    std::map<std::string, Preferences> jobs_;                           // of a [JobBlock]
+    std::map<std::string, Preferences> jobs_;                            // of a [JobBlock]
     DamageRules rules_;
 };
 

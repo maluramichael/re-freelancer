@@ -148,7 +148,8 @@ bool Fleet::engage(Member& own, const Fighter& fighter) {
         if (!own.anchor_name.empty()) position(own.anchor_name, anchor);
         if (own.leash > 0 && length(at - anchor) > own.leash + kBeyond) fight = false;
     }
-    if (fight && (!own.engaged || fighter.orders.task != Task::Attack)) battle.attack(own.id, battle.pick_enemy(own.id));
+    if (fight && (!own.engaged || fighter.orders.task != Task::Attack))
+        battle.attack(own.id, battle.pick_enemy(own.id));
     if (!fight && own.engaged) battle.idle(own.id);
     own.engaged = fight;
     return fight;

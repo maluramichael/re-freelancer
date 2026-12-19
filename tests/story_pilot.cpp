@@ -155,9 +155,9 @@ void Autopilot::trace() const {
     if (!std::getenv("FREELANCER_TRACE") || static_cast<long long>(time * 10) % 50 != 0) return;
     const fl::Vec3 at = voyage.space().ship().position;
     const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
-    std::printf("   t=%.0f player %.0f+%.0f kits %d/%d (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |", time,
-                own ? own->hull : 0, own ? own->shield : 0, own ? own->repairs : 0, own ? own->batteries : 0, at.x, at.y, at.z,
-                fl::length(voyage.space().ship().velocity), voyage.space().ship().cruise >= 0,
+    std::printf("   t=%.0f player %.0f+%.0f kits %d/%d (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |",
+                time, own ? own->hull : 0, own ? own->shield : 0, own ? own->repairs : 0, own ? own->batteries : 0,
+                at.x, at.y, at.z, fl::length(voyage.space().ship().velocity), voyage.space().ship().cruise >= 0,
                 static_cast<int>(voyage.space().current_order()), voyage.space().target());
     for (const std::string& name : story().fleet().names()) {
         const fl::Fighter* ship = story().fleet().fighter(name);

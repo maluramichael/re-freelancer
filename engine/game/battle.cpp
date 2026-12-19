@@ -348,8 +348,8 @@ void Battle::man_turrets(int id, Fighter& own) const {
     const Fighter* target = nullptr;
     for (const auto& entry : fighters_) {  // the nearest of them
         if (!entry.second.alive || !big(entry.second.spec) || !hostile(id, entry.first)) continue;
-        if (!target || length(entry.second.ship.position - own.ship.position) <
-                           length(target->ship.position - own.ship.position))
+        if (!target ||
+            length(entry.second.ship.position - own.ship.position) < length(target->ship.position - own.ship.position))
             target = &entry.second;
     }
     for (const auto& wanted : own.prefers) {  // unless the pilot names a kind first (the station before the cruiser)

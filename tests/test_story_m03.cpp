@@ -22,7 +22,6 @@
 namespace {
 
 using fltest::Autopilot;
-using fltest::kF2;
 using fltest::kF3;
 using fltest::kLongest;
 using fltest::play_through;

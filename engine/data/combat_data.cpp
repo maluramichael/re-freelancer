@@ -121,6 +121,10 @@ void Armory::read_equipment() {
         if (same_name(section.name, "ShieldBattery"))
             batteries_[nickname_of(section)] = read_number(section, "hit_pts");
     });
+    read_loadouts();
+}
+
+void Armory::read_loadouts() {
     listed_sections(install_, "loadouts", [this](const IniSection& section) {
         std::vector<Fitting>& fittings = loadouts_[nickname_of(section)];
         fittings.clear();

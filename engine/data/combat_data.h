@@ -104,6 +104,7 @@ private:
         std::string type;       // lower case
     };
     void read_equipment();
+    void read_loadouts();
     void read_ships();
     void read_rules();
     void read_pilots();

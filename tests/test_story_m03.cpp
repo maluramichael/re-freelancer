@@ -78,7 +78,8 @@ void m03_fly(Autopilot& pilot) {
     } else if (objective == "mlog_take_the_tradelane_to_san_diego" && data) {
         pilot.order_to(data->target, kF3);
     } else if (objective == "mlog_proceed_to_the_third_buoy") {
-        pilot.fly_to_point(kAmbush, 150);
+        // Who was shot down at the pirates once knows the ambush and does not fly ahead into it.
+        if (pilot.voyage.losses() == 0) pilot.fly_to_point(kAmbush, 150);
     } else if (objective == "mlog_defend_the_convoy") {
         pilot.fly_to_point(kAway, 100);
     } else if (objective == "mlog_meet_up_with_convoy" ||

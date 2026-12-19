@@ -92,6 +92,8 @@ bool at_the_end(const Autopilot& pilot) {
 // Toledo wins the mission, the fight there does not have to be won.
 bool escaping(const Autopilot& pilot) {
     const std::string objective = pilot.story().objective();
+    // The way out of Li05 (M11): whoever stops for the nomads uses up the kits on them and dies there.
+    if (pilot.story().name() == "M11" && objective == "mlog_21") return true;
     return pilot.story().name() == "M12" &&
            (objective == "mlog_engage_surrounding_nomads" || objective == "mlog_jump_back_to_st01" ||
             objective == "mlog_dock_with_jumphole" || at_the_end(pilot));

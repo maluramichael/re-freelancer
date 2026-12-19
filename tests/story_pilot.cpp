@@ -172,9 +172,24 @@ void Autopilot::step() {
         voyage.press(kEnter);
     else if (voyage.visit())
         on_base();
-    else
+    else if (time >= aside_until_) {
+        if (aside_until_ > 0) hands_off();
+        aside_until_ = 0;
         in_space();
+    } else {
+        mend();
+        voyage.skirmish().hunt(false);
+        fly_to_point(aside_, 100);
+    }
     voyage.advance(0.1);
+    // A loss puts everything back as it was saved: played the same way again it ends the same way. A player does not do
+    // that; this one first flies off to another side, a different one and for a different time after each loss.
+    if (voyage.losses() != losses_seen_) {
+        losses_seen_ = voyage.losses();
+        constexpr fl::Vec3 kSides[] = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}, {1, 0, 0}, {0, -1, 0}, {0, 0, -1}};
+        aside_ = voyage.space().ship().position + kSides[losses_seen_ % 6] * 3000;
+        aside_until_ = time + 3 + 2 * (losses_seen_ % 7);
+    }
     time += 0.1;
     trace();
     log();

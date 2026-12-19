@@ -75,6 +75,9 @@ struct Autopilot {
     void step();
 
 private:
+    int losses_seen_ = 0;
+    double aside_until_ = 0;  // after a loss the run goes off to one side first
+    fl::Vec3 aside_{};
     void on_base();
     void in_space();
     void mend();

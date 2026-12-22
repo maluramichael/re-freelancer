@@ -107,6 +107,7 @@ Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigen
 |---|---|---|
 | Szenenskripte `.thn` | setzen `duration`, `entities`, `events`. Meist übersetztes Lua 3.2 (Kopf `ESC Lua 32`, Zahlen als Text), davon nur 16 Befehle; 10 Dateien liegen als Lua-Text vor. Leser: `engine/data/script.cpp` | belegt: alle 1433 Dateien laden, 42234 Objekte |
 | Konstanten darin | `CAMERA`, `SCENE`, `LIT_DYNAMIC` usw. sind Namen ohne Wert in den Daten; addierte Schalter bleiben als `A+B` erhalten | eigene Lösung |
+| Ereignisse | `{ Zeit, Art, { Objekte }, { Werte } }`. Die Art steht als Name oder als Zahl da: 2 `SET_CAMERA`, 3 `START_SOUND`, 7 `START_SPATIAL_PROP_ANIM`, 8 `ATTACH_ENTITY`, 10 `START_MOTION`, 11 `START_IK`, 15 `START_AUDIO_PROP_ANIM`. Leser als Zeitleiste: `engine/data/scene_script.cpp`, noch nicht im Spiel | Zahlen aus Werten und Zielobjekten erschlossen; 215 Skripte unter `missions` und `scripts/story`, bei jedem Kameraschnitt wird eine Kamera gefunden |
 
 ### Handel und Spielstand
 

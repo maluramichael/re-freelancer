@@ -90,12 +90,13 @@ Without `-data` the program looks for the game in its own folder. `re-freelancer
 | Option | Effect |
 |---|---|
 | `-skipintro` | no intro films (also the default setting) |
+| `-skipintro 0` | show the intro films whatever the setting says |
 | `-system <nickname>` | show a star system from `DATA/UNIVERSE/universe.ini` instead of the menu |
 | `-at <nickname>` | look at one object of that system (of `Li01` without `-system`) |
 | `-start <base or object>` | start the flight there |
 | `-autopilot <base>` | let the autopilot fly to that base |
 | `-timefactor <n>` | run the flight n times as fast |
-| `-after <seconds>` | with `-shot`: the picture after that much flight |
+| `-after <seconds>` | with `-shot`: the picture after that much flight; without `-shot`: end after that time |
 | `-ship <nickname>` | show one ship from `DATA/SHIPS/shiparch.ini` instead |
 | `-renderer d3d9` or `gdi` | force a renderer |
 | `-shot <file.bmp>` | write one picture in 1920x1080 without a window |

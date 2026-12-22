@@ -120,7 +120,7 @@ std::string option_label(std::string_view id, bool german) {
 
 }  // namespace
 
-FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts)
+FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts, bool play_films)
     : install_(install),
       names_(load_texts(install)),
       ini_(ini),
@@ -130,7 +130,7 @@ FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSourc
       texts_(std::move(texts)) {
     build_menu();
     load_assets(install);
-    if (!settings_.skip_intro) films_ = startup_films(install);
+    if (play_films || !settings_.skip_intro) films_ = startup_films(install);
     start_film();
 }
 
@@ -199,6 +199,7 @@ void FrontEnd::start_film() {
         }
         screen_ = Screen::Film;
         film_time_ = 0;
+        film_sound_ = 0;
         film_picture_ = {0, 0, {}, film_picture_.revision};
         if (movie_->sound_rate())
             film_voice_ = mixer_.open_stream(movie_->sound_rate(), movie_->sound_channels(),
@@ -212,6 +213,9 @@ void FrontEnd::start_film() {
 void FrontEnd::end_film() {
 #ifdef _WIN32
     movie_.reset();
+    // For logs and the start test: whether the film could be heard.
+    std::printf("film sound: %.2f s handed over, %.2f s mixed\n", film_sound_, mixer_.played(film_voice_));
+    std::fflush(stdout);
 #endif
     mixer_.stop(film_voice_);
     start_film();
@@ -587,6 +591,8 @@ Scene FrontEnd::frame(double seconds, int width, int height) {
         std::vector<std::int16_t> samples;
         const bool more = movie_->advance(film_time_, film_picture_, samples);
         mixer_.push(film_voice_, samples);
+        if (movie_->sound_rate())
+            film_sound_ += static_cast<double>(samples.size()) / movie_->sound_channels() / movie_->sound_rate();
         if (!more) end_film();
     }
 #endif

@@ -7,6 +7,9 @@ target_link_libraries(freelancer_test PRIVATE freelancer_engine)
 if(WIN32)
   target_link_libraries(freelancer_test PRIVATE shell32)
 endif()
+# The start test runs the real program.
+add_dependencies(freelancer_test freelancer)
+target_compile_definitions(freelancer_test PRIVATE FREELANCER_EXE="$<TARGET_FILE:freelancer>")
 # Test frame of anvil: memory limit, background mode, time limit per case. Data file marking a game folder.
 re_test_main(freelancer_test FREELANCER EXE/Freelancer.ini)
 if(RE_CHECK)

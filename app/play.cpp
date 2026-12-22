@@ -1,7 +1,6 @@
 #include "play.h"
 
 #include <cstdio>
-#include <memory>
 #include <string>
 
 #include "audio/output.h"
@@ -61,19 +60,20 @@ int run(const PlayOptions& options, const Install& install) {
     const std::string ini_path = options.program + "/freelancer.ini";
     IniFile ini = background ? IniFile() : load_ini(ini_path);
     Mixer mixer;
-    const std::unique_ptr<AudioOutput> output(background ? nullptr : new AudioOutput(mixer));
+    const AudioOutput output(mixer);
     Settings shown = read_settings(ini);
     const bool software = options.renderer == "gdi" || (options.renderer.empty() && shown.gdi);
     Display display(shown.width, shown.height, background, software);
     display.window().set_mode(shown.borderless, shown.width, shown.height);
     int generation = 0;
-    FrontEnd front(install, ini, mixer, text_picture);
+    FrontEnd front(install, ini, mixer, text_picture, options.play_films);
     // An unattended run does not touch the player's save either.
     if (!background) front.set_save_file(options.program + "/autosave.fl");
     if (options.skip_films) front.skip_films();
     if (flies(options)) front.fly(options.flight);
 
-    std::uint32_t last = ticks();
+    const std::uint32_t start = ticks();
+    std::uint32_t last = start;
     Screen reported = front.screen();
     report(reported);
     std::string docked;
@@ -94,7 +94,9 @@ int run(const PlayOptions& options, const Install& install) {
             std::fflush(stdout);
         }
         pause(5);
+        if (options.after > 0 && (now - start) / 1000.0 >= options.after) break;
     }
+    front.skip_films();  // one that still runs reports its sound
     if (front.settings_changed() && !background && !save_ini(ini_path, ini))
         std::printf("cannot write %s\n", ini_path.c_str());
     return 0;

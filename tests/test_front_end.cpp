@@ -179,7 +179,12 @@ RE_TEST_DATA(data_films_decode) {
         fl::Image picture;
         std::vector<std::int16_t> sound;
         size_t samples = 0;
-        double at = 0;
+        movie->advance(0, picture, sound);
+        // Without this lead a slow frame leaves the device without sound, and picture and sound drift apart.
+        check(sound.size() >= static_cast<size_t>(movie->sound_rate() * movie->sound_channels()),
+              "a second of sound is ahead of the picture");
+        samples = sound.size();
+        double at = 0.5;
         for (bool more = true; more && at < film.seconds + 10; at += 0.5) {
             sound.clear();
             more = movie->advance(at, picture, sound);
@@ -191,6 +196,26 @@ RE_TEST_DATA(data_films_decode) {
         check(movie->frames_read() >= film.fewest && movie->frames_read() <= film.most, "all pictures");
         check(std::abs(heard - film.seconds) < 1.0, "all of the sound");
     }
+}
+#endif
+
+#ifdef _WIN32
+// The program on its real start path (app/play.cpp): films on, no window, the sound device muted by the background
+// mode of the tests. Three seconds into the first film its sound must have gone through the mixer.
+RE_TEST_DATA(data_program_start_plays_the_film_sound) {
+    const std::string command =
+        std::string("\"\"") + FREELANCER_EXE + "\" -data \"" + game_dir + "\" -skipintro 0 -after 3\"";
+    std::FILE* program = _popen(command.c_str(), "r");
+    check(program != nullptr, "the program starts");
+    if (!program) return;
+    double handed = 0, mixed = 0;
+    char line[512];
+    while (std::fgets(line, sizeof line, program)) {
+        std::printf("     %s", line);
+        static_cast<void>(sscanf_s(line, "film sound: %lf s handed over, %lf s mixed", &handed, &mixed));
+    }
+    check(_pclose(program) == 0, "and ends by itself");
+    check(handed > 2.0 && mixed > 2.0, "the sound of the film is mixed");
 }
 #endif
 

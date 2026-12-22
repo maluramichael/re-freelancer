@@ -12,8 +12,9 @@ struct PlayOptions {
     std::string renderer;  // "", "auto", "d3d9" or "gdi"; "" leaves it to the ini
     std::string shot;      // write one picture of the main menu there instead of opening a window
     bool skip_films = false;
+    bool play_films = false;  // whatever the ini says
     FlightStart flight;
-    double after = 0;  // seconds flown before the picture of -shot
+    double after = 0;  // seconds flown before the picture of -shot; without -shot the program ends after them
 };
 
 // Returns the exit code of the program.

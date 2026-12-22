@@ -58,6 +58,13 @@ bool Mixer::playing(int voice) const {
     return std::any_of(voices_.begin(), voices_.end(), [&](const Voice& v) { return v.number == voice; });
 }
 
+double Mixer::played(int voice) const {
+    const std::lock_guard<std::mutex> guard(lock_);
+    for (const Voice& v : voices_)
+        if (v.number == voice && !v.clip) return static_cast<double>(v.taken) / v.stream.rate;
+    return 0;
+}
+
 bool Mixer::add_voice(Voice& voice, std::vector<float>& sum) {
     const Clip& source = voice.clip ? *voice.clip : voice.stream;
     const auto channels = static_cast<size_t>(source.channels);
@@ -85,6 +92,7 @@ bool Mixer::add_voice(Voice& voice, std::vector<float>& sum) {
     voice.stream.samples.erase(voice.stream.samples.begin(),
                                voice.stream.samples.begin() + static_cast<std::ptrdiff_t>(played * channels));
     voice.at -= static_cast<double>(played);
+    voice.taken += played;
     return true;
 }
 

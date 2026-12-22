@@ -22,6 +22,8 @@ public:
     void stop(int voice);
     void set_volume(int voice, float volume);
     bool playing(int voice) const;
+    // Seconds of a stream that mix() has taken from it.
+    double played(int voice) const;
 
     // Writes `frames` pairs of samples.
     void mix(std::int16_t* out, size_t frames);
@@ -31,7 +33,8 @@ private:
         int number = 0;
         std::shared_ptr<const Clip> clip;  // nullptr: a stream
         Clip stream;
-        double at = 0;  // frame of the source
+        double at = 0;     // frame of the source
+        size_t taken = 0;  // frames of a stream already played and forgotten
         float volume = 1.0f;
         bool loop = false;
     };

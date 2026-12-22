@@ -1,5 +1,5 @@
 // Plays the mixer: through waveOut on Windows (winmm, there since 3.1), elsewhere through SDL (output_sdl.cpp). Without
-// a sound card it stays silent. In background mode nobody creates one.
+// a sound card it stays silent. In background mode it mixes as usual, but nothing is heard.
 #pragma once
 #ifdef _WIN32
 #include <windows.h>
@@ -49,6 +49,7 @@ private:
     HANDLE ready_ = nullptr;
     std::array<Block, 4> blocks_;
     std::atomic<bool> stop_{false};
+    const bool muted_;  // background mode
     std::thread thread_;
 #else
     std::unique_ptr<re::sdl::AudioOutput> device_;

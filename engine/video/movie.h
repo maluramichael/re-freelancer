@@ -30,13 +30,18 @@ public:
     int sound_channels() const { return channels_; }
     int frames_read() const { return frames_; }
 
-    // Reads up to the given time: `picture` gets the last picture due, `sound` what was decoded on the way. false once
-    // the film is over.
+    // Reads up to the given time: `picture` gets the last picture due, `sound` what was decoded on the way, the sound
+    // ahead of the picture. false once the film is over.
     bool advance(double seconds, Image& picture, std::vector<std::int16_t>& sound);
 
 private:
     Movie() = default;
+    // The device takes sound in steps of its own, and a slow frame must not leave it without any: that silence would
+    // stay between sound and picture for the rest of the film.
+    static constexpr double kSoundLead = 1.0;
+
     bool set_up(std::string& why);
+    bool read(unsigned short stream, Image& picture, std::vector<std::int16_t>& sound, double& time, double& end);
     void take_picture(const std::uint8_t* data, size_t size, Image& picture);
 
     IWMSyncReader* reader_ = nullptr;
@@ -47,8 +52,11 @@ private:
     int frames_ = 0;
     unsigned short video_stream_ = 0;
     unsigned short sound_stream_ = 0;
-    double time_ = -1.0;  // of the last sample read
-    bool over_ = false;
+    double time_ = -1.0;  // of the last picture read
+    double sound_time_ = -1.0;
+    double sound_end_ = 0;
+    bool over_ = false;  // no more pictures
+    bool sound_over_ = false;
     bool com_ = false;
 };
 

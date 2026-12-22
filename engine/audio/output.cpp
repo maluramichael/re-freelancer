@@ -1,8 +1,13 @@
 #include "audio/output.h"
 
+#include "re/background.h"
+
 namespace fl {
 
-AudioOutput::AudioOutput(Mixer& mixer) : mixer_(mixer), ready_(CreateEventA(nullptr, FALSE, FALSE, nullptr)) {
+AudioOutput::AudioOutput(Mixer& mixer)
+    : mixer_(mixer),
+      ready_(CreateEventA(nullptr, FALSE, FALSE, nullptr)),
+      muted_(re::background_mode(kBackgroundVariable)) {
     WAVEFORMATEX format{};
     format.wFormatTag = WAVE_FORMAT_PCM;
     format.nChannels = 2;
@@ -45,6 +50,7 @@ void AudioOutput::run() {
         for (Block& block : blocks_) {
             if (!(block.header.dwFlags & WHDR_DONE)) continue;
             mixer_.mix(block.samples.data(), kFrames);
+            if (muted_) block.samples.fill(0);
             block.header.dwFlags &= ~static_cast<DWORD>(WHDR_DONE);
             waveOutWrite(device_, &block.header, sizeof(WAVEHDR));
         }

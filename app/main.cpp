@@ -1,12 +1,13 @@
-// freelancer [-data <game folder>] [-skipintro] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-check]
+// freelancer [-data <game folder>] [-skipintro [0]] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-check]
 //            [-system <nickname>] [-at <object>] [-ship <nickname>]
 //            [-start <base or object>] [-autopilot <base>] [-timefactor <n>] [-after <seconds>]
 // Without switches: the films of the original, then the main menu. Without -data the game folder is the folder of the
 // program if the game lies there, else the one freelancer.ini next to the program names ([game] folder, written by the
 // setup). -start begins flying there, -autopilot lets the ship fly to a base, -timefactor runs the flight faster,
-// -after flies that long before -shot takes its picture. -system, -at and -ship show one system or ship instead (Escape
-// closes). Alt+Enter switches between window and full screen. -shot writes one picture without a window, -check reads
-// the whole installation.
+// -after flies that long before -shot takes its picture; without -shot the program ends after that many seconds.
+// -skipintro 0 shows the films even if the ini leaves them out. -system, -at and -ship show one system or ship instead
+// (Escape closes). Alt+Enter switches between window and full screen. -shot writes one picture without a window, -check
+// reads the whole installation.
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -44,6 +45,7 @@ struct Options {
     std::string shot;
     bool check = false;
     bool skip_films = false;
+    bool play_films = false;
     fl::FlightStart flight;
     double after = 0;
 };
@@ -75,7 +77,10 @@ Options read_options(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string name = argv[i];
         if (name == "-check") options.check = true;
-        if (name == "-skipintro") options.skip_films = true;
+        if (name == "-skipintro") {
+            options.play_films = i + 1 < argc && std::string(argv[i + 1]) == "0";
+            options.skip_films = !options.play_films;
+        }
         if (i + 1 < argc) {
             set_option(options, name, argv[i + 1]);
             set_flight_option(options, name, argv[i + 1]);
@@ -119,7 +124,7 @@ int show_system(const Options& options, const fl::Install& install) {
 int show(const Options& options) {
     if (options.ship.empty() && options.system.empty() && options.at.empty())
         return fl::play({options.game, options.program, options.renderer, options.shot, options.skip_films,
-                         options.flight, options.after});
+                         options.play_films, options.flight, options.after});
     const fl::Install install = fl::open_install(options.game);
     return options.ship.empty() ? show_system(options, install) : show_ship(options, install);
 }

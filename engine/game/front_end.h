@@ -40,8 +40,8 @@ struct MenuItem {
 
 class FrontEnd {
 public:
-    // The mixer and the ini must live as long as the front end.
-    FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts);
+    // The mixer and the ini must live as long as the front end. play_films shows the films even if the ini skips them.
+    FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts, bool play_films = false);
 
     // Virtual key codes of Windows, mouse positions in pixels of the last picture.
     // Goes to the menu without the remaining films, whatever the ini says (-skipintro).
@@ -118,6 +118,7 @@ private:
 #ifdef _WIN32
     std::unique_ptr<Movie> movie_;
     double film_time_ = 0;
+    double film_sound_ = 0;  // seconds of it handed to the mixer
 #endif
     Image film_picture_;
     int film_voice_ = 0;

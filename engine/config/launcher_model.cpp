@@ -45,6 +45,13 @@ const std::vector<LauncherField>& launcher_fields() {
     return fields;
 }
 
+std::string field_text(const LauncherField& field, const std::string& stored) {
+    if (stored.empty()) return field.fallback;
+    const bool is_key = field.kind == FieldKind::Text && field.section && std::string(field.section) == "controls";
+    const int key = is_key ? key_from_name(stored) : -1;
+    return key < 0 ? stored : key_name(key);
+}
+
 std::string quote_argument(const std::string& value) {
     std::string out = "\"";
     size_t backslashes = 0;

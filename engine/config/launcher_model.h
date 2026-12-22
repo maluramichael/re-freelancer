@@ -21,6 +21,10 @@ struct LauncherField {
 
 const std::vector<LauncherField>& launcher_fields();
 
+// What the window shows for a field: the stored text, the default when there is none. A key is shown under its
+// name of today, whatever the ini called it ("Key222" is "Quote").
+std::string field_text(const LauncherField& field, const std::string& stored);
+
 // One argument, quoted by the rules of CommandLineToArgvW.
 std::string quote_argument(const std::string& value);
 

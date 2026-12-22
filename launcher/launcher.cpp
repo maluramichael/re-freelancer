@@ -152,7 +152,7 @@ int build() {
     for (size_t i = 0; i < fields.size(); ++i) {
         const fl::LauncherField& f = fields[i];
         const std::string stored = f.section ? g_launcher.ini.read(f.section, f.key) : "";
-        set_value(i, stored.empty() ? f.fallback : stored);
+        set_value(i, fl::field_text(f, stored));
     }
     return y + 28 + kMargin;
 }

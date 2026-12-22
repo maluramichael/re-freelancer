@@ -36,6 +36,16 @@ RE_TEST(key_names_come_back_as_codes) {
     check(fl::key_from_name("Shift+") < 0 && fl::key_from_name("Banana") < 0 && fl::key_from_name("") < 0, "no key");
 }
 
+RE_TEST(the_second_fire_key_has_a_name_and_old_settings_keep_it) {
+    check(fl::key_name(0xDE) == "Quote", "a name instead of the code");
+    check(fl::key_from_name("Quote") == 0xDE && fl::key_from_name("Key222") == 0xDE, "both texts are the key");
+    for (const fl::LauncherField& field : fl::launcher_fields())
+        if (field.key && std::string(field.key) == "fire_2")
+            check(fl::field_text(field, "Key222") == "Quote" && fl::field_text(field, "") == "Quote" &&
+                      fl::field_text(field, "Banana") == "Banana",
+                  "the launcher shows the name");
+}
+
 RE_TEST(bindings_default_to_the_keys_the_flight_had) {
     const fl::KeyBindings keys;
     check(keys.key(row_of("throttle_up")) == 'W' && keys.key(row_of("throttle_up_2")) == 0x26, "W and Up are throttle");

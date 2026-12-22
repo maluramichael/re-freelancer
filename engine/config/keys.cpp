@@ -28,7 +28,7 @@ const std::vector<KeyRow> all_rows = {
     {"cruise", "Cruise drive", "Reiseantrieb", KeyAction::Cruise, "Shift+W", "keys_flight", false},
     {"engine_kill", "Engine off", "Antrieb aus", KeyAction::EngineKill, "Z", "keys_flight", false},
     {"fire", "Fire", "Feuer", KeyAction::Fire, "RightMouse", "keys_combat", false},
-    {"fire_2", "Fire (second key)", "Feuer (zweite)", KeyAction::Fire, "Key222", "keys_combat", false},
+    {"fire_2", "Fire (second key)", "Feuer (zweite)", KeyAction::Fire, "Quote", "keys_combat", false},
     {"next_target", "Next target", "Nächstes Ziel", KeyAction::NextTarget, "T", "keys_combat", false},
     {"prev_target", "Previous target", "Voriges Ziel", KeyAction::PrevTarget, "Shift+T", "keys_combat", false},
     {"next_enemy", "Next enemy", "Nächster Gegner", KeyAction::NextEnemy, "R", "keys_combat", true},
@@ -55,12 +55,12 @@ struct NamedKey {
     int code;
     const char* name;
 };
-constexpr NamedKey kNamed[] = {{0x01, "LeftMouse"}, {0x02, "RightMouse"}, {0x04, "MiddleMouse"}, {0x08, "Backspace"},
-                               {0x09, "Tab"},       {0x0D, "Enter"},      {0x13, "Pause"},       {0x1B, "Esc"},
-                               {0x20, "Space"},     {0x21, "PageUp"},     {0x22, "PageDown"},    {0x23, "End"},
-                               {0x24, "Home"},      {0x25, "Left"},       {0x26, "Up"},          {0x27, "Right"},
-                               {0x28, "Down"},      {0x2D, "Insert"},     {0x2E, "Delete"},      {0x6A, "Num*"},
-                               {0x6B, "Num+"},      {0x6D, "Num-"},       {0x6E, "Num."},        {0x6F, "Num/"}};
+constexpr NamedKey kNamed[] = {
+    {0x01, "LeftMouse"}, {0x02, "RightMouse"}, {0x04, "MiddleMouse"}, {0x08, "Backspace"}, {0x09, "Tab"},
+    {0x0D, "Enter"},     {0x13, "Pause"},      {0x1B, "Esc"},         {0x20, "Space"},     {0x21, "PageUp"},
+    {0x22, "PageDown"},  {0x23, "End"},        {0x24, "Home"},        {0x25, "Left"},      {0x26, "Up"},
+    {0x27, "Right"},     {0x28, "Down"},       {0x2D, "Insert"},      {0x2E, "Delete"},    {0x6A, "Num*"},
+    {0x6B, "Num+"},      {0x6D, "Num-"},       {0x6E, "Num."},        {0x6F, "Num/"},      {0xDE, "Quote"}};
 
 std::string code_name(int code) {
     for (const NamedKey& key : kNamed)

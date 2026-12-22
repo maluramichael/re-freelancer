@@ -53,18 +53,22 @@ void check_nearly_equal(const fl::Image& card, const fl::Image& own) {
 
 // Two triangles without any game data. Positions are pixels of a 256x256 picture, so both renderers compute the same
 // corners from them (identity view and projection).
+struct Box {
+    float left, top, right, bottom;
+};
+
 struct Panel {
     std::vector<fl::Vertex> vertices;
     std::vector<std::uint16_t> indices{0, 1, 2, 0, 2, 3};
 
-    Panel(float left, float top, float right, float bottom, float depth, float repeat = 1) {
+    Panel(const Box& box, float depth, float repeat = 1) {
         const auto corner = [&](float x, float y, float u, float v) {
             vertices.push_back({{x / 128 - 1, 1 - y / 128, depth}, {0, 0, 1}, 0xFFFFFFFFu, u, v});
         };
-        corner(left, top, 0, 0);
-        corner(right, top, repeat, 0);
-        corner(right, bottom, repeat, repeat);
-        corner(left, bottom, 0, repeat);
+        corner(box.left, box.top, 0, 0);
+        corner(box.right, box.top, repeat, 0);
+        corner(box.right, box.bottom, repeat, repeat);
+        corner(box.left, box.bottom, 0, repeat);
     }
     fl::Draw draw(std::uint32_t color, const fl::Image* texture = nullptr) const {
         fl::Draw out;
@@ -144,14 +148,14 @@ RE_TEST(d3d9_and_software_are_equal_where_they_can_be) {
         check(off == 0, what + ": pixels off " + std::to_string(off * 100) + " %");
     };
 
-    const Panel back(10, 10, 200, 200, 0.75f), front(100.25f, 90.625f, 250.5f, 240.125f, 0.25f),
-        behind(50, 150, 150, 250, 0.9f), shared(200, 10, 250, 90, 0.75f), sliver(3.5f, 3.5f, 250.5f, 4.5f, 0.1f);
+    const Panel back({10, 10, 200, 200}, 0.75f), front({100.25f, 90.625f, 250.5f, 240.125f}, 0.25f),
+        behind({50, 150, 150, 250}, 0.9f), shared({200, 10, 250, 90}, 0.75f), sliver({3.5f, 3.5f, 250.5f, 4.5f}, 0.1f);
     fl::Scene flat;
     for (const Panel* panel : {&back, &front, &behind, &shared, &sliver})
         flat.draws.push_back(panel->draw(0xFF000000u | static_cast<std::uint32_t>(flat.draws.size() + 1) * 0x2F4B13u));
     compare("flat triangles", flat);
 
-    const Panel exact(16, 24, 48, 56, 0.5f), tiled(64, 24, 192, 152, 0.5f, 4);
+    const Panel exact({16, 24, 48, 56}, 0.5f), tiled({64, 24, 192, 152}, 0.5f, 4);
     fl::Scene textured;
     textured.draws = {exact.draw(0xFFFFFFFFu, &checker), tiled.draw(0xFFFFFFFFu, &checker)};
     compare("textures one texel to one pixel", textured);

@@ -58,6 +58,8 @@ public:
     float volume() const { return volume_; }
     // The mission is over for the game: its ships go and what it forbade is allowed again.
     void finish();
+    // How the groups shall feel about the player, as far as the mission said it.
+    const std::map<std::string, float>& reputation() const { return reputation_; }
     void set_german(bool german) { german_ = german; }
     void set_volume(float volume) { volume_ = volume; }  // of the radio, 0..1
 
@@ -177,7 +179,7 @@ private:
     std::vector<std::string> brought_;  // the ships that came through a gate with the player, for the arrival event
     bool leader_rode_ = false;
     MissionObjective path_;                    // set by NNPath
-    std::map<std::string, float> reputation_;  // by faction, as the mission sets it (not kept in saves yet)
+    std::map<std::string, float> reputation_;  // by faction, as the mission sets it for the player
     std::string saved_;                        // the trigger to go back to
     Bytes back_;                               // the mission as it was when it saved
     bool keep_due_ = false;                    // it saved in this tick

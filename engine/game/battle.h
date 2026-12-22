@@ -112,7 +112,8 @@ public:
     // the constructor of the device in the original switches it on (docs/original.md).
     // ponytail: at once, without the four to ten seconds of fading and their effect.
     void set_cloaked(int id, bool cloaked);
-    void heal(int id, float share);  // of the full hull, may be negative; never below a sliver
+    void set_hull(int id, float hull);  // a full hull of this strength
+    void heal(int id, float share);     // of the full hull, may be negative; never below a sliver
     // What a player does with a key. false if there is nothing left or nothing to mend.
     bool use_repair_kit(int id);
     bool use_battery(int id);  // also brings a fallen shield back (assumed)

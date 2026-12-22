@@ -106,6 +106,9 @@ constexpr Purchase kAnubis = {"oe_package", "fc_or_gun02_mark02"};
 constexpr Purchase kBestShip = {"gf6_package", "fc_bd_gun01_mark04"};
 void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage, const Purchase& purchase);
 
+// With FREELANCER_PICTURES=<folder> what the player sees now is written there.
+void picture_of(fl::Voyage& voyage, const std::string& name);
+
 // The mission the game is in, "" when the story is over.
 std::string current(fl::Voyage& voyage);
 // Plays until the story has gone on from `mission` (it has succeeded then) or something ends the run; checks that.

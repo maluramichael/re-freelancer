@@ -93,6 +93,8 @@ public:
     // shoot at the player. A new game starts as a citizen of Liberty (see data/reputation.h).
     const FactionBook& factions();
     Reputation& reputation();
+    // For the save: nullptr as long as nobody asked for it, it is the one of a new game then.
+    const Reputation* known_reputation() const { return factions_ ? &reputation_ : nullptr; }
     void set_group(int ship, const std::string& group) { groups_[ship] = group; }
     std::string group_of(int ship) const;  // "" if it has none
     Attitude attitude(int ship);           // of its group to the player, Neutral without a group

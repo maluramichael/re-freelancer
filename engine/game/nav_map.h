@@ -14,7 +14,7 @@ namespace fl {
 std::string thing_name(const Texts& texts, const Thing& thing, bool german);
 
 // The kinds of places, in the order of the list. The sun is drawn but cannot be chosen.
-enum class PlaceKind { Planet, Station, Ring, Gate, Hole, Lane, Sun, None };
+enum class PlaceKind { Waypoint, Planet, Station, Ring, Gate, Hole, Lane, Sun, None };
 
 PlaceKind place_kind(const Thing& thing);
 

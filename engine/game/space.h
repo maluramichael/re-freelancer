@@ -77,6 +77,9 @@ public:
     std::vector<SpaceEvent> take_events();
     // A dock a mission puts into the sector: it has no model, a ship docks at its place. Once only per name.
     void add_dock(const std::string& nickname, const std::string& base, Vec3 position);
+    // The one place in space a job leads to: a target without a body. It is chosen when it appears and nothing else is.
+    void set_waypoint(Vec3 position);
+    void clear_waypoint();
 
 private:
     Controls steer();

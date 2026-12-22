@@ -24,6 +24,8 @@ struct Solid {
     float radius = 0;
 };
 
+constexpr const char* kWaypoint = "WAYPOINT";  // nickname and type of the place a job leads to
+
 struct Thing {
     SystemObject object;
     std::string type;  // of the archetype: "PLANET", "STATION", "TRADELANE_RING" ...

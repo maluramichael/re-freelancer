@@ -135,6 +135,29 @@ void Space::add_dock(const std::string& nickname, const std::string& base, Vec3 
     sector_.things.push_back(std::move(thing));
 }
 
+void Space::set_waypoint(Vec3 position) {
+    const int found = sector_.find(kWaypoint);
+    if (found >= 0) {
+        sector_.things[static_cast<size_t>(found)].object.position = position;
+        return;
+    }
+    SystemObject object;
+    object.nickname = kWaypoint;
+    object.position = position;
+    Thing thing{object, kWaypoint, translation(position), 0, nullptr, false, position, {0, 0, 1}, 0, true};
+    sector_.things.push_back(std::move(thing));
+    if (target_ < 0) target_ = static_cast<int>(sector_.things.size()) - 1;
+}
+
+void Space::clear_waypoint() {
+    const int found = sector_.find(kWaypoint);
+    if (found < 0) return;
+    if (target_ == found) select(-1);
+    if (target_ > found) --target_;
+    if (leaving_ > found) --leaving_;
+    sector_.things.erase(sector_.things.begin() + found);
+}
+
 void Space::hold() {
     if (order_ != Order::Lane) order_ = Order::None;
     ship_.throttle = 0;

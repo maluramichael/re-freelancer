@@ -346,7 +346,7 @@ bool Story::path_act(const MissionAct& act) {
         case MissionActKind::OfferHack:  // the offers of this game are open as long as the scene is there
             return true;
         case MissionActKind::Reputation:  // who, faction, share
-            reputation_[lower(text_arg(act, 1))] = number_arg(act, 2);
+            if (same_name(text_arg(act, 0), "Player")) reputation_[lower(text_arg(act, 1))] = number_arg(act, 2);
             return true;
         default:
             return false;

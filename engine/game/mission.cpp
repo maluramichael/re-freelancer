@@ -329,7 +329,7 @@ bool MissionRunner::met(const MissionCall& condition, size_t at, Watch& watch) {
             return circle_met(condition);
         case Test::WatchVibe:
             return vibe_met(condition);
-        case Test::HasMission:  // "yes|no": there is no job board yet, so the player never has one besides the story
+        case Test::HasMission:  // "yes|no": a job of the board is never beside a mission of the story
             return !same_name(word(condition, 0), "yes");
         case Test::InLane:  // "true|false, ship": is it in a trade lane (the lanes the player and the fleet ride)
             return (in_lane_.count(lower(word(condition, 1))) != 0) == yes(condition, 0);

@@ -15,6 +15,8 @@
 #include "data/universe.h"
 #include "game/dealer.h"
 #include "game/flight_view.h"
+#include "game/job.h"
+#include "game/job_board.h"
 #include "game/nav_map.h"
 #include "game/pilot.h"
 #include "game/skirmish.h"
@@ -71,6 +73,14 @@ public:
     // The dealer of this room of the base, nullptr if it has none.
     Dealer* dealer() { return dealer_.get(); }
 
+    // The job board of the bar one is in, nullptr elsewhere or if the base has none.
+    JobBoard* board() { return board_.get(); }
+    const Job* job() const { return job_.get(); }  // the one taken, nullptr without
+    // Takes the chosen offer of the board; one at a time and none beside a mission of the story.
+    bool accept_job();
+    void abort_job();
+    const std::string& notice() const { return notice_; }  // the last word about a job
+
     // The flight, the fight and the player, written or read back (a save point of the mission). Read, it saves.
     void io(Archive& a);
     // Called with the state to keep whenever one lands, takes off, at a save point of the mission and when it ends.
@@ -123,6 +133,15 @@ private:
     void open_counter();  // the list of the room: the trader's wares, the people of the bar, the dealers' goods
     void open_dealer(Dealer::Kind kind);
     void close_counter();
+    void open_board();
+    void act_on_board();  // what the player wanted on it
+    const JobBook& job_book();
+    void tick_job();
+    void settle_job();  // a finished one is paid, a lost one costs standing
+    void load_job(const Bytes& saved);
+    void end_story();  // the last mission is over: free play
+    void notify(const std::string& text);
+    void draw_notice(Painter& painter) const;
     void note_outcome();  // a finished mission pays its reward and goes into the save, once
     std::string place_name(const std::string& base) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
@@ -156,7 +175,14 @@ private:
     std::string fitted_;                    // the ship as the flight has it now, see refit()
     std::string view_ship_ = "ge_fighter";  // the model the chase camera shows
     std::unique_ptr<Story> story_;          // the mission under way
-    PlayerState player_;
+    std::unique_ptr<JobBook> job_book_;     // read with the first board
+    std::unique_ptr<JobBoard> board_;       // while in the bar
+    std::vector<JobOffer> offers_;          // of the base one is on
+    bool offers_made_ = false;
+    std::unique_ptr<Job> job_;
+    std::string notice_;
+    double notice_until_ = 0, clock_ = 0;  // seconds, on a base as well
+    PlayerState player_;                   // reputation and job stay empty here, see save()
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;
     double room_time_ = 0;  // seconds of motion of the people in a room

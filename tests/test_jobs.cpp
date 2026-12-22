@@ -1,0 +1,381 @@
+// The job board: the rules with made-up tables, the offers of the game's own bases, and jobs flown to their end.
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "core/archive.h"
+#include "core/text.h"
+#include "data/install.h"
+#include "data/jobs.h"
+#include "data/reputation.h"
+#include "data/texts.h"
+#include "data/universe.h"
+#include "game/job_offer.h"
+#include "game/nav_map.h"
+#include "game/voyage.h"
+#include "re/test.h"
+#include "story_pilot.h"
+
+using re::test::check;
+
+namespace {
+
+// Two ranks, a group that flies the first of them, and a tree with a fight for the easy half and a kill for the rest.
+fl::JobBook made_up() {
+    fl::JobBook book;
+    book.pay = {{0, 100}, {1, 200}, {3, 1000}};
+    book.formation_cost = {{0.1f, 0.2f, 0.4f, 0.8f}, {1, 2, 4, 8}};
+    book.story = {0.1f, 0.2f, 5};
+    fl::JobGroup foe;
+    foe.lawful = false;
+    foe.fighters = {{"ship", "loadout", "pilot", {1}}};
+    book.groups = {{"us", {}}, {"them", foe}};
+    book.nodes[2].children = {3, 4};
+    book.nodes[2].decision = "assassinate_ship";
+    book.nodes[3].low = 1;
+    book.nodes[3].weight = 1;
+    book.nodes[4].high = 1;
+    book.nodes[4].flag = "pk_all_ships";
+    book.nodes[4].weight = 1;
+    return book;
+}
+
+struct Board {
+    const fl::Install& install;
+    const fl::Texts& texts;
+    fl::JobBook book = fl::load_job_book(install);
+    fl::FactionBook factions = fl::load_factions(install);
+    fl::Reputation reputation = fl::start_reputation(factions, "li_n_grp");
+    std::map<std::string, fl::Base> bases = fl::load_bases(install);
+
+    std::vector<fl::JobOffer> offers(const std::string& name, const std::vector<std::string>& done,
+                                     std::uint32_t seed) const {
+        const fl::Base& base = bases.at(fl::lower(name));
+        const fl::JobPlaces places = fl::load_job_places(install, texts, base.system);
+        const fl::JobAsk ask{
+            book, places, factions, reputation, texts, name, base.system, base.name, fl::story_difficulty(book, done)};
+        return fl::make_offers(ask, fl::load_job_board(install, name), seed);
+    }
+};
+
+}  // namespace
+
+RE_TEST(job_pay_and_difficulty_follow_their_curves) {
+    const fl::JobBook book = made_up();
+    check(fl::on_curve(book.pay, -1) == 100 && fl::on_curve(book.pay, 0.5f) == 150 &&
+              fl::on_curve(book.pay, 2) == 600 && fl::on_curve(book.pay, 9) == 1000,
+          "straight between the points, flat outside");
+    fl::Dice dice(7);
+    for (int i = 0; i < 200; ++i) {
+        const float hard = fl::roll_difficulty(0.1f, 0, 0.2f, dice);
+        check(hard >= 0 && hard <= 0.2f, "inside the band of the base");
+        const float reach = fl::roll_difficulty(1, 0, 100, dice);
+        check(reach > 0.38f && reach < 2.57f, "not far from what suits the player");
+    }
+    check(fl::roll_difficulty(0.1f, 5, 9, dice) < 0, "a base far too hard offers nothing");
+    check(fl::shown_difficulty(0.01f) == 1 && fl::shown_difficulty(0.900376f) == 13 && fl::shown_difficulty(100) == 43,
+          "the number on the board");
+}
+
+RE_TEST(job_waves_cost_what_the_table_says) {
+    const fl::JobBook book = made_up();
+    fl::Dice dice(3);
+    const fl::JobWave wave = fl::roll_wave(book, "them", 0.39f, dice);
+    check(wave.rank == 1 && wave.count == 3, "the number of ships nearest to the difficulty");
+    check(fl::roll_wave(book, "them", 3, dice).count == 0, "the group does not fly the rank for it");
+    check(fl::roll_wave(book, "them", 0.05f, dice).count == 0, "less than one ship");
+    check(fl::roll_wave(book, "nobody", 0.4f, dice).count == 0, "an unknown group");
+}
+
+RE_TEST(job_offers_come_from_who_likes_the_player) {
+    const fl::JobBook book = made_up();
+    fl::JobPlaces places;
+    places.zones.push_back({"zone", "open", {1000, 0, 0}, 10000, false, true, 0, "D-4"});
+    fl::FactionBook factions;
+    factions.groups["us"].toward = {{"them", -0.65f}, {"us", 0.9f}};
+    factions.groups["them"].toward = {{"us", -0.65f}};
+    fl::Reputation reputation;
+    const fl::Texts texts;
+    const fl::JobAsk ask{book, places, factions, reputation, texts, "base", "system", 0, 0.5f};
+    const fl::JobBoardData board{3, 3, {{"us", 1, 0, 1}}};
+    const std::vector<fl::JobOffer> offers = fl::make_offers(ask, board, 5);
+    check(offers.size() == 3, "three offers");
+    for (const fl::JobOffer& offer : offers)
+        check(offer.group == "us" && offer.hostile == "them" && offer.kind == fl::JobKind::Ships && offer.pay > 100 &&
+                  offer.pay < 200 && offer.has("pk_all_ships"),
+              "against the enemy, in the easy half, paid by the curve");
+    const std::vector<fl::JobOffer> again = fl::make_offers(ask, board, 5);
+    check(again.size() == 3 && again[0].seed == offers[0].seed && again[2].pay == offers[2].pay,
+          "the same seed, the same board");
+    reputation.standing["us"] = -0.3f;
+    check(fl::make_offers(ask, board, 5).empty(), "nothing for somebody they do not like");
+    fl::Archive out;
+    fl::JobOffer kept = offers[0], back;
+    kept.io(out);
+    fl::Archive in(fl::ByteView{out.bytes().data(), out.bytes().size()});
+    back.io(in);
+    check(in.at_end() && back.pay == kept.pay && back.flags == kept.flags && back.place.x == 1000, "written and read");
+}
+
+RE_TEST_DATA(data_job_boards_offer_jobs) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const Board board{install, texts};
+    check(board.book.nodes.size() > 200 && board.book.solars.size() > 100 && board.book.loot.size() > 50 &&
+              board.book.pay.size() == 23 && board.book.story.size() == 9,
+          "the tables are read");
+    std::vector<std::string> all;
+    for (const char* name :
+         {"M01a", "M01b", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12", "M13"})
+        all.emplace_back(name);
+    int kinds[3] = {}, loot = 0;
+    for (const char* base :
+         {"Li01_01_Base", "Li02_01_Base", "Br01_01_Base", "Ku01_01_Base", "Rh01_01_Base", "Iw01_02_Base"}) {
+        for (std::uint32_t seed = 1; seed <= 8; ++seed) {
+            const std::vector<fl::JobOffer> offers = board.offers(base, all, seed);
+            check(!offers.empty(), std::string(base) + " offers jobs after the story");
+            for (const fl::JobOffer& offer : offers) {
+                ++kinds[static_cast<int>(offer.kind)];
+                loot += offer.loot.empty() ? 0 : 1;
+                check(offer.pay >= 1800 && !offer.headline.empty() && !offer.text.empty() && !offer.reward.empty() &&
+                          !offer.failure.empty(),
+                      "pay and words");
+                check((offer.text + offer.headline + offer.reward).find('%') == std::string::npos,
+                      "all filled in: " + offer.text);
+                if (seed == 1)
+                    std::printf("     %s %s -> %s, D %.3f, %d cr, %zu solars, loot %s\n     %s\n     %s\n", base,
+                                offer.group.c_str(), offer.hostile.c_str(), offer.difficulty, offer.pay,
+                                offer.solars.size(), offer.loot.c_str(), offer.headline.c_str(), offer.text.c_str());
+            }
+        }
+    }
+    std::printf("     %d solars, %d bounties, %d fights, %d with loot\n", kinds[0], kinds[1], kinds[2], loot);
+    check(kinds[0] && kinds[1] && kinds[2] && loot, "all kinds of job turn up");
+}
+
+namespace {
+
+std::vector<std::string> whole_story() {
+    std::vector<std::string> all;
+    for (std::string name = "M01a"; !name.empty(); name = fl::next_mission(name)) all.push_back(name);
+    return all;
+}
+
+// In the bar of Manhattan after the story, in a ship that wins.
+void go_to_bar(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage,
+               const std::string& base = "Li01_01_Base") {
+    fltest::buy_ship(install, texts, voyage, fltest::kBestShip);
+    fl::PlayerState player = voyage.player();
+    player.done = whole_story();
+    voyage.set_player(player);
+    voyage.launch(base);
+    voyage.land(base);
+    voyage.enter_room("Bar");
+}
+
+// Flies a job with what a player has: F2 to the waypoint, the guns, the tractor beam, the autopilot home.
+void fly_job(fl::Voyage& voyage, double longest) {
+    constexpr int kF2 = 0x71, kTractor = 'B';
+    if (!voyage.docked().empty()) voyage.press(fltest::kEnter);
+    if (!voyage.docked().empty()) voyage.fly_to(voyage.docked());
+    double pressed = 0, since = 0;
+    std::string said;
+    for (double time = 0; time < longest && voyage.job(); time += 0.1) {
+        const fl::Job::Phase phase = voyage.job()->phase();
+        if (voyage.job()->objective() != said) {
+            said = voyage.job()->objective();
+            std::printf("     %.0f s: %s\n", time, said.c_str());
+            since = time;
+        }
+        if (std::fmod(time - since + 0.05, 8) < 0.1 && time - since > 1 && time - since < 50)
+            fltest::picture_of(voyage, "job-" + voyage.job()->offer().zone + "-" +
+                                           std::to_string(static_cast<int>(phase)) + "-" +
+                                           std::to_string(static_cast<int>(time - since)));
+        const bool back = phase == fl::Job::Phase::Return;
+        voyage.skirmish().hunt(!back);
+        if (back && time - pressed > 5) {
+            pressed = time;
+            voyage.fly_to(voyage.job()->offer().base);
+        }
+        if (!back && time - pressed > 1) {
+            pressed = time;
+            if (!voyage.skirmish().fighting() && voyage.space().current_order() == fl::Order::None) {
+                voyage.space().select(voyage.space().sector().find(fl::kWaypoint));
+                voyage.press(kF2);
+                voyage.release(kF2);
+            }
+            if (phase == fl::Job::Phase::Loot) voyage.press(kTractor);
+        }
+        voyage.advance(0.1);
+    }
+}
+
+// Takes the first offer that `wanted` likes, landing again until there is one.
+template <class Wanted>
+bool take_offer(fl::Voyage& voyage, Wanted wanted) {
+    for (int landing = 0; landing < 60; ++landing) {
+        fl::JobBoard* board = voyage.board();
+        for (size_t i = 0; board && i < board->offers().size(); ++i) {
+            if (!wanted(board->offers()[i])) continue;
+            board->choose(static_cast<int>(i));
+            fltest::picture_of(voyage, "board-" + voyage.docked() + "-" + board->offers()[i].zone);
+            voyage.press(fltest::kSpace);
+            return voyage.job() != nullptr;
+        }
+        voyage.pay(1);  // the boards differ by what the player has
+        voyage.land(std::string(voyage.docked()));
+        voyage.enter_room("Bar");
+    }
+    return false;
+}
+
+template <class Wanted>
+void work(const std::string& game_dir, const std::string& base, Wanted wanted) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, false);
+    go_to_bar(install, texts, voyage, base);
+    const bool taken = take_offer(voyage, wanted);
+    check(taken, "an offer of the kind is on the board and is taken");
+    if (!taken) return;
+    const fl::JobOffer offer = voyage.job()->offer();
+    std::printf("     %s\n     %s, %zu solars, %s\n", offer.text.c_str(), offer.hostile.c_str(), offer.solars.size(),
+                offer.zone.c_str());
+    const int money = voyage.player().money;
+    const float standing = voyage.skirmish().reputation().of(offer.group);
+    fly_job(voyage, 1500);
+    check(!voyage.job() && voyage.losses() == 0, "flown to its end");
+    check(voyage.player().money == money + offer.pay, "paid what the board said: " + voyage.notice());
+    check(voyage.skirmish().reputation().of(offer.group) >= standing, "the client thinks better of the player");
+}
+
+}  // namespace
+
+RE_TEST_DATA(data_job_kill_all_ships) {
+    work(game_dir, "Li01_01_Base", [](const fl::JobOffer& offer) { return offer.kind == fl::JobKind::Ships; });
+}
+
+RE_TEST_DATA(data_job_bounty) {
+    work(game_dir, "Li01_01_Base", [](const fl::JobOffer& offer) {
+        return offer.kind == fl::JobKind::Assassinate && offer.loot.empty() && offer.has("target_spawns_at_pre_battle");
+    });
+}
+
+RE_TEST_DATA(data_job_bring_back_the_cargo) {
+    work(game_dir, "Li01_01_Base", [](const fl::JobOffer& offer) { return offer.has("bring_back_loot"); });
+}
+
+RE_TEST_DATA(data_job_destroy_a_station) {
+    work(game_dir, "Ku01_01_Base",
+         [](const fl::JobOffer& offer) { return offer.kind == fl::JobKind::Solars && offer.has("pk_big_solar"); });
+}
+
+RE_TEST_DATA(data_job_refused_aborted_and_saved) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, false);
+    go_to_bar(install, texts, voyage);
+    fl::PlayerState file;
+    voyage.on_save([&](const fl::PlayerState& state) { file = state; });
+    check(voyage.board() && voyage.board()->offers().size() >= 2, "a board with offers");
+    check(voyage.accept_job(), "one is taken");
+    const fl::JobOffer offer = voyage.job()->offer();
+    check(!voyage.accept_job() && voyage.notice() == texts.name(1840), "a second one is refused in the game's words");
+    const std::string text = fl::player_text(file);
+    const fl::PlayerState loaded = fl::parse_player(fl::Bytes(text.begin(), text.end()));
+    fl::Voyage again(install, texts, false);
+    again.set_player(loaded);
+    again.launch(loaded.base);
+    again.land(loaded.base);
+    check(again.job() && again.job()->offer().text == offer.text && again.job()->offer().pay == offer.pay,
+          "the job is there after a load");
+    check(std::fabs(again.skirmish().reputation().of("fc_x_grp") - voyage.skirmish().reputation().of("fc_x_grp")) <
+                  1e-4f &&
+              !loaded.reputation.empty(),
+          "and the reputation");
+    const float before = voyage.skirmish().reputation().of(offer.group);
+    voyage.abort_job();
+    check(!voyage.job() && file.job.empty(), "given back, the save has none");
+    check(voyage.skirmish().reputation().of(offer.group) <= before, "the client does not like that");
+}
+
+RE_TEST_DATA(data_job_lost_with_the_ship) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, false);
+    go_to_bar(install, texts, voyage);
+    check(voyage.accept_job(), "taken");
+    const fl::JobOffer offer = voyage.job()->offer();
+    const int money = voyage.player().money;
+    const float before = voyage.skirmish().reputation().of(offer.group);
+    voyage.press(fltest::kEnter);
+    for (int i = 0; i < 20; ++i) voyage.advance(0.1);
+    check(voyage.docked().empty() && voyage.space().sector().find(fl::kWaypoint) >= 0, "in space with a waypoint");
+    voyage.skirmish().join(voyage.space());
+    fltest::lose_ship(voyage);
+    check(!voyage.job() && voyage.notice() == offer.failure, "the job is lost: " + voyage.notice());
+    check(voyage.player().money == money && voyage.skirmish().reputation().of(offer.group) <= before, "and unpaid");
+    check(voyage.space().sector().find(fl::kWaypoint) < 0, "the waypoint is gone");
+}
+
+// Behind the last mission: the story is gone, the save goes on without one, bases, bar and board are open.
+RE_TEST_DATA(data_free_play_after_the_story) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, false);
+    fl::PlayerState player = voyage.player();
+    player.done = whole_story();
+    player.done.pop_back();
+    voyage.set_player(player);
+    fl::PlayerState file;
+    voyage.on_save([&](const fl::PlayerState& state) { file = state; });
+    // The last scene of M13: into the bar of Manhattan, the film, and out of it.
+    voyage.resume_mission("M13", "enter_bar", nullptr);
+    voyage.launch("Li01_01_Base");
+    voyage.land("Li01_01_Base");
+    voyage.enter_room("Bar");
+    check(!voyage.accept_job(), "no job beside a mission of the story");
+    const int money = voyage.player().money;
+    for (int i = 0; i < 6000 && voyage.story(); ++i) {
+        if (voyage.story()->paused()) voyage.press(fltest::kEnter);
+        if (i % 50 == 49) voyage.enter_room(i % 100 == 99 ? "Bar" : "Cityscape");
+        voyage.advance(0.1);
+    }
+    check(voyage.player().money == money + 20000, "the pay of the end");
+    check(!voyage.story(), "the story is over");
+    check(file.done.size() == whole_story().size() && file.mission.empty() && file.state.empty(), "and saved as done");
+    check(std::fabs(voyage.skirmish().reputation().of("li_n_grp") - 0.91f) < 1e-4f &&
+              voyage.skirmish().reputation().of("rh_n_grp") == 0,
+          "the groups feel as the last mission says");
+    voyage.launch("Li01_01_Base");
+    voyage.land("Li01_01_Base");
+    fl::Voyage again(install, texts, false);
+    const std::string text = fl::player_text(file);
+    again.set_player(fl::parse_player(fl::Bytes(text.begin(), text.end())));
+    again.launch(file.base);
+    again.land(file.base);
+    again.enter_room("Bar");
+    check(again.board() && !again.board()->offers().empty() && again.accept_job(), "loaded, a job can be taken");
+}
+
+// The same way as a jump gate: chosen, F3, and out of the hole that belongs to it.
+RE_TEST_DATA(data_jump_hole_leads_to_its_system) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, false);
+    voyage.launch("Li01_to_Li03_hole");
+    const int hole = voyage.space().sector().find("Li01_to_Li03_hole");
+    check(hole >= 0 && fl::place_kind(voyage.space().sector().things[static_cast<size_t>(hole)]) == fl::PlaceKind::Hole,
+          "a jump hole, not a gate");
+    voyage.space().select(hole);
+    voyage.press(fltest::kF3);
+    for (int i = 0; i < 1200 && fl::same_name(voyage.space().sector().system, "Li01"); ++i) voyage.advance(0.1);
+    check(fl::same_name(voyage.space().sector().system, "Li03"), "through it into " + voyage.space().sector().system);
+    const int out = voyage.space().sector().find("Li03_to_Li01_hole");
+    check(out >= 0 && fl::length(voyage.space().sector().things[static_cast<size_t>(out)].object.position -
+                                 voyage.space().ship().position) < 5000,
+          "out of the hole on the other side");
+}

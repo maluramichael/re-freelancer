@@ -19,7 +19,7 @@ constexpr float kPad = 0.02f, kGap = 0.04f, kListWide = 0.6f, kRow = 0.03f;
 constexpr std::uint32_t kPanel = 0xE60B1016u, kGrid = 0x24A0C0D0u, kText = 0xFFD8E4ECu, kDim = 0xFF76848Eu,
                         kChosen = 0xFFFFFFFFu, kChosenRow = 0x60408070u, kShipColor = 0xFFFF6A50u;
 // By PlaceKind.
-constexpr std::uint32_t kColors[] = {0xFF58B894u, 0xFFD0D4DCu, 0xFF80D0E8u, 0xFFE8A848u,
+constexpr std::uint32_t kColors[] = {0xFFFFD040u, 0xFF58B894u, 0xFFD0D4DCu, 0xFF80D0E8u, 0xFFE8A848u,
                                      0xFFB880E0u, 0xFF5878A8u, 0xFFF8D878u, 0xFF000000u};
 
 std::uint32_t color_of(PlaceKind kind) {
@@ -79,11 +79,13 @@ std::string lane_name(const Sector& sector, const Texts& texts, const Thing& end
 std::string thing_name(const Texts& texts, const Thing& thing, bool german) {
     // the rings carry no name of their own
     if (same_name(thing.type, "TRADELANE_RING")) return german ? "Handelsroute" : "Trade lane";
+    if (same_name(thing.type, kWaypoint)) return german ? "Wegpunkt" : "Waypoint";
     const std::string name = texts.name(thing.object.name);
     return name.empty() ? thing.object.nickname : name;
 }
 
 PlaceKind place_kind(const Thing& thing) {
+    if (same_name(thing.type, kWaypoint)) return PlaceKind::Waypoint;
     if (same_name(thing.type, "SUN")) return PlaceKind::Sun;
     if (same_name(thing.type, "PLANET")) return PlaceKind::Planet;
     if (same_name(thing.type, "TRADELANE_RING")) return PlaceKind::Lane;
@@ -141,7 +143,7 @@ void NavMap::draw_symbol(Painter& painter, PlaceKind kind, const Box& box) const
     const std::uint32_t color = color_of(kind);
     if (kind == PlaceKind::Planet || kind == PlaceKind::Sun)
         painter.picture(box, disc_, color);
-    else if (kind == PlaceKind::Gate)
+    else if (kind == PlaceKind::Gate || kind == PlaceKind::Waypoint)
         painter.picture(box, diamond_, color);
     else if (kind == PlaceKind::Ring || kind == PlaceKind::Hole)
         painter.picture(box, ring_, color);
@@ -176,7 +178,7 @@ void NavMap::draw_lanes(const Plot& plot) const {
 }
 
 void NavMap::draw_marks(const Plot& plot) const {
-    static constexpr float kSizes[] = {0.032f, 0.022f, 0.018f, 0.026f, 0.024f, 0, 0.042f, 0};  // by PlaceKind
+    static constexpr float kSizes[] = {0.026f, 0.032f, 0.022f, 0.018f, 0.026f, 0.024f, 0, 0.042f, 0};  // by PlaceKind
     const Sector& sector = plot.space.sector();
     for (size_t i = 0; i < sector.things.size(); ++i) {
         const Thing& thing = sector.things[i];
@@ -222,7 +224,8 @@ void NavMap::draw_names(const Plot& plot) const {
         plot.painter.fill({box.x + box.w - line, box.y, line, box.h}, kChosen);
         write(thing, kChosen);
     }
-    for (const PlaceKind kind : {PlaceKind::Planet, PlaceKind::Station, PlaceKind::Gate, PlaceKind::Hole})
+    for (const PlaceKind kind :
+         {PlaceKind::Waypoint, PlaceKind::Planet, PlaceKind::Station, PlaceKind::Gate, PlaceKind::Hole})
         for (size_t i = 0; i < sector.things.size(); ++i)
             if (static_cast<int>(i) != target && place_kind(sector.things[i]) == kind)
                 write(sector.things[i], color_of(kind));

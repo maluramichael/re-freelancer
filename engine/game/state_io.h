@@ -100,6 +100,7 @@ inline void io(Archive& a, Reputation& v) {
     a(v.standing);
 }
 // The player as they are; the mission and its own state are the save's business, not part of themselves.
+// Reputation and job are not here: they live in the fight and the voyage and only the save file has them.
 inline void io(Archive& a, PlayerState& v) {
     a(v.money, v.ship, v.base, v.cargo, v.rank, v.equipment, v.done);
 }

@@ -41,5 +41,13 @@ How the original does something is looked up in a private Ghidra repository, `re
 | `use_animation` of an `[InternalFX]` starts at once and runs for ever | `common.dll` `0x0629fcc0`, `0x062b7d90` | read from the code |
 | The bay of a ship counts who opened it; it opens when cargo is thrown out and closes after the motion and `JETTISON_CLEARANCE_TIME` | `common.dll` `0x062b2aa0`, `0x062b2c10`; `freelancer.exe` `0x005467e0`, `0x00545050`; `server.dll` `0x06d020d0` | read from the code |
 | A gun turns around the y axis of its hardpoint and lifts its barrel with its own joint, towards the point its ship aims at | `common.dll` `0x06297120` | read from the code |
+| Offers of a job board are made on landing: a random number between both values of `num_offers`, at most `max(20, 2 * number)` tries, faction by weight | `content.dll` `0x06f047e0`, `0x06f042d0`, `0x06f04450` | read from the code |
+| A faction offers jobs only if the player's standing with it is above -0.2 | `content.dll` `0x06f35140` | read from the code |
+| Difficulty of an offer: the value of `RankDiff.ini` for the state of the story, divided and multiplied by 1.3689 cubed, cut to the band of the base; a cosine makes the easier part likelier | `content.dll` `0x06f4ad60` | read from the code |
+| One mission at a time, refused with text 1840 | `content.dll` `0x06eb4ba0`, `0x06f487d0` | read from the code |
+| The leaf of the vignette tree is chosen by weight, then one of the ways to it, then one wording per node | `content.dll` `0x06f9cb00`, `0x06f9d2b0`, `0x06f9e1f0`, `0x06f9e9b0` | read from the code |
+| A wave: for every rank the formation size whose cost is nearest to the difficulty, then one rank by a weight for the size | `content.dll` `0x06f98780` | read from the code |
+| Share of the difficulty per wave, for ships and for solars | `content.dll` `0x06f9b790`, `0x06f9a700` | read from the code |
+| Which hostile faction and which zone an offer takes | | not read: our engine takes an enemy of the client that flies in the system and any fitting zone |
 
 The formats behind these are described in [formate.md](formate.md).

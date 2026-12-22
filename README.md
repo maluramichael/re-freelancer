@@ -28,17 +28,18 @@ The pictures are drawn by this engine from the original game data. The art in th
 
 - **The story, missions 1 to 13.** A test autopilot that only gives the orders a player has flies each of them to success, the first three in a row, the others each started on its own: 1 to 8 with the starting ship, 10 to 13 with the Anubis (sold from level 16). Mission 9 still needs the best civilian ship, far better than a player would own by then. The flight of mission 10 is not stable yet: it passes on one of our test machines and runs out of time on another.
 - **Flight and combat.** Mouse and keyboard, chase camera or cockpit, guns, beams, missiles, mines and countermeasures, computer pilots, loot and a tractor beam, standing with the factions.
-- **Space.** All star systems with their planets and stations, docking, trade lanes, jump gates, asteroid fields and nebulae, a map of the system, the game's sounds.
-- **Bases.** Rooms with their people, rumors in the bar, commodity trade, the dealers for equipment and ships.
+- **Space.** All star systems with their planets and stations, docking, trade lanes, jump gates and jump holes, asteroid fields and nebulae, a map of the system, the game's sounds.
+- **Bases.** Rooms with their people, rumors in the bar, the job board with its random missions once the story is over, commodity trade, the dealers for equipment and ships.
 - **Front end.** Intro films, main menu, options, music, save and load.
 - **Launcher and setup**, and drawing with Direct3D 9 or in software.
 
 ## What is missing
 
 - It is not a finished game. The whole story in one run is not shown yet, and a flight by the test autopilot does not show that a mission is comfortable for a person.
-- No scene scripts or cut scenes, no job board, no free play after the campaign.
-- Jump holes, levels of detail and the particle effects of stations and jumps are open.
-- A save does not keep your standing with the factions yet.
+- No scene scripts or cut scenes, no end credits.
+- No jobs between the story missions: the next mission starts as soon as one is done.
+- Weapon platforms do not shoot yet.
+- Levels of detail and the particle effects of stations and jumps are open.
 - No joystick. The trade lane speed is an estimate.
 
 ## Install

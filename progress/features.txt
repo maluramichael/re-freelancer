@@ -45,7 +45,7 @@ Space | Head-up display | data_front_end_flies
 Space | Collisions | zones_know_what_they_hold,data_autopilot_flies_from_base_to_base
 Space | Docking | data_autopilot_flies_from_base_to_base
 Space | Trade lanes and jump gates | data_autopilot_flies_from_base_to_base
-Space | Jump holes | -
+Space | Jump holes | data_jump_hole_leads_to_its_system
 Space | Navigation map | data_nav_map_sets_the_target,data_nav_map_docks,data_d3d9_matches_software_in_the_cockpit
 Space | Sounds of engine, cruise, docking, lanes, targets and base buttons | data_engine_and_weapons_name_sounds_that_decode,data_flight_sounds_are_heard_when_they_happen,data_flight_engine_loops_follow_the_ship,data_voyage_is_heard,data_front_end_flies
 
@@ -55,7 +55,7 @@ Bases | People in the rooms and their motions | data_the_people_of_manhattan_sta
 Bases | Conversations | data_the_bar_of_manhattan_has_something_to_tell,plain_words_of_an_infocard
 Bases | Commodity trade | trading_needs_money_room_and_goods,data_new_player_and_market_of_manhattan
 Bases | Ships and equipment dealer | dealer_buying_needs_money_rank_room_and_limits,dealer_mounting_follows_the_type_of_the_hardpoint,dealer_ship_takes_the_old_one_in_part_payment,dealer_screens_are_drawn,data_every_base_lists_its_dealers_goods,data_a_bought_gun_shoots_in_flight,data_a_bought_ship_flies
-Bases | Job board | -
+Bases | Job board | job_pay_and_difficulty_follow_their_curves,job_waves_cost_what_the_table_says,job_offers_come_from_who_likes_the_player,data_job_boards_offer_jobs,data_job_kill_all_ships,data_job_bounty,data_job_bring_back_the_cargo,data_job_destroy_a_station,data_job_refused_aborted_and_saved,data_job_lost_with_the_ship
 
 Combat | Weapons, shields and damage | battle_shield_takes_the_hits_before_the_hull,battle_shield_comes_back_and_weapons_differ,battle_guns_need_energy_and_aim_within_their_cone,data_ships_of_a_fight,data_voyage_fights,data_voyage_ship_destroyed
 Combat | Beam weapons, missiles, mines and countermeasures | beam_ribbons_run_back_from_the_head_and_face_the_eye,data_beams_of_beam_effects_ini,data_a_laser_shot_is_drawn_as_its_beam,missile_flies_to_its_target_and_bursts,countermeasures_draw_a_missile_away,mine_is_dropped_behind_seeks_and_spares_its_owner_for_a_while,data_missiles_mines_and_countermeasures
@@ -70,7 +70,7 @@ Story | Missions M09 (with the best civilian ship) and M10 (with the Anubis) flo
 Story | M03 flown by the autopilot | data_story_m03_flown,data_story_m03_escort_opens_fire
 Story | M04 flown by the autopilot | data_story_m04_flown_from_the_start
 Story | M11 to M13 flown to their end with the Anubis | data_story_m11_flown,data_story_m12_flown,data_story_m13_flown
-Story | Free play after the campaign | -
+Story | Free play after the campaign | data_free_play_after_the_story
 
 Extras | Launcher | launcher_covers_every_switch_and_setting,launcher_arguments_survive_the_command_line
 Extras | Installer | setup_refuses_a_folder_without_the_game,data_setup_accepts_the_installation,data_program_takes_the_folder_from_its_ini

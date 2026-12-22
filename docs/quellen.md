@@ -49,3 +49,35 @@ FL Explorer, FL Mod Manager, HardCMP, FLModelTool und die MilkShape-Exporter: nu
 ## Server und Hooks
 
 Für uns Nachschlagewerke zu Spielverhalten und Protokoll, weil sie am Original ansetzen: [FLHook](https://github.com/TheStarport/FLHook) (GPL-3.0, archiviert), [Freelancer Open Server](https://github.com/TheStarport/Freelancer-Open-Server) (keine Lizenz, 2020, experimentell), [FLUF](https://codeberg.org/TheStarport/FLUF) (AGPL-3.0), [FLSDK](https://codeberg.org/TheStarport/FLSDK) (keine Lizenzdatei, Header für die Originalprogramme), [flplusplus](https://github.com/TheStarport/flplusplus) (BSD-3-Clause, spielt unter anderem THN-Szenen ab).
+
+## Walkthroughs, manual and videos
+
+Read on 2026-12-22 for [loesungsweg.md](loesungsweg.md) (FRL-5703). Everything here is protected by copyright: we read it and write our own words, nothing of it is in this repository. The letters are the marks used there.
+
+| Mark | Source | What it covers, how far to trust it |
+|---|---|---|
+| G | [Freelancer: Sybex Official Strategies & Secrets](https://archive.org/details/Freelancer_Guide), Sybex 2003, ISBN 0-7821-4187-0, 258 pages as a scan | official guide, chapters 7 and 8 hold the 13 missions with requirements and pay. The text recognition garbles amounts, read them from the page images |
+| C | cjm, version 1.0, 2004: [SWAT Portal](https://swat-portal.com/forum/cms/wiki/freelancer/walkthrough/), same text at [Christ Centered Gamer](https://www.christcenteredgamer.com/reviews/faqs/freelancer-walkthrough-and-guide-pc) | all missions, short and careful. Two addresses, one source |
+| T | tommykids2000: [Cheatbook](https://www.cheatbook.de/wfiles/freelancer.htm), same text at [dogecandy](http://dogecandy.com/walkthroughs/freelancer-2) | all missions, with letters from readers, tables of ships and weapons |
+| none | [CheatsCorner](https://www.cheatscorner.de/database/pc/gamefaqs/301-freelancer_komplettloesung.html), German, 2003-04-18 | all missions, evidently made from T, so not a second confirmation |
+| F | Freelancer Fandom wiki, [Mission 1](https://freelancer.fandom.com/wiki/Mission_1) to [Mission 13](https://freelancer.fandom.com/wiki/Mission_13) | ship counts, names, pay, standing changes. Mission 11 is unfinished, 12 and 13 are short |
+| V | [The Storyline (all missions and cutscenes)](https://www.youtube.com/watch?v=ZqrMdUpE7kM), The Playing Dutchman, 2016, 5:46:10 | plays the campaign with the original look, chapter per mission. Checked in still frames only |
+
+**Manual:** [Freelancer manual](https://archive.org/details/freelancer-manual), Microsoft and Digital Anvil 2002, English, read as recognised text. There are also a [German](https://archive.org/details/freelancer-manual-german) and a [French](https://archive.org/details/freelancer-manual-french) one, seen only.
+
+**More videos**, known only by title and chapter list:
+
+- [Whole campaign, N0mad](https://www.youtube.com/watch?v=JqtNN2-J1yc) with the HD mod, chapters; its numbering is one off from mission 7 on.
+- [Freelancer (Original) (Full Game)](https://www.youtube.com/watch?v=zpTCBJeaI4Q), 6:59:43, chapters up to mission 8.
+- [Whole campaign without commentary, TheBaldMan](https://www.youtube.com/watch?v=Zorh5siW5Bs) with an HD mod, 7:55 hours, chapters by scene.
+- [All cutscenes](https://www.youtube.com/watch?v=XfWxblbX210), 1:32:55.
+
+**Threads about faults of the original:**
+
+- [Mission 3 stands still, Lancers Reactor](http://lancersreactor.com/viewtopic.php_f=3_t=16073): neutral Valkyries, audio codec as the cause.
+- [No mission after number 3, Starport](https://the-starport.com/forums/topic/2263/freelancer-mission-glitch): patch 1.1 in the middle of a campaign, repair in the save.
+- [Juni does not call in mission 3, Starport](https://the-starport.com/forums/topic/5518/help-for-mission-03-error-freelancer-original-story/1): modded game, unsolved.
+- [Shinkaku refuses to let you dock, Lancers Reactor](http://lancersreactor.com/viewtopic.php_f=3_t=30748): standing with Samura.
+- [Generators of the Dyson sphere, Lancers Reactor](https://lancersreactor.com/viewtopic.php_f=16_t=9998): several players on the last mission.
+
+**Not read**, because the sites refuse automated access: the walkthroughs on GameSpot and GameFAQs (one of them is T), threads on Neoseeker and Neowin, PCGamingWiki. The readme of the original was not found as a document.

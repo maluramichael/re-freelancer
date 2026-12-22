@@ -27,6 +27,7 @@ The analysis of the original lives in its own private repository `re-freelancer-
 | | |
 |---|---|
 | Plan, Quellen, Formate, Stand | Index `docs/README.md` |
+| Weg durch die Kampagne | `docs/loesungsweg.md`: je Mission Ziele, Reihenfolge, Fallen, bekannte Fehler des Originals |
 | Engine | `engine/`, `app/` (freelancer.exe), `launcher/` (re-freelancer-launcher.exe), `tests/` (freelancer_test.exe), Schichten in `docs/architecture.md` |
 | Gemeinsamer Code | anvil, per FetchContent auf festem Tag in `CMakeLists.txt`, nie auf master (`tools/anvil_bump.py`) |
 | Bauen und testen | `pwsh -File tools/build.ps1` (VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, Tests gegen `.local/game` |

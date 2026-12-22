@@ -6,6 +6,7 @@
 | [formate.md](formate.md) | Datenformate: belegt und offen |
 | [quellen.md](quellen.md) | vorhandene Arbeiten und ihre Lizenzen |
 | [original.md](original.md) | the original program: private Ghidra repository and findings (English) |
+| [loesungsweg.md](loesungsweg.md) | the way through all 13 story missions: goals, order, traps, known faults of the original, with evidence (English) |
 | [architecture.md](architecture.md) | Schichten und Datenfluss (englisch) |
 | [installer.md](installer.md) | Setup: Ablauf, Spielordner, Testschalter, Release |
 

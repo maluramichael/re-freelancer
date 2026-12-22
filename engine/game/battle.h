@@ -25,6 +25,7 @@ struct Orders {
     bool cruise = true;  // of Goto: may use the cruise engine
 };
 
+// A member added here or to ShipSpec goes into the save too: game/state_io.h.
 struct Fighter {
     ShipSpec spec;
     int side = 0;

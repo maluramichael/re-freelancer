@@ -160,7 +160,7 @@ void Job::start_pre_battle() {
     phase_ = Phase::PreBattle;
     since_ = space_.time();
     const bool hunt = offer_.kind == JobKind::Assassinate;
-    int waves =
+    const int waves =
         hunt ? (offer_.has("pre_battle_non_target_wave") ? 1 : 0) : 1 + (offer_.has("pre_battle_wave_2") ? 1 : 0);
     if (hunt && offer_.has("target_spawns_at_pre_battle")) {
         bring_target(first_place_);
@@ -234,32 +234,41 @@ void Job::hear(const std::vector<BattleEvent>& events) {
     }
 }
 
-void Job::go_on() {
-    const bool there = from(goal()) < kArrive;
-    if (phase_ == Phase::Travel && there) {
-        if (offer_.has("pre_battle"))
-            start_pre_battle();
-        else
-            start_battle();
-    } else if (phase_ == Phase::PreBattle) {
-        const size_t escorts = ships_.size() - (target_ ? 1 : 0);
-        const Fighter* target = target_ ? skirmish_.battle().find(target_) : nullptr;
-        const bool beaten = !target || target->hull <= target->spec.hull * (kFleeHull + 0.01f);
-        const bool runs = (target || offer_.has("pre_battle_wave_runs")) && space_.time() - since_ > kReinforceAfter;
-        if ((!escorts && beaten) || runs) flee();
-    } else if (phase_ == Phase::Chase && there) {
-        start_battle();
-    } else if (phase_ == Phase::Battle) {
-        if (!reinforced_ && (space_.time() - since_ > kReinforceAfter || (ships_.empty() && !target_dead_)))
-            reinforce();
-        if (!won()) return;
-        if (offer_.loot.empty()) {
-            outcome_ = Outcome::Done;
-            return;
-        }
-        phase_ = Phase::Loot;
-        crate_hull_ = kCrateHull;
+// The escorts are beaten and the target has had enough, or whoever runs has fought long enough.
+bool Job::first_fight_over() {
+    const Fighter* target = target_ ? skirmish_.battle().find(target_) : nullptr;
+    const bool runs = target || offer_.has("pre_battle_wave_runs");
+    if (runs && space_.time() - since_ > kReinforceAfter) return true;
+    if (target && target->hull > target->spec.hull * (kFleeHull + 0.01f)) return false;
+    return ships_.size() == (target_ ? 1u : 0u);
+}
+
+void Job::fight_on() {
+    const bool waited = space_.time() - since_ > kReinforceAfter;
+    if (!reinforced_ && (waited || (ships_.empty() && !target_dead_))) reinforce();
+    if (!won()) return;
+    if (offer_.loot.empty()) {
+        outcome_ = Outcome::Done;
+        return;
     }
+    phase_ = Phase::Loot;
+    crate_hull_ = kCrateHull;
+}
+
+void Job::go_on() {
+    if (phase_ == Phase::PreBattle) {
+        if (first_fight_over()) flee();
+        return;
+    }
+    if (phase_ == Phase::Battle) {
+        fight_on();
+        return;
+    }
+    if (phase_ == Phase::Loot || from(goal()) >= kArrive) return;
+    if (phase_ == Phase::Travel && offer_.has("pre_battle"))
+        start_pre_battle();
+    else
+        start_battle();
 }
 
 void Job::watch_loot() {

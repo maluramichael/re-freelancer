@@ -67,15 +67,18 @@ JobText phrases(const IniEntry& entry, size_t from) {
     return text;
 }
 
+// Written as a word or, in a binary file, as a value of its own type.
+bool is_false(const IniEntry& entry) {
+    if (word_at(entry, 0) == "false") return true;
+    return !entry.values.empty() && entry.values[0].type == IniValue::Type::Bool && !entry.values[0].integer;
+}
+
 void read_node_entry(const IniEntry& entry, JobNode& node) {
     const std::string name = lower(entry.name);
     if (name == "child_node") node.children.push_back(static_cast<int>(number_at(entry, 0)));
     if (name == "nickname") node.decision = word_at(entry, 0);
     if (name == "documentation") node.flag = word_at(entry, 0);
-    if (name == "implemented")
-        node.implemented =
-            word_at(entry, 0) != "false" &&
-            !(!entry.values.empty() && entry.values[0].type == IniValue::Type::Bool && !entry.values[0].integer);
+    if (name == "implemented") node.implemented = !is_false(entry);
     if (name == "offer_group") node.offers = names_of(entry);
     if (name == "hostile_group") node.hostiles = names_of(entry);
     if (name == "allowable_zone_types") node.zones = names_of(entry);
@@ -136,6 +139,9 @@ void read_solars(const Install& install, JobBook& book) {
         }
         book.solars.push_back(std::move(solar));
     }
+}
+
+void read_formations(const Install& install, JobBook& book) {
     for (const IniSection& section : sections(install, "RANDOMMISSIONS/SolarFormations.ini")) {
         if (!same_name(section.name, "SolarFormation")) continue;
         JobFormation formation;
@@ -145,6 +151,9 @@ void read_solars(const Install& install, JobBook& book) {
                     .push_back({number_at(entry, 2), number_at(entry, 3), number_at(entry, 4)});
         book.formations.push_back(std::move(formation));
     }
+}
+
+void read_critical_loot(const Install& install, JobBook& book) {
     for (const IniSection& section : sections(install, "RANDOMMISSIONS/VignetteCriticalLoot.ini")) {
         if (!same_name(section.name, "critical_loot")) continue;
         JobLoot loot;
@@ -267,6 +276,8 @@ JobBook load_job_book(const Install& install) {
     read_tables(install, book);
     read_tree(install, book);
     read_solars(install, book);
+    read_formations(install, book);
+    read_critical_loot(install, book);
     read_groups(install, book);
     return book;
 }

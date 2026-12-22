@@ -17,6 +17,8 @@ constexpr float kRefuses = -0.2f;        // who feels like this offers nothing (
 constexpr float kEnemies = -0.6f;        // assumed: the groups another one fights, as everywhere in the engine
 constexpr float kPlatformShare = 0.25f;  // of the difficulty, for the platforms beside something else
 
+enum class SolarKind { Station, Platform };
+
 // What the placeholders of a sentence stand for, by their letter and number.
 struct Words {
     std::vector<std::uint32_t> groups, solars, loot, zones;
@@ -30,10 +32,19 @@ const T* at(const std::vector<T>& list, size_t i) {
     return i < list.size() ? &list[i] : nullptr;
 }
 
-std::string placeholder(const Texts& texts, const Words& words, char kind, size_t index, std::uint32_t form) {
+// What stands behind a %: the letter, the number of the thing and the grammatical form.
+struct Slot {
+    char kind = 0;
+    size_t index = 0;
+    std::uint32_t form = 0;
+};
+
+std::string placeholder(const Texts& texts, const Words& words, const Slot& slot) {
+    const char kind = slot.kind;
+    const size_t index = slot.index;
     const auto table = [&](const std::vector<std::uint32_t>& list, std::uint32_t first, std::uint32_t step) {
         const std::uint32_t* name = at(list, index);
-        return name ? texts.name(first + form * step + *name) : std::string();
+        return name ? texts.name(first + slot.form * step + *name) : std::string();
     };
     if (kind == 'F') return table(words.groups, kGroupNames, kStep);
     if (kind == 'I') return table(words.solars, kSolarNames, kStep);
@@ -69,7 +80,7 @@ std::string filled(const Texts& texts, const std::string& text, const Words& wor
             form = static_cast<std::uint32_t>(text[i + 2] - '0');
             i += 2;
         }
-        out += placeholder(texts, words, kind, index, form);
+        out += placeholder(texts, words, {kind, index, form});
     }
     return out;
 }
@@ -82,9 +93,9 @@ struct Draft {
     const JobLoot* loot = nullptr;
     std::string first, last;
 
-    std::uint32_t solar(bool big) const {
+    std::uint32_t solar(SolarKind kind) const {
         for (const JobTarget& target : offer.solars)
-            if (target.big == big) return target.name;
+            if (target.big == (kind == SolarKind::Station)) return target.name;
         return 0;
     }
 
@@ -95,8 +106,8 @@ struct Draft {
         };
         if (argument == "offer_group") group(offer.group);
         if (argument == "hostile_group") group(offer.hostile);
-        if (argument == "big_solar") words.solars.push_back(solar(true));
-        if (argument == "other_solar") words.solars.push_back(solar(false));
+        if (argument == "big_solar") words.solars.push_back(solar(SolarKind::Station));
+        if (argument == "other_solar") words.solars.push_back(solar(SolarKind::Platform));
         if (argument == "critical_loot") words.loot.push_back(loot ? loot->name : 0);
         if (argument == "offer_base") words.bases.push_back(ask.texts.name(ask.base_name));
         if (argument == "mission_difficulty") words.numbers.push_back(shown_difficulty(offer.difficulty));
@@ -194,11 +205,13 @@ const T* any(const std::vector<T>& list, Dice& dice) {
 }
 
 // A solar of the group for this difficulty; without one for exactly it the nearest easier one.
-const JobSolar* pick_solar(const Draft& draft, bool big, float difficulty, Dice& dice) {
+const JobSolar* pick_solar(const Draft& draft, SolarKind kind, float difficulty, Dice& dice) {
     std::vector<const JobSolar*> right;
     const JobSolar* easier = nullptr;
     for (const JobSolar& solar : draft.ask.book.solars) {
-        if (solar.big != big || (!solar.groups.empty() && !solar.groups.count(draft.offer.hostile))) continue;
+        if (solar.big != (kind == SolarKind::Station) ||
+            (!solar.groups.empty() && !solar.groups.count(draft.offer.hostile)))
+            continue;
         if (!solar.only_in.empty() && draft.zone->kind == "open") continue;
         if (difficulty >= solar.low && difficulty <= solar.high) right.push_back(&solar);
         if (solar.high <= difficulty && (!easier || solar.high > easier->high)) easier = &solar;
@@ -225,7 +238,7 @@ bool place_solars(Draft& draft, Dice& dice) {
     const JobFormation* const* shape = any(shapes, dice);
     if (!shape) return false;
     if (big) {
-        const JobSolar* station = pick_solar(draft, true, offer.difficulty, dice);
+        const JobSolar* station = pick_solar(draft, SolarKind::Station, offer.difficulty, dice);
         if (!station) return false;
         offer.solars.push_back(placed(*station, (*shape)->big.front(), offer.difficulty));
     }
@@ -233,7 +246,7 @@ bool place_solars(Draft& draft, Dice& dice) {
     const auto spots = static_cast<int>((*shape)->defensive.size());
     // ponytail: one kind of platform for a place; its number is that of a main battle in content.dll 0x06f9bee0.
     const int count = std::min(spots, dice.between(1, 3));
-    const JobSolar* platform = pick_solar(draft, false, offer.difficulty * kPlatformShare, dice);
+    const JobSolar* platform = pick_solar(draft, SolarKind::Platform, offer.difficulty * kPlatformShare, dice);
     if (!platform || count <= 0) return false;
     for (int i = 0; i < count; ++i) {
         offer.solars.push_back(
@@ -327,7 +340,7 @@ bool fill_offer(Draft& draft, Dice& dice) {
 
 void JobOffer::io(Archive& a) {
     a(kind, base, system, zone, group, hostile, place, difficulty, pay, seed, flags);
-    std::uint32_t n = a.count(solars.size());
+    const std::uint32_t n = a.count(solars.size());
     if (a.loading()) solars.resize(n);
     for (JobTarget& solar : solars) a(solar.archetype, solar.loadout, solar.big, solar.hull, solar.offset, solar.name);
     a(loot, target, text, headline, reward, failure, objectives);

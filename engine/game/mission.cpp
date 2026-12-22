@@ -230,7 +230,7 @@ void MissionRunner::io(Archive& a) {
     for (size_t i = 0; i < triggers_.size(); ++i)
         fits(triggers_[i].watches.empty() || triggers_[i].watches.size() == mission_.triggers[i].conditions.size());
     // A talk points into the mission: written as the number of its dialog.
-    std::uint32_t talks = a.count(talks_.size());
+    const std::uint32_t talks = a.count(talks_.size());
     if (a.loading()) talks_.assign(talks, {});
     for (Talk& talk : talks_) {
         auto dialog = static_cast<std::uint32_t>(a.loading() ? 0 : talk.dialog - mission_.dialogs.data());

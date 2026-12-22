@@ -5,7 +5,7 @@ How the original does something is looked up in a private Ghidra repository, `re
 ## What is in it
 
 - 27 programs: `freelancer.exe` and every DLL with game code. `common.dll`, `content.dll`, `server.dll`, `remoteclient.dll`, `dalib.dll` and `flserver.exe` are from patch 1.1, the rest from the 1.0 disc (the patch does not change them).
-- 51399 functions, 14340 of them with a name, mostly from exports and class information.
+- 51399 functions, 15352 of them with a name: 14340 from exports, class information and first findings, 1012 added from strings, calls and vtables in `common.dll`, `content.dll`, `server.dll` and `freelancer.exe`. Each of those carries its evidence as a comment.
 - `freelancer.exe` is not copy protected and analyses like the DLLs.
 
 ## Findings
@@ -16,5 +16,12 @@ How the original does something is looked up in a private Ghidra repository, `re
 | Game id of a nickname (voice line nodes) | `common.dll` `0x0630d1f0` `CFLIDMaker::CreateStaticID`, export `CreateID` | read from the code |
 | Savegame cipher (`FLS1`), the same call encrypts and decrypts | `server.dll` `0x06d48b60` `FlsCipher` | read from the code |
 | Character file: load, create, save | `server.dll` `0x06d4a5d0`, `0x06d4b790`, `0x06d4ccd0` | assumption, from callers |
+| Mission scripts: one class per `Cnd_*` and `Act_*` key, created in one factory | `content.dll` `0x06ebb850` `ReadMissionTrigger` | read from the code |
+| Activating a trigger: reset, check the condition once without an event, run the actions at once if it already holds; a repeating trigger is armed again after its actions | `content.dll` `0x06eb82c0` `ActivateMissionTrigger` | read from the code |
+| Triggers switched on while an event is handed out wait until it has reached all others, they do not see that event | `content.dll` `0x06eb9af0` | read from the code |
+| `Cnd_Timer = a[, b[, RUN_ON_BASE or RUN_IN_SPACE_ONLY]]`: with `b` a random time between both | `content.dll` `0x06ec1590` | read from the code |
+| The timer stands still while the player is not in space, unless `RUN_ON_BASE` is set | `content.dll` `0x06ec1660` | assumption, from the keyword and the state it tests |
+| Third value of `Cnd_Destroyed`: `EXPLODE`, `SILENT`, `ALL`, `ALL_IGNORE_LANDING` | `content.dll` `0x06ec0b90` | read from the code |
+| Pilot blocks (gun, missile, evade, buzz, strafe, trail, formation): keys and their fields | `content.dll` `0x06f3a2d0` to `0x06f3bbd0` | read from the code |
 
 The formats behind these are described in [formate.md](formate.md).

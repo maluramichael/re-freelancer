@@ -81,6 +81,11 @@ std::vector<Pickup> LootField::step(Vec3 ship, float reach, float range) {
     return picked;
 }
 
+void LootField::remove(int id) {
+    crates_.erase(std::remove_if(crates_.begin(), crates_.end(), [id](const Crate& crate) { return crate.id == id; }),
+                  crates_.end());
+}
+
 void LootField::io(Archive& a) {
     a(crates_, next_);
 }

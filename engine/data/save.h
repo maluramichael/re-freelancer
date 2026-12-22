@@ -14,14 +14,16 @@ namespace fl {
 struct PlayerState {
     int money = 0;
     std::string ship = "ge_fighter";
-    std::string base;                  // where one stands or stood last
-    std::map<std::string, int> cargo;  // goods by nickname
-    int rank = 0;                      // what a dealer asks for before it shows its better goods
-    std::vector<Mounted> equipment;    // what the ship carries; empty: the flight chooses
-    std::vector<std::string> done;     // story missions finished, in the order they were
-    std::string mission;               // the story mission under way, "" between missions
-    std::string resume;                // the trigger that mission goes on at (its last Save act), "" before the first
-    Bytes state;                       // the whole mission at that Save act (game/story), empty if the save has none
+    std::string base;                         // where one stands or stood last
+    std::map<std::string, int> cargo;         // goods by nickname
+    std::map<std::string, float> reputation;  // by group, empty: that of a new game
+    int rank = 0;                             // what a dealer asks for before it shows its better goods
+    std::vector<Mounted> equipment;           // what the ship carries; empty: the flight chooses
+    std::vector<std::string> done;            // story missions finished, in the order they were
+    std::string mission;                      // the story mission under way, "" between missions
+    std::string resume;  // the trigger that mission goes on at (its last Save act), "" before the first
+    Bytes state;         // the whole mission at that Save act (game/story), empty if the save has none
+    Bytes job;           // the job from a board (game/job), empty without one
 
     // Is there something to continue: a base to stand on or a mission to go on with?
     bool loadable() const { return !base.empty() || !resume.empty(); }

@@ -118,6 +118,10 @@ The fleet adds ships with `Skirmish::add`, orders them through `Skirmish::battle
 | `data/market`, `game/trade` | what a base buys and sells, and the trader's list |
 | `data/dealer`, `game/outfit`, `game/dealer` | equipment and ships of the game with prices and hardpoint types, the rules of buying, selling and mounting, and the two dealers' list screens; `Voyage::refit` hands the ship as fitted to flight and fight |
 | `game/talk` | the people of the bar and what they tell |
+| `data/jobs` | the tables of the random missions: offers per base, pay, difficulty, the tree of choices with its texts, solars, loot, places |
+| `game/job_offer` | makes the offers of a base from a seed, with their texts filled in |
+| `game/job_board` | the board in the bar: list, words, accept and abort |
+| `game/job` | the job in flight: waypoint, fights, reinforcements, cargo, success and failure; `Voyage` (`voyage_jobs.cpp`) pays and moves the standing. Never beside a mission of the story |
 | `data/save` | the player's state, read from the game's new-player file and written when one lands, takes off, trades, reaches a save point of the mission or finishes it; with the missions done, the one under way and the state of its last save point |
 
 The autopilot calls nothing a player cannot: it selects targets and orders goto or dock. Drawing reads the space and never changes it.

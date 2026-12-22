@@ -34,12 +34,19 @@ void behind_cockpit(Scene& scene, size_t first) {
     std::rotate(front, middle, scene.draws.end());
 }
 
-const Asset* BattleView::model(const std::string& arch) {
+const Asset* BattleView::model(const std::string& arch, bool solar) {
     const auto found = models_.find(arch);
     if (found != models_.end()) return found->second.get();
     std::unique_ptr<Asset>& asset = models_[arch];
     try {
-        asset = load_ship_asset(find_ship(install_, arch));
+        if (solar) {
+            if (solars_.empty()) solars_ = load_archetypes(install_);
+            const auto known = solars_.find(lower(arch));
+            if (known == solars_.end()) throw std::runtime_error("unknown solar");
+            asset = load_asset(install_, known->second);
+        } else {
+            asset = load_ship_asset(find_ship(install_, arch));
+        }
     } catch (const std::exception& error) {
         std::printf("ship %s: %s\n", arch.c_str(), error.what());
     }
@@ -167,7 +174,7 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     for (const auto& entry : battle.fighters()) {
         const Fighter& ship = entry.second;
         if (entry.first == own || !ship.alive || ship.cloaked) continue;
-        const Asset* asset = model(ship.spec.arch);
+        const Asset* asset = model(ship.spec.arch, ship.spec.type == "solar");
         if (!asset) continue;
         const Mat4 hull = translation(ship.ship.position) * ship.ship.rotation;
         add_model(scene, asset->model, asset->materials, {hull, pose_of(ship, asset->model)});

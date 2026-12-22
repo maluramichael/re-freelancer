@@ -56,7 +56,7 @@ Read on 2026-12-22 for [loesungsweg.md](loesungsweg.md) (FRL-5703). Everything h
 
 | Mark | Source | What it covers, how far to trust it |
 |---|---|---|
-| G | [Freelancer: Sybex Official Strategies & Secrets](https://archive.org/details/Freelancer_Guide), Sybex 2003, ISBN 0-7821-4187-0, 258 pages as a scan | official guide, chapters 7 and 8 hold the 13 missions with requirements and pay. The text recognition garbles amounts, read them from the page images |
+| G | [Freelancer: Sybex Official Strategies & Secrets](https://archive.org/details/Freelancer_Guide), Sybex 2003, ISBN 0-7821-4187-0, 258 pages as a scan | official guide, chapters 7 and 8 hold the 13 missions with requirements and pay, chapter 9 the random missions (kinds, 2,500 m limit, pay by level). The text recognition garbles amounts, read them from the page images |
 | C | cjm, version 1.0, 2004: [SWAT Portal](https://swat-portal.com/forum/cms/wiki/freelancer/walkthrough/), same text at [Christ Centered Gamer](https://www.christcenteredgamer.com/reviews/faqs/freelancer-walkthrough-and-guide-pc) | all missions, short and careful. Two addresses, one source |
 | T | tommykids2000: [Cheatbook](https://www.cheatbook.de/wfiles/freelancer.htm), same text at [dogecandy](http://dogecandy.com/walkthroughs/freelancer-2) | all missions, with letters from readers, tables of ships and weapons |
 | none | [CheatsCorner](https://www.cheatscorner.de/database/pc/gamefaqs/301-freelancer_komplettloesung.html), German, 2003-04-18 | all missions, evidently made from T, so not a second confirmation |

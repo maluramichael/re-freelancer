@@ -12,7 +12,7 @@ namespace fl {
 namespace {
 
 // Virtual key codes, so that the logic also builds without windows.h. The keys are those of the original.
-constexpr int kEnter = 0x0D, kF5 = 0x74, kF9 = 0x78;
+constexpr int kEnter = 0x0D, kDelete = 0x2E, kF5 = 0x74, kF9 = 0x78;
 // The mouse turns the ship at full rate this far from the middle at the original's default sensitivity (50).
 constexpr float kMouseReach = 0.6f;
 constexpr int kDefaultSensitivity = 50;
@@ -61,6 +61,11 @@ void Voyage::set_player(PlayerState player) {
     player_ = std::move(player);
     if (player_.equipment.empty()) player_.equipment = load_mounted(install_, kMissionLoadout);
     refit();
+    if (!player_.reputation.empty()) skirmish_.reputation().standing.swap(player_.reputation);
+    player_.reputation.clear();
+    Bytes job;
+    job.swap(player_.job);
+    load_job(job);
 }
 
 void Voyage::refit() {
@@ -92,6 +97,8 @@ void Voyage::set_controls(const KeyBindings& keys, int mouse_sensitivity) {
 }
 
 void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
+    if (job_) job_->leave();
+    job_.reset();
     auto story = std::make_unique<Story>(*this, install_, texts_, name, mixer);
     story->set_german(german_);
     std::string system = story->start_system();
@@ -125,7 +132,10 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
 void Voyage::follow_on() {
     if (!story_ || story_->runner().outcome() != MissionOutcome::Succeeded) return;
     const std::string next = next_mission(story_->name());
-    if (next.empty()) return;
+    if (next.empty()) {
+        end_story();
+        return;
+    }
     auto story = std::make_unique<Story>(*this, install_, texts_, next, story_->mixer());
     story->set_german(german_);
     story->set_volume(story_->volume());
@@ -232,6 +242,11 @@ void Voyage::land(const std::string& base) {
         visit_.reset();
     }
     player_.base = base;
+    offers_.clear();
+    offers_made_ = false;
+    if (!story_) skirmish_.withdraw();  // who flew with a job is gone
+    if (job_) job_->landed(base);
+    settle_job();
     open_counter();
     save();
 }
@@ -243,6 +258,8 @@ void Voyage::save() const {
     state.mission.clear();
     state.resume.clear();
     state.state.clear();
+    if (const Reputation* reputation = skirmish_.known_reputation()) state.reputation = reputation->standing;
+    if (job_) state.job = job_->save();
     if (story_ && story_->runner().outcome() == MissionOutcome::Running) {
         state.mission = story_->name();
         state.resume = story_->saved();
@@ -263,13 +280,16 @@ void Voyage::note_outcome() {
 void Voyage::close_counter() {
     trade_.reset();
     talk_.reset();
+    board_.reset();
     dealer_.reset();
 }
 
 void Voyage::open_counter() {
     close_counter();
-    if (visit_ && same_name(visit_->room(), "Bar"))
+    if (visit_ && same_name(visit_->room(), "Bar")) {
         talk_ = std::make_unique<Talk>(load_patrons(install_, docked_), texts_);
+        open_board();
+    }
     if (visit_ && same_name(visit_->room(), "Equipment")) open_dealer(Dealer::Kind::Equipment);
     if (visit_ && same_name(visit_->room(), "ShipDealer")) open_dealer(Dealer::Kind::Ships);
     if (!visit_ || !same_name(visit_->room(), "Trader")) return;
@@ -326,6 +346,10 @@ void Voyage::pick(Point share) {
         save();
         return;
     }
+    if (board_ && board_->click(share)) {
+        act_on_board();
+        return;
+    }
     if (talk_ && talk_->click(share)) return;
     if (visit_) step(visit_->click(share));
 }
@@ -373,7 +397,9 @@ void Voyage::base_key(int code) {
     else if (dealer_ && dealer_->press(code, player_)) {
         refit();
         save();
-    } else if (!talk_ || !talk_->press(code))
+    } else if (board_ && board_->press(code))
+        act_on_board();
+    else if (!talk_ || !talk_->press(code))
         step(visit_->press(code));
 }
 
@@ -381,6 +407,10 @@ bool Voyage::view_key(int code) {
     const int modifiers = KeyBindings::modifiers(held_);
     if (keys_.matches(KeyAction::Map, code, modifiers)) map_.toggle();
     if (keys_.matches(KeyAction::Cockpit, code, modifiers)) view_.toggle_cockpit();
+    if (map_.open() && code == kDelete && job_) {
+        abort_job();
+        return true;
+    }
     if (!map_.press(code, space_)) return false;
     pilot_.reset();
     return true;
@@ -489,6 +519,8 @@ void Voyage::destroyed() {
         message_until_ = space_.time() + kMessageSeconds;
         return;
     }
+    if (job_) job_->fail();
+    settle_job();
     skirmish_.withdraw();
     skirmish_.repair();
     pilot_.reset();
@@ -530,8 +562,11 @@ void Voyage::tick() {
     if (!docked_.empty()) return;
     collect_loot();
     skirmish_.tick(space_, helm.trigger);
-    for (const Pickup& pickup : skirmish_.take_pickups())
+    for (const Pickup& pickup : skirmish_.take_pickups()) {
+        if (job_ && job_->take(pickup.item)) continue;  // the cargo of the job is no ware
         stow({player_.cargo, hold()}, skirmish_.loot_table(), pickup.item, pickup.count);
+    }
+    tick_job();
     Traffic traffic{skirmish_.fight(), skirmish_.player(), {}, helm.controls.thruster};
     if (story_) traffic.riders = story_->fleet().riders();
     effects_.tick(space_, traffic);
@@ -548,6 +583,7 @@ Scene Voyage::show(float aspect) {
 }
 
 void Voyage::advance(double seconds) {
+    clock_ += seconds;
     if (!docked_.empty()) {
         room_time_ += seconds;
         if (pilot_) undock();
@@ -628,19 +664,27 @@ void Voyage::draw_hud(Painter& painter) const {
         if (trade_) trade_->draw(painter, player_);
         if (dealer_) dealer_->draw(painter, player_);
         if (talk_) talk_->draw(painter);
+        if (board_) board_->draw(painter, job_ ? job_->objective() : "");
         visit_->draw(painter);
         if (story_) story_->draw(painter, view_);
+        draw_notice(painter);
         return;
     }
     if (map_.open()) {
         map_.draw(painter, space_);
         draw_status(painter);
+        if (job_)
+            painter.text({0.01f * w, 0.01f * h},
+                         job_->objective() + word("   Del: abort the mission", "   Entf: Einsatz abbrechen"), size,
+                         0xFFFFD040u);
         return;
     }
     draw_target(painter);
     skirmish_.draw_hud(painter, view_, space_);
     draw_status(painter);
     if (story_) story_->draw(painter, view_);
+    if (job_) job_->draw(painter, view_);
+    draw_notice(painter);
     if (mouse_flight_ || button_ || keys_.held(KeyAction::Fire, held_)) {
         const float x = 0.5f * w + pointer_x_ * 0.5f * h, y = 0.5f * h + pointer_y_ * 0.5f * h;
         painter.fill({x - 8, y - 1, 16, 2}, 0xC0FFFFFFu);

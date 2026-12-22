@@ -222,6 +222,10 @@ void Battle::set_cloaked(int id, bool cloaked) {
     if (Fighter* own = fighter(id)) own->cloaked = cloaked;
 }
 
+void Battle::set_hull(int id, float hull) {
+    if (Fighter* own = fighter(id); own && hull > 0) own->hull = own->spec.hull = hull;
+}
+
 void Battle::heal(int id, float share) {
     Fighter* own = fighter(id);
     if (!own || !own->alive) return;

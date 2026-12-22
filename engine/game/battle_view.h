@@ -55,7 +55,7 @@ private:
         int ship = 0;     // a muzzle flash stays on this ship, at `local`
         Vec3 local;
     };
-    const Asset* model(const std::string& arch);
+    const Asset* model(const std::string& arch, bool solar);  // of a ship, or of a solar that can be shot at
     ModelPose pose_of(const Fighter& ship, const Model& model);
     Playing start(const std::string& name, const Mat4& at);
     void burst(const Battle& battle, const BattleEvent& event);
@@ -68,6 +68,7 @@ private:
     Install install_;
     std::shared_ptr<EffectLibrary> library_;
     std::map<std::string, std::unique_ptr<Asset>> models_;
+    std::map<std::string, Archetype> solars_;               // read with the first one
     std::map<std::string, std::unique_ptr<Asset>> crates_;  // by model path
     GunView guns_;
     std::map<std::string, std::string> lasting_;  // equipment that keeps a part of its ship moving

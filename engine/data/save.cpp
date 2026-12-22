@@ -1,6 +1,7 @@
 #include "data/save.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <fstream>
 #include <stdexcept>
 
@@ -39,6 +40,7 @@ void parse_story(const IniSection& section, PlayerState& player) {
         if (same_name(entry.name, "resume")) player.resume = first;
         if (same_name(entry.name, "done")) player.done.push_back(first);
         if (same_name(entry.name, "state")) parse_hex(first, player.state);
+        if (same_name(entry.name, "job")) parse_hex(first, player.job);
     }
 }
 
@@ -49,10 +51,30 @@ void parse_player_entry(const IniEntry& entry, PlayerState& player) {
     if (same_name(entry.name, "ship_archetype")) player.ship = first.text;
     if (same_name(entry.name, "base")) player.base = first.text;
     if (same_name(entry.name, "rank")) player.rank = static_cast<int>(number(first));
+    // house = standing, group: as the original writes it
+    if (same_name(entry.name, "house") && entry.values.size() >= 2)
+        player.reputation[lower(entry.values[1].text)] = number(first);
     if (same_name(entry.name, "equip"))
         player.equipment.push_back({lower(first.text), entry.values.size() > 1 ? lower(entry.values[1].text) : ""});
     if (same_name(entry.name, "cargo") && entry.values.size() >= 2)
         player.cargo[lower(first.text)] += static_cast<int>(number(entry.values[1]));
+}
+
+std::string hex_lines(const char* key, const Bytes& bytes) {
+    std::string text;
+    for (size_t i = 0; i < bytes.size(); ++i) {
+        if (i % kStateLine == 0) text += std::string(key) + " = ";
+        text += kDigits[bytes[i] >> 4];
+        text += kDigits[bytes[i] & 15];
+        if (i % kStateLine == kStateLine - 1 || i + 1 == bytes.size()) text += "\n";
+    }
+    return text;
+}
+
+std::string standing_text(float standing) {
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.6f", static_cast<double>(standing));
+    return text;
 }
 
 }  // namespace
@@ -71,6 +93,8 @@ std::string player_text(const PlayerState& player) {
     std::string text = "[Player]\nmoney = " + std::to_string(player.money) + "\nship_archetype = " + player.ship + "\n";
     if (!player.base.empty()) text += "base = " + player.base + "\n";
     if (player.rank) text += "rank = " + std::to_string(player.rank) + "\n";
+    for (const auto& house : player.reputation)
+        text += "house = " + standing_text(house.second) + ", " + house.first + "\n";
     for (const Mounted& mounted : player.equipment)
         text += "equip = " + mounted.item + (mounted.hardpoint.empty() ? "" : ", " + mounted.hardpoint) + "\n";
     for (const auto& good : player.cargo) text += "cargo = " + good.first + ", " + std::to_string(good.second) + "\n";
@@ -78,19 +102,17 @@ std::string player_text(const PlayerState& player) {
     for (const std::string& name : player.done) text += "done = " + name + "\n";
     if (!player.mission.empty()) text += "mission = " + player.mission + "\n";
     if (!player.resume.empty()) text += "resume = " + player.resume + "\n";
-    for (size_t i = 0; i < player.state.size(); ++i) {
-        if (i % kStateLine == 0) text += "state = ";
-        text += kDigits[player.state[i] >> 4];
-        text += kDigits[player.state[i] & 15];
-        if (i % kStateLine == kStateLine - 1 || i + 1 == player.state.size()) text += "\n";
-    }
-    return text;
+    return text + hex_lines("state", player.state) + hex_lines("job", player.job);
 }
 
 PlayerState load_new_player(const Install& install) {
     const std::string path = resolve(install.root, "EXE/NewPlayer.FL");
     if (path.empty()) throw std::runtime_error("EXE/NewPlayer.FL is missing");
-    return parse_player(read_file(path));
+    PlayerState player = parse_player(read_file(path));
+    // ponytail: the file has standings of its own; a new game still starts as a citizen of Liberty (start_reputation),
+    // the flights of the story are proven with that.
+    player.reputation.clear();
+    return player;
 }
 
 bool write_player(const std::string& path, const PlayerState& player) {

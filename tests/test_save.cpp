@@ -22,10 +22,13 @@ RE_TEST(a_save_keeps_the_missions) {
     player.done = {"M01a", "M01b"};
     player.mission = "M02";
     player.resume = "some_trigger";
+    player.reputation = {{"li_n_grp", 0.91f}, {"fc_x_grp", -0.65f}};
+    player.job = {0x00, 0x7F, 0xFF};
     const fl::PlayerState back = read(fl::player_text(player));
     check(back.money == 77 && back.base == "Li01_02_Base" && back.cargo.at("commodity_gold") == 3, "the player");
     check(back.done == player.done && back.mission == "M02" && back.resume == "some_trigger", "the story");
     check(fl::player_text(back) == fl::player_text(player), "and written again, the same");
+    check(back.reputation == player.reputation && back.job == player.job, "the standings and the job");
     check(back.loadable(), "something to load");
 }
 

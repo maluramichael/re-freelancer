@@ -48,6 +48,7 @@ public:
     // `range` is how far the beam holds on to a crate.
     std::vector<Pickup> step(Vec3 ship, float reach, float range);
 
+    void remove(int id);
     void clear() { crates_.clear(); }
     void io(Archive& a);
     const std::vector<Crate>& crates() const { return crates_; }

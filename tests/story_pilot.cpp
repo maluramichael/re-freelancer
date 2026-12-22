@@ -1,5 +1,6 @@
 #include "story_pilot.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 
@@ -149,13 +150,17 @@ void Autopilot::in_space() {
 
 // With FREELANCER_PICTURES=<folder> what the screen shows now is written there.
 void Autopilot::picture(const std::string& name) const {
+    picture_of(voyage, pictures + "-" + name);
+}
+
+void picture_of(fl::Voyage& voyage, const std::string& name) {
     const char* folder = std::getenv("FREELANCER_PICTURES");
     if (!folder) return;
     fl::Scene scene = voyage.show(16.0f / 9);
     fl::TextCache texts([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
     fl::Painter painter(scene, texts, 1280, 720);
     voyage.draw_hud(painter);
-    fl::write_bmp(std::string(folder) + "/" + pictures + "-" + name + ".bmp", fl::render_software(scene, 1280, 720));
+    fl::write_bmp(std::string(folder) + "/" + name + ".bmp", fl::render_software(scene, 1280, 720));
 }
 
 // One line whenever the objective or the place changes.
@@ -224,6 +229,7 @@ void Autopilot::step() {
         aside_until = time + 3 + 2 * (losses_seen % 7);
     }
     time += 0.1;
+    if (!voyage.story()) return;  // the last mission has succeeded
     trace();
     log();
 }
@@ -265,6 +271,11 @@ void play_through(fl::Voyage& voyage, Autopilot& pilot, const std::string& missi
     while (pilot.time - start < kLongest && current(voyage) == mission &&
            voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
         pilot.step();
+    if (!voyage.story()) {  // the last mission: the story is over
+        const std::vector<std::string>& done = voyage.player().done;
+        re::test::check(std::find(done.begin(), done.end(), mission) != done.end(), mission + " flown to success");
+        return;
+    }
     const fl::MissionRunner& runner = voyage.story()->runner();
     re::test::check(
         // after the last mission there is no next one to go on with

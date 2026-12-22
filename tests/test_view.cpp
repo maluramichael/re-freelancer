@@ -1,6 +1,7 @@
 // The cockpit view and the map of a system.
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <string>
 
 #include "assets/ini.h"
@@ -162,11 +163,15 @@ RE_TEST_DATA(data_nav_map_sets_the_target) {
     check(voyage.map().open(), "F6 opens the map");
     flight.picture("map");
 
-    int kinds[8] = {};
-    for (const fl::Thing& thing : space.sector().things) ++kinds[static_cast<int>(fl::place_kind(thing))];
-    std::printf("     %d planets, %d stations, %d docking rings, %d gates, %d holes, %d lane rings\n", kinds[0],
-                kinds[1], kinds[2], kinds[3], kinds[4], kinds[5]);
-    check(kinds[0] >= 2 && kinds[1] >= 3 && kinds[2] >= 1 && kinds[3] >= 2 && kinds[5] >= 20, "the places of New York");
+    std::map<fl::PlaceKind, int> kinds;
+    for (const fl::Thing& thing : space.sector().things) ++kinds[fl::place_kind(thing)];
+    using fl::PlaceKind;
+    std::printf("     %d planets, %d stations, %d docking rings, %d gates, %d holes, %d lane rings\n",
+                kinds[PlaceKind::Planet], kinds[PlaceKind::Station], kinds[PlaceKind::Ring], kinds[PlaceKind::Gate],
+                kinds[PlaceKind::Hole], kinds[PlaceKind::Lane]);
+    check(kinds[PlaceKind::Planet] >= 2 && kinds[PlaceKind::Station] >= 3 && kinds[PlaceKind::Ring] >= 1 &&
+              kinds[PlaceKind::Gate] >= 2 && kinds[PlaceKind::Lane] >= 20,
+          "the places of New York");
 
     check(flight.click_on("Li01_to_Li02"), "the gate is on the map");
     check(flight.target() == "Li01_to_Li02", "a click sets the target: " + flight.target());

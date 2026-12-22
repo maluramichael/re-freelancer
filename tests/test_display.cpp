@@ -27,19 +27,58 @@ using re::test::check;
 
 constexpr bool kHidden = true;  // background mode
 
-// Share of the pixels where one colour channel differs by more than a little.
-double difference(const fl::Image& a, const fl::Image& b) {
+// Share of the pixels where one colour channel differs by more than `levels`.
+double share_off(const fl::Image& a, const fl::Image& b, int levels) {
     if (a.pixels.size() != b.pixels.size() || a.pixels.empty()) return 1.0;
     size_t different = 0;
     for (size_t i = 0; i < a.pixels.size(); ++i)
         for (int shift = 0; shift < 24; shift += 8)
             if (std::abs(static_cast<int>((a.pixels[i] >> shift) & 255u) -
-                         static_cast<int>((b.pixels[i] >> shift) & 255u)) > 12) {
+                         static_cast<int>((b.pixels[i] >> shift) & 255u)) > levels) {
                 ++different;
                 break;
             }
     return static_cast<double>(different) / static_cast<double>(a.pixels.size());
 }
+
+// What a scene from the game data may differ by. Exact equality is out of reach with a perspective correct, bilinear
+// picture: the card interpolates and filters with its own arithmetic (docs/architecture.md, "Two renderers").
+void check_nearly_equal(const fl::Image& card, const fl::Image& own) {
+    const double any = share_off(card, own, 0), more = share_off(card, own, 1), far_off = share_off(card, own, 12);
+    char text[120];
+    std::snprintf(text, sizeof(text), "off at all %.3f %%, by more than 1 level %.4f %%, by more than 12 %.4f %%",
+                  any * 100, more * 100, far_off * 100);
+    check(any < 0.15 && more < 0.002 && far_off < 0.0001, text);
+}
+
+// Two triangles without any game data. Positions are pixels of a 256x256 picture, so both renderers compute the same
+// corners from them (identity view and projection).
+struct Panel {
+    std::vector<fl::Vertex> vertices;
+    std::vector<std::uint16_t> indices{0, 1, 2, 0, 2, 3};
+
+    Panel(float left, float top, float right, float bottom, float depth, float repeat = 1) {
+        const auto corner = [&](float x, float y, float u, float v) {
+            vertices.push_back({{x / 128 - 1, 1 - y / 128, depth}, {0, 0, 1}, 0xFFFFFFFFu, u, v});
+        };
+        corner(left, top, 0, 0);
+        corner(right, top, repeat, 0);
+        corner(right, bottom, repeat, repeat);
+        corner(left, bottom, 0, repeat);
+    }
+    fl::Draw draw(std::uint32_t color, const fl::Image* texture = nullptr) const {
+        fl::Draw out;
+        out.vertices = vertices.data();
+        out.vertex_count = vertices.size();
+        out.indices = indices.data();
+        out.index_count = indices.size();
+        out.texture = texture;
+        out.color = color;
+        out.two_sided = true;
+        out.prelit = true;  // no light: the colour as it is
+        return out;
+    }
+};
 
 }  // namespace
 
@@ -85,6 +124,39 @@ RE_TEST(window_alt_enter_and_escape) {
     check(!window.pump(), "closing the window ends the program");
 }
 
+// What needs no arithmetic of the card's own is equal to the last bit: coverage with its top-left rule, corners between
+// pixels, the depth test and a texture shown one texel to one pixel.
+RE_TEST(d3d9_and_software_are_equal_where_they_can_be) {
+    const fl::Window window("test", 256, 256, kHidden);
+    std::string why;
+    const auto renderer = fl::D3d9Renderer::create(window.handle(), why);
+    if (!renderer) {
+        std::printf("     no comparison: %s\n", why.c_str());
+        return;
+    }
+    fl::Image checker{32, 32, {}};
+    for (std::uint32_t i = 0; i < 32 * 32; ++i)
+        checker.pixels.push_back((i + i / 32) % 2 ? 0xFF2060C0u : 0xFFE0A040u | i);
+    const auto compare = [&](const std::string& what, const fl::Scene& scene) {
+        fl::Image card;
+        check(renderer->draw(scene, 256, 256, &card), what + ": drawn and read back");
+        const double off = share_off(card, fl::render_software(scene, 256, 256), 0);
+        check(off == 0, what + ": pixels off " + std::to_string(off * 100) + " %");
+    };
+
+    const Panel back(10, 10, 200, 200, 0.75f), front(100.25f, 90.625f, 250.5f, 240.125f, 0.25f),
+        behind(50, 150, 150, 250, 0.9f), shared(200, 10, 250, 90, 0.75f), sliver(3.5f, 3.5f, 250.5f, 4.5f, 0.1f);
+    fl::Scene flat;
+    for (const Panel* panel : {&back, &front, &behind, &shared, &sliver})
+        flat.draws.push_back(panel->draw(0xFF000000u | static_cast<std::uint32_t>(flat.draws.size() + 1) * 0x2F4B13u));
+    compare("flat triangles", flat);
+
+    const Panel exact(16, 24, 48, 56, 0.5f), tiled(64, 24, 192, 152, 0.5f, 4);
+    fl::Scene textured;
+    textured.draws = {exact.draw(0xFFFFFFFFu, &checker), tiled.draw(0xFFFFFFFFu, &checker)};
+    compare("textures one texel to one pixel", textured);
+}
+
 // Direct3D 9 draws nearly the same picture as the software renderer. Without a device there is nothing to compare.
 RE_TEST_DATA(data_d3d9_matches_software) {
     const fl::ShipArch arch = fl::find_ship(fl::open_install(game_dir), "li_fighter");
@@ -104,8 +176,7 @@ RE_TEST_DATA(data_d3d9_matches_software) {
     }
     fl::Image picture;
     check(renderer->draw(scene, 1920, 1080, &picture), "drawn and read back");
-    const double share = difference(picture, fl::render_software(scene, 1920, 1080));
-    check(share < 0.01, "differing pixels: " + std::to_string(share * 100) + " %");
+    check_nearly_equal(picture, fl::render_software(scene, 1920, 1080));
 
     fl::Image after_reset;
     check(renderer->draw(scene, 640, 360) && renderer->draw(scene, 1920, 1080, &after_reset), "drawn after two resets");
@@ -126,8 +197,7 @@ RE_TEST_DATA(data_d3d9_matches_software_in_space) {
     }
     fl::Image picture;
     check(renderer->draw(scene, 1920, 1080, &picture), "drawn and read back");
-    const double share = difference(picture, fl::render_software(scene, 1920, 1080));
-    check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
+    check_nearly_equal(picture, fl::render_software(scene, 1920, 1080));
 }
 
 // The menu with its flat pictures and text over the scene, also after the textures were forgotten.
@@ -146,8 +216,7 @@ RE_TEST_DATA(data_d3d9_matches_software_in_the_menu) {
     const fl::Scene scene = front.frame(0.0, 1280, 720);
     fl::Image picture, again;
     check(renderer->draw(scene, 1280, 720, &picture), "drawn and read back");
-    const double share = difference(picture, fl::render_software(scene, 1280, 720));
-    check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
+    check_nearly_equal(picture, fl::render_software(scene, 1280, 720));
     renderer->forget_textures();
     check(renderer->draw(scene, 1280, 720, &again) && again.pixels == picture.pixels, "the same after forgetting");
 }
@@ -170,8 +239,7 @@ RE_TEST_DATA(data_d3d9_matches_software_in_flight) {
     const fl::Scene scene = front.frame(0.1, 1280, 720);
     fl::Image picture;
     check(renderer->draw(scene, 1280, 720, &picture), "drawn and read back");
-    const double share = difference(picture, fl::render_software(scene, 1280, 720));
-    check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
+    check_nearly_equal(picture, fl::render_software(scene, 1280, 720));
 }
 
 // The flight from the pilot's seat (a second depth layer) and with the map over it.
@@ -196,8 +264,7 @@ RE_TEST_DATA(data_d3d9_matches_software_in_the_cockpit) {
         const fl::Scene scene = front.frame(0.1, 1280, 720);
         fl::Image picture;
         check(renderer->draw(scene, 1280, 720, &picture), "drawn and read back");
-        const double share = difference(picture, fl::render_software(scene, 1280, 720));
-        check(share < 0.02, "differing pixels: " + std::to_string(share * 100) + " %");
+        check_nearly_equal(picture, fl::render_software(scene, 1280, 720));
     }
 }
 #endif

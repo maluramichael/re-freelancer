@@ -30,11 +30,34 @@ Dependencies point downwards only: `render` and `data` use `assets`, `assets` us
 
 ## Drawing
 
-`model_scene` turns a model and its materials into a `Scene`: vertices, indices, texture, colour and world matrix per draw, one view, one projection, one light. `system_scene` puts all bodies of a `Scenery` into one scene, placed in the world, with the sun at the origin as the light. A planet is built by `load_sphere` as an ordinary model, so nothing downstream knows about planets. Both renderers take the same scene, so a test compares their pictures pixel by pixel with a small tolerance. The software renderer is the fallback with GDI output and the reference that runs everywhere. `d3d9.dll` is loaded at run time.
+`model_scene` turns a model and its materials into a `Scene`: vertices, indices, texture, colour and world matrix per draw, one view, one projection, one light. `system_scene` puts all bodies of a `Scenery` into one scene, placed in the world, with the sun at the origin as the light. A planet is built by `load_sphere` as an ordinary model, so nothing downstream knows about planets. Both renderers take the same scene, so a test compares their pictures pixel by pixel ("Two renderers" below). The software renderer is the fallback with GDI output and the reference that runs everywhere. `d3d9.dll` is loaded at run time.
 
 The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with window messages, on macOS with SDL events.
 
 A draw marked `front` (the cockpit) comes after the world: both renderers clear the depth once before it and leave the fog off. So the cockpit can be grown around the eye, clear of the near plane, without anything outside cutting into it.
+
+## Two renderers
+
+The software renderer does what the card does, so that the pictures are as close as a test can ask for:
+
+- corners on a grid of 1/256 pixel, edge functions exact in double, top-left rule
+- one rounding to 8 bit at the end of a pixel; a backdrop is rounded before it is blended
+- bilinear weights in steps of 1/256
+- ambient light in 8 bit, as `D3DRS_AMBIENT` takes it
+- texture times colour, then fog; vertex colours are cut together with the triangle at the near plane
+- on the Direct3D side: the material colour of an unlit draw comes in through a second texture stage, because the card ignores the material without light
+
+`tests/test_display.cpp` asks for exact equality (no pixel off) for flat triangles and textures shown one texel to one pixel. Scenes from the game data may differ: by one level in up to 15 % of the pixels (measured: 0.7 to 10.7 %, most in flight where sky layers are blended over each other), by more than one level in up to 0.2 % (measured 0.07 %), by more than 12 levels in up to 0.01 % (measured 0.001 %). Measured on one NVIDIA card; other drivers may round differently.
+
+Exact equality in those scenes is not reachable with the fixed function pipeline, a perspective correct picture and bilinear filtering: the card interpolates, filters and converts to 8 bit with its own arithmetic (inferred from what is left after the steps above). The five points of the playbook for exact equality, measured here:
+
+| Point | Here |
+|---|---|
+| Snap corners to 1/16 pixel in both | Not used. Direct3D 9 transforms the corners itself and snaps to 1/256, so the software renderer does the same (1/16 on its side only was far worse). Snapping in both would move transform and light to the CPU. |
+| Nudge u and v by 3/1024 texel | Not used, made it worse: with bilinear filtering no texel is chosen at a border. |
+| Compare without the depth test first | Done per step: depth is not a source of differences. |
+| Reversed depth in D24, quantised in software | Not used: quantising to 24 bit changed the counts by a few pixels at most. |
+| No corners at z = 1.0 | Nothing to do: both renderers test "less" against a cleared 1.0. |
 
 ## Front end
 

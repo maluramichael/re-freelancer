@@ -186,7 +186,16 @@ void D3d9Renderer::draw_one(const Draw& item) {
     device_->SetTextureStageState(0, D3DTSS_COLOROP, item.texture ? D3DTOP_MODULATE : D3DTOP_SELECTARG2);
     device_->SetRenderState(D3DRS_CULLMODE, item.two_sided ? D3DCULL_NONE : D3DCULL_CW);
     // A backdrop has no light (white vertices) and leaves no depth.
-    device_->SetRenderState(D3DRS_LIGHTING, item.backdrop || item.prelit ? FALSE : TRUE);
+    const bool unlit = item.backdrop || item.prelit;
+    device_->SetRenderState(D3DRS_LIGHTING, unlit ? FALSE : TRUE);
+    // Without light the card ignores the material: its colour comes in as a second stage.
+    const bool coloured = unlit && (item.color & 0x00FFFFFFu) != 0x00FFFFFFu;
+    device_->SetRenderState(D3DRS_TEXTUREFACTOR, item.color);
+    device_->SetTextureStageState(1, D3DTSS_COLOROP, coloured ? D3DTOP_MODULATE : D3DTOP_DISABLE);
+    device_->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_CURRENT);
+    device_->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    device_->SetTextureStageState(1, D3DTSS_ALPHAOP, coloured ? D3DTOP_SELECTARG1 : D3DTOP_DISABLE);
+    device_->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
     device_->SetRenderState(D3DRS_ZWRITEENABLE, item.backdrop ? FALSE : TRUE);
     device_->SetRenderState(D3DRS_ALPHABLENDENABLE, item.backdrop && item.blend != Blend::None ? TRUE : FALSE);
     device_->SetRenderState(D3DRS_SRCBLEND, item.blend == Blend::Add ? D3DBLEND_ONE : D3DBLEND_SRCALPHA);
@@ -207,6 +216,8 @@ void D3d9Renderer::draw_overlay(const Scene& scene, int width, int height) {
     if (scene.overlay.empty()) return;
     device_->SetRenderState(D3DRS_FOGENABLE, FALSE);
     device_->SetRenderState(D3DRS_LIGHTING, FALSE);
+    device_->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    device_->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
     device_->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
     device_->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     device_->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);

@@ -69,6 +69,12 @@ private:
         io(*this, value);
     }
 
+    // As 32 bits: a state is the same on Windows (32 bit) and macOS (64 bit).
+    void one(size_t& value) {
+        auto narrow = static_cast<std::uint32_t>(value);
+        raw(narrow);
+        value = narrow;
+    }
     void one(std::string& text) {
         const std::uint32_t n = count(text.size());
         if (loading_) text.assign(n, '\0');

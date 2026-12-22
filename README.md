@@ -4,14 +4,12 @@
 [![Support me on Ko-fi](https://malura.de/assets/badge/kofi.svg)](https://malura.de/go/kofi?ref=re-freelancer) [![Check out my page](https://malura.de/assets/badge/malura.svg)](https://malura.de/go/site?ref=re-freelancer)
 <!-- links:end -->
 
-An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later. It also builds natively on macOS, still without films and without hardware drawing. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
-
-"New game" starts with the first story mission: a radio talk in space, objectives, an escort, a fight with pirates and the way to Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods, buy equipment and ships and take off: flight with mouse and keyboard (the keys can be changed), chase camera or cockpit, a system map, shooting with guns, beams, missiles and mines, loot and a tractor beam, standing with the factions, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds and effects, drawn with Direct3D 9 (GDI as fallback). The story missions up to M13 are read and run. An autopilot with only the orders a player has plays every one of them to its end, the first three in a row, the others each started on its own: M01 to M08 with the starting ship (in M04 it loses the ship many times and goes on from the save point), M10 to M13 with the Anubis, which the Osiris sells for 1000 credits from level 16 (a story player gets there after M10). Only M09 still needs the best civilian ship, far better than a player would own by then. The whole story in one run is not shown yet, and it is not a finished game. Cruise and trade lane speed are estimates.
+An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++ for Windows XP and later. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
 
 ## Status
 
 <!-- status:start -->
-**Features: 57 of 66 (86 %).** Data 14/14, Graphics 6/9, Front end 6/6, Story 9/10, Space 10/11, Bases 5/7, Combat 5/5, Extras 2/4. As of 2026-12-22 20:13, details in [docs/progress.md](docs/progress.md).
+**Features: 57 of 66 (86 %).** Data 14/14, Graphics 6/9, Front end 6/6, Story 9/10, Space 10/11, Bases 5/7, Combat 5/5, Extras 2/4. As of 2026-12-22 21:57, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
@@ -19,23 +17,40 @@ An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, 
 <!-- gallery:start -->
 | | |
 |---|---|
-| ![The main menu](docs/images/menu.jpg)<br>The main menu | ![A new game: launched from Planet Manhattan](docs/images/flight.jpg)<br>A new game: launched from Planet Manhattan |
-| ![The autopilot in a trade lane](docs/images/trade-lane.jpg)<br>The autopilot in a trade lane | ![A debris field across a trade lane](docs/images/debris.jpg)<br>A debris field across a trade lane |
-| ![The system the story begins in](docs/images/start-system.jpg)<br>The system the story begins in | ![Another system: planet and station](docs/images/second-system.jpg)<br>Another system: planet and station |
-| ![A station seen from close by](docs/images/station.jpg)<br>A station seen from close by | ![A ship, textured and lit](docs/images/ship.jpg)<br>A ship, textured and lit |
+| ![Story mission 1: pirates attack the convoy](docs/images/convoy.jpg)<br>Story mission 1: pirates attack the convoy | ![Guns against a pirate fighter between wrecks](docs/images/fight.jpg)<br>Guns against a pirate fighter between wrecks |
+| ![Commodity trade on a base](docs/images/trader.jpg)<br>Commodity trade on a base | ![A bar with its guests](docs/images/bar.jpg)<br>A bar with its guests |
+| ![The map of a system, a target chosen on it](docs/images/map.jpg)<br>The map of a system, a target chosen on it | ![The autopilot in a trade lane](docs/images/trade-lane.jpg)<br>The autopilot in a trade lane |
 <!-- gallery:end -->
 
 The pictures are drawn by this engine from the original game data. The art in them belongs to the rights holders of the game.
 
+## What works
+
+- **The story, missions 1 to 13.** A test autopilot that only gives the orders a player has flies each of them to success, the first three in a row, the others each started on its own: 1 to 8 with the starting ship, 10 to 13 with the Anubis (sold from level 16). Mission 9 still needs the best civilian ship, far better than a player would own by then.
+- **Flight and combat.** Mouse and keyboard, chase camera or cockpit, guns, beams, missiles, mines and countermeasures, computer pilots, loot and a tractor beam, standing with the factions.
+- **Space.** All star systems with their planets and stations, docking, trade lanes, jump gates, asteroid fields and nebulae, a map of the system, the game's sounds.
+- **Bases.** Rooms with their people, rumors in the bar, commodity trade, the dealers for equipment and ships.
+- **Front end.** Intro films, main menu, options, music, save and load.
+- **Launcher and setup**, and drawing with Direct3D 9 or in software.
+
+## What is missing
+
+- It is not a finished game. The whole story in one run is not shown yet, and a flight by the test autopilot does not show that a mission is comfortable for a person.
+- No scene scripts or cut scenes, no job board, no free play after the campaign.
+- Jump holes, levels of detail, animated parts and most particle effects are open.
+- A save does not keep your standing with the factions yet.
+- No joystick. Cruise and trade lane speeds are estimates.
+
 ## Install
 
-`re-freelancer-setup.exe` installs the engine and its launcher for the current user, without administrator rights. It contains no part of the game: it looks for your installation of Freelancer and asks for the folder if it finds none. It is not signed, so Windows SmartScreen warns on the first start. After the setup, start "re-freelancer" from the Start menu: it opens the launcher, and Play starts the game. Uninstalling keeps your save and settings. Download it from the [releases](https://github.com/maluramichael/re-freelancer/releases) page, or build it with `pwsh -File tools/build-setup.ps1`.
+`re-freelancer-setup.exe` installs the engine and its launcher for the current user, without administrator rights. It contains no part of the game: it looks for your installation of Freelancer and asks for the folder if it finds none. It is not signed, so Windows SmartScreen warns on the first start. Uninstalling keeps your save and settings.
 
-`pwsh -File tools/prove.ps1` repeats that way unattended with your game data: it builds the setup, installs into an empty folder, presses Play in the installed launcher, lets the autopilot fly to two bases, lets the story test autopilot play the missions and uninstalls. The missions are played by the test program of the same build, the installed game itself only has the flight autopilot.
+Download it from the [releases](https://github.com/maluramichael/re-freelancer/releases) page, or build it with `pwsh -File tools/build-setup.ps1`. The source is often ahead of the latest release.
 
 ## Requirements
 
-- To run: your own installation of Freelancer. Windows XP SP3 or later. The executable is checked statically for XP and has not run on a real XP machine yet. On macOS (Apple Silicon) you build it yourself, see [docs/macos.md](docs/macos.md).
+- To run: your own installation of Freelancer and Windows XP SP3 or later. The executable is checked statically for XP and has not run on a real XP machine yet.
+- macOS (Apple Silicon): you build it yourself. It has no films and draws in software only, see [docs/macos.md](docs/macos.md).
 - To build: Visual Studio 2022 with "MSVC v141 x86/x64" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later. On macOS: `brew install cmake sdl2`, then `sh tools/build-mac.sh -t`.
 
 ## Build and run

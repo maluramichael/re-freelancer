@@ -1,9 +1,7 @@
 # Pictures of the README gallery: name | caption | arguments of freelancer.exe. Taken by tools/shots.ps1.
-menu | The main menu |
-flight | A new game: launched from Planet Manhattan | -start Li01_01_Base -after 0.5
+convoy | Story mission 1: pirates attack the convoy | test:data_story_first_mission_flown m01a-mlog_21860
+fight | Guns against a pirate fighter between wrecks | test:data_story_first_mission_flown m01a-mlog_21890
+trader | Commodity trade on a base | test:data_front_end_trades_and_loads trader
+bar | A bar with its guests | test:data_the_people_of_manhattan_stand_and_move people-Bar
+map | The map of a system, a target chosen on it | test:data_nav_map_docks map-manhattan
 trade-lane | The autopilot in a trade lane | -autopilot Li01_02_Base -after 190
-debris | A debris field across a trade lane | -start Li01_Trade_Lane_Ring_33 -after 0.5
-start-system | The system the story begins in | -system Li01
-second-system | Another system: planet and station | -system Br01
-station | A station seen from close by | -at Li01_08
-ship | A ship, textured and lit | -ship li_elite

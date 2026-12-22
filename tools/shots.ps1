@@ -8,6 +8,8 @@
 # docs/images/shots.txt, je Zeile:  name | Bildunterschrift (englisch) | Argumente der Engine
 #   menu  | Main menu                  | -mode menu -shot-at 4
 #   chapel| The hero at the chapel     | -level 1 -cam 1200,800 -shot-at 6
+# re-freelancer: "test:<Testfall> <Bild>" statt Argumenten nimmt <Bild>.bmp, das dieser Fall in freelancer_test.exe
+# mit FREELANCER_PICTURES schreibt (Basis, Handel und Gefecht erreicht -shot nicht).
 # Jede Aufnahme: Engine im Hintergrundmodus (minimiert, ohne Fokus, ohne Ton), feste Auflösung, Bild aus dem eigenen
 # Bildspeicher (-shot), dann als JPEG nach docs/images/<name>.jpg. Die Engine muss im Aufnahmemodus deterministisch
 # sein (feste Zeitschritte, fester Zufall), damit dieselbe Szene dasselbe Bild ergibt.
@@ -21,7 +23,7 @@ $Exe = "freelancer.exe"                      # in .local/bin
 $BackgroundEnv = "FREELANCER_BACKGROUND"     # Hintergrundmodus (HANDBUCH.md Abschnitt 18)
 $Fixed = @()                             # -shot schreibt immer 1920x1080, Ton gibt es noch nicht
 $ShotAt = "-shot"                        # Schalter für die Bilddatei (BMP)
-$Limit = 120                             # Sekunden je Aufnahme
+$Limit = 420                             # Sekunden je Aufnahme (ein geflogener Test dauert Minuten)
 $Width = 1024                            # Breite der JPEGs im Repo
 $Pixel = $false                          # Pixelgrafik (SNES, kleine 2D-Auflösung): nächster Nachbar statt bikubisch
 
@@ -66,6 +68,9 @@ if ($Check) {
 
 Add-Type -AssemblyName System.Drawing
 $game = Join-Path $repo ".local/game"
+if (-not (Test-Path $game)) {  # Worktrees haben keine Kopie: die des Hauptbaums, wie in build.ps1
+	$game = Join-Path (Split-Path -Parent (git -C $repo rev-parse --path-format=absolute --git-common-dir)) ".local/game"
+}
 $bin = Join-Path $repo ".local/bin"
 $tmp = Join-Path $repo ".local/shots"
 New-Item -ItemType Directory -Force $tmp | Out-Null
@@ -79,9 +84,22 @@ foreach ($s in $shots) {
 	if ($Only.Count -and $Only -notcontains $s.Name) { continue }
 	$bmp = Join-Path $tmp "$($s.Name).bmp"
 	Remove-Item $bmp -ErrorAction SilentlyContinue
+	$program = $Exe
 	$argv = @("-data", $game) + $Fixed + $s.Args + @($ShotAt, $bmp)
-	$p = Start-Process (Join-Path $bin $Exe) -ArgumentList $argv -WorkingDirectory $bin -WindowStyle Hidden -PassThru
+	if ($s.Args[0] -like "test:*") {
+		$program = "freelancer_test.exe"
+		$argv = @($game, $s.Args[0].Substring(5))
+		$pictures = Join-Path $tmp "test-$($s.Name)"
+		New-Item -ItemType Directory -Force $pictures | Out-Null
+		$env:FREELANCER_PICTURES = $pictures
+	}
+	$p = Start-Process (Join-Path $bin $program) -ArgumentList $argv -WorkingDirectory $bin -WindowStyle Hidden -PassThru
 	if (-not $p.WaitForExit($Limit * 1000)) { $p.Kill(); Write-Host "$($s.Name): Zeitgrenze" }
+	if ($s.Args[0] -like "test:*") {
+		$env:FREELANCER_PICTURES = $null
+		$made = Join-Path $pictures "$($s.Args[1]).bmp"
+		if ($p.ExitCode -eq 0 -and (Test-Path $made)) { Copy-Item $made $bmp }
+	}
 	if (-not (Test-Path $bmp)) { Write-Host "$($s.Name): kein Bild (Exit $($p.ExitCode))"; $failed += $s.Name; continue }
 	$src = [System.Drawing.Image]::FromFile($bmp)
 	$h = [int][Math]::Round($src.Height * $Width / $src.Width)

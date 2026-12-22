@@ -15,14 +15,14 @@ struct Constant {
     Kind kind;
 };
 
-const Constant<SceneEntityKind> kEntityKinds[] = {
+constexpr Constant<SceneEntityKind> kEntityKinds[] = {
     {"COMPOUND", 1, SceneEntityKind::Model}, {"DEFORMABLE", 2, SceneEntityKind::Person},
     {"CAMERA", 3, SceneEntityKind::Camera},  {"MONITOR", 4, SceneEntityKind::Monitor},
     {"LIGHT", 5, SceneEntityKind::Light},    {"SOUND", 6, SceneEntityKind::Sound},
     {"MARKER", 7, SceneEntityKind::Marker},  {"SCENE", 9, SceneEntityKind::Scene},
 };
 
-const Constant<SceneEventKind> kEventKinds[] = {
+constexpr Constant<SceneEventKind> kEventKinds[] = {
     {"SET_CAMERA", 2, SceneEventKind::Camera},
     {"START_SOUND", 3, SceneEventKind::Sound},
     {"START_SPATIAL_PROP_ANIM", 7, SceneEventKind::Move},

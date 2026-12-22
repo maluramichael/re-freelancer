@@ -1,5 +1,7 @@
 #include "game/comm.h"
 
+#include "game/state_io.h"
+
 #include <algorithm>
 
 namespace fl {
@@ -43,14 +45,15 @@ void Comm::clear() {
     talking_ = false;
 }
 
-std::function<void()> Comm::keep() {
+void Comm::io(Archive& a) {
     std::deque<CommLine> lines = waiting_;
     if (talking_) lines.push_front(said_);
-    return [this, lines, ended = finished_] {
-        clear();
-        waiting_ = lines;
-        finished_ = ended;
-    };
+    std::vector<std::string> ended = finished_;
+    a(lines, ended);
+    if (!a.loading()) return;
+    clear();
+    waiting_ = std::move(lines);
+    finished_ = std::move(ended);
 }
 
 void Comm::draw(Painter& painter) const {

@@ -4,7 +4,7 @@
 #include <algorithm>
 
 #include "core/text.h"
-#include "game/keep.h"
+#include "game/state_io.h"
 
 namespace fl {
 namespace {
@@ -29,13 +29,13 @@ bool steers(const Controls& c) {
 
 Space::Space(Install install, const FlightStats& stats) : install_(std::move(install)), stats_(stats) {}
 
-std::function<void()> Space::keep() {
-    auto mine = keeper(ship_, order_, target_, leaving_, final_, ride_, permits_, broken_);
-    return [this, system = sector_.system, mine] {
-        if (!same_name(system, sector_.system)) enter(system);
-        mine();
-        if (target_ >= static_cast<int>(sector_.things.size())) select(-1);  // a mission's dock: it is added anew
-    };
+void Space::io(Archive& a) {
+    std::string system = sector_.system;
+    a(system);
+    if (a.loading() && !same_name(system, sector_.system)) enter(system);
+    a(ship_, order_, target_, leaving_, final_, ride_, permits_, broken_);
+    if (a.loading() && target_ >= static_cast<int>(sector_.things.size()))
+        select(-1);  // a mission's dock: it is added anew
 }
 
 void Space::enter(const std::string& system) {

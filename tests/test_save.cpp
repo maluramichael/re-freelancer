@@ -29,6 +29,15 @@ RE_TEST(a_save_keeps_the_missions) {
     check(back.loadable(), "something to load");
 }
 
+RE_TEST(a_save_keeps_the_state_of_the_mission) {
+    fl::PlayerState player;
+    player.mission = "M02";
+    player.resume = "some_trigger";
+    for (int i = 0; i < 1000; ++i) player.state.push_back(static_cast<std::uint8_t>(i * 7));
+    check(read(fl::player_text(player)).state == player.state, "every byte, over several lines");
+    check(read("[Story]\nmission = M02\nresume = some_trigger\n").state.empty(), "a save without one has none");
+}
+
 RE_TEST(a_save_between_missions_has_no_mission) {
     fl::PlayerState player;
     player.base = "Li01_01_Base";

@@ -21,6 +21,7 @@ struct PlayerState {
     std::vector<std::string> done;     // story missions finished, in the order they were
     std::string mission;               // the story mission under way, "" between missions
     std::string resume;                // the trigger that mission goes on at (its last Save act), "" before the first
+    Bytes state;                       // the whole mission at that Save act (game/story), empty if the save has none
 
     // Is there something to continue: a base to stand on or a mission to go on with?
     bool loadable() const { return !base.empty() || !resume.empty(); }

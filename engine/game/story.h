@@ -20,6 +20,7 @@
 
 namespace fl {
 
+class Archive;
 class Voyage;
 
 // The story missions in the order the game plays them; "" after the last.
@@ -37,7 +38,12 @@ public:
     Story(Voyage& voyage, const Install& install, const Texts& texts, const std::string& mission, Mixer* mixer);
     const std::string& name() const { return name_; }
     const std::string& saved() const { return saved_; }  // the trigger of the last Save act, "" before the first
-    // For a loaded game: only that trigger waits, the ships and windows are gone (a save has no more than its name).
+    // The whole mission as it was at the last Save act, as bytes for the save file; empty without one.
+    const Bytes& state() const { return back_; }
+    // Puts such a state back. false, and nothing changed, if it is not a whole state of this mission at `trigger`
+    // written by this version. Throws std::runtime_error if it does not fit the mission's files: then half is read.
+    bool load(const Bytes& state, const std::string& trigger);
+    // For a save without a state: only that trigger waits, the ships and windows are gone.
     // false if the mission has no such trigger.
     bool restore(const std::string& trigger);
     std::string system_of(const std::string& trigger) const;  // where a trigger waits, "" if it does not say
@@ -60,9 +66,9 @@ public:
     void tick();                         // one kTick, in flight and on bases
     // The player's ship is gone; true: the mission goes back to its save point, before the first one to its beginning.
     bool lost();
-    // true if the whole mission of the last Save act (or of its beginning) is still there to go back to; false after a
-    // load from a save point.
-    bool kept() const { return static_cast<bool>(back_); }
+    // true if the whole mission of the last Save act (or of its beginning) is there to go back to; false after a load
+    // from a save without a state.
+    bool kept() const { return !back_.empty(); }
 
     bool paused() const { return !popups_.empty() || offering_ >= 0; }
     bool press(int code);                    // true if the mission took the key
@@ -108,9 +114,11 @@ private:
         bool offer = false;
         bool autoplay = false;
         std::vector<std::string> people;  // [Char] npc: who is there to talk to
+        void io(Archive& a);
     };
 
-    void keep();  // the mission as it is now is what a loss goes back to
+    void keep();          // the mission as it is now is what a loss goes back to and what the save file holds
+    void io(Archive& a);  // what tick() and the player can change; keep the list in step with the members
     ShipState placed(const MissionSpawn& spawn) const;
     bool ship_act(const MissionAct& act);
     bool player_act(const MissionAct& act);
@@ -155,6 +163,7 @@ private:
     struct Dock {
         std::string name, system, base;
         Vec3 place;
+        void io(Archive& a);
     };
     std::vector<Dock> docks_;
     std::map<std::string, Vec3> loot_;    // what lies in space and can be picked up
@@ -170,7 +179,7 @@ private:
     MissionObjective path_;                    // set by NNPath
     std::map<std::string, float> reputation_;  // by faction, as the mission sets it (not kept in saves yet)
     std::string saved_;                        // the trigger to go back to
-    std::function<void()> back_;               // puts the mission back as it was when it saved
+    Bytes back_;                               // the mission as it was when it saved
     bool keep_due_ = false;                    // it saved in this tick
     std::string land_;                         // the base the mission puts the player on
     std::string docked_, room_;

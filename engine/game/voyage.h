@@ -36,10 +36,11 @@ public:
     // Throws std::runtime_error if the mission or its system cannot be read.
     int losses() const { return losses_; }  // how often the player's ship was destroyed
     void begin_mission(const std::string& name, Mixer* mixer);
-    // Goes on with a saved game: the mission begins again and waits at `trigger` (a Save act named it), where it
-    // was saved. Without a trigger, or one the mission does not have, it begins from the start.
+    // Goes on with a saved game: `state` is the whole mission as it was at the save point `trigger` (a Save act named
+    // it). Without a state that fits, the mission begins again and waits at that trigger; without a trigger, or one the
+    // mission does not have, it begins from the start.
     // Throws std::runtime_error if the mission or its system cannot be read.
-    void resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer);
+    void resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer, const Bytes& state = {});
     // When a mission has succeeded the next one begins where the player is, as the original chains them (assumed).
     void follow_on();
     Story* story() { return story_.get(); }  // nullptr without a mission
@@ -68,8 +69,8 @@ public:
     // The dealer of this room of the base, nullptr if it has none.
     Dealer* dealer() { return dealer_.get(); }
 
-    // The flight, the fight and the player as they are now; the call puts them back (a save point of the mission).
-    std::function<void()> keep();
+    // The flight, the fight and the player, written or read back (a save point of the mission). Read, it saves.
+    void io(Archive& a);
     // Called with the state to keep whenever one lands, takes off, at a save point of the mission and when it ends.
     void on_save(std::function<void(const PlayerState&)> save) { save_ = std::move(save); }
     void save() const;

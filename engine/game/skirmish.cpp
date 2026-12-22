@@ -5,7 +5,7 @@
 #include <utility>
 
 #include "core/text.h"
-#include "game/keep.h"
+#include "game/state_io.h"
 
 namespace fl {
 namespace {
@@ -139,16 +139,18 @@ void Skirmish::enter(const std::string& system) {
     system_ = system;
 }
 
-std::function<void()> Skirmish::keep() {
-    const auto battle = battle_ ? std::make_shared<const Battle>(*battle_) : nullptr;
-    auto mine = keeper(system_, carried_, events_, player_, target_, groups_, reputation_, field_, picked_, reached_,
-                       grab_, launches_);
-    return [this, battle, mine] {
-        if (battle) *battle_ = *battle;
-        mine();
-        sounds_ = {};
-        if (view_) view_->clear();
-    };
+void Skirmish::io(Archive& a) {
+    bool fight = battle_ != nullptr;
+    a(system_, fight);
+    if (fight) {
+        battle();    // the rules and the pictures, for one that had no fight yet
+        factions();  // before the standing is read: the first call sets the one of a new game
+        battle_->io(a);
+    }
+    a(carried_, events_, player_, target_, groups_, reputation_, field_, picked_, reached_, grab_, launches_);
+    if (!a.loading()) return;
+    sounds_ = {};
+    if (view_) view_->clear();
 }
 
 void Skirmish::withdraw() {

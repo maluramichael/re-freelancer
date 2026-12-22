@@ -3,7 +3,7 @@
 
 #include "core/files.h"
 #include "core/text.h"
-#include "game/keep.h"
+#include "game/state_io.h"
 #include "game/voyage.h"
 
 namespace fl {
@@ -13,6 +13,8 @@ namespace {
 // ponytail: one place for all leaders; pl_pos of formations.ini when a mission needs the exact one.
 constexpr Vec3 kWingPlace{60, 30, 150};
 constexpr float kPickUp = 150;  // how close the ship has to come to loot to take it
+// Of the saved state; a new one whenever an io() list changes, older saves then go on from their trigger alone.
+constexpr std::uint32_t kStateVersion = 1;
 
 // The fuses Freelancer.ini lists that end with the ship blowing up, and after how long.
 std::map<std::string, double> load_death_fuses(const Install& install) {
@@ -359,18 +361,52 @@ void Story::tick() {
     keep();  // after the tick: what the trigger of the Save act did besides is part of it
 }
 
-// What tick() and the player can change; keep the list in step with the members.
+void Story::Dock::io(Archive& a) {
+    a(name, system, base, place);
+}
+
+void Story::RoomScene::io(Archive& a) {
+    a(file, base, room, relocate, start, relocate_base, offer, autoplay, people);
+}
+
+void Story::io(Archive& a) {
+    a(solars_, docks_, loot_, cargo_, wrecks_, scenes_, popups_, offering_, objective_, objective_text_, picked_,
+      formation_, brought_, leader_rode_, path_, reputation_, saved_, docked_, room_, started_);
+    runner_.io(a);
+    fleet_.io(a);
+    comm_.io(a);
+    voyage_.io(a);  // last: read, it writes the save
+}
+
 void Story::keep() {
-    auto mine =
-        keeper(solars_, docks_, loot_, cargo_, wrecks_, scenes_, popups_, offering_, objective_, objective_text_,
-               picked_, formation_, brought_, leader_rode_, path_, reputation_, saved_, docked_, room_, started_);
-    back_ = [mine, runner = runner_.keep(), fleet = fleet_.keep(), radio = comm_.keep(), world = voyage_.keep()] {
-        mine();
-        runner();
-        fleet();
-        radio();
-        world();  // last: it writes the save
-    };
+    Archive a;
+    std::uint32_t version = kStateVersion;
+    std::string mission = name_, trigger = saved_;
+    a(version, mission, trigger);
+    io(a);
+    std::uint32_t sum = checksum(a.bytes().data(), a.bytes().size());
+    a(sum);
+    back_ = std::move(a.bytes());
+    if (!saved_.empty()) voyage_.save();  // the beginning is not a save: a new game keeps the old file
+}
+
+bool Story::load(const Bytes& state, const std::string& trigger) {
+    if (state.size() < sizeof(std::uint32_t)) return false;
+    const size_t size = state.size() - sizeof(std::uint32_t);
+    if (ByteView{state.data(), state.size()}.read<std::uint32_t>(size) != checksum(state.data(), size)) return false;
+    Archive a(ByteView{state.data(), size});
+    std::uint32_t version = 0;
+    std::string mission, at;
+    a(version);
+    if (version != kStateVersion) return false;
+    a(mission, at);
+    if (!same_name(mission, name_) || !same_name(at, trigger)) return false;
+    keep_due_ = false;
+    land_.clear();
+    if (&state != &back_) back_ = state;  // before io(): the save written there holds it; `a` reads back_ on a loss
+    io(a);
+    if (!a.at_end()) throw std::runtime_error("state: more data than this version reads");
+    return true;
 }
 
 std::string Story::system_of(const std::string& trigger) const {
@@ -378,11 +414,10 @@ std::string Story::system_of(const std::string& trigger) const {
     return found ? found->system : "";
 }
 
-// ponytail: the original loads the whole saved state; a save of ours has only the trigger's name, so after a load the
-// ships go and that trigger builds the mission anew (within a run lost() goes back to everything, see keep()).
-// The room scripts a mission added before the save point are not kept (a save has only the trigger's name).
+// ponytail: a save of an older version, or a damaged one, has no more than the trigger's name: the ships and the room
+// scripts added before the save point go, and that trigger builds the mission anew.
 bool Story::restore(const std::string& trigger) {
-    back_ = nullptr;
+    back_.clear();
     keep_due_ = false;
     formation_.clear();
     picked_.clear();
@@ -408,10 +443,7 @@ bool Story::saved_on_base() const {
 
 bool Story::lost() {
     if (runner_.outcome() == MissionOutcome::Succeeded) return false;  // a finished mission is not flown again
-    if (back_) {
-        back_();
-        return true;
-    }
+    if (!back_.empty() && load(back_, saved_)) return true;
     if (saved_.empty() || !restore(saved_)) return false;
     if (saved_on_base()) {  // both launch events before the arrival, as after a load
         const std::string& base = voyage_.player().base;

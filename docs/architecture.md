@@ -70,7 +70,7 @@ A draw marked `front` (the cockpit) comes after the world: both renderers clear 
 | File | What it does |
 |---|---|
 | `data/mission`, `game/mission*` | the mission file and its triggers, without a game (see above) |
-| `game/story` | owns runner, radio and ships of a running mission; frame of a tick, events from flight and fight, restart at a save |
+| `game/story` | owns runner, radio and ships of a running mission; frame of a tick, events from flight and fight, restart at a save; the state of a save point (`Story::io`, `core/archive.h`, `game/state_io.h`) for a loss and for the save file |
 | `game/story_world` | `MissionWorld`: spawn, place, orders, attitudes, radio, objectives, permits, the other actions |
 | `game/story_base` | on bases: room scripts, offers, people, dialog windows; the keys and clicks of a mission |
 | `game/story_hud` | chosen and marked ships, objective, radio, windows |
@@ -90,7 +90,7 @@ The fleet adds ships with `Skirmish::add`, orders them through `Skirmish::battle
 | `data/market`, `game/trade` | what a base buys and sells, and the trader's list |
 | `data/dealer`, `game/outfit`, `game/dealer` | equipment and ships of the game with prices and hardpoint types, the rules of buying, selling and mounting, and the two dealers' list screens; `Voyage::refit` hands the ship as fitted to flight and fight |
 | `game/talk` | the people of the bar and what they tell |
-| `data/save` | the player's state, read from the game's new-player file and written when one lands, takes off, trades, reaches a save point of the mission or finishes it; with the missions done and the one under way |
+| `data/save` | the player's state, read from the game's new-player file and written when one lands, takes off, trades, reaches a save point of the mission or finishes it; with the missions done, the one under way and the state of its last save point |
 
 The autopilot calls nothing a player cannot: it selects targets and orders goto or dock. Drawing reads the space and never changes it.
 

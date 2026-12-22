@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "core/text.h"
+#include "game/state_io.h"
 
 namespace fl {
 namespace {
@@ -157,35 +158,50 @@ void Voyage::launch(const std::string& place) {
 }
 
 // Without rooms (a damaged or unknown set) one still stands there and can launch.
-void Voyage::resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer) {
+void Voyage::resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer, const Bytes& state) {
     begin_mission(name, mixer);
-    if (trigger.empty() || !story_->restore(trigger)) return;
+    if (trigger.empty()) return;
+    const PlayerState before = player_;
+    try {
+        if (story_->load(state, trigger)) return;
+    } catch (const std::runtime_error& error) {  // half read: all anew, then from the trigger alone
+        std::printf("saved state of %s: %s\n", name.c_str(), error.what());
+        skirmish_.withdraw();
+        space_.clear_rules();
+        set_player(before);
+        begin_mission(name, mixer);
+    }
+    if (!story_->restore(trigger)) return;
     if (!docked_.empty() && story_->saved_on_base())
         launch(docked_);  // a launch save point is in space, not on the start base
     enter_save_system(trigger);
 }
 
-std::function<void()> Voyage::keep() {
-    const std::string room = visit_ ? visit_->room() : std::string();
-    return [this, room, docked = docked_, player = player_, space = space_.keep(), fight = skirmish_.keep()] {
+void Voyage::io(Archive& a) {
+    std::string room = visit_ ? visit_->room() : std::string();
+    std::string docked = docked_;
+    PlayerState player = player_;
+    a(room, docked, player);
+    if (a.loading()) {
         player_ = player;
         refit();  // before the flight and the fight come back: it changes both
-        space();
-        fight();
-        skirmish_.repair();  // assumed: who was nearly dead when the mission saved does not come back like that
-        pilot_.reset();
-        map_.close();
-        docked_.clear();
-        visit_.reset();
-        close_counter();
-        ++pictures_;
-        if (docked.empty()) {
-            save();
-            return;
-        }
-        land(docked);
-        enter_room(room);
-    };
+    }
+    space_.io(a);
+    skirmish_.io(a);
+    if (!a.loading()) return;
+    skirmish_.repair();  // assumed: who was nearly dead when the mission saved does not come back like that
+    pilot_.reset();
+    map_.close();
+    docked_.clear();
+    visit_.reset();
+    close_counter();
+    ++pictures_;
+    if (docked.empty()) {
+        save();
+        return;
+    }
+    land(docked);
+    enter_room(room);
 }
 
 // A save point waits in its system: the player goes there.
@@ -225,9 +241,11 @@ void Voyage::save() const {
     PlayerState state = player_;
     state.mission.clear();
     state.resume.clear();
+    state.state.clear();
     if (story_ && story_->runner().outcome() == MissionOutcome::Running) {
         state.mission = story_->name();
         state.resume = story_->saved();
+        if (!state.resume.empty()) state.state = story_->state();
     }
     save_(state);
 }

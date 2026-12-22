@@ -21,6 +21,16 @@ Bytes decode_save(Bytes bytes) {
 
 namespace {
 
+constexpr char kDigits[] = "0123456789abcdef";
+constexpr size_t kStateLine = 64;  // bytes of the state per line of the file
+
+// The bytes of a `state` line behind the ones before. A damaged line is caught by the state's own checksum.
+void parse_hex(const std::string& text, Bytes& out) {
+    const auto digit = [](char c) { return static_cast<unsigned>(c <= '9' ? c - '0' : c - 'a' + 10) & 15u; };
+    for (size_t i = 0; i + 1 < text.size(); i += 2)
+        out.push_back(static_cast<std::uint8_t>(digit(text[i]) << 4 | digit(text[i + 1])));
+}
+
 void parse_story(const IniSection& section, PlayerState& player) {
     for (const IniEntry& entry : section.entries) {
         if (entry.values.empty()) continue;
@@ -28,6 +38,7 @@ void parse_story(const IniSection& section, PlayerState& player) {
         if (same_name(entry.name, "mission")) player.mission = first;
         if (same_name(entry.name, "resume")) player.resume = first;
         if (same_name(entry.name, "done")) player.done.push_back(first);
+        if (same_name(entry.name, "state")) parse_hex(first, player.state);
     }
 }
 
@@ -67,6 +78,12 @@ std::string player_text(const PlayerState& player) {
     for (const std::string& name : player.done) text += "done = " + name + "\n";
     if (!player.mission.empty()) text += "mission = " + player.mission + "\n";
     if (!player.resume.empty()) text += "resume = " + player.resume + "\n";
+    for (size_t i = 0; i < player.state.size(); ++i) {
+        if (i % kStateLine == 0) text += "state = ";
+        text += kDigits[player.state[i] >> 4];
+        text += kDigits[player.state[i] & 15];
+        if (i % kStateLine == kStateLine - 1 || i + 1 == player.state.size()) text += "\n";
+    }
     return text;
 }
 

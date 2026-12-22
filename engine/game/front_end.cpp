@@ -290,7 +290,7 @@ void FrontEnd::load_game() {
         auto voyage = std::make_unique<Voyage>(install_, names_, german_);
         voyage->set_player(player);
         if (!player.resume.empty()) {
-            voyage->resume_mission(player.mission, player.resume, &mixer_);
+            voyage->resume_mission(player.mission, player.resume, &mixer_, player.state);
             voyage->story()->set_volume(static_cast<float>(settings_.sound_volume) / 100.0f);
         } else {
             voyage->launch(player.base);

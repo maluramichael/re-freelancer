@@ -29,7 +29,9 @@ The pictures are drawn by this engine from the original game data. The art in th
 
 ## Install
 
-`re-freelancer-setup.exe` installs the engine and its launcher for the current user, without administrator rights. It contains no part of the game: it looks for your installation of Freelancer and asks for the folder if it finds none. It is not signed, so Windows SmartScreen warns on the first start. Uninstalling keeps your save and settings. Download it from the [releases](https://github.com/maluramichael/re-freelancer/releases) page, or build it with `pwsh -File tools/build-setup.ps1`.
+`re-freelancer-setup.exe` installs the engine and its launcher for the current user, without administrator rights. It contains no part of the game: it looks for your installation of Freelancer and asks for the folder if it finds none. It is not signed, so Windows SmartScreen warns on the first start. After the setup, start "re-freelancer" from the Start menu: it opens the launcher, and Play starts the game. Uninstalling keeps your save and settings. Download it from the [releases](https://github.com/maluramichael/re-freelancer/releases) page, or build it with `pwsh -File tools/build-setup.ps1`.
+
+`pwsh -File tools/prove.ps1` repeats that way unattended with your game data: it builds the setup, installs into an empty folder, presses Play in the installed launcher, lets the autopilot fly to two bases, lets the story test autopilot play the missions and uninstalls. The missions are played by the test program of the same build, the installed game itself only has the flight autopilot.
 
 ## Requirements
 

@@ -1,6 +1,7 @@
-// re-freelancer-launcher [-set <section.key>=<value>]... [-save] [-shot <file.bmp>] [-background] [-quit]
+// re-freelancer-launcher [-set <section.key or -switch>=<value>]... [-save] [-shot <file.bmp>] [-background]
+//                        [-play] [-quit]
 // A window with every setting and switch as a control. Play saves freelancer.ini next to the program and starts it.
-// -set, -save and -quit drive it without a mouse, -shot writes a picture of the window.
+// -set, -save, -play and -quit drive it without a mouse, -shot writes a picture of the window.
 #include <windows.h>
 
 #include <shellapi.h>
@@ -25,6 +26,7 @@ struct Launcher {
     HWND window = nullptr;
     int offset = 0;   // left edge of the column being built
     int columns = 1;  // so many kWidth wide
+    bool background = false;
 };
 
 Launcher g_launcher;
@@ -53,15 +55,20 @@ void set_value(size_t field, const std::string& value) {
         SetWindowTextA(control, value.c_str());
 }
 
+// An unattended run gets no message box, only the exit code.
+void complain(const char* what) {
+    if (!g_launcher.background) MessageBoxA(g_launcher.window, what, "re-freelancer", MB_OK | MB_ICONERROR);
+}
+
 void save() {
     const std::vector<fl::LauncherField>& fields = fl::launcher_fields();
     for (size_t i = 0; i < fields.size(); ++i)
         if (fields[i].section) g_launcher.ini.write(fields[i].section, fields[i].key, value_of(i));
     if (!fl::save_ini(g_launcher.folder + "/freelancer.ini", g_launcher.ini))
-        MessageBoxA(g_launcher.window, "cannot write freelancer.ini", "re-freelancer", MB_OK | MB_ICONERROR);
+        complain("cannot write freelancer.ini");
 }
 
-void play() {
+bool play() {
     save();
     std::vector<std::string> values;
     for (size_t i = 0; i < g_launcher.controls.size(); ++i) values.push_back(value_of(i));
@@ -69,13 +76,23 @@ void play() {
     STARTUPINFOA startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
-    if (!CreateProcessA(nullptr, &command[0], nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup, &process)) {
-        MessageBoxA(g_launcher.window, "freelancer.exe does not start", "re-freelancer", MB_OK | MB_ICONERROR);
-        return;
+    // Unattended, what the game prints goes where the launcher's own output goes: a script reads it there.
+    if (g_launcher.background) {
+        startup.dwFlags = STARTF_USESTDHANDLES;
+        startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+        startup.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+        startup.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    }
+    // CREATE_NO_WINDOW: the game is a console program, without it a console window flashes up beside it.
+    if (!CreateProcessA(nullptr, &command[0], nullptr, nullptr, g_launcher.background ? TRUE : FALSE, CREATE_NO_WINDOW,
+                        nullptr, nullptr, &startup, &process)) {
+        complain("freelancer.exe does not start");
+        return false;
     }
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     PostQuitMessage(0);
+    return true;
 }
 
 HWND control(const char* class_name, const char* text, DWORD style, int x, int y, int w, int h, int id = 0) {
@@ -154,6 +171,7 @@ LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM wparam, LPARAM lpar
 struct Command {
     bool background = false;
     bool save = false;
+    bool play = false;
     bool quit = false;
     std::string shot;
     std::vector<std::string> sets;  // section.key=value
@@ -165,6 +183,7 @@ Command read_command() {
         const std::string name = __argv[i];
         if (name == "-background") command.background = true;
         if (name == "-save") command.save = true;
+        if (name == "-play") command.play = true;
         if (name == "-quit") command.quit = true;
         if (i + 1 < __argc && name == "-shot") command.shot = __argv[i + 1];
         if (i + 1 < __argc && name == "-set") command.sets.emplace_back(__argv[i + 1]);
@@ -172,12 +191,15 @@ Command read_command() {
     return command;
 }
 
+// A setting is named as in the ini (section.key), a switch of the run as the program knows it (-autopilot).
 void apply(const std::string& assignment) {
     const size_t equals = assignment.find('=');
     const std::vector<fl::LauncherField>& fields = fl::launcher_fields();
-    for (size_t i = 0; equals != std::string::npos && i < fields.size(); ++i)
-        if (fields[i].section && assignment.substr(0, equals) == std::string(fields[i].section) + "." + fields[i].key)
-            set_value(i, assignment.substr(equals + 1));
+    for (size_t i = 0; equals != std::string::npos && i < fields.size(); ++i) {
+        const fl::LauncherField& field = fields[i];
+        const std::string name = field.section ? std::string(field.section) + "." + field.key : field.flag;
+        if (assignment.substr(0, equals) == name) set_value(i, assignment.substr(equals + 1));
+    }
 }
 
 }  // namespace
@@ -207,6 +229,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int) {
     AdjustWindowRect(&area, kStyle, FALSE);
     SetWindowPos(g_launcher.window, nullptr, 0, 0, area.right - area.left, area.bottom - area.top,
                  SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    g_launcher.background = command.background;
     if (command.background)  // visible for PrintWindow, but outside every screen and without the focus
         SetWindowPos(g_launcher.window, HWND_BOTTOM, -32000, -32000, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     else
@@ -218,6 +241,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int) {
         UpdateWindow(g_launcher.window);
         fl::write_window_picture(g_launcher.window, command.shot);
     }
+    if (command.play && !play()) return 1;
     if (command.quit) return 0;
 
     MSG message;

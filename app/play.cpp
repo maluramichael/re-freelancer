@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <memory>
+#include <string>
 
 #include "audio/output.h"
 #include "config/settings.h"
@@ -10,6 +11,7 @@
 #include "data/install.h"
 #include "display.h"
 #include "game/front_end.h"
+#include "game/voyage.h"
 #include "platform/text.h"
 #include "re/background.h"
 #include "render/soft_renderer.h"
@@ -74,6 +76,7 @@ int run(const PlayOptions& options, const Install& install) {
     std::uint32_t last = ticks();
     Screen reported = front.screen();
     report(reported);
+    std::string docked;
     while (display.window().pump() && front.screen() != Screen::Quit) {
         for (const Event& event : display.window().take_events()) hand_over(front, event);
         const std::uint32_t now = ticks();
@@ -84,6 +87,12 @@ int run(const PlayOptions& options, const Install& install) {
             display.window().set_mode(settings.borderless, settings.width, settings.height);
         shown = settings;
         if (front.screen() != reported) report(reported = front.screen());
+        // The base the player is at, for logs and tools/prove.ps1.
+        if (front.voyage() && front.voyage()->docked() != docked) {
+            docked = front.voyage()->docked();
+            std::printf("docked: %s\n", docked.empty() ? "-" : docked.c_str());
+            std::fflush(stdout);
+        }
         pause(5);
     }
     if (front.settings_changed() && !background && !save_ini(ini_path, ini))

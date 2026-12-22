@@ -40,6 +40,7 @@ Der Code 2 (unbekannte Fassung) kommt nicht vor: Die Engine führt nichts aus de
 ## Testschalter
 
 - `/testroot <ordner>`: Programm nach `<ordner>\app`, Verknüpfungen nach `<ordner>\startmenu` und `<ordner>\desktop`, der Eintrag nach `HKCU\Software\re-freelancer-test`. Nichts davon erscheint im Startmenü, auf dem Desktop oder unter den Apps des Benutzers.
+- `-set -autopilot=<base>` (any switch of the program), `-play` presses Play; unattended, what the game prints goes to the launcher's output
 - `-background`, `-shot <bild.bmp>`, `-quit` für das Fenster: außerhalb aller Bildschirme, ohne Aktivierung, keine MessageBox.
 
 Aus Git Bash vorher `MSYS_NO_PATHCONV=1` setzen, sonst werden `/S`, `/game` und `/testroot` zu Dateipfaden.
@@ -48,10 +49,11 @@ Aus Git Bash vorher `MSYS_NO_PATHCONV=1` setzen, sonst werden `/S`, `/game` und 
 
 `app/freelancer.ico`, eigener Entwurf (`tools/make-icon.ps1`: "F" auf dunklem Petrol mit dem roten "re"-Abzeichen der re-Projekte), als Ressource 1 in Engine, Launcher und Setup.
 
-## Geprüft und offen
+## Checked and open
 
-Geprüft auf Windows 11 mit `tools/build-setup.ps1 -Version 0.1.0 -Full`: Setup-Probe mit `/testroot` (Ablehnung eines leeren Ordners, Installieren, Start des installierten Programms ohne `-data` bis zum Hauptmenü samt Gegenprobe ohne ini, Deinstallieren ohne Reste, Erhalt von Spielstand und geänderter ini) und `tools/xp_check.py` über Setup, Programm und Launcher.
+Checked on Windows 11:
 
-Nicht geprüft: Installation in das echte Benutzerprofil (ohne `/testroot`), Knöpfe und Meldungsfenster von Hand, "Play" im installierten Launcher, der Eintrag in den Windows-Einstellungen, der Registry-Wert `AppPath` an einer Installation mit dem Original-Setup, Start auf Windows XP, der Lauf des GitHub-Workflows.
+- `tools/build-setup.ps1 -Version 0.1.0 -Full`: setup test with `/testroot` (an empty folder is refused, install, the installed program finds the game without `-data` and reaches the main menu, with the counter-check without ini, uninstall without leftovers, save and changed ini stay) and `tools/xp_check.py` over setup, program and launcher.
+- `tools/prove.ps1`: build, install into an empty folder, Play in the installed launcher (`-play`), the flight autopilot docks in the same system and in another one, the story test autopilot plays the missions, uninstall. Log in `.local/prove.log`.
 
-Offen: Das Spielfenster hat noch kein Klassen-Icon (eine Zeile in `engine/platform/window.cpp`), und `freelancer.exe` ist ein Konsolenprogramm, beim Start aus dem Launcher steht also ein Konsolenfenster daneben.
+Not checked: install into the real user profile (without `/testroot`), buttons and message boxes by hand, the entry in the Windows settings, the registry value `AppPath` on an installation made by the original setup, start on Windows XP, the GitHub workflow run.

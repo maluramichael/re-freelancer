@@ -11,6 +11,8 @@
 
 namespace fl {
 
+class Archive;
+
 constexpr int kNeutral = -1;  // a side nobody picks as an enemy
 
 enum class Task { Idle, Attack, Goto, Formation };
@@ -110,7 +112,8 @@ public:
     bool use_battery(int id);  // also brings a fallen shield back (assumed)
     void restore(int id);      // hull, shield and energy full, kits refilled, alive again
 
-    void step();  // one tick of kTick
+    void step();          // one tick of kTick
+    void io(Archive& a);  // all but the rules, written or read back
 
     const Fighter* find(int id) const;  // nullptr if there is none
     const std::map<int, Fighter>& fighters() const { return fighters_; }

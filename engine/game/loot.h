@@ -31,6 +31,8 @@ struct Reach {
 };
 enum class Grab { Nearest, All };
 
+class Archive;
+
 class LootField {
 public:
     // Returns the crate's id. Missions spawn their loot (MsnLoot) the same way.
@@ -47,6 +49,7 @@ public:
     std::vector<Pickup> step(Vec3 ship, float reach, float range);
 
     void clear() { crates_.clear(); }
+    void io(Archive& a);
     const std::vector<Crate>& crates() const { return crates_; }
 
 private:

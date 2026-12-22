@@ -3,6 +3,7 @@
 // nothing in the game. If the ship is destroyed, the game goes back to the mission's save point, as for a player.
 // What differs from mission to mission is in the three plans a test sets.
 #pragma once
+#include <cmath>
 #include <functional>
 #include <set>
 #include <string>
@@ -118,6 +119,22 @@ inline void lose_ship(fl::Voyage& voyage) {
     const_cast<fl::Fighter*>(battle.find(voyage.skirmish().player()))->alive = false;
     voyage.advance(fl::kTick * 1.5);
     re::test::check(voyage.losses() == losses + 1, "the ship is lost");
+}
+
+// Where every ship of the mission is, to the metre, after `seconds` with nothing held: the same after two loads of the
+// same state if nothing the flight needs was left out of it.
+inline std::string places_after(fl::Voyage& voyage, double seconds) {
+    voyage.release_all();
+    for (int i = 0; i < static_cast<int>(seconds * 10); ++i) voyage.advance(0.1);
+    std::string out;
+    const auto add = [&](const std::string& name, fl::Vec3 at) {
+        out += " " + name + "=" + std::to_string(std::lround(at.x)) + "," + std::to_string(std::lround(at.y)) + "," +
+               std::to_string(std::lround(at.z));
+    };
+    add("Player", voyage.space().ship().position);
+    for (const std::string& name : voyage.story()->fleet().names())
+        if (const fl::Fighter* ship = voyage.story()->fleet().fighter(name)) add(name, ship->ship.position);
+    return out;
 }
 
 }  // namespace fltest

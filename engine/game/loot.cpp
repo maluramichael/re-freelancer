@@ -1,5 +1,7 @@
 #include "game/loot.h"
 
+#include "game/state_io.h"
+
 #include <algorithm>
 
 #include "game/flight.h"
@@ -77,6 +79,10 @@ std::vector<Pickup> LootField::step(Vec3 ship, float reach, float range) {
     }
     crates_.swap(staying);
     return picked;
+}
+
+void LootField::io(Archive& a) {
+    a(crates_, next_);
 }
 
 }  // namespace fl

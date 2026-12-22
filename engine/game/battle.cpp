@@ -1,5 +1,7 @@
 #include "game/battle.h"
 
+#include "game/state_io.h"
+
 #include <algorithm>
 #include <limits>
 
@@ -496,6 +498,10 @@ void Battle::step() {
     for (auto& entry : fighters_)
         if (entry.second.alive) shoot(entry.first, entry.second);
     move_shots();
+}
+
+void Battle::io(Archive& a) {
+    a(fighters_, views_, shots_, events_, next_id_, next_shot_, limited_, most_, ticks_);
 }
 
 }  // namespace fl

@@ -4,7 +4,7 @@
 #include <algorithm>
 
 #include "core/text.h"
-#include "game/keep.h"
+#include "game/state_io.h"
 
 namespace fl {
 namespace {
@@ -94,8 +94,13 @@ void Fleet::remove(const std::string& name) {
     members_.erase(lower(name));
 }
 
-std::function<void()> Fleet::keep() {
-    return keeper(members_, attitudes_, protected_, marked_, docked_, time_, most_attackers_);
+void Fleet::Member::io(Archive& a) {
+    a(name, id, warrior, solar, orders, at, point, until, leader, offset, riding, ride, leader_rode, always, engaged);
+    a(provoked, ordered, leash, anchor, anchor_name, gone_at, blown_at);
+}
+
+void Fleet::io(Archive& a) {
+    a(members_, attitudes_, protected_, marked_, docked_, time_, most_attackers_);
 }
 
 void Fleet::clear() {

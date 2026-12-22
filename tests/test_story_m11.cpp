@@ -8,6 +8,7 @@
 #include "core/text.h"
 #include "data/install.h"
 #include "data/mission.h"
+#include "data/save.h"
 #include "data/texts.h"
 #include "data/universe.h"
 #include "game/mission.h"
@@ -273,6 +274,10 @@ FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
     Autopilot pilot = m11_pilot(voyage);
     pilot.mend_below = 0.85f;
     pilot.mend_pause = 0.2;
+    fl::PlayerState file;
+    voyage.on_save([&](const fl::PlayerState& state) {
+        if (!state.resume.empty()) file = state;
+    });
     while (pilot.time < fltest::kLongest && voyage.story()->saved().empty() &&
            voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
         pilot.step();
@@ -281,6 +286,19 @@ FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
     const std::set<std::string> ships = ships_of(*voyage.story());
     const std::string system = voyage.space().sector().system, docked = voyage.docked();
     const double saved_at = pilot.time;
+    {  // quit here and load the file: the same mission again, far more than the trigger it saved at
+        const std::string text = fl::player_text(file);
+        const fl::PlayerState loaded = fl::parse_player(fl::Bytes(text.begin(), text.end()));
+        fl::Voyage again(install, texts, kGerman);
+        again.set_player(loaded);
+        again.resume_mission(loaded.mission, loaded.resume, nullptr, loaded.state);
+        check(again.story()->kept() && waiting_triggers(*again.story()) == waiting,
+              "loaded, waiting:" + listed(waiting_triggers(*again.story())) + " instead of" + listed(waiting));
+        check(ships_of(*again.story()) == ships,
+              "loaded, the ships:" + listed(ships_of(*again.story())) + " instead of" + listed(ships));
+        check(again.space().sector().system == system && again.docked() == docked, "loaded where it saved");
+    }
+    voyage.on_save({});
     while (pilot.time - saved_at < 120 && waiting_triggers(*voyage.story()) == waiting) pilot.step();
     check(waiting_triggers(*voyage.story()) != waiting, "the mission goes on after the save");
     while (voyage.story()->paused()) voyage.press(fltest::kEnter);

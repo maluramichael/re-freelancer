@@ -2,7 +2,6 @@
 // What the words mean is partly assumed (docs/formate.md); anything not known is listed, never passed off as done.
 #pragma once
 #include <deque>
-#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -13,6 +12,8 @@
 #include "game/mission_world.h"
 
 namespace fl {
+
+class Archive;
 
 enum class MissionOutcome { Running, Succeeded, Failed };
 
@@ -31,8 +32,8 @@ public:
     void step(double seconds);
     // For a loaded game: only this trigger waits (the one a Save act named). false if there is none.
     bool resume(const std::string& trigger);
-    // How far the mission is now; the call puts it back.
-    std::function<void()> keep();
+    // How far the mission is, written or read back. Read throws std::runtime_error if it does not fit this mission.
+    void io(Archive& a);
 
     MissionOutcome outcome() const { return outcome_; }
     int outcome_ids() const { return outcome_ids_; }  // the text that says why
@@ -55,12 +56,14 @@ private:
         int count = 0;
         double held_since = -1;  // a distance that holds, since when; -1: it does not
         bool happened = false;   // its event came
+        void io(Archive& a);
     };
     struct Trigger {
         State state = State::Idle;
         double since = 0;
         long long fired_step = -1;
         std::vector<Watch> watches;
+        void io(Archive& a);
     };
     struct Talk {
         const MissionDialog* dialog = nullptr;
@@ -70,6 +73,7 @@ private:
     };
     struct Life {
         bool alive = false;
+        void io(Archive& a);
     };
 
     // A member that carries out one action.

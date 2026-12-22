@@ -3,7 +3,6 @@
 #pragma once
 #include <cstdint>
 #include <deque>
-#include <functional>
 #include <string>
 #include <vector>
 
@@ -13,6 +12,8 @@
 #include "ui/painter.h"
 
 namespace fl {
+
+class Archive;
 
 struct CommLine {
     std::string voice;          // as the mission's NPC or Act_EtherComm names it
@@ -42,8 +43,8 @@ public:
     bool busy() const { return talking_ || !waiting_.empty(); }
     // Drops everything; nothing of it counts as finished.
     void clear();
-    // What is being said and waits now; the call says it all again, from the start of the line.
-    std::function<void()> keep();
+    // What is being said and waits, written or read back: read, it is all said again, from the start of the line.
+    void io(Archive& a);
     // Over the flight HUD, on the left under the name of the system.
     void draw(Painter& painter) const;
 

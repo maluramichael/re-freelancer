@@ -4,7 +4,7 @@
 #include <algorithm>
 
 #include "core/text.h"
-#include "game/keep.h"
+#include "game/state_io.h"
 
 namespace fl {
 namespace {
@@ -209,9 +209,38 @@ bool MissionRunner::resume(const std::string& trigger) {
     return true;
 }
 
-std::function<void()> MissionRunner::keep() {
-    return keeper(triggers_, groups_, ships_, talks_, events_, in_lane_, vibes_, outcome_, outcome_ids_, time_, step_,
-                  showed_objective_);
+void MissionRunner::Watch::io(Archive& a) {
+    a(count, held_since, happened);
+}
+
+void MissionRunner::Trigger::io(Archive& a) {
+    a(state, since, fired_step, watches);
+}
+
+void MissionRunner::Life::io(Archive& a) {
+    a(alive);
+}
+
+void MissionRunner::io(Archive& a) {
+    a(triggers_, groups_, ships_, events_, in_lane_, vibes_, outcome_, outcome_ids_, time_, step_, showed_objective_);
+    const auto fits = [](bool good) {
+        if (!good) throw std::runtime_error("state: not of this mission file");
+    };
+    fits(triggers_.size() == mission_.triggers.size());
+    for (size_t i = 0; i < triggers_.size(); ++i)
+        fits(triggers_[i].watches.empty() || triggers_[i].watches.size() == mission_.triggers[i].conditions.size());
+    // A talk points into the mission: written as the number of its dialog.
+    std::uint32_t talks = a.count(talks_.size());
+    if (a.loading()) talks_.assign(talks, {});
+    for (Talk& talk : talks_) {
+        auto dialog = static_cast<std::uint32_t>(a.loading() ? 0 : talk.dialog - mission_.dialogs.data());
+        auto line = static_cast<std::uint32_t>(talk.line);
+        a(dialog, line, talk.ready, talk.speaking);
+        if (!a.loading()) continue;
+        fits(dialog < mission_.dialogs.size() && line < mission_.dialogs[dialog].lines.size());
+        talk.dialog = &mission_.dialogs[dialog];
+        talk.line = line;
+    }
 }
 
 void MissionRunner::post(MissionEvent event) {

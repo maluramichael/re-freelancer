@@ -75,24 +75,35 @@ struct Autopilot {
     bool objective_place(fl::Vec3& out) const;
     // Picks the ship in the wing list and takes the formation with it (F4).
     void fly_with(const std::string& ship);
+    bool delayed = false;  // FREELANCER_LATE has been waited for
     int losses_seen = 0;
-    double aside_until = 0;  // after a loss the run goes off to one side first
+    double aside_until = 0;  // after a loss, or in a fight that gets nowhere, the ship first goes off to one side
     fl::Vec3 aside{};
+    int duel = 0;  // the enemy fought now, what is left of it and since when that has not become less
+    float duel_left = 0;
+    double duel_since = 0;
     void step();
 
 private:
     void on_base();
     void in_space();
+    void break_the_circle();
     void mend();
     void picture(const std::string& name) const;
     void log();
     void trace() const;
 };
 
-// M09 to M13 are not won with the starting ship. Assumption: the player has bought the strongest civilian ship (gf6),
-// put guns of class 4 on every weapon hardpoint and filled up with repair kits and batteries. No campaign state before
-// M09 pays for that; docs/formate.md has what was tried with cheaper ships.
-void buy_fighter(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage);
+// A ship with one kind of gun on every free weapon hardpoint and full stocks of repair kits and batteries.
+struct Purchase {
+    const char* package;
+    const char* gun;
+};
+// The Anubis: the Osiris sells it from level 16 for 1000 credits, and the gun from the same level.
+constexpr Purchase kAnubis = {"oe_package", "fc_or_gun02_mark02"};
+// The strongest ship of level 30, far better than a player owns before the end of the story.
+constexpr Purchase kBestShip = {"gf6_package", "fc_bd_gun01_mark04"};
+void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage, const Purchase& purchase);
 
 // The mission the game is in, "" when the story is over.
 std::string current(fl::Voyage& voyage);

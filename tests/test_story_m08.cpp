@@ -293,7 +293,8 @@ void fly_mission(const std::string& game_dir, const char* name) {
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
     const bool armed = std::string(name) != "M08";
-    if (armed) fltest::buy_fighter(install, texts, voyage);
+    if (armed)
+        fltest::buy_ship(install, texts, voyage, std::string(name) == "M09" ? fltest::kBestShip : fltest::kAnubis);
     voyage.begin_mission(name, nullptr);
     Autopilot pilot = mission_pilot(voyage, name);
     if (armed) {  // under the fire of capital ships and three fighters at once the kits are used early

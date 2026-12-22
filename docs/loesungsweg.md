@@ -388,5 +388,5 @@ The video is ["Freelancer: The Storyline (all missions and cutscenes)"](https://
 - **Radio lines drive the story.** The best known fault of the original comes from a sound that never ends. `Comm` gives a line without a sound three seconds, so the same fault cannot happen here that way.
 - **Ships the story talks to must not die before their line** (mission 1, Delta 1).
 - **Standing with Samura** in mission 7: once bases refuse hostile players, someone has to decide whether Shinkaku stays open for the story or keeps the dead end of the original.
-- **Cargo scan** (mission 2) and **cloak** (ambushes of missions 5 to 7, 10, 12 and 13) are visible parts of the original. The engine skips both so far, see `not_done` in [formate.md](formate.md).
+- **Cargo scan** (mission 2) and **cloak** (ambushes of missions 5 to 7, 10, 12 and 13) are visible parts of the original. The engine skips the cargo scan so far (`not_done` in [formate.md](formate.md)); cloaked ships are hidden and appear when the script says so, without the effect.
 - **The Anubis:** the test pilot flies missions 11 to 13 in a bought `gf6`. A player of the original has the Anubis from the Osiris at that point.

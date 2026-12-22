@@ -57,6 +57,7 @@ struct ShipSpec {
     std::map<std::string, int> cargo;
     int level = 1;
     float tractor_range = 0;  // a tractor beam reaches this far (0: the ship has none)
+    bool cloak = false;       // has a cloaking device
 };
 
 // The first gun that shoots without ammunition: what a pilot plans with. nullptr if there is none.
@@ -91,7 +92,8 @@ public:
     Preferences preferences(const std::string& pilot) const;
     // What a solar (base, platform) takes in a fight: its hull and a ball for the shots. It has no guns and no flight.
     // ponytail: the platforms' guns come with the loadouts when somebody needs them. false for one that cannot be shot.
-    bool solar_spec(const std::string& arch, ShipSpec& out) const;
+    // Of the loadout (may be empty) only the cloaking device counts.
+    bool solar_spec(const std::string& arch, const std::string& loadout, ShipSpec& out) const;
 
 private:
     struct Fitting {
@@ -117,6 +119,7 @@ private:
     std::map<std::string, PowerStats> powers_;
     std::map<std::string, float> repair_kits_, batteries_;  // what one gives back
     std::map<std::string, float> tractors_;                 // reach of the beam
+    std::set<std::string> cloaks_;                          // the cloaking devices
     std::map<std::string, float> armors_;                   // what the hull is multiplied by
     std::map<std::string, int> levels_;                     // of the pilots, by loadout
     std::set<std::string> ammo_names_;                      // what any gun or dropper uses up

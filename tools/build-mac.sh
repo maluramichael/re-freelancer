@@ -40,7 +40,7 @@ nice xargs -P "$jobs" -n 1 sh -c '
 windows=$({ grep -l "kein Testfall lief" "$logs"/*.log || true; } | wc -l | tr -d ' ')
 total=$(wc -l < "$logs/cases.txt" | tr -d ' ')
 # These fail on the Mac for a known cause (docs/macos.md): reported, but no failure of the run.
-known="data_story_m12_flown data_story_m12_lost_after_its_save_point"
+known=""
 for name in $known; do
   grep -qx "$name" "$logs/cases.txt" || continue
   if [ -f "$logs/failed.txt" ] && grep -qx "$name" "$logs/failed.txt"; then

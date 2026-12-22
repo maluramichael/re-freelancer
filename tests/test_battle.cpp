@@ -141,6 +141,25 @@ RE_TEST(battle_shield_takes_the_hits_before_the_hull) {
     check(range.battle.nearest_enemy(range.shooter) == 0, "a wreck is no enemy");
 }
 
+RE_TEST(battle_a_cloaked_ship_is_nobodys_enemy) {
+    Range range;
+    range.pull({0, 0, -300});
+    constexpr bool kCloaked = true;
+    range.battle.set_cloaked(range.target, kCloaked);
+    const std::vector<fl::BattleEvent> hidden = run(range.battle, 1);
+    const fl::Fighter* target = range.battle.find(range.target);
+    check(count(hidden, fl::BattleEvent::Type::Hit) == 0 && target->shield == 50, "shots go through");
+    check(range.battle.nearest_enemy(range.shooter) == 0 && range.battle.nearest_enemy(range.target) == 0,
+          "neither sees the other");
+    range.battle.set_cloaked(range.target, !kCloaked);
+    check(range.battle.nearest_enemy(range.shooter) == range.target, "seen again");
+    check(count(run(range.battle, 1), fl::BattleEvent::Type::Hit) > 0, "and hit");
+
+    fl::ShipSpec spec = duelist();
+    spec.cloak = true;
+    check(range.battle.find(range.battle.add(spec, 1, at({0, 0, -500})))->cloaked, "with the device it starts cloaked");
+}
+
 RE_TEST(battle_shield_comes_back_and_weapons_differ) {
     Range range;
     range.pull({0, 0, -300});

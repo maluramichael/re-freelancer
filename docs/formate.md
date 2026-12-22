@@ -358,20 +358,28 @@ Angenommen:
 - Plattformen und Andockringe, die eine Mission mit `base` aufstellt (M05: Ring und Depot in Bw01, M06: die Bergbaustation), sind jetzt anfliegbar und andockbar (`Space::add_dock`, `Story::place_docks`). Sie haben kein Modell und keine Kollision, nur einen Ring von 150 m; sie lassen sich mit `T` anwählen (`Thing::added`). Wie das Original sie anzeigt, ist nicht bekannt.
 - Wer in einer `GiveObjList(Player, FollowPlayer ...)` steht, fliegt hinter dem Spieler her (`Story::give_orders`). Damit fahren die Begleiter in M05 mit dem Spieler durch die Handelsrouten, und `TLExited(juni, ...)` wird wahr, bevor `LockManeuvers(false)` kommt.
 
-Nicht getan (`not_done`, ohne Wirkung): `Cloak`, `NNIds`, `NagDistLeaving`, `NagDistTowards`, `NagOff`, `PlayMusic`, `PlaySoundEffect`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. Ohne `Cloak` stehen die Hinterhalte offen da. `PlayerEnemyClamp` begrenzt, wie viele Feinde gleichzeitig auf den Spieler schießen (siehe unten). Trotzdem bleiben die schweren Jäger (5800 und 10500 Hülle) gegen das Startschiff (1100 Hülle) stark; der Autopilot überlässt die Kämpfe den Begleitern, die nicht zerstört werden können (`Invulnerable`), und bleibt in ihrer Nähe.
+Nicht getan (`not_done`, ohne Wirkung): `NNIds`, `NagDistLeaving`, `NagDistTowards`, `NagOff`, `PlayMusic`, `PlaySoundEffect`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `Cloak` is done, see "Cloaked ships" below. `PlayerEnemyClamp` begrenzt, wie viele Feinde gleichzeitig auf den Spieler schießen (siehe unten). Trotzdem bleiben die schweren Jäger (5800 und 10500 Hülle) gegen das Startschiff (1100 Hülle) stark; der Autopilot überlässt die Kämpfe den Begleitern, die nicht zerstört werden können (`Invulnerable`), und bleibt in ihrer Nähe.
 
 Wie der Autopilot fliegt (Annahmen des Tests, nicht des Spiels):
 
 - M06, Rennen: Er beginnt erst, wenn die Mission zählt (der Countdown), fliegt durch den Ring entlang seiner Achse (zuerst vor den Ring, dann hindurch) und bleibt bis zum nächsten Ziel auf dem Weg dahinter (der Ring zählt vor dem Durchflug). Das erste Rennen darf verloren gehen; die Mission läuft ein zweites.
-- M06, Hinterhalt: Gegner greifen zuerst den an, der ihnen beim ersten Befehl am nächsten ist, und lassen davon nicht ab (`Fleet::engage`, `Battle::fight`). Wer Quintaine schützen will, fliegt deshalb 1500 m vor dem Geleit und ist der Nächste. Wer neben ihm fliegt, verliert ihn in drei Sekunden.
+- M06, ambush: enemies go for whoever is nearest when they first attack and do not let go (`Fleet::engage`, `Battle::fight`). To protect Quintaine the pilot flies 1500 m ahead of the convoy and is the nearest. As soon as the ambush drops its cloak it turns round behind `q_escort3`, who cannot be killed, and stays there (`behind_the_escort`). Flying on to the gunboat costs the ship within twenty seconds.
 - M06, Sprungloch nach Br04: Die Gegner dort tun nichts, bis jemand nahe kommt (`Fleet::waits`); der Autopilot führt die Begleiter bis auf 2000 m heran.
 - M07: Das Angebot liegt im Raum `Equipment` von Br04_01 (Skript mit `offer` und `autoplay`). In Bw08 muss der Spieler erst in die Bar, dann auf das Deck; in Ku03 in die Bar und wieder hinaus (`LocExit(Bar, Ku03_01_Base)` beendet die Mission).
 
 Zeiten (echt, ein Lauf des Autopiloten, unsichtbar im Hintergrund): M05 etwa 105 s (rund 1950 Spielsekunden), M06 etwa 148 s (1479 Spielsekunden), M07 etwa 24 s (2022 Spielsekunden). Das Ziel „keine Abkürzung" ist erreicht: gesetzt oder geschenkt wird nichts.
 
+### Cloaked ships
+
+A ship or a solar whose loadout has a `[CloakingDevice]` starts cloaked, as in the original ([original.md](original.md)), and `Act_Cloak(label, false)` lets it appear (`Battle::set_cloaked`). Of the ships with a device in the 14 mission files nearly all are uncloaked by a trigger; the few that never are (M12: `nomad_i_*`, M06: `TL_hostile4`, M07: `Rh_chase_wing2_*`, M11: `hacker1`) are not spawned in the flights or stay hidden (not checked one by one).
+
+While cloaked a ship is nobody's enemy, has none, is not drawn and cannot be hit. That fighting is off is assumed. The change is immediate: the fading of 4 to 10 seconds (`cloakin_time`, `cloakout_time`) and its effect are missing.
+
+Why it matters: in M13 the battleship `NomadCap3` waits at the hole to St03. Its trigger `check_cap` is switched on when the player comes within 2500 m, and only what is destroyed after that counts. Without the cloak the allies shot the ship down seconds earlier in some flights, and the mission stood still for good, for a player too.
+
 ### M03 and M04 flown in the game
 
-The runner reads both missions without an unknown condition (`data_story_m03_and_m04_are_known_to_the_runner`). Both fly from `Voyage::begin_mission` to `SUCCEED` with the starting ship (`data_story_m03_flown`, `data_story_m04_flown_from_the_start`, `tests/test_story_m03.cpp`). Nothing is set or given, the player has no invulnerability. When the ship is lost the mission goes back to its save point, as for a player (in the run of this writing M03 once in about 1950 s of game time, M04 three times). The engine hands back full kits and batteries with the ship (`Battle::restore`), which is kinder than a save would be.
+The runner reads both missions without an unknown condition (`data_story_m03_and_m04_are_known_to_the_runner`). Both fly from `Voyage::begin_mission` to `SUCCEED` with the starting ship (`data_story_m03_flown`, `data_story_m04_flown_from_the_start`, `tests/test_story_m03.cpp`). Nothing is set or given, the player has no invulnerability. When the ship is lost the mission goes back to its save point, as for a player (M03 once in about 1950 s of game time; M04 twenty times in 2409 s, measured 2026-12-22 on the Mac). The engine hands back full kits and batteries with the ship (`Battle::restore`), which is kinder than a save would be.
 
 Added to the runner, each as small as possible:
 
@@ -425,15 +433,17 @@ Not done (`not_done`, never faked): `Fuse` without a death fuse (`fuse_MSN03_tra
 
 - Beginn auf der Basis `Ku01_05_Base`, Angebot in der Bar (Raumskript mit Angebotsdialog, wie M02). Ausgang des Spiels: das Ziel `path` führt über Sprungtor und Handelsring; der Autopilot fliegt das Ziel an und gibt dort den Befehl F3.
 - Der Spieler hält sich aus den Kämpfen heraus (`run_away`: vom nächsten Feind weg, solange Verbündete da sind, die nicht sinken können) und fliegt mit dem Transporter. Das ist eine Taktik des Tests, kein Eingriff.
-- `not_done` am Ende (gelesen, nicht getan): `AdjHealth`, `Cloak`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` ist leer.
+- `not_done` am Ende (gelesen, nicht getan): `AdjHealth`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` ist leer.
 
-**Das Schiff für M09 und M10 (Annahme, nicht das Schiff eines Spielstands).** Mit dem Anfangsschiff (1100 Hülle) sind beide nicht zu gewinnen. Die beiden Tests geben dem Spieler vor dem Start das stärkste Zivilschiff `gf6` (ab Rang 30), Waffen `fc_bd_gun01_mark04` an jedem Waffenpunkt und volle Lager an Reparatursätzen und Batterien. So viel Geld und Rang hat ein Spieler vor M09 im Original vermutlich nicht. Versucht und an den Generatoren von M09 verloren (belegt): `gf4`, `kf` und `bhe` (ab Rang 10 bis 13) mit Waffen der Ränge 16 und 26, auch mit Schilden ab Rang 16 und anderen Anflugweisen. Measured since (FRL-5267): applying the `GunBlock` values of the enemy pilots does not change that, see "Open" above.
+**The ships for M09 and M10.** The starting ship (1100 hull) wins neither. M10 is flown with the **Anubis** (`oe_package`, 4200 hull, 29 repair kits and 29 batteries) and `fc_or_gun02_mark02` on every free weapon hardpoint. The Osiris sells both from level 16, the ship for 1000 credits, and the guides say that M09 opens at level 16 ([loesungsweg.md](loesungsweg.md)). A story player is only on the Osiris after M10, so for M10 itself the ship is an assumption about strength, not about where it was bought.
+
+M09 still gets the strongest civilian ship, `gf6` (level 30), with `fc_bd_gun01_mark04`: 5 of 5 flights won, against 1 of 4 with the Anubis, which dies at Tekagi's arch between the patrol and the generators (measured 2026-12-22, first order delayed by 0 to 0.4 s). Lost at the generators before: `gf4`, `kf` and `bhe` (level 10 to 13) with guns of level 16 and 26. The `GunBlock` values of the enemy pilots do not change that, see "Open" above.
 
 **M09 (Ku06, Ku07): bis zum Erfolg geflogen.** `data_story_m09_flown` (belegt). Rund 670 s Spielzeit, wenige Sekunden Rechenzeit. Der Autopilot umkreist Ozu, fliegt die vier Generatoren mit offenen Waffen und seitlichem Ausweichen an, dockt am Bogen an, geht dort in Bar und Deck, fliegt nach Ku06 zurück und verlässt am Ende die `Cityscape` der Drachenbasis. Reparatursätze nimmt er früh (ab 85 % Hülle): Am Generator sind die 63 Sätze des `gf6` fast aufgebraucht.
 
-**M10 (Ku06, Bw05, Rh01, Rh02, Rh04): flown to success.** `data_story_m10_flown` (verified). About 1860 s of game time, under 20 s of computing time. The yards in Rh04 take about 80 s of it: one of the experimental ships has to be shot down to a tenth of its hull, and its floor under `Invulnerable(..., 0.99)` is a hundredth. Before the floor replaced the damage factor (see `Invulnerable` above) this part alone took about 3200 s.
+**M10 (Ku06, Bw05, Rh01, Rh02, Rh04): flown to success.** `data_story_m10_flown` (verified). About 2250 to 3350 s of game time. The yards in Rh04 take about 80 s of it: one of the experimental ships has to be shot down to a tenth of its hull, and its floor under `Invulnerable(..., 0.99)` is a hundredth. Before the floor replaced the damage factor (see `Invulnerable` above) this part alone took about 3200 s.
 
-Was das Spiel dabei in den Dateien liest und nicht tut (`not_done`), in M08 bis M10 zusammen: `AdjHealth`, `Cloak`, `LightFuse`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `RpopAttClamp`, `SetLifetime`, `SetNNState`, `SetOffer`, `SetPriority`, `SetTitle`.
+Was das Spiel dabei in den Dateien liest und nicht tut (`not_done`), in M08 bis M10 zusammen: `AdjHealth`, `LightFuse`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `RpopAttClamp`, `SetLifetime`, `SetNNState`, `SetOffer`, `SetPriority`, `SetTitle`.
 
 Für die beiden Flüge im Spiel behoben (belegt durch die Läufe):
 
@@ -465,11 +475,22 @@ Belegt, Stand-in: `data_mission_m11_runs_to_its_end`, `data_mission_m12_runs_to_
 
 Belegt, geflogen (Autopilot, `Voyage::begin_mission(name, nullptr)` ohne Kette, nur Tasten, Maus und die Befehle eines Spielers):
 
-- **M11** (`data_story_m11_flown`, rund 2700 s Spielzeit): Angebot in Li04, Sprungloch nach Li01, Satellitenkampf, Geleit der Walker-Schiffe zum Tor, Sprung nach Li05, Gefängnisbasis, Flucht zurück bis zum Erfolg.
-- **M12** (`data_story_m12_flown`, rund 800 s): Angebot in Li01_15, Versteck der Nomaden (St02, St02c), Kraftzelle mit dem Traktorstrahl, Schleuse, drei Schildgeneratoren, Sprungloch hinaus.
-- **M13** (`data_story_m13_flown`, rund 3200 s): Verteidigung der Basis, die zwei großen Nomadenschiffe, Geleit zur Osiris, Sprungloch nach St03, vier Generatoren der Sphäre, St03b, zwei Generatoren der Stadt, Landung auf Manhattan. Danach kommt keine Mission mehr.
+- **M11** (`data_story_m11_flown`, rund 1400 bis 1900 s Spielzeit): Angebot in Li04, Sprungloch nach Li01, Satellitenkampf, Geleit der Walker-Schiffe zum Tor, Sprung nach Li05, Gefängnisbasis, Flucht zurück bis zum Erfolg.
+- **M12** (`data_story_m12_flown`, rund 400 bis 500 s): Angebot in Li01_15, Versteck der Nomaden (St02, St02c), Kraftzelle mit dem Traktorstrahl, Schleuse, drei Schildgeneratoren, Sprungloch hinaus.
+- **M13** (`data_story_m13_flown`, rund 2400 s): Verteidigung der Basis, die zwei großen Nomadenschiffe, Geleit zur Osiris, Sprungloch nach St03, vier Generatoren der Sphäre, St03b, zwei Generatoren der Stadt, Landung auf Manhattan. Danach kommt keine Mission mehr.
 
-**Das Schiff (Annahme, nicht das Schiff eines Spielstands).** Die Tests geben dem Spieler wie bei M09 und M10 vor dem Start `gf6` mit `fc_bd_gun01_mark04` und vollen Lagern (`fltest::buy_fighter`) und nehmen die Reparatursätze ab 85 % Hülle. Mit dem Startschiff (Rumpf 1100, Schild 600) stirbt man in allen drei Missionen: Die Nomadenschiffe tragen je 4000 Rumpf und treffen mit 232 Rumpfschaden je Schuss. Auch mit `gf6` stirbt der Testpilot in M12 noch einmal und macht am Speicherpunkt weiter. Ob ein Spieler im Original zu diesem Zeitpunkt ein solches Schiff hat, ist offen.
+**The ship: the Anubis**, as for M10. Guides recommend exactly this ship after M10 ([loesungsweg.md](loesungsweg.md)). The test hands it over with full stocks before the mission begins and uses repair kits below 85 % hull. With the starting ship one dies in all three missions: the nomads have 4000 hull each and hit for 232.
+
+Flights won with it (2026-12-22, Mac, the first order in space delayed by 0 to 0.5 s with `FREELANCER_LATE`, so that the fights differ; some variants still ended alike): M10 6 of 6, M11 6 of 6, M12 6 of 6, M13 6 of 6.
+
+What kept M12 and M13 from being won before, and where the fault was:
+
+- M12, route: the pilot parked at the marker while the last shield generator was 3.4 km away. It now flies at the generators.
+- M12, route: it fought for half a minute while the generators could not be hurt yet and had no batteries left afterwards. It now waits out of reach (`too_early`).
+- M12, route: the order to dock slows the ship to 80 m/s 900 m before the hole, among sixteen nomads. It now goes in on the cruise engine and gives the order when it is there (`rush`).
+- M13, engine: the cloak was missing, see "Cloaked ships".
+- M13, route: on Manhattan the story ends on leaving the bar, the pilot stayed in it. And it could hang on the sphere on the way to a generator.
+- M10, route: two ships circling each other never hit. After a minute without effect the pilot breaks off (`break_the_circle`).
 
 **Was der Testpilot selbst wissen muss** (alles im Test, nichts im Spiel): Wo die Mission keinen Marker setzt (Treffen mit der `Orillion`, Weg zur Sphäre), fliegt er zum genannten Schiff oder zur Systemmitte. In den Höhlen von M12 hat er feste Wegpunkte, weil er Wänden nicht ausweicht, und er setzt zurück, wenn er hängt. Bei den großen Schiffen und Generatoren greift er nur diese an, die Jäger wachsen nach.
 

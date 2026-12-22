@@ -239,6 +239,9 @@ bool Story::ship_act(const MissionAct& act) {
         case MissionActKind::AdjHealth:
             fleet_.heal(act.target, number_arg(act, 0));
             return there;
+        case MissionActKind::Cloak:
+            fleet_.cloak(act.target, yes_arg(act, 0));
+            return true;
         case MissionActKind::Lifetime:
             fleet_.expire(act.target, number_arg(act, 0));
             return there;

@@ -39,7 +39,7 @@ On a Mac `.githooks/pre-push` runs `tools/check.sh` in place of `tools/check.ps1
 
 `data_story_first_mission_flown` flies M01a with the autopilot. Its log (objectives, trade lanes and docking, to a tenth of a second) is line for line the same on both systems, compared on 2026-12-22 with a Windows build of `38989dd`. clang builds with `-ffp-contract=off` for that.
 
-Two flown cases pass on Windows and fail here: `data_story_m12_flown` and `data_story_m12_lost_after_its_save_point`. `tools/build-mac.sh -t` reports them as known.
+All flown story cases pass here. `known` in `tools/build-mac.sh` is the place for a case that fails on the Mac only, with its cause noted here; it is empty now.
 
 - **What happens:** the test autopilot flies to the marker of the lair's shield. The last generator is 3.4 km from there and he only looks for enemies within 2 km, so he waits until the time of the mission is up.
 - **Cause:** a gap in the autopilot (`tests/test_story_m11.cpp`), not in the engine. Which generator is left depends on the course of the fight. Moving the ship by millimetres at the start gave 1 success in 41 flights on the Mac.

@@ -117,15 +117,33 @@ bool racing(const Autopilot& pilot) {
     return number >= 3 && number <= 21;
 }
 
+// The ambush of M06 has begun: its ships drop their cloak and go for whoever is nearest, and that is the player.
+bool ambushed(const Autopilot& pilot) {
+    const std::string& objective = pilot.story().objective();
+    if (pilot.story().name() != "M06" || !pilot.story().fleet().fighter("q_escort3")) return false;
+    if (objective == "nn_protectq" || objective == "nn_gunship" || objective == "nn_killallTLambush") return true;
+    return objective.empty() && pilot.story().fleet().fighter("TL_h_gunship");  // not shown for a moment
+}
+
+// Out of their fire and round behind the escort, which cannot be killed and is then the nearest.
+bool behind_the_escort(Autopilot& pilot) {
+    constexpr float kBehind = 1500;
+    if (!ambushed(pilot)) return false;
+    const fl::Vec3 guard = pilot.story().fleet().fighter("q_escort3")->ship.position;
+    const int enemy = pilot.voyage.skirmish().battle().nearest_enemy(pilot.voyage.skirmish().player());
+    const fl::Fighter* near = pilot.voyage.skirmish().battle().find(enemy);
+    const fl::Vec3 from = near ? near->ship.position : pilot.voyage.space().ship().position;
+    pilot.fly_to_point(guard + fl::normalize(guard - from) * kBehind, 300);
+    return true;
+}
+
 // The fights that are not for the player's ship (its guns do not hurt heavy fighters before it is shot to pieces):
 // the friends that cannot be killed do them, the player stays out of it.
 bool fleeing(const Autopilot& pilot) {
     const std::string& objective = pilot.story().objective();
-    if (objective.empty() && pilot.story().name() == "M06" && pilot.story().fleet().fighter("TL_h_gunship"))
-        return true;  // the ambush has begun: the objective is not shown for a moment
+    if (ambushed(pilot)) return true;
     return objective == "mlog_22835" || objective == "mlog_22850" || objective == "mlog_22910" ||
-           objective == "mlog_22880" || objective == "nn_gonav1" || objective == "nn_protectq" ||
-           objective == "nn_killhostiles" || racing(pilot);
+           objective == "mlog_22880" || objective == "nn_gonav1" || objective == "nn_killhostiles" || racing(pilot);
 }
 
 // While the friends fight: stay with them. Later the way leads on.
@@ -243,7 +261,7 @@ bool objective_with_convoy(Autopilot& pilot) {
 
 bool go_to_objective(Autopilot& pilot, const fl::Install& install, Course& course) {
     const fl::Story& story = pilot.story();
-    if (stay_with_friend(pilot)) return true;
+    if (stay_with_friend(pilot) || behind_the_escort(pilot)) return true;
     const fl::MissionObjective* data = story.objective_data();
     if (!data) return fleeing(pilot) && follow_friend(pilot);
     fl::Vec3& goal = course.goal;

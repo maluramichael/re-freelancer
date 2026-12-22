@@ -22,6 +22,10 @@ How the original does something is looked up in a private Ghidra repository, `re
 | `Cnd_Timer = a[, b[, RUN_ON_BASE or RUN_IN_SPACE_ONLY]]`: with `b` a random time between both | `content.dll` `0x06ec1590` | read from the code |
 | The timer stands still while the player is not in space, unless `RUN_ON_BASE` is set | `content.dll` `0x06ec1660` | assumption, from the keyword and the state it tests |
 | Third value of `Cnd_Destroyed`: `EXPLODE`, `SILENT`, `ALL`, `ALL_IGNORE_LANDING` | `content.dll` `0x06ec0b90` | read from the code |
+| `Cnd_Destroyed` counts only what is destroyed after its trigger was switched on | `content.dll` `0x06ec0cc0`, `0x06ec0cf0` | read from the code |
+| A ship with a cloaking device starts cloaked: the constructor of the device switches it on. `Act_Cloak = label, false` lets all ships of the label appear, over `cloakout_time` seconds | `common.dll` `0x06294460`, `0x06294770`, `0x06294660`; `content.dll` `0x06ec5700` | read from the code |
+| A mission save lists the ships that have been uncloaked (`Decloaked`), so cloaked is the normal state | `content.dll` `0x06f0ff90` | read from the code |
+| A cloaked ship is neither attacked nor attacks | | assumption: M13 can only go on that way, its script waits for a battleship that allies would otherwise destroy too early |
 | `reward` of `[Mission]` goes to field +0x10 of the mission | `content.dll` `0x06f172f0`, key at `0x06f18899` | read from the code |
 | `Act_ChangeState` only notes the new state. The next update sees the change once and calls the success or the failure handler | `content.dll` `0x06ec5640`, `0x06eb9730`, `0x06eb9aa0` | read from the code |
 | Success pays `reward` divided by the size of the player's group, failure pays nothing | `content.dll` `0x06eb9760`, `0x06f0fda0`, failure `0x06f0fea0`; `server.dll` `0x06d563a0` `pub::Player::RewardGroup` | read from the code |

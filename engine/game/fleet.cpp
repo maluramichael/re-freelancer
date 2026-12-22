@@ -64,7 +64,7 @@ void Fleet::add_solar(const MissionSpawn& spawn, const ShipState& state) {
     Member own;
     own.name = spawn.nickname;
     own.solar = true;
-    own.id = skirmish_.add_solar(spawn.solar->archetype, kNeutral, state);
+    own.id = skirmish_.add_solar(spawn.solar->archetype, spawn.solar->loadout, kNeutral, state);
     if (own.id) settle(own, spawn);
 }
 
@@ -130,6 +130,10 @@ void Fleet::protect(const std::string& name, float floor, bool player_passes) {
 
 void Fleet::heal(const std::string& name, float share) {
     if (const int found = id(name)) skirmish_.battle().heal(found, share);
+}
+
+void Fleet::cloak(const std::string& name, bool on) {
+    if (const int found = id(name)) skirmish_.battle().set_cloaked(found, on);
 }
 
 void Fleet::expire(const std::string& name, double seconds) {

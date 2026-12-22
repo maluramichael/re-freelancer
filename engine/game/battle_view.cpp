@@ -161,7 +161,7 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     const size_t before = scene.draws.size();
     for (const auto& entry : battle.fighters()) {
         const Fighter& ship = entry.second;
-        if (entry.first == own || !ship.alive) continue;
+        if (entry.first == own || !ship.alive || ship.cloaked) continue;
         if (const Asset* asset = model(ship.spec.arch))
             add_model(scene, asset->model, asset->materials, translation(ship.ship.position) * ship.ship.rotation);
     }

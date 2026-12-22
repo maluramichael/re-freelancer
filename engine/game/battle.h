@@ -30,6 +30,7 @@ struct Fighter {
     float hull = 0, shield = 0, energy = 0;
     double shield_down = 0;  // how long the collapsed shield stays off
     bool alive = true;
+    bool cloaked = false;             // nobody sees it and it sees no enemy, see Battle::set_cloaked
     float floor = 0;                  // share of the full hull that damage does not take it below
     bool player_passes = false;       // the floor does not hold the player's shots back
     int repairs = 0, batteries = 0;   // left of the repair kits and shield batteries
@@ -104,6 +105,10 @@ public:
     void limit_attackers(int id, int most);
     // How `of` sees `toward`, whatever their sides say.
     void set_hostile(int of, int toward, bool hostile);
+    // A cloaked ship is nobody's enemy, has none, is not drawn and cannot be hit. One with a cloaking device starts so:
+    // the constructor of the device in the original switches it on (docs/original.md).
+    // ponytail: at once, without the four to ten seconds of fading and their effect.
+    void set_cloaked(int id, bool cloaked);
     void heal(int id, float share);  // of the full hull, may be negative; never below a sliver
     // What a player does with a key. false if there is nothing left or nothing to mend.
     bool use_repair_kit(int id);

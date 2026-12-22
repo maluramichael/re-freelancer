@@ -45,6 +45,7 @@ public:
     // See Battle::protect; also for a ship still to come.
     void protect(const std::string& name, float floor, bool player_passes);
     void heal(const std::string& name, float share);
+    void cloak(const std::string& name, bool on);
     void expire(const std::string& name, double seconds);  // it vanishes then
     void kill(const std::string& name, double seconds);    // it blows up then
     void mark(const std::string& name, bool on);

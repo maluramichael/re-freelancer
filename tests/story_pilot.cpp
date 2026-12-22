@@ -120,10 +120,29 @@ void Autopilot::mend() {
     }
 }
 
+constexpr fl::Vec3 kSides[] = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}, {1, 0, 0}, {0, -1, 0}, {0, 0, -1}};
+
+// Two ships that circle each other can go on for ever without a hit (M10). A player breaks off and comes in again.
+void Autopilot::break_the_circle() {
+    constexpr double kPatience = 60, kBreak = 8;
+    const fl::Battle& battle = voyage.skirmish().battle();
+    const int id = battle.nearest_enemy(voyage.skirmish().player());
+    const fl::Fighter* enemy = battle.find(id);
+    const float left = enemy ? enemy->hull + enemy->shield : 0;
+    if (id != duel || left < duel_left) duel_since = time;
+    duel = id;
+    duel_left = left;
+    if (time - duel_since < kPatience) return;
+    duel_since = time;
+    aside = voyage.space().ship().position + kSides[static_cast<int>(time) % 6] * 3000;
+    aside_until = time + kBreak;
+}
+
 void Autopilot::in_space() {
     mend();
     const bool fight = !(flees && flees(*this)) && nearest_enemy() < kDanger;
     voyage.skirmish().hunt(fight);
+    if (fight) break_the_circle();
     if (fight || voyage.space().current_order() == fl::Order::Lane) return;
     if (flight) flight(*this);
 }
@@ -152,7 +171,16 @@ void Autopilot::log() {
 
 // With FREELANCER_TRACE set: the ships every five seconds.
 void Autopilot::trace() const {
-    if (!std::getenv("FREELANCER_TRACE") || static_cast<long long>(time * 10) % 50 != 0) return;
+    if (!std::getenv("FREELANCER_TRACE")) return;
+    if (voyage.visit()) {
+        static std::string was;
+        std::string now = voyage.docked() + "/" + voyage.visit()->room() + ":";
+        for (const std::string& button : voyage.visit()->buttons()) now += " " + button;
+        if (now != was) std::printf("   t=%.1f %s\n", time, now.c_str());
+        was = now;
+        return;
+    }
+    if (static_cast<long long>(time * 10) % 50 != 0) return;
     const fl::Vec3 at = voyage.space().ship().position;
     const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
     std::printf("   t=%.0f player %.0f+%.0f kits %d/%d (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |",
@@ -168,6 +196,12 @@ void Autopilot::trace() const {
 }
 
 void Autopilot::step() {
+    // With FREELANCER_LATE=<n> the first order in space comes n tenths of a second later: every fight runs differently.
+    const char* late = std::getenv("FREELANCER_LATE");
+    if (late && !delayed && !story().paused() && !voyage.visit()) {
+        delayed = true;
+        for (int i = std::atoi(late); i > 0; --i) voyage.advance(0.1);
+    }
     if (story().paused())
         voyage.press(kEnter);
     else if (voyage.visit())
@@ -186,7 +220,6 @@ void Autopilot::step() {
     // that; this one first flies off to another side, a different one and for a different time after each loss.
     if (voyage.losses() != losses_seen) {
         losses_seen = voyage.losses();
-        constexpr fl::Vec3 kSides[] = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}, {1, 0, 0}, {0, -1, 0}, {0, 0, -1}};
         aside = voyage.space().ship().position + kSides[losses_seen % 6] * 3000;
         aside_until = time + 3 + 2 * (losses_seen % 7);
     }
@@ -205,10 +238,10 @@ std::string waiting(const fl::MissionRunner& runner) {
 
 }  // namespace
 
-void buy_fighter(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage) {
+void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage, const Purchase& purchase) {
     const fl::Catalog catalog = fl::load_catalog(install, texts);
     fl::PlayerState player = fl::load_new_player(install);
-    const fl::Package& package = catalog.packages.at("gf6_package");
+    const fl::Package& package = catalog.packages.at(purchase.package);
     player.ship = package.ship;
     player.equipment = package.fittings;
     player.cargo = package.hold;
@@ -216,8 +249,7 @@ void buy_fighter(const fl::Install& install, const fl::Texts& texts, fl::Voyage&
     for (const fl::Slot& slot : hull->slots) {
         bool used = false;
         for (const fl::Mounted& m : player.equipment) used = used || m.hardpoint == slot.hardpoint;
-        if (!used && slot.hardpoint.find("hpweapon") == 0)
-            player.equipment.push_back({"fc_bd_gun01_mark04", slot.hardpoint});
+        if (!used && slot.hardpoint.find("hpweapon") == 0) player.equipment.push_back({purchase.gun, slot.hardpoint});
     }
     player.cargo["ge_s_repair_01"] = hull->repair_limit;
     player.cargo["ge_s_battery_01"] = hull->battery_limit;

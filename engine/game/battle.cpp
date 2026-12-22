@@ -97,6 +97,7 @@ int Battle::add(const ShipSpec& spec, int side, const ShipState& state) {
     own.side = side;
     own.ship = state;
     own.ready.assign(spec.guns.size(), 0);
+    own.cloaked = spec.cloak;
     restore(id);
     return id;
 }
@@ -215,6 +216,10 @@ void Battle::set_hostile(int of, int toward, bool hostile) {
     views_[{of, toward}] = hostile;
 }
 
+void Battle::set_cloaked(int id, bool cloaked) {
+    if (Fighter* own = fighter(id)) own->cloaked = cloaked;
+}
+
 void Battle::heal(int id, float share) {
     Fighter* own = fighter(id);
     if (!own || !own->alive) return;
@@ -241,7 +246,7 @@ bool Battle::use_battery(int id) {
 bool Battle::hostile(int a, int b) const {
     const Fighter* one = find(a);
     const Fighter* other = find(b);
-    if (!one || !other) return false;
+    if (!one || !other || one->cloaked || other->cloaked) return false;
     const auto view = views_.find({a, b});
     if (view != views_.end()) return view->second;
     return one->side != other->side && one->side != kNeutral && other->side != kNeutral;
@@ -287,7 +292,7 @@ std::vector<BattleEvent> Battle::take_events() {
 
 Helm Battle::fight(int id, Fighter& own) const {
     const Fighter* target = find(own.orders.other);
-    if (!target || !target->alive) {
+    if (!target || !target->alive || target->cloaked || own.cloaked) {
         own.orders.other = pick_enemy(id);
         own.breaking = false;
         target = find(own.orders.other);
@@ -426,7 +431,7 @@ int Battle::struck(const Shot& shot, Vec3 to) const {
     float first = 2;
     for (const auto& entry : fighters_) {
         const Fighter& target = entry.second;
-        if (entry.first == shot.owner || !target.alive) continue;
+        if (entry.first == shot.owner || !target.alive || target.cloaked) continue;
         // Seen from the target, which has moved in this tick too.
         const Vec3 from = shot.position - target.ship.position + target.ship.velocity * kTick;
         const float at = enters(from, to - target.ship.position, target.spec.radius);

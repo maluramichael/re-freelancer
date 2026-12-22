@@ -1,5 +1,6 @@
 // M11 to M13, the end of the story: first through the stand-in (tests/mission_player.h), then flown by the autopilot.
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <string_view>
@@ -44,7 +45,7 @@ std::string wanted_room(const Autopilot& pilot) {
     }
     // On the Osiris the story goes on in space: talk to who is there, then take off ("" is the launch button).
     if (name == "M13" && fl::same_name(base, "st01_02_base")) return "";
-    if (name == "M13") return "Bar";
+    if (name == "M13") return fl::same_name(room, "Bar") ? "Cityscape" : "Bar";  // the story ends on leaving the bar
     return "Bar";
 }
 
@@ -52,8 +53,33 @@ bool talks(const Autopilot&) {
     return true;
 }
 
+// M13 asks for the great ship of the nomads ("Cap1") and for the generators of the sphere: the fighters around them
+// grow back, shooting those leads nowhere.
+const fl::Fighter* capital(const Autopilot& pilot) {
+    const std::string objective = pilot.story().objective();
+    std::string prefix;
+    if (objective == "mlog_destroy_the_shield") prefix = "shield_generator";
+    if (objective == "Cap1") prefix = "nomadcap";
+    if (objective == "destroy_generators") prefix = "dyson_generator";
+    if (objective == "destroy_generators_again") prefix = "final_generator";
+    if (prefix.empty()) return nullptr;
+    for (const std::string& name : pilot.story().fleet().names()) {
+        const fl::Fighter* ship = pilot.story().fleet().fighter(name);
+        if (name.rfind(prefix, 0) == 0 && ship->alive) return ship;
+    }
+    return nullptr;
+}
+
+constexpr float kGunRange = 1200;
+
+// The one to destroy is still out of reach of the guns.
+bool on_the_way_to_the_capital(const Autopilot& pilot) {
+    const fl::Fighter* ship = capital(pilot);
+    return ship && fl::length(ship->ship.position - pilot.voyage.space().ship().position) > kGunRange;
+}
+
 // A ship that no longer moves, with an enemy near or far from where it wants to go, has run into the walls of the lair
-// (M12): it has to back away and come in again. A player sees that, the autopilots do not.
+// (M12) or into the sphere (M13): it has to back away and come in again. A player sees that, the autopilots do not.
 struct Unstick {
     fl::Vec3 last{};
     double seen = 0, until = 0;
@@ -63,7 +89,8 @@ struct Unstick {
         if (pilot.time < until) return true;
         if (pilot.time - seen < 8) return false;
         fl::Vec3 place;
-        const bool on_the_way = pilot.objective_place(place) && fl::length(place - at) > 700;
+        const bool on_the_way =
+            on_the_way_to_the_capital(pilot) || (pilot.objective_place(place) && fl::length(place - at) > 700);
         const bool stuck = fl::length(at - last) < 30 && (on_the_way || pilot.nearest_enemy() < fltest::kDanger);
         last = at;
         seen = pilot.time;
@@ -85,6 +112,13 @@ void back_away(Autopilot& pilot) {
 // The ships of the Walkers lead to the gate of Li01 and then through the escape of Li05: the wing flies with them.
 bool stays_with_walker(const std::string& objective) {
     return objective == "mlog_13" || objective == "mlog_20" || objective == "mlog_16";
+}
+
+// The generators of the lair (M12) can only be hurt once King has said so, half a minute after the nomads have come.
+// Until then the ship stays out of their reach: whoever fights them there has used up the batteries before it begins.
+bool too_early(const Autopilot& pilot) {
+    return pilot.story().name() == "M12" && pilot.story().objective().empty() &&
+           fl::same_name(pilot.voyage.space().sector().system, "St02");
 }
 
 bool at_the_end(const Autopilot& pilot) {
@@ -121,69 +155,58 @@ bool round_the_lair(Autopilot& pilot) {
     return true;
 }
 
-// M13 asks for the great ship of the nomads ("Cap1") and for the generators of the sphere: the fighters around them
-// grow back, shooting those leads nowhere.
-const fl::Fighter* capital(const Autopilot& pilot) {
-    if (pilot.story().name() != "M13") return nullptr;
-    const std::string objective = pilot.story().objective();
-    std::string prefix;
-    if (objective == "Cap1") prefix = "nomadcap";
-    if (objective == "destroy_generators") prefix = "dyson_generator";
-    if (objective == "destroy_generators_again") prefix = "final_generator";
-    if (prefix.empty()) return nullptr;
-    for (const std::string& name : pilot.story().fleet().names()) {
-        const fl::Fighter* ship = pilot.story().fleet().fighter(name);
-        if (name.rfind(prefix, 0) == 0 && ship->alive) return ship;
-    }
-    return nullptr;
-}
-
 // At it with the guns open, weaving from side to side so as not to stand still.
 void attack(Autopilot& pilot, const fl::Fighter& ship) {
     pilot.fly_to_point(ship.ship.position, 200.0f);  // within that the steering rests and the nose stays off
     const bool left = static_cast<int>(pilot.time * 2) % 2 == 0;
     pilot.voyage.release(left ? 'D' : 'A');
     pilot.voyage.press(left ? 'A' : 'D');
-    if (fl::length(ship.ship.position - pilot.voyage.space().ship().position) < 1200)
+    if (fl::length(ship.ship.position - pilot.voyage.space().ship().position) < kGunRange)
         pilot.voyage.press(fltest::kRightButton);
 }
 
-void fly(Autopilot& pilot) {
-    for (const int held : {fltest::kRightButton, static_cast<int>('A'), static_cast<int>('D')})
-        pilot.voyage.release(held);
-    if (const fl::Fighter* ship = capital(pilot)) return attack(pilot, *ship);
-    if (pilot.flees(pilot) && !escaping(pilot)) return back_away(pilot);
-    if (pilot.voyage.space().current_order() == fl::Order::Dock) return pilot.hands_off();  // the game docks us
-    if (at_the_end(pilot)) return pilot.order_to("St01_dock_ring_1", fltest::kF3);
-    if (round_the_lair(pilot)) return;
-    if (pilot.story().objective() == "mlog_tractor_in_the_powercell") {  // out of the reactor with the tractor beam
-        pilot.voyage.press('B');
-        pilot.voyage.release('B');
-        return;
-    }
-    // The order to dock at the airlock (M12) comes once, when the ship first passes it: in the fight for the shield,
-    // and the fight takes the ship back. So the player presses the key.
-    if (pilot.story().objective() == "mlog_goto_the_airlock" &&
-        fl::length(pilot.voyage.space().ship().position - fl::Vec3{-1373, 100, -1237}) < 400) {
-        pilot.order_to("St02_lair_enter", fltest::kF3);
-        return;
-    }
-    const fl::MissionObjective* objective = pilot.story().objective_data();
+// Under fire (M12, the hole out of St02 among sixteen nomads and the ring of Toledo behind it) the order to dock is
+// deadly from afar: it slows down to 80 m/s 900 m before the place. So the ship goes in on the cruise engine, aimed
+// past it, and gives the order when it is there. Returns false when it is.
+bool rush(Autopilot& pilot, const std::string& place, float near) {
+    const fl::Sector& sector = pilot.voyage.space().sector();
+    const int thing = sector.find(place);
+    if (thing < 0) return false;
+    const fl::Vec3 at = pilot.voyage.space().ship().position, there = sector.things[thing].object.position;
+    if (fl::length(there - at) < near) return false;
+    pilot.fly_to_point(there + fl::normalize(there - at) * 4000, 100);
+    return true;
+}
+
+bool through_the_nomads(Autopilot& pilot) {
+    const std::string& objective = pilot.story().objective();
+    if (objective != "mlog_jump_back_to_st01" && objective != "mlog_dock_with_jumphole") return false;
+    return rush(pilot, "St02_to_St01_hole", 100);
+}
+
+// Objectives whose place no marker shows. Returns false for the others.
+bool to_a_ship_or_the_sphere(Autopilot& pilot) {
     if (const fl::Fighter* walker =
             stays_with_walker(pilot.story().objective()) ? pilot.story().fleet().fighter("walker1") : nullptr) {
         pilot.fly_to_point(walker->ship.position, 1200);  // the ships of the Walkers lead to the gate: stay with them
-        return;
+        return true;
     }
     if (const fl::Fighter* orillion = pilot.story().objective() == "meet_orillion"
                                           ? pilot.story().fleet().fighter("Orillion")
                                           : nullptr) {  // no marker: the ship to meet is the marked one
         pilot.fly_to_point(orillion->ship.position, 200);
-        return;
+        return true;
     }
     if (pilot.story().objective() == "head_to_sphere") {  // no marker: the sphere is the middle of the system
         pilot.fly_to_point({}, 6000);
-        return;
+        return true;
     }
+    return false;
+}
+
+// To the place the objective shows; a hole, a gate or a base takes the order to dock.
+void to_the_objective(Autopilot& pilot) {
+    const fl::MissionObjective* objective = pilot.story().objective_data();
     const fl::Sector& sector = pilot.voyage.space().sector();
     const int thing = objective && objective->kind == "rep_inst" ? sector.find(objective->target) : -1;
     const fl::Permits& permits = pilot.voyage.space().permits();
@@ -202,15 +225,44 @@ void fly(Autopilot& pilot) {
     }
 }
 
+void fly(Autopilot& pilot, bool stuck) {
+    for (const int held : {fltest::kRightButton, static_cast<int>('A'), static_cast<int>('D')})
+        pilot.voyage.release(held);
+    if (stuck && on_the_way_to_the_capital(pilot)) return back_away(pilot);
+    if (const fl::Fighter* ship = capital(pilot)) return attack(pilot, *ship);
+    if (too_early(pilot)) return pilot.fly_to_point({-5920, 9595, 4138}, 100);  // back to where the flight began
+    if (pilot.flees(pilot) && !escaping(pilot)) return back_away(pilot);
+    if (pilot.voyage.space().current_order() == fl::Order::Dock) return pilot.hands_off();  // the game docks us
+    if (at_the_end(pilot)) {
+        if (!rush(pilot, "St01_dock_ring_1", 700)) pilot.order_to("St01_dock_ring_1", fltest::kF3);
+        return;
+    }
+    if (round_the_lair(pilot) || through_the_nomads(pilot)) return;
+    if (pilot.story().objective() == "mlog_tractor_in_the_powercell") {  // out of the reactor with the tractor beam
+        pilot.voyage.press('B');
+        pilot.voyage.release('B');
+        return;
+    }
+    // The order to dock at the airlock (M12) comes once, when the ship first passes it: in the fight for the shield,
+    // and the fight takes the ship back. So the player presses the key.
+    if (pilot.story().objective() == "mlog_goto_the_airlock" &&
+        fl::length(pilot.voyage.space().ship().position - fl::Vec3{-1373, 100, -1237}) < 400) {
+        pilot.order_to("St02_lair_enter", fltest::kF3);
+        return;
+    }
+    if (!to_a_ship_or_the_sphere(pilot)) to_the_objective(pilot);
+}
+
 Autopilot m11_pilot(fl::Voyage& voyage) {
     Autopilot pilot(voyage);
     pilot.pictures = "m11";
     pilot.room = wanted_room;
     pilot.talks = talks;
-    pilot.flees = [unstick = Unstick{}](const Autopilot& at) mutable {
-        return unstick(at) || escaping(at) || capital(at);
+    const auto unstick = std::make_shared<Unstick>();
+    pilot.flees = [unstick](const Autopilot& at) {
+        return (*unstick)(at) || escaping(at) || capital(at) || too_early(at);
     };
-    pilot.flight = fly;
+    pilot.flight = [unstick](Autopilot& own) { fly(own, own.time < unstick->until); };
     return pilot;
 }
 
@@ -244,14 +296,14 @@ void stand_in(const fl::Install& install, const std::string& name, const std::st
     check(runner.not_done().empty(), name + " not done:" + listed(runner.not_done()));
 }
 
-// The starter ship dies in these fights: the pilot first buys a ship of level 6, which the story does not hand out
-// (assumed, see docs/formate.md, "M11 bis M13 im Spiel"), and uses its kits early.
+// The starter ship dies in these fights: the pilot first buys the Anubis, as the guides advise a player to do after M10
+// (docs/loesungsweg.md), and uses its kits early.
 void fly_mission(const std::string& game_dir, const char* name) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
-    fltest::buy_fighter(install, texts, voyage);
+    fltest::buy_ship(install, texts, voyage, fltest::kAnubis);
     voyage.begin_mission(name, nullptr);
     Autopilot pilot = m11_pilot(voyage);
     pilot.mend_below = 0.85f;
@@ -268,7 +320,7 @@ FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
-    fltest::buy_fighter(install, texts, voyage);
+    fltest::buy_ship(install, texts, voyage, fltest::kAnubis);
     voyage.begin_mission("M12", nullptr);
     Autopilot pilot = m11_pilot(voyage);
     pilot.mend_below = 0.85f;

@@ -12,7 +12,7 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 4. Start "re-freelancer" from the Start menu and click "Play" in the launcher. Leave "Game folder" in the launcher empty to use the folder you chose in the setup.
 
 **What you can do**
-- Start a new game: it begins with the first story mission, with its radio talk and objectives. The story goes on mission by mission up to the thirteenth. A test autopilot gets through missions 1 to 13 (9 to 13 only with a much better ship than you would have by then).
+- Start a new game: it begins with the first story mission, with its radio talk and objectives. The story goes on mission by mission up to the thirteenth. A test autopilot gets through each of the missions 1 to 13: 1 to 8 with the starting ship, 10 to 13 with the Anubis (sold on the Osiris from level 16), 9 only with a much better ship than you would have by then.
 - Load a save made in the middle of a mission: you start again from the base where that mission began.
 - Walk through the rooms of a base, with the people in them.
 - Listen to what people in the bar have to tell, and buy and sell goods at the trader.
@@ -28,9 +28,8 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 - Land or launch to save. A save also remembers the mission you are in and where it stands, and you load it from the main menu.
 
 **Not there yet**
-- The fights of missions 3, 4 and 9 to 13 are very hard. We have only seen 9 to 13 won with the strongest civilian ship, and 3 and 4 not from start to finish.
-- In mission 10 the ships at the shipyard take very little damage: you have to fire at one of them for a very long time.
-- Some mission details are missing, for example cloaking, camera cuts and mission music.
+- The fights of missions 3, 4 and 9 to 13 are hard, expect to lose your ship and go on from the last save point. Buy the Anubis before missions 11 to 13. We have only seen mission 9 won reliably with the strongest civilian ship.
+- Some mission details are missing, for example the cloaking effect (ships appear at once), camera cuts and mission music.
 - Free play between and after the missions.
 - The job board.
 - Your standing with the factions and the crates you picked up are not kept in a save yet.

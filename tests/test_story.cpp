@@ -173,71 +173,89 @@ RE_TEST_DATA(data_story_lost_before_its_first_save_point) {
     spawns();
 }
 
+namespace {
+
+constexpr bool kEnglish = false;  // the language of the voyages below
+
+// What M01a looks like when it has just saved for the second time: the file and what a load has to bring back.
+struct SavePoint {
+    std::string file, docked, system;
+    std::set<std::string> waiting, ships;
+};
+
+SavePoint second_save_point(const fl::Install& install, const fl::Texts& texts) {
+    SavePoint at;
+    fl::Voyage voyage(install, texts, kEnglish);
+    std::set<std::string> points;
+    voyage.on_save([&](const fl::PlayerState& player) {
+        if (player.resume.empty()) return;
+        points.insert(player.resume);
+        if (points.size() == 2) at.file = fl::player_text(player);
+    });
+    voyage.begin_mission("M01a", nullptr);
+    Autopilot pilot = story_pilot(voyage);
+    while (pilot.time < kLongest && at.file.empty() &&
+           voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
+        pilot.step();
+    check(!at.file.empty(), "the mission saves at its second save point");
+    at.waiting = fltest::waiting_triggers(*voyage.story());
+    at.ships = fltest::ships_of(*voyage.story());
+    at.docked = voyage.docked();
+    at.system = voyage.space().sector().system;
+    check(!at.ships.empty(), "ships of the mission are about at the save: " + std::to_string(at.ships.size()));
+    return at;
+}
+
+// As "Load game" does it; `state` instead of the file's own, to load it without or with a damaged one.
+void load(fl::Voyage& voyage, const fl::PlayerState& player, const fl::Bytes& state) {
+    voyage.set_player(player);
+    voyage.resume_mission(player.mission, player.resume, nullptr, state);
+    check(voyage.story() && voyage.story()->saved() == player.resume, "the mission waits at its save point");
+}
+
+void loads_with_the_trigger_alone(const fl::Install& install, const fl::Texts& texts, const fl::PlayerState& player) {
+    fl::Bytes damaged = player.state;
+    damaged[damaged.size() / 2] ^= 1;
+    for (const fl::Bytes& state : {fl::Bytes(), damaged}) {
+        fl::Voyage old(install, texts, kEnglish);
+        load(old, player, state);
+        check(!old.story()->kept() && fltest::ships_of(*old.story()).empty() &&
+                  fltest::waiting_triggers(*old.story()) == std::set<std::string>{player.resume},
+              "without a whole state only the trigger waits");
+    }
+}
+
+}  // namespace
+
 // Saved at the mission's second save point, a new start loads that, finds the mission as it was and the autopilot plays
 // on to the success: the way "Load game" goes. The file is read from its text, as the front end reads it. A file
 // without the saved state, or with a damaged one, still loads: then only the trigger of the save point waits.
 RE_TEST_DATA(data_story_goes_on_from_a_save_point) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    constexpr bool kGerman = false;
-    std::string saved, docked, system;
-    std::set<std::string> waiting, ships;
-    {
-        fl::Voyage voyage(install, texts, kGerman);
-        std::set<std::string> points;
-        voyage.on_save([&](const fl::PlayerState& player) {
-            if (player.resume.empty()) return;
-            points.insert(player.resume);
-            if (points.size() == 2) saved = fl::player_text(player);
-        });
-        voyage.begin_mission("M01a", nullptr);
-        Autopilot pilot = story_pilot(voyage);
-        while (pilot.time < kLongest && saved.empty() &&
-               voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
-            pilot.step();
-        check(!saved.empty(), "the mission saves at its second save point");
-        waiting = fltest::waiting_triggers(*voyage.story());
-        ships = fltest::ships_of(*voyage.story());
-        docked = voyage.docked();
-        system = voyage.space().sector().system;
-        check(!ships.empty(), "ships of the mission are about at the save: " + std::to_string(ships.size()));
-    }
-    const fl::PlayerState player = fl::parse_player(fl::Bytes(saved.begin(), saved.end()));
+    const SavePoint at = second_save_point(install, texts);
+    const fl::PlayerState player = fl::parse_player(fl::Bytes(at.file.begin(), at.file.end()));
     check(player.mission == "M01a" && !player.resume.empty() && player.done.empty() && !player.state.empty(),
           "a mission under way");
-
-    const auto load = [&](fl::Voyage& voyage, const fl::Bytes& state) {
-        voyage.set_player(player);
-        voyage.resume_mission(player.mission, player.resume, nullptr, state);
-        check(voyage.story() && voyage.story()->saved() == player.resume, "the mission waits at its save point");
-    };
-    fl::Bytes damaged = player.state;
-    damaged[damaged.size() / 2] ^= 1;
-    for (const fl::Bytes& state : {fl::Bytes(), damaged}) {
-        fl::Voyage old(install, texts, kGerman);
-        load(old, state);
-        check(!old.story()->kept() && fltest::ships_of(*old.story()).empty() &&
-                  fltest::waiting_triggers(*old.story()) == std::set<std::string>{player.resume},
-              "without a whole state only the trigger waits");
-    }
+    loads_with_the_trigger_alone(install, texts, player);
     std::string first_places;
     {
-        fl::Voyage once(install, texts, kGerman);
-        load(once, player.state);
+        fl::Voyage once(install, texts, kEnglish);
+        load(once, player, player.state);
         first_places = fltest::places_after(once, 10);
     }
 
-    fl::Voyage voyage(install, texts, kGerman);
+    fl::Voyage voyage(install, texts, kEnglish);
     fl::PlayerState last;
     voyage.on_save([&](const fl::PlayerState& state) { last = state; });
-    load(voyage, player.state);
+    load(voyage, player, player.state);
     check(voyage.story()->kept(), "a loss after the load goes back to the loaded state");
-    check(fltest::waiting_triggers(*voyage.story()) == waiting, "the triggers that waited at the save wait again");
-    check(fltest::ships_of(*voyage.story()) == ships, "the ships of the save are there");
-    check(voyage.docked() == docked && voyage.space().sector().system == system, "where it saved");
+    check(fltest::waiting_triggers(*voyage.story()) == at.waiting, "the triggers that waited at the save wait again");
+    check(fltest::ships_of(*voyage.story()) == at.ships, "the ships of the save are there");
+    check(voyage.docked() == at.docked && voyage.space().sector().system == at.system, "where it saved");
     check(fltest::places_after(voyage, 10) == first_places, "loaded twice, the same flight");
     check(voyage.story()->lost(), "lost after the load");
-    check(fltest::waiting_triggers(*voyage.story()) == waiting && fltest::ships_of(*voyage.story()) == ships,
+    check(fltest::waiting_triggers(*voyage.story()) == at.waiting && fltest::ships_of(*voyage.story()) == at.ships,
           "back at the save");
     Autopilot pilot = story_pilot(voyage);
     play_through(voyage, pilot, "M01a");  // the story goes on at once, so nothing may keep a reference into it

@@ -5,6 +5,7 @@
   "a_save_between_missions_has_no_mission",
   "a_save_comes_back_as_written",
   "a_save_keeps_the_missions",
+  "a_save_keeps_the_state_of_the_mission",
   "a_save_of_the_original_form_still_loads",
   "battle_guns_need_energy_and_aim_within_their_cone",
   "battle_lead_meets_a_target_that_crosses",

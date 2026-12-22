@@ -34,6 +34,7 @@ SystemObject read_object(const IniSection& section) {
     object.dock_with = text_value(section, "dock_with");
     object.prev_ring = text_value(section, "prev_ring");
     object.next_ring = text_value(section, "next_ring");
+    object.loadout = lower(text_value(section, "loadout"));
     if (const IniEntry* jump = find_entry(section, "goto"))
         if (jump->values.size() >= 2) {
             object.goto_system = jump->values[0].text;
@@ -43,13 +44,18 @@ SystemObject read_object(const IniSection& section) {
 }
 
 Archetype read_archetype(const IniSection& section) {
-    Archetype archetype{text_value(section, "type"), text_value(section, "DA_archetype"), {}, 0, {}};
+    Archetype archetype;
+    archetype.type = text_value(section, "type");
+    archetype.model = text_value(section, "DA_archetype");
+    archetype.opens = text_value(section, "open_anim");
+    archetype.loadout = lower(text_value(section, "loadout"));
     for (const IniEntry& entry : section.entries) {
         if (entry.values.empty()) continue;
         if (same_name(entry.name, "material_library")) archetype.materials.push_back(entry.values[0].text);
         if (same_name(entry.name, "solar_radius")) archetype.solar_radius = number(entry.values[0]);
         if (same_name(entry.name, "docking_sphere") && entry.values.size() >= 3)
-            archetype.docks.push_back({entry.values[0].text, entry.values[1].text, number(entry.values[2])});
+            archetype.docks.push_back({entry.values[0].text, entry.values[1].text, number(entry.values[2]),
+                                       entry.values.size() > 3 ? entry.values[3].text : std::string()});
     }
     return archetype;
 }

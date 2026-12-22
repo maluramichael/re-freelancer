@@ -97,13 +97,17 @@ public:
     std::string group_of(int ship) const;  // "" if it has none
     Attitude attitude(int ship);           // of its group to the player, Neutral without a group
 
-    void draw(Scene& scene);
+    // `hull`: of the player's ship if it is in the picture, so that its guns are too; they turn towards `aim`.
+    void draw(Scene& scene, const Mat4* hull = nullptr, Vec3 aim = {});
     void draw_hud(Painter& painter, const FlightView& view, const Space& space) const;
     const std::shared_ptr<EffectLibrary>& library() const { return library_; }
     const Battle* fight() const { return battle_.get(); }  // nullptr before there is one
     size_t effects_alive() const { return view_ ? view_->effects_alive() : 0; }
 
 private:
+    Armory& armory();
+    BattleView& view();
+    const ShipSpec* own_spec();       // nullptr if it cannot be read
     void ensure(const Space& space);  // the player takes part
     void hear(const std::vector<BattleEvent>& events);
     void draw_marks(Painter& painter, const FlightView& view, const Space& space) const;
@@ -119,6 +123,8 @@ private:
     std::set<int> carried_;           // ships that go through the next change of system
     std::unique_ptr<Battle> battle_;
     std::unique_ptr<BattleView> view_;
+    std::unique_ptr<ShipSpec> shown_;  // of the player's ship before there is a fight
+    bool shown_read_ = false;
     std::vector<BattleEvent> events_;
     GunSounds sounds_;
     int player_ = 0, target_ = 0;

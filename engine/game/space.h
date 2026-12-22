@@ -70,6 +70,9 @@ public:
     void set_stats(const FlightStats& stats) { stats_ = stats; }  // the ship was refitted
     Order current_order() const { return order_; }
     int target() const { return target_; }
+    // Its door is open for the player: they are close with the order to dock there, or have just come out.
+    bool lets_through(int thing) const;
+    bool comes_from(int thing) const { return thing >= 0 && thing == leaving_; }
     double time() const { return static_cast<double>(ticks_) * kTick; }
     std::vector<SpaceEvent> take_events();
     // A dock a mission puts into the sector: it has no model, a ship docks at its place. Once only per name.

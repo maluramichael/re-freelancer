@@ -33,7 +33,9 @@ struct PowerStats {
 struct GunMount {
     std::string weapon;  // nickname of the gun, lower case
     GunArch gun;
-    Vec3 muzzle;  // in the ship's own space
+    Vec3 muzzle;                        // in the ship's own space
+    Mat4 seat;                          // the hardpoint it is mounted on, in the ship's own space
+    float turn_low = 0, turn_high = 0;  // how far it can turn there, radians
 };
 
 struct ShipSpec {

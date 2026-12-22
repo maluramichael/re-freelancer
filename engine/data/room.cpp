@@ -36,6 +36,7 @@ void take_scene(Room& room, const IniEntry& entry) {
 void take_section(Room& room, const IniSection& section) {
     if (same_name(section.name, "Room_Info")) {
         room.set_script = text_value(section, "set_script");
+        room.animation = lower(text_value(section, "animation"));
         for (const IniEntry& entry : section.entries) {
             if (same_name(entry.name, "scene")) take_scene(room, entry);
         }

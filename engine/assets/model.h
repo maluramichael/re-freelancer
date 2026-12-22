@@ -1,36 +1,67 @@
-// A .cmp (several parts joined together) or .3db (one part) model, in its resting pose (docs/formate.md).
+// A .cmp (several parts joined together) or .3db (one part) model, in its resting pose, and how its parts move
+// (docs/formate.md).
 #pragma once
 #include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
 
+#include "assets/channel.h"
 #include "assets/mesh.h"
 #include "assets/utf.h"
 
 namespace fl {
 
+// What carries a part: its parent and how it may move against it.
+struct ModelJoint {
+    enum class Kind { Fixed, Turn, Slide, Ball };
+    std::string parent;  // lower case
+    Vec3 origin;         // in the parent's space
+    Mat4 turn;           // the part around its origin, at rest
+    Kind kind = Kind::Fixed;
+    Vec3 axis;                // of Turn and Slide, in the parent's space
+    float low = 0, high = 0;  // their limits: radians, metres
+};
+
 struct ModelPart {
     std::string name;
-    Mat4 transform;               // part space to model space
+    Mat4 transform;               // part space to model space, at rest
     std::vector<MeshRef> levels;  // levels of detail, the finest first; empty for parts without a surface
 };
 
 // A named place on a model where something is mounted or happens: guns, engines, docking points.
 struct Hardpoint {
     std::string name;
-    Mat4 transform;      // to model space
-    bool turns = false;  // a "Revolute" hardpoint, for example a turret mount
+    Mat4 transform;           // to model space
+    bool turns = false;       // a "Revolute" hardpoint, for example a turret mount
+    float low = 0, high = 0;  // how far that one turns around its y axis, radians
 };
 
 struct Model {
     std::map<std::uint32_t, VMesh> meshes;  // by name_crc
     std::vector<ModelPart> parts;
     std::vector<Hardpoint> hardpoints;
+    std::map<std::string, ModelJoint> joints;  // by the lower-case name of the part they carry
+    std::map<std::string, Motion> motions;     // by lower-case name: "sc_open dock1", "sc_fire" ...
+};
+
+// What moves a model right now.
+struct ModelPose {
+    struct Running {
+        const Motion* motion = nullptr;
+        double at = 0;  // seconds into it
+    };
+    std::vector<Running> motions;         // a part that several move follows the last one
+    std::map<std::string, float> angles;  // joints set by hand, such as a turret's; lower case
+
+    bool rests() const { return motions.empty() && angles.empty(); }
 };
 
 // Throws std::runtime_error on damaged data, or if a part refers to triangles outside its mesh.
 Model load_model(const Utf& utf);
+
+// Part space to model space for every part of the model, in the order of the parts.
+std::vector<Mat4> pose_parts(const Model& model, const ModelPose& pose);
 
 // Sphere around the finest level of all parts, in model space.
 void model_bounds(const Model& model, Vec3& center, float& radius);

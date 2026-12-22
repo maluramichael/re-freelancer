@@ -5,28 +5,12 @@
 #include <string>
 #include <vector>
 
+#include "assets/channel.h"
 #include "assets/figure.h"
 #include "assets/utf.h"
 #include "core/math.h"
 
 namespace fl {
-
-struct Quat {
-    float w = 1, x = 0, y = 0, z = 0;
-};
-
-Mat4 to_matrix(Quat q);
-
-struct Key {
-    double time = 0;  // seconds
-    Vec3 shift;       // added to the origin of the joint
-    Quat turn;        // the whole turn against the parent bone
-};
-
-struct Motion {
-    float root_height = 0;                          // of the hips above the floor
-    std::map<std::string, std::vector<Key>> bones;  // by the lower-case name of the bone; the root's turns the figure
-};
 
 // Adds the motions of one file whose names (lower case) are wanted and not yet there.
 void add_motions(const Utf& utf, const std::set<std::string>& wanted, std::map<std::string, Motion>& motions);

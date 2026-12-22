@@ -46,11 +46,19 @@ ShieldStats read_shield(const IniSection& section) {
     return shield;
 }
 
-Vec3 hardpoint_position(const Model& model, const std::string& name) {
-    for (const Hardpoint& point : model.hardpoints)
-        if (same_name(point.name, name))
-            return {point.transform.m[0][3], point.transform.m[1][3], point.transform.m[2][3]};
-    return {};
+GunMount mounted_at(const Model& model, const std::string& name, const std::string& weapon, const GunArch& gun) {
+    GunMount mount;
+    mount.weapon = weapon;
+    mount.gun = gun;
+    for (const Hardpoint& point : model.hardpoints) {
+        if (!same_name(point.name, name)) continue;
+        mount.seat = point.transform;
+        mount.muzzle = transform_point(point.transform, {});
+        mount.turn_low = point.low;
+        mount.turn_high = point.high;
+        break;
+    }
+    return mount;
 }
 
 }  // namespace
@@ -196,8 +204,7 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
         const auto power = powers_.find(fitting.equipment);
         if (power != powers_.end()) spec.power = power->second;
         const auto gun = guns_.find(fitting.equipment);
-        if (gun != guns_.end())
-            spec.guns.push_back({gun->first, gun->second, hardpoint_position(model, fitting.hardpoint)});
+        if (gun != guns_.end()) spec.guns.push_back(mounted_at(model, fitting.hardpoint, gun->first, gun->second));
     }
 }
 

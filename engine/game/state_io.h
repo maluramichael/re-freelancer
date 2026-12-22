@@ -69,7 +69,7 @@ inline void io(Archive& a, GunArch& v) {
       v.diversion, v.decoy_range, v.weapon_type, v.flash_effect, v.projectile_effect, v.hit_effect);
 }
 inline void io(Archive& a, GunMount& v) {
-    a(v.weapon, v.gun, v.muzzle);
+    a(v.weapon, v.gun, v.muzzle, v.seat, v.turn_low, v.turn_high);
 }
 inline void io(Archive& a, Mounted& v) {
     a(v.item, v.hardpoint);

@@ -541,7 +541,8 @@ void Voyage::tick() {
 Scene Voyage::show(float aspect) {
     if (visit_) return visit_->scene(aspect, room_time_);
     Scene scene = view_.show(space_, aspect);
-    skirmish_.draw(scene);
+    const Mat4 hull = translation(space_.ship().position) * space_.ship().rotation;
+    skirmish_.draw(scene, view_.inside() ? nullptr : &hull, trigger().aim);
     effects_.draw(scene, space_, view_.inside());
     return scene;
 }

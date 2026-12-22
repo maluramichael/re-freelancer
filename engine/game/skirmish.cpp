@@ -41,11 +41,34 @@ void frame(Painter& painter, Point at, float half, std::uint32_t color) {
 
 Battle& Skirmish::battle() {
     if (!battle_) {
-        armory_ = std::make_unique<Armory>(install_);
-        battle_ = std::make_unique<Battle>(armory_->rules());
-        view_ = std::make_unique<BattleView>(install_, library_);
+        battle_ = std::make_unique<Battle>(armory().rules());
+        view();
     }
     return *battle_;
+}
+
+Armory& Skirmish::armory() {
+    if (!armory_) armory_ = std::make_unique<Armory>(install_);
+    return *armory_;
+}
+
+BattleView& Skirmish::view() {
+    if (!view_) view_ = std::make_unique<BattleView>(install_, library_);
+    return *view_;
+}
+
+const ShipSpec* Skirmish::own_spec() {
+    if (const Fighter* own = battle_ ? battle_->find(player_) : nullptr) return &own->spec;
+    if (!shown_read_) {
+        shown_read_ = true;
+        try {
+            shown_ = std::make_unique<ShipSpec>(fitted_ ? armory().fitted(ship_, mounted_, hold_)
+                                                        : armory().spec(ship_, loadout_));
+        } catch (const std::exception& error) {
+            std::printf("guns of the ship: %s\n", error.what());
+        }
+    }
+    return shown_.get();
 }
 
 int Skirmish::add(const std::string& arch, const std::string& loadout, int side, const ShipState& state) {
@@ -65,6 +88,8 @@ void Skirmish::refit(const std::string& arch, std::vector<Mounted> mounted, std:
     mounted_ = std::move(mounted);
     hold_ = std::move(hold);
     fitted_ = true;
+    shown_.reset();
+    shown_read_ = false;
     if (battle_ && player_) battle_->remove(player_);
     player_ = 0;
 }
@@ -263,6 +288,7 @@ float Skirmish::take_reach() {
 
 void Skirmish::tick(Space& space, const Trigger& trigger) {
     enter(space.sector().system);
+    if (view_) view_->tick();
     // Without a fight and with the trigger let go there is nothing to do.
     if (!battle_ && !trigger.fire) return;
     try {
@@ -315,8 +341,10 @@ void Skirmish::press(int code, bool shift) {
     if (code == 'F' && battle_) battle_->use_battery(player_);
 }
 
-void Skirmish::draw(Scene& scene) {
-    if (!view_) return;
+void Skirmish::draw(Scene& scene, const Mat4* hull, Vec3 aim) {
+    const ShipSpec* own = hull ? own_spec() : nullptr;
+    if (own) view().draw_guns(scene, {player_, *own, *hull, &aim});
+    if (!battle_) return;
     view_->show_loot(&field_, loot_table_.get());
     view_->draw(scene, *battle_, player_);
 }

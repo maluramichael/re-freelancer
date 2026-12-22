@@ -22,7 +22,7 @@ Graphics | Textured and lit ship | data_ship_loads,data_ship_picture
 Graphics | Direct3D 9 renderer that matches the software renderer | data_d3d9_matches_software
 Graphics | Window with a full screen toggle | window_alt_enter_and_escape
 Graphics | Menu and text over the scene, the same in both renderers | data_d3d9_matches_software_in_the_menu
-Graphics | Animated parts and characters | -
+Graphics | Animated parts and characters | a_joint_moves_its_part_and_all_that_hangs_on_it,a_wheel_goes_on_over_the_half_turn,a_ball_joint_turns_from_its_rest,a_door_turns_round_on_its_way,data_motions_of_all_models_keep_to_their_joints,data_station_doors_open_for_the_player,data_rings_and_towers_of_stations_turn,data_jump_gates_open,data_bay_doors_of_the_ships_open,data_guns_turn_to_the_aim_and_kick,data_the_sets_of_the_rooms_move,data_the_people_of_manhattan_stand_and_move
 Graphics | Levels of detail | -
 Graphics | Particle billboards of engine flames and gun flashes | effect_file_is_read_and_played,data_picture_of_engine_and_gun_effects
 Graphics | Effects and particles | data_effects_follow_the_flight,data_effects_of_the_equipment_find_their_place,data_voyage_fights

@@ -11,6 +11,7 @@
 #include "data/scenery.h"
 #include "game/battle.h"
 #include "game/effect_library.h"
+#include "game/gun_view.h"
 #include "game/loot.h"
 #include "game/particles.h"
 #include "render/scene.h"
@@ -24,13 +25,17 @@ class BattleView {
 public:
     explicit BattleView(Install install, std::shared_ptr<EffectLibrary> library = nullptr)
         : install_(std::move(install)),
-          library_(library ? std::move(library) : std::make_shared<EffectLibrary>(install_)) {}
+          library_(library ? std::move(library) : std::make_shared<EffectLibrary>(install_)),
+          guns_(install_) {}
 
     // Once per tick, after Battle::step, with its events.
     void update(const Battle& battle, const std::vector<BattleEvent>& events);
+    void tick();  // time goes by for the moving parts, in a fight or not
     // Appends the ships except `own`, the shots and the bursts, before what lies in front (a cockpit). The scene must
     // not outlive the next update.
     void draw(Scene& scene, const Battle& battle, int own);
+    // The guns on the player's hull, which the flight draws itself.
+    void draw_guns(Scene& scene, const Armed& own) { guns_.add(scene, own); }
     // The crates to draw with the next draws, and the tractor beams that hold some: from the ship `own`. nullptr for
     // none.
     void show_loot(const LootField* field, const LootTable* table) {
@@ -51,6 +56,7 @@ private:
         Vec3 local;
     };
     const Asset* model(const std::string& arch);
+    ModelPose pose_of(const Fighter& ship, const Model& model);
     Playing start(const std::string& name, const Mat4& at);
     void burst(const Battle& battle, const BattleEvent& event);
     void age_bursts(const Battle& battle);
@@ -63,6 +69,10 @@ private:
     std::shared_ptr<EffectLibrary> library_;
     std::map<std::string, std::unique_ptr<Asset>> models_;
     std::map<std::string, std::unique_ptr<Asset>> crates_;  // by model path
+    GunView guns_;
+    std::map<std::string, std::string> lasting_;  // equipment that keeps a part of its ship moving
+    bool lasting_read_ = false;
+    double clock_ = 0;
     const LootField* loot_ = nullptr;
     const LootTable* loot_table_ = nullptr;
     std::map<int, Playing> shots_;  // by shot id

@@ -9,7 +9,7 @@ An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++ f
 ## Status
 
 <!-- status:start -->
-**Features: 57 of 66 (86 %).** Data 14/14, Graphics 7/9, Front end 6/6, Story 8/10, Space 10/11, Bases 5/7, Combat 5/5, Extras 2/4. As of 2026-12-22 22:22, details in [docs/progress.md](docs/progress.md).
+**Features: 58 of 66 (88 %).** Data 14/14, Graphics 8/9, Front end 6/6, Story 8/10, Space 10/11, Bases 5/7, Combat 5/5, Extras 2/4. As of 2026-12-23 00:46, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
@@ -37,7 +37,7 @@ The pictures are drawn by this engine from the original game data. The art in th
 
 - It is not a finished game. The whole story in one run is not shown yet, and a flight by the test autopilot does not show that a mission is comfortable for a person.
 - No scene scripts or cut scenes, no job board, no free play after the campaign.
-- Jump holes, levels of detail, animated parts and the particle effects of stations and jumps are open.
+- Jump holes, levels of detail and the particle effects of stations and jumps are open.
 - A save does not keep your standing with the factions yet.
 - No joystick. The trade lane speed is an estimate.
 

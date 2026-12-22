@@ -34,5 +34,12 @@ How the original does something is looked up in a private Ghidra repository, `re
 | Every nozzle `HpEngine01` to `num_exhaust_nozzles` gets a `flame_effect` and a trail: `trail_effect_player` for the player, `trail_effect` for all others | `freelancer.exe` `0x00528980` | read from the code |
 | A trade lane ring counts the ships that use it, is lit while there are any, and shows `tl_ring_active` at `HpRightLane` and `HpLeftLane` | `freelancer.exe` `0x00516910`; places `0x00516d10` | read from the code; that only the mouth in use shines is our reading of gameplay video |
 | Defaults of the cruise engine: 300 m/s, 5 s to get there | `common.dll`, `CRUISING_SPEED`, `CRUISE_ACCEL_TIME` | read from the code |
+| The axis of a turning or sliding joint of a `.cmp` lies in the space of the parent, the turn comes before the rest rotation of the part | | measured: of 77 parts that turn all the way round, 65 are flat along the axis of the parent and turn around their own middle only that way |
+| Each docking point has a flag for its door: set, the motion of `docking_sphere` runs forward once, taken back it runs backwards, from where it is | `common.dll` `0x062aab50`, `0x062ab130`, `0x062aadc0` | read from the code; when the server sets the flag was not looked up |
+| The arms of a jump gate start to open for a docking player about 900 m away and are open at about 450 m | | measured in a video of the original (see `quellen.md`); that stations open as far away is an assumption |
+| A jump gate opens with `open_anim` and closes 5 seconds after it was let go | `common.dll` `0x062b7ab0` | read from the code |
+| `use_animation` of an `[InternalFX]` starts at once and runs for ever | `common.dll` `0x0629fcc0`, `0x062b7d90` | read from the code |
+| The bay of a ship counts who opened it; it opens when cargo is thrown out and closes after the motion and `JETTISON_CLEARANCE_TIME` | `common.dll` `0x062b2aa0`, `0x062b2c10`; `freelancer.exe` `0x005467e0`, `0x00545050`; `server.dll` `0x06d020d0` | read from the code |
+| A gun turns around the y axis of its hardpoint and lifts its barrel with its own joint, towards the point its ship aims at | `common.dll` `0x06297120` | read from the code |
 
 The formats behind these are described in [formate.md](formate.md).

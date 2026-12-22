@@ -7,6 +7,7 @@
 
 #include "data/scenery.h"
 #include "game/cockpit.h"
+#include "game/moving.h"
 #include "game/space.h"
 #include "render/scene.h"
 #include "ui/painter.h"
@@ -43,6 +44,7 @@ private:
     bool inside_ = false;
     std::vector<std::unique_ptr<Asset>> sky_;  // the star spheres of the system
     std::string sky_of_;
+    MovingParts moving_;
     Image glow_;
     Mat4 to_clip_;
     float aspect_ = 1;

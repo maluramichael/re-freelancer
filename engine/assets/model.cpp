@@ -5,27 +5,28 @@
 #include "core/text.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <stdexcept>
 
 namespace fl {
 namespace {
 
+using Kind = ModelJoint::Kind;
+
 struct JointKind {
     const char* name;
     size_t record_size;
     bool has_offset;
+    Kind kind;
 };
 
 constexpr JointKind kJoints[] = {
-    {"Fix", 176, false}, {"Loose", 176, false}, {"Rev", 208, true}, {"Pris", 208, true}, {"Sphere", 212, true},
+    {"Fix", 176, false, Kind::Fixed}, {"Loose", 176, false, Kind::Ball}, {"Rev", 208, true, Kind::Turn},
+    {"Pris", 208, true, Kind::Slide}, {"Sphere", 212, true, Kind::Ball},
 };
 
-struct Joint {
-    std::string parent;
-    std::string child;
-    Mat4 local;
-};
+using Joints = std::map<std::string, ModelJoint>;
 
 Vec3 read_vec3(ByteView data, size_t offset) {
     return {data.read<float>(offset), data.read<float>(offset + 4), data.read<float>(offset + 8)};
@@ -45,32 +46,36 @@ std::string fixed_name(ByteView field) {
     return std::string(reinterpret_cast<const char*>(field.data), length);
 }
 
-Joint read_joint(ByteView record, bool has_offset) {
-    Joint joint;
+ModelJoint read_joint(ByteView record, const JointKind& kind) {
+    ModelJoint joint;
+    joint.kind = kind.kind;
     joint.parent = lower(fixed_name(record.slice(0, 64)));
-    joint.child = lower(fixed_name(record.slice(64, 64)));
-    const Vec3 origin = read_vec3(record, 128);
-    const Vec3 offset = has_offset ? read_vec3(record, 140) : Vec3{};
-    const size_t rotation = has_offset ? 152 : 140;
+    joint.origin = read_vec3(record, 128);
+    const Vec3 offset = kind.has_offset ? read_vec3(record, 140) : Vec3{};
+    const size_t rotation = kind.has_offset ? 152 : 140;
     Mat4 turn;
     for (int row = 0; row < 3; ++row)
         for (int column = 0; column < 3; ++column)
             turn.m[row][column] = record.read<float>(rotation + static_cast<size_t>(row * 3 + column) * 4);
-    joint.local = translation(origin) * turn * translation(offset * -1.0f);
+    joint.turn = turn * translation(offset * -1.0f);
+    if (kind.kind == Kind::Turn || kind.kind == Kind::Slide) {
+        joint.axis = read_vec3(record, 188);
+        joint.low = record.read<float>(200);
+        joint.high = record.read<float>(204);
+    }
     return joint;
 }
 
-// Joints by the lower-case name of the part they carry.
-std::map<std::string, Joint> read_joints(const UtfNode& compound) {
-    std::map<std::string, Joint> joints;
+Joints read_joints(const UtfNode& compound) {
+    Joints joints;
     const UtfNode* cons = compound.child("Cons");
     if (!cons) return joints;
     for (const JointKind& kind : kJoints) {
         const UtfNode* block = cons->child(kind.name);
         if (!block) continue;
         for (size_t at = 0; at + kind.record_size <= block->data.size; at += kind.record_size) {
-            const Joint joint = read_joint(block->data.slice(at, kind.record_size), kind.has_offset);
-            joints[joint.child] = joint;
+            const ByteView record = block->data.slice(at, kind.record_size);
+            joints[lower(fixed_name(record.slice(64, 64)))] = read_joint(record, kind);
         }
     }
     return joints;
@@ -113,8 +118,13 @@ void add_hardpoints(const UtfNode& file, const Mat4& part, Model& model) {
             for (int row = 0; row < 3; ++row)
                 for (int column = 0; column < 3; ++column)
                     turn.m[row][column] = orientation->data.read<float>(static_cast<size_t>(row * 3 + column) * 4);
-            model.hardpoints.push_back(
-                {entry.name, part * translation(read_vec3(position->data, 0)) * turn, kind[0] == 'R'});
+            Hardpoint point{entry.name, part * translation(read_vec3(position->data, 0)) * turn, kind[0] == 'R'};
+            const UtfNode *low = entry.child("Min"), *high = entry.child("Max");
+            if (point.turns && low && high && low->data.size >= 4 && high->data.size >= 4) {
+                point.low = std::min(low->data.read<float>(0), high->data.read<float>(0));
+                point.high = std::max(low->data.read<float>(0), high->data.read<float>(0));
+            }
+            model.hardpoints.push_back(std::move(point));
         }
     }
 }
@@ -135,27 +145,58 @@ void validate(const Model& model, const MeshRef& ref) {
     }
 }
 
+// A joint with one axis that has moved by `value`. The axis lies in the space of the parent: only so do the wheels and
+// fans of the sets turn around their own middle.
+Mat4 moved(const ModelJoint& joint, float value) {
+    if (joint.kind == Kind::Slide) return translation(joint.origin + joint.axis * value) * joint.turn;
+    if (joint.kind != Kind::Turn) return translation(joint.origin) * joint.turn;
+    const Vec3 axis = joint.axis * std::sin(value / 2);
+    return translation(joint.origin) * from_quaternion(std::cos(value / 2), axis.x, axis.y, axis.z) * joint.turn;
+}
+
+Mat4 local_of(const ModelJoint& joint, const std::string& name, const ModelPose& pose) {
+    const auto angle = pose.angles.find(name);
+    if (angle != pose.angles.end()) return moved(joint, angle->second);
+    for (auto running = pose.motions.rbegin(); running != pose.motions.rend(); ++running) {
+        const auto keys = running->motion->bones.find(name);
+        if (keys == running->motion->bones.end()) continue;
+        const Key key = sample(keys->second, running->at, joint.kind == Kind::Turn);
+        if (joint.kind == Kind::Ball) return translation(joint.origin + key.shift) * to_matrix(key.turn) * joint.turn;
+        return moved(joint, key.angle);
+    }
+    return translation(joint.origin) * joint.turn;
+}
+
 // Model space transform of a part: its own joint, then the joints of all its parents.
-Mat4 resolve(const std::map<std::string, Joint>& joints, const std::string& name) {
+Mat4 resolve(const Joints& joints, const std::string& name, const ModelPose& pose) {
     Mat4 transform;
     std::string current = lower(name);
     for (size_t depth = 0; depth <= joints.size(); ++depth) {
         const auto joint = joints.find(current);
         if (joint == joints.end()) return transform;
-        transform = joint->second.local * transform;
+        transform = local_of(joint->second, current, pose) * transform;
         current = joint->second.parent;
     }
     throw std::runtime_error("model joints form a loop");
 }
 
+void add_motions(const UtfNode& root, Model& model) {
+    const UtfNode* scripts = root.find("Animation/Script");
+    if (!scripts) return;
+    for (const UtfNode& script : scripts->children) {
+        Motion motion = read_motion(script);
+        if (!motion.bones.empty()) model.motions[lower(script.name)] = std::move(motion);
+    }
+}
+
 void add_compound(const UtfNode& root, const UtfNode& compound, Model& model) {
-    const std::map<std::string, Joint> joints = read_joints(compound);
+    model.joints = read_joints(compound);
     for (const UtfNode& entry : compound.children) {
         const std::string object = text_of(entry, "Object name");
         const UtfNode* file = root.child(text_of(entry, "File name"));
         if (object.empty() || !file) continue;  // the joint list, or a camera
         add_meshes(*file, model);
-        model.parts.push_back({object, resolve(joints, object), read_levels(*file)});
+        model.parts.push_back({object, resolve(model.joints, object, {}), read_levels(*file)});
         add_hardpoints(*file, model.parts.back().transform, model);
     }
 }
@@ -168,6 +209,7 @@ Model load_model(const Utf& utf) {
     add_meshes(root, model);
     if (const UtfNode* compound = root.child("Cmpnd")) {
         add_compound(root, *compound, model);
+        add_motions(root, model);
     } else {
         model.parts.push_back({"Root", Mat4{}, read_levels(root)});
         add_hardpoints(root, Mat4{}, model);
@@ -175,6 +217,14 @@ Model load_model(const Utf& utf) {
     for (const ModelPart& part : model.parts)
         for (const MeshRef& ref : part.levels) validate(model, ref);
     return model;
+}
+
+std::vector<Mat4> pose_parts(const Model& model, const ModelPose& pose) {
+    std::vector<Mat4> placed;
+    placed.reserve(model.parts.size());
+    for (const ModelPart& part : model.parts)
+        placed.push_back(pose.rests() ? part.transform : resolve(model.joints, part.name, pose));
+    return placed;
 }
 
 void model_bounds(const Model& model, Vec3& center, float& radius) {

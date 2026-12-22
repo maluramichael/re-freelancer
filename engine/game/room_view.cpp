@@ -39,13 +39,17 @@ RoomView::RoomView(const Install& install, const Room& room, const std::vector<P
             archetype.model = petal->second;
             asset = load_asset(install, archetype);
         }
+        const auto motion = asset->model.motions.find(room.animation);
+        if (motion != asset->model.motions.end() && motion->second.length > 0)
+            movers_.push_back({asset.get(), &motion->second, model.world, built_.draws.size()});
         add_model(built_, asset->model, asset->materials, model.world);
     }
     bake();
     cast_ = std::make_unique<Cast>(install, stage_, people);
 }
 
-// The sets never move, so light is worked out once: each vertex gets its colour times what reaches it.
+// Light is worked out once: each vertex gets its colour times what reaches it.
+// ponytail: a part that moves keeps the light of its place at rest.
 void RoomView::bake() {
     lit_.resize(built_.draws.size());
     for (size_t i = 0; i < built_.draws.size(); ++i) {
@@ -65,6 +69,12 @@ void RoomView::bake() {
 
 Scene RoomView::scene(float aspect, double seconds) {
     Scene scene = built_;
+    for (const Mover& mover : movers_) {
+        Scene moved;
+        add_model(moved, mover.asset->model, mover.asset->materials,
+                  {mover.world, {{{mover.motion, std::fmod(seconds, mover.motion->length)}}, {}}});
+        for (size_t i = 0; i < moved.draws.size(); ++i) scene.draws[mover.first + i].world = moved.draws[i].world;
+    }
     const StageCamera& camera = stage_.camera;
     // The angle is half the width the camera sees at its own shape; the height stays, a narrower window shows less.
     const float half_height = std::atan(std::tan(camera.half_width_degrees * kDegrees) / camera.aspect);

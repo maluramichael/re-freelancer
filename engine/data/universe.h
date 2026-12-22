@@ -22,6 +22,7 @@ struct SystemObject {
     std::string dock_with;                 // the base behind a docking ring or a station
     std::string goto_system, goto_object;  // where a jump gate or hole leads
     std::string prev_ring, next_ring;      // the chain of a trade lane
+    std::string loadout;                   // lower case, "" for the one of the archetype
 };
 
 struct StarSystem {
@@ -35,6 +36,7 @@ struct DockPoint {
     std::string kind;
     std::string hardpoint;
     float radius = 0;
+    std::string opens;  // the motion that opens its door, "" if it has none
 };
 
 struct Archetype {
@@ -43,6 +45,8 @@ struct Archetype {
     std::vector<std::string> materials;  // as written, relative to DATA
     float solar_radius = 0;
     std::vector<DockPoint> docks;
+    std::string opens;    // the motion of a jump gate
+    std::string loadout;  // lower case
 };
 
 // A place with rooms; the thing to dock at is the object of its system that names it in dock_with.

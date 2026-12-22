@@ -1,6 +1,7 @@
 #include "game/battle_view.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 #include "assets/model.h"
@@ -83,8 +84,32 @@ void BattleView::age_bursts(const Battle& battle) {
         bursts_.end());
 }
 
+void BattleView::tick() {
+    clock_ += kTick;
+    guns_.tick(kTick);
+}
+
+// What the equipment of a ship keeps moving, such as the arms of the mining ships.
+ModelPose BattleView::pose_of(const Fighter& ship, const Model& model) {
+    ModelPose pose;
+    if (model.motions.empty()) return pose;
+    if (!lasting_read_) lasting_ = load_lasting_motions(install_);
+    lasting_read_ = true;
+    for (const Mounted& piece : ship.spec.fitted) {
+        const auto name = lasting_.find(piece.item);
+        if (name == lasting_.end()) continue;
+        const auto motion = model.motions.find(name->second);
+        if (motion != model.motions.end() && motion->second.length > 0)
+            pose.motions.push_back({&motion->second, std::fmod(clock_, motion->second.length)});
+    }
+    return pose;
+}
+
 void BattleView::update(const Battle& battle, const std::vector<BattleEvent>& events) {
-    for (const BattleEvent& event : events) burst(battle, event);
+    for (const BattleEvent& event : events) {
+        burst(battle, event);
+        if (event.type == BattleEvent::Type::Fired) guns_.fired(event.ship, event.weapon);
+    }
     // The effects of the shots follow them and end with them.
     std::map<int, Playing> flying;
     for (const Shot& shot : battle.shots()) {
@@ -142,8 +167,12 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     for (const auto& entry : battle.fighters()) {
         const Fighter& ship = entry.second;
         if (entry.first == own || !ship.alive || ship.cloaked) continue;
-        if (const Asset* asset = model(ship.spec.arch))
-            add_model(scene, asset->model, asset->materials, translation(ship.ship.position) * ship.ship.rotation);
+        const Asset* asset = model(ship.spec.arch);
+        if (!asset) continue;
+        const Mat4 hull = translation(ship.ship.position) * ship.ship.rotation;
+        add_model(scene, asset->model, asset->materials, {hull, pose_of(ship, asset->model)});
+        const Vec3& aim = ship.helm.trigger.aim;  // the middle of the system: it aims at nothing
+        guns_.add(scene, {entry.first, ship.spec, hull, length(aim) > 0 ? &aim : nullptr});
     }
     bolts_.clear();
     bolts_.reserve(battle.shots().size());
@@ -213,6 +242,7 @@ void BattleView::clear() {
     shots_.clear();
     bursts_.clear();
     bolts_.clear();
+    guns_.clear();
 }
 
 }  // namespace fl

@@ -162,8 +162,11 @@ Scene FlightView::show(const Space& space, float aspect) {
             scene.draws[i].two_sided = true;
         }
     }
-    for (const Body& body : space.sector().scenery.bodies)
-        add_model(scene, body.asset->model, body.asset->materials, body.world);
+    moving_.update(space);
+    const std::vector<Body>& bodies = space.sector().scenery.bodies;
+    for (size_t i = 0; i < bodies.size(); ++i)
+        add_model(scene, bodies[i].asset->model, bodies[i].asset->materials,
+                  {bodies[i].world, moving_.pose(space.sector(), i)});
     for (const PlacedRock& rock : rocks_near(space.sector(), eye, kRockView))
         add_model(scene, rock.kind->asset->model, rock.kind->asset->materials, rock.world);
     if (inside_)

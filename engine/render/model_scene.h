@@ -6,8 +6,18 @@
 
 namespace fl {
 
-// Appends the finest level of every part, placed by `world`.
-void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Mat4& world);
+// Where a model stands and how its parts are moved.
+struct Posed {
+    Mat4 world;
+    ModelPose pose;
+};
+
+// Appends the finest level of every part; the pose changes places, never the number of draws.
+void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Posed& at);
+// At rest.
+inline void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Mat4& world) {
+    add_model(scene, model, materials, Posed{world, {}});
+}
 
 // The model in the middle of the picture, seen from above and the side, turned by `angle` around its own middle.
 Scene show_model(const Model& model, const MaterialLibrary& materials, float angle, float aspect);

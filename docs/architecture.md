@@ -89,6 +89,8 @@ Exact equality in those scenes is not reachable with the fixed function pipeline
 | `data/ship_effects` | which effects the engine, thruster and contrails of a ship name and where they sit, and those of the trade lanes |
 | `game/space_effects` | engine flames and trails, thrusters, contrails, lit rings and the lane tunnel. A tick notes only how hard an engine works; the particles run when a picture is drawn, at most two seconds at once |
 | `game/effect_library` | the effects by name, loaded once and shared by `battle_view` and `space_effects` |
+| `game/gun_view` | the guns on the hulls: seat, aim and the motion of a shot |
+| `game/moving` | dock doors, jump gates and the turning parts of stations, only for the picture |
 | `game/skirmish` | the battle inside a running flight: the player's guns, the combat autopilot, target marks |
 
 ## Story missions

@@ -40,13 +40,15 @@ void add_group(Scene& scene, const Placement& place, const MeshGroup& group, con
 
 }  // namespace
 
-void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Mat4& world) {
-    for (const ModelPart& part : model.parts) {
+void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Posed& at) {
+    const std::vector<Mat4> placed = pose_parts(model, at.pose);
+    for (size_t i = 0; i < model.parts.size(); ++i) {
+        const ModelPart& part = model.parts[i];
         if (part.levels.empty()) continue;
         const MeshRef& ref = part.levels[0];
         const auto mesh = model.meshes.find(ref.mesh);
         if (mesh == model.meshes.end()) continue;
-        const Placement place{mesh->second, ref, world * part.transform};
+        const Placement place{mesh->second, ref, at.world * placed[i]};
         for (size_t g = ref.first_group; g < size_t{ref.first_group} + ref.group_count; ++g)
             add_group(scene, place, mesh->second.groups[g], materials);
     }

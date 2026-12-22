@@ -13,6 +13,7 @@ namespace {
 constexpr float kRockReach = 600;
 
 constexpr float kApproach = 500;     // where the straight leg into a dock begins
+constexpr float kDoorFrom = 900;     // measured in footage of the original: a jump gate starts to open there
 constexpr float kCruiseFrom = 2500;  // further away the cruise engine pays
 constexpr float kCruiseUntil = 700;
 
@@ -66,6 +67,13 @@ void Space::undock(int thing) {
     ship_.throttle = 0.5f;
     order_ = Order::None;
     leaving_ = thing;
+}
+
+bool Space::lets_through(int thing) const {
+    if (thing < 0) return false;
+    if (thing == leaving_) return true;
+    if (thing != target_ || order_ != Order::Dock) return false;
+    return length(sector_.things[static_cast<size_t>(thing)].mount - ship_.position) < kDoorFrom;
 }
 
 void Space::add_dock(const SystemObject& object) {

@@ -21,6 +21,9 @@ struct Body {
     std::string type;  // of the archetype, for example "PLANET"
     const Asset* asset = nullptr;
     Mat4 world;
+    std::vector<std::string> lasting;  // motions that run all the time, lower case
+    std::string opens;                 // the motion of its dock or gate, lower case, "" for none
+    bool gate = false;                 // a jump gate, which stays open for a while
 };
 
 struct Scenery {

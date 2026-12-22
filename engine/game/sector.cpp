@@ -89,6 +89,8 @@ void place_mount(Thing& thing, const Archetype& archetype, const Asset* asset, V
                 }
     }
     axis = normalize(transform_direction(thing.world, axis));
+    // A berth has its door on the side away from the station, wherever the planet is; only a ring looks to the planet.
+    if (!archetype.docks.empty() && same_name(archetype.docks.front().kind, "berth")) from = thing.object.position;
     thing.outward = dot(axis, thing.mount - from) < 0 ? axis * -1.0f : axis;
 }
 

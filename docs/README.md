@@ -5,6 +5,7 @@
 | [spieldaten.md](spieldaten.md) | geprüfte Fassung, Auspacken, Bestand |
 | [formate.md](formate.md) | Datenformate: belegt und offen |
 | [quellen.md](quellen.md) | vorhandene Arbeiten und ihre Lizenzen |
+| [original.md](original.md) | the original program: private Ghidra repository and findings (English) |
 | [architecture.md](architecture.md) | Schichten und Datenfluss (englisch) |
 | [installer.md](installer.md) | Setup: Ablauf, Spielordner, Testschalter, Release |
 

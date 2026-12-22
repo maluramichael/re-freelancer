@@ -14,6 +14,14 @@ Aufbau, Werkzeuge und Regeln nach dem Playbook im Nachbarordner `../re-playbook`
 - Fremde Quellen (`docs/quellen.md`) lesen und eigenen Code schreiben, Herkunft nennen. Nichts aus fremden Klonen ausführen.
 - Belegt und vermutet trennen.
 
+## Original: the Ghidra repository
+
+The analysis of the original lives in its own private repository `re-freelancer-ghidra`, cloned next to this one. Findings are summed up in `docs/original.md`.
+
+- Before guessing how the original behaves, look it up there: `uv run tools/ghidra.py find <0xaddress|name>`.
+- Write what you find out back at once (`tools/ghidra.py name` / `comment`, structs in `types/`, mark guesses with `assumption:`), then add a summary with the address to `docs/original.md`.
+- Read facts and behaviour there, write our own code. Never in this repository: Ghidra projects or archives (`*.gpr`, `*.rep`, `*.gar`), decompiled code, original game files.
+
 ## Pfade
 
 | | |

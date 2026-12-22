@@ -9,6 +9,9 @@ build/
 *.iso
 *.cab
 *.dmp
+*.gpr
+*.rep
+*.gar
 __pycache__/
 
 # graphify (lokaler Wissensgraph)

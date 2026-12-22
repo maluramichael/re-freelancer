@@ -21,6 +21,7 @@ using re::test::check;
 namespace {
 
 constexpr float kWide = 16.0f / 9;
+constexpr bool kGerman = false;
 
 void glow_for(fl::EngineGlow& glow, const fl::ShipState& ship, const fl::FlightStats& stats, double seconds) {
     for (int i = 0; i < static_cast<int>(std::lround(seconds / fl::kTick)); ++i) glow.step(ship, stats);
@@ -103,7 +104,7 @@ RE_TEST_DATA(data_effects_of_the_equipment_find_their_place) {
 RE_TEST_DATA(data_effects_follow_the_flight) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kGerman);
     voyage.launch("Li01_01_Base");
     const fl::SpaceEffects& effects = voyage.effects();
     voyage.advance(0.1);

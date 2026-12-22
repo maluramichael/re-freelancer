@@ -57,9 +57,7 @@ void SpaceEffects::set_player(const std::string& ship, std::vector<Mounted> equi
 void SpaceEffects::step_ship(Ship& ship, const ShipState& state, const FlightStats& stats, bool thruster) {
     // A jump, a mission that moves the ship: what trails behind must not stretch there.
     if (length(state.position - ship.state.position) > kLeap) {
-        ship.playing.clear();
-        ship.fitted = false;
-        ship.travel = {};
+        ship.restart();
     }
     ship.state = state;
     ship.thruster = thruster;
@@ -161,13 +159,13 @@ SpaceEffects::Playing SpaceEffects::start(const std::string& effect, const Mat4&
     return playing;
 }
 
-void SpaceEffects::fit(Ship& ship, bool player) {
+void SpaceEffects::fit(Ship& ship) {
     if (ship.fitted) return;
     ship.fitted = true;
     if (!fittings()) return;
     try {
         for (const EffectMount& mount : fittings()->of(ship.arch, ship.equipment)) {
-            if (mount.drive == (player ? EffectDrive::Trail : EffectDrive::PlayerTrail)) continue;
+            if (mount.drive == (&ship == &player_ ? EffectDrive::Trail : EffectDrive::PlayerTrail)) continue;
             Playing playing = start(mount.effect, mount.place, mount.drive);
             if (playing.system) ship.playing.push_back(std::move(playing));
         }
@@ -176,7 +174,19 @@ void SpaceEffects::fit(Ship& ship, bool player) {
     }
 }
 
-void SpaceEffects::draw_ship(Scene& scene, Ship& ship) {
+void SpaceEffects::travel(Ship& ship) {
+    if (!ship.riding) ship.travel = {};
+    if (ship.riding && !ship.travel.system && fittings())
+        ship.travel = start(&ship == &player_ ? fittings()->lane().player_travel : fittings()->lane().ship_travel,
+                            Mat4{}, EffectDrive::Steady);
+}
+
+void SpaceEffects::draw_ship(Scene& scene, Ship& ship, bool inside) {
+    if (ship.unseen > kMostSteps) {  // too long ago: a trail would stretch from there
+        ship.restart();
+    }
+    fit(ship);
+    travel(ship);
     const int steps = std::min(ship.unseen, kMostSteps);
     ship.unseen = 0;
     const auto run = [&](Playing& playing) {
@@ -192,10 +202,13 @@ void SpaceEffects::draw_ship(Scene& scene, Ship& ship) {
             then.position = then.position - then.velocity * (static_cast<float>(left) * kTick);
             playing.system->update(kTick, place_of(then) * playing.place, power);
         }
-        playing.system->draw(scene, playing.asset->sprites);
     };
     for (Playing& playing : ship.playing) run(playing);
-    if (ship.travel.system) run(ship.travel);
+    if (!inside)
+        for (const Playing& playing : ship.playing) playing.system->draw(scene, playing.asset->sprites);
+    if (!ship.travel.system) return;
+    run(ship.travel);
+    ship.travel.system->draw(scene, ship.travel.asset->sprites);
 }
 
 // The lit ring glows at the mouth of the lane in use, HpRightLane or HpLeftLane of its model.
@@ -236,31 +249,13 @@ void SpaceEffects::draw(Scene& scene, const Space& space, bool inside) {
     arrive(space);
     const size_t first = scene.draws.size();
     const Vec3 eye = transform_point(inverse_rigid(scene.view), {});
-    const auto travel = [this](Ship& ship, bool player) {
-        if (!ship.riding) ship.travel = {};
-        if (ship.riding && !ship.travel.system && fittings())
-            ship.travel = start(player ? fittings()->lane().player_travel : fittings()->lane().ship_travel, Mat4{},
-                                EffectDrive::Steady);
-    };
-    if (inside) {
-        // From the cockpit only the lane is seen, not what the ship leaves behind.
-        player_.playing.clear();
-        player_.fitted = false;
-    } else {
-        fit(player_, true);
-    }
-    travel(player_, true);
-    draw_ship(scene, player_);
+    draw_ship(scene, player_, inside);
     for (auto& entry : others_) {
         Ship& ship = entry.second;
         if (length(ship.state.position - eye) > kReach) {
-            ship.playing.clear();
-            ship.travel = {};
-            ship.fitted = false;
+            ship.restart();
             continue;
         }
-        fit(ship, false);
-        travel(ship, false);
         draw_ship(scene, ship);
     }
     draw_rings(scene, space, eye);

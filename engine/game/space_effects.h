@@ -68,6 +68,12 @@ private:
         bool fitted = false;
         std::vector<Playing> playing;
         Playing travel;  // while riding
+
+        void restart() {
+            playing.clear();
+            travel = {};
+            fitted = false;
+        }
     };
     struct Ring {
         bool onwards = true;  // the side of the lane in use
@@ -75,14 +81,16 @@ private:
         Playing playing;
     };
     void arrive(const Space& space);  // in another system nothing of the last one glows on
-    void step_ship(Ship& ship, const ShipState& state, const FlightStats& stats, bool thruster);
+    static void step_ship(Ship& ship, const ShipState& state, const FlightStats& stats, bool thruster);
     void ride(Ship& ship, bool player, const LaneRide* ride, const Space& space);
     void approach(const Space& space);  // the player is about to get on a lane
     void light(int ring, bool onwards);
     const EffectFittings* fittings();  // nullptr if the files cannot be read
     Playing start(const std::string& effect, const Mat4& place, EffectDrive drive);
-    void fit(Ship& ship, bool player);
-    void draw_ship(Scene& scene, Ship& ship);
+    void fit(Ship& ship);
+    void travel(Ship& ship);  // starts and ends what is around a ship on a lane
+    // From `inside` one does not see what the ship leaves behind, it goes on all the same.
+    void draw_ship(Scene& scene, Ship& ship, bool inside = false);
     void draw_rings(Scene& scene, const Space& space, Vec3 eye);
     void draw_splashes(Scene& scene);
 

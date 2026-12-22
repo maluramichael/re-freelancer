@@ -26,6 +26,8 @@ struct SpriteCell {
 class SpriteBook {
 public:
     void add(const Utf& library);  // a .txm file; the first definition of a name wins
+    // Names this book does not have are looked up there; `other` must outlive this.
+    void share(SpriteBook* other) { shared_ = other; }
     // `share` (0..1) picks the frame of an animated texture.
     SpriteCell cell(const std::string& name, float share) const;
     // The same picture with its colour already multiplied by its alpha: the renderers add without looking at alpha.
@@ -35,6 +37,7 @@ private:
     MaterialLibrary library_;
     std::map<std::string, FrameAnimation> animations_;
     std::map<const Image*, Image> weighted_;
+    SpriteBook* shared_ = nullptr;
 };
 
 struct Particle {
@@ -53,6 +56,9 @@ public:
     // Appends the billboards, facing the camera of `scene`, after what is already there: they test the depth but leave
     // none. The draws point into this object and into `sprites` and last until the next call.
     void draw(Scene& scene, SpriteBook& sprites);
+
+    // Off: nothing new comes, what flies lives out its time.
+    void set_emitting(bool on) { emitting_ = on; }
 
     size_t count() const;   // particles alive
     bool finished() const;  // nothing left and nothing more to come
@@ -92,6 +98,13 @@ private:
     void connect(const EffectDef& effect, const std::map<std::uint32_t, size_t>& placed);
     size_t appearance_of(size_t part) const;  // appearances_.size() if the part is none
     void move_parts(const Mat4& at);
+    // How the fields of an appearance change the velocity of a particle in a step.
+    struct Push {
+        Vec3 pull;       // per second
+        Vec3 wind;       // the velocity the air drags a particle to
+        float drag = 0;  // how fast, per second
+    };
+    Push push_of(const Appearance& appearance) const;
     void age(Appearance& appearance, float dt);
     void emit(Emitter& emitter, double dt);
     void spawn(Emitter& emitter, double age);
@@ -111,6 +124,7 @@ private:
     std::vector<std::uint16_t> indices_;  // two triangles per four vertices, shared by all draws
     double time_ = 0;
     float sparam_ = 1;
+    bool emitting_ = true;
     std::uint32_t state_;  // of the random numbers
 };
 
@@ -122,6 +136,9 @@ struct EffectAsset {
 };
 
 // The effect behind an [Effect] name; nullptr if that has no particles or their file is missing.
-std::unique_ptr<EffectAsset> load_effect(const EffectCatalogue& catalogue, const std::string& name);
+// `shapes`: a book with the textures any effect may use, which must outlive the effect; without it they are loaded for
+// this effect alone.
+std::unique_ptr<EffectAsset> load_effect(const EffectCatalogue& catalogue, const std::string& name,
+                                         SpriteBook* shapes = nullptr);
 
 }  // namespace fl

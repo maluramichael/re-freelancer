@@ -51,9 +51,9 @@ struct ShipSpec {
     float repair_hull = 0, battery_shield = 0;
     // Missiles, mines and countermeasures in the hold by the nickname of their ammunition, lower case.
     std::map<std::string, int> ammo;
-    // For loot: all the equipment fitted and all the cargo by lower-case nickname, and the difficulty of its pilot (the
-    // "dN" of the NPCShipArch that names the loadout, 1 if none does).
-    std::vector<std::string> fitted;
+    // For loot and what glows on it: all the equipment fitted and all the cargo by lower-case nickname, and the
+    // difficulty of its pilot (the "dN" of the NPCShipArch that names the loadout, 1 if none does).
+    std::vector<Mounted> fitted;
     std::map<std::string, int> cargo;
     int level = 1;
     float tractor_range = 0;  // a tractor beam reaches this far (0: the ship has none)

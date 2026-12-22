@@ -24,8 +24,8 @@ Graphics | Window with a full screen toggle | window_alt_enter_and_escape
 Graphics | Menu and text over the scene, the same in both renderers | data_d3d9_matches_software_in_the_menu
 Graphics | Animated parts and characters | -
 Graphics | Levels of detail | -
-Graphics | Particle billboards of engine flames and gun flashes, not yet in the game | effect_file_is_read_and_played,data_picture_of_engine_and_gun_effects
-Graphics | Effects and particles | -
+Graphics | Particle billboards of engine flames and gun flashes | effect_file_is_read_and_played,data_picture_of_engine_and_gun_effects
+Graphics | Effects and particles | data_effects_follow_the_flight,data_effects_of_the_equipment_find_their_place,data_voyage_fights
 Graphics | Nebulae, asteroid fields and sky | data_fields_of_new_york,data_d3d9_matches_software_in_flight
 
 Front end | Intro films, can be skipped | data_films_decode,data_front_end_leads_through_the_menu

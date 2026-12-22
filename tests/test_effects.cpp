@@ -242,6 +242,17 @@ RE_TEST(effect_file_is_read_and_played) {
     check(system.count() >= 9 && system.count() <= 11, "they die after a second: " + std::to_string(system.count()));
 }
 
+RE_TEST(effect_that_stops_emitting_dies_out) {
+    const fl::EffectFile file = fl::parse_effects(fl::Utf::parse(effect_utf()));
+    fl::ParticleSystem system(file, file.effects.at(0), 7);
+    for (int i = 0; i < 5; ++i) system.update(0.1, fl::Mat4{}, 1);
+    system.set_emitting(false);
+    system.update(0.1, fl::Mat4{}, 1);
+    check(system.count() == 5 && !system.finished(), "what flies goes on");
+    for (int i = 0; i < 12; ++i) system.update(0.1, fl::Mat4{}, 1);
+    check(system.count() == 0 && system.finished(), "then it is over");
+}
+
 RE_TEST(gun_range_counts_the_motor) {
     fl::GunArch gun;
     gun.muzzle_velocity = 100;

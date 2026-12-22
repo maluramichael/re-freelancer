@@ -152,7 +152,7 @@ Aufbau und Regeln stammen aus Librelancer (MIT), siehe `quellen.md`. "Belegt" he
 | INI zu den Effekten | `Freelancer.ini`, `[Data]` `effects` und `effect_shapes`: `[VisEffect]` (`alchemy`, `effect_crc`, `textures`), `[Effect]` (`vis_effect`, `vis_beam`), `[Texture] file` mit Texturen für alle | belegt: 1210 von 1218 `[VisEffect]` finden ihren Effekt |
 | Texturen | `BasicApp_TexName` nennt eine Textur der Bibliotheken des `[VisEffect]` oder der gemeinsamen | belegt: 2522 von 2587 gefunden. Dass ein Name mit Endung (`.tga`) die Textur ohne sie meint, ist eine Annahme. Fehlt eine Textur, bleibt das Teilchen unsichtbar |
 | Bildfolgen (`.txm`) | Knoten mit `FPS` und `Frame rects` (Textur, u1, v1, u2, v2); Textur n heißt `Name_n` | Aufbau belegt; dass v von unten zählt, ist angenommen |
-| Zweiter Parameter | Das Spiel gibt jedem Effekt einen Wert 0 bis 1 mit. Die Kurven des Triebwerks `gf_li_smallengine01` lesen sich so: bis 0,9 Schub, 0,91 bis 0,99 Aufladen des Reiseantriebs, 1 Reiseantrieb | vermutet |
+| Zweiter Parameter | Das Spiel gibt jedem Effekt einen Wert 0 bis 1 mit. Die Kurven des Triebwerks `gf_li_smallengine01` lesen sich so: bis 0,9 Schub, 0,9 bis 1 Aufladen des Reiseantriebs, 1 Reiseantrieb | belegt am Original, siehe `original.md` |
 | Geschütze | `equipment/weapon_equip.ini`: `[Gun]` (`muzzle_velocity`, `refire_delay`, `power_usage`, `projectile_archetype`, `flash_particle_name`), `[Munition]` (`lifetime`, `hull_damage`, `energy_damage`, `const_effect`, `munition_hit_effect`, `motor`, `seeker`, `explosion_arch`), `[Motor]`, `[Explosion]` | belegt: 513 Geschütze mit Geschwindigkeit, Feuerpause und Schaden; 442 mit Mündungsblitz, 510 mit sichtbarem Geschoss, davon 92 nur als Strahl |
 | Reichweite | Geschwindigkeit mal Lebensdauer, bei Raketen dazu der Weg durch den Motor | vermutet |
 
@@ -164,7 +164,20 @@ Regeln der Simulation, nach Librelancer und nicht am Original gemessen:
 - Erscheinungen: Rechteck zur Kamera (`Basic`), längs der Flugrichtung (`Rect`), quer dazu (`Perp`), zwei gekreuzte Bänder durch die Teilchen (`FLBeam`). `MotionBlur` zieht einen Schweif von 0,03 m je m/s (in Librelancer nach Augenmaß gewählt).
 - Mischfaktoren mit Ziel `ONE` oder `INVSRCCOLOR` werden addiert, alle anderen nach Alpha gemischt. Fern vor nah wird nur innerhalb einer Erscheinung sortiert.
 
-Offen: von den Feldern wirkt nur die Schwerkraft (Luft, Radial, Turbulenz, Kollision und Staub fehlen), Untereffekte (`FxParticleAppearance`) und Netze (`FxMeshAppearance`) werden nicht gezeichnet, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Im Flug zeichnet `engine/game/battle_view.cpp` Mündungsblitz, Geschoss, Einschlag und Explosion; Strahlen siehe unten.
+Offen: von den Feldern wirken Schwerkraft und Luft (Annahme: sie weht längs +Y des Feldes; Radial, Turbulenz, Kollision und Staub fehlen), Untereffekte (`FxParticleAppearance`) und Netze (`FxMeshAppearance`) werden nicht gezeichnet, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Im Flug zeichnet `engine/game/battle_view.cpp` Mündungsblitz, Geschoss, Einschlag und Explosion; Strahlen siehe unten.
+
+### Effects of ships and trade lanes
+
+Reader: `engine/data/ship_effects.cpp`, playing: `engine/game/space_effects.cpp`.
+
+| What | Layout | Status |
+|---|---|---|
+| Engine | `[Engine]` `flame_effect`, `trail_effect`, `trail_effect_player`, at the hardpoints `HpEngine01` to `num_exhaust_nozzles` of the `[Ship]` | proven in the original |
+| Thruster | `[Thruster]` `particles` at `hp_particles` of the thruster's own model, which hangs with `HP_child` at the hardpoint of the ship | proven in the data |
+| Contrails | `[AttachedFX]` `particles` at the hardpoint of the loadout; with `use_throttle` the second parameter is the throttle | proven in the data, that it is the smoothed one is assumed |
+| Trade lane | `[TradeLane]` `tl_ring_active` (lit ring), `tl_player_travel` (tunnel around the player), `tl_ship_travel`, `tl_ship_exit` (other ships), `activation_start` 750 m | keys proven; that a ring stays lit for two seconds after its last user is assumed |
+
+Open: the spin of the ring, the other `[AttachedFX]` of stations, jump effects.
 
 ### Strahlen
 
@@ -216,7 +229,8 @@ Eigene Vereinfachungen: getroffen wird eine Kugel um das Schiff (0,7 mal die Kug
 | SUR | `vers` und Gleitkommazahl 2.0; je Teil: CRC-32 des Teilnamens (0 = ganzes Modell), Blöcke `!fxd`, `exts`, `surf` (kompakte IVP-Oberfläche), `hpid`. Darin ein Baum aus Knoten (28 Byte), Hüllen (16 Byte Kopf), Dreiecke (16 Byte), Punkte (16 Byte). Aufbau nach treewyrm/freelancer (MIT), Leser: `engine/assets/sur.cpp` | belegt: alle Dateien mit Kopf laden (798 Dateien, 1365 Teile, 9111 Hüllen), 749 von 760 Teilen passen zu Modellteilen. 17 Dateien ohne Kopf sind Reste und werden übergangen |
 | Kollision | die Hüllen als Ebenen, Schiff als Kugel; Planeten und Sonnen als Kugel | eigene Vereinfachung, an Kanten etwas zu weit |
 | Flugwerte | Masse, Widerstand, Schub, Drehmoment, Trägheit und Kamera aus `shiparch.ini`, `engine_equip.ini`, `st_equip.ini`, `cameras.ini`, Ausstattung `msn_playerloadout` | belegt: 80 m/s Grundschub, 200 m/s mit Nachbrenner ergeben sich aus den Werten |
-| Reisegeschwindigkeit, Handelsroute | 300 m/s und 2500 m/s | Annahme, in den INI-Dateien nicht gefunden |
+| Reisegeschwindigkeit | 300 m/s | belegt, Vorgabe des Originals (`original.md`) |
+| Handelsroute | 2500 m/s | Annahme, in den INI-Dateien nicht gefunden |
 | Tasten | `DATA/INTERFACE/KeyMap.ini` (BINI, je `[KeyCmd]` ein `nickname`, `key` mit Tastencode oder Buchstabe und Umschalter wie `SHIFT`, `control`, `ALT`) | belegt (Karte F6, Cockpit Strg+V). F5 und F9 (Schnappschuss) sind eigene Zutaten |
 | Tasten umbelegen | `[controls]` in `freelancer.ini`, je Taste ein Name (`W`, `Shift+W`, `F2`, `RightMouse`, `none`; sonst `Key<Nummer>`); `mouse_sensitivity` 10 bis 100, Vorgabe 50 | Vorgaben wie bisher im Flug. Die Namen der Aktionen folgen `KeyMap.ini`, die Tabelle steht in `engine/config/keys.cpp`. Die Mausempfindlichkeit ist der Regler aus `optlist.ini` (Vorgabe 50, Gruppe Steuerung); wie das Original sie umrechnet, ist nicht bekannt, hier: halbe Empfindlichkeit, doppelter Weg bis zum vollen Ausschlag. Ein Joystick fehlt |
 | Cockpit | `cockpit = ...ini` je Schiff in `shiparch.ini`; darin `[Cockpit] mesh, int_brightness, head_turn`. Das Modell (`.cmp`) hat einen Kameraknoten als Teil ohne Fläche (`cockpit cam` oder `cockpit camera`, mit `Fovx, Fovy, Znear, Zfar`), er ist das Auge. Am Schiff sitzt das Cockpit am Hardpoint `HpCockpit` | belegt: alle 40 Einträge mit Cockpit laden samt Kamera. Sichtwinkel aus `Cameras.ini` (`[CockpitCamera] fovx = 70`); dabei zeigt das Cockpit des Startschiffs nur einen Rand unten, ob das Original genauso aussieht, ist nicht geprüft. `int_brightness` und `head_turn` werden nicht genutzt |

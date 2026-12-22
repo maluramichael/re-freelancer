@@ -43,7 +43,7 @@ Battle& Skirmish::battle() {
     if (!battle_) {
         armory_ = std::make_unique<Armory>(install_);
         battle_ = std::make_unique<Battle>(armory_->rules());
-        view_ = std::make_unique<BattleView>(install_);
+        view_ = std::make_unique<BattleView>(install_, library_);
     }
     return *battle_;
 }
@@ -234,7 +234,7 @@ void Skirmish::leave_loot(const std::vector<BattleEvent>& events) {
         if (event.type != BattleEvent::Type::Destroyed || event.ship == player_ || !wreck) continue;
         std::vector<Carried> carried;
         carried.reserve(wreck->spec.fitted.size() + wreck->spec.cargo.size());
-        for (const std::string& item : wreck->spec.fitted) carried.push_back({item, 1});
+        for (const Mounted& piece : wreck->spec.fitted) carried.push_back({piece.item, 1});
         for (const auto& cargo : wreck->spec.cargo) carried.push_back({cargo.first, cargo.second});
         // The same wreck rolls the same drops every time.
         Dice dice(static_cast<std::uint32_t>(event.ship) * 2654435761u +

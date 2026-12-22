@@ -10,15 +10,21 @@
 #include "data/install.h"
 #include "data/scenery.h"
 #include "game/battle.h"
+#include "game/effect_library.h"
 #include "game/loot.h"
 #include "game/particles.h"
 #include "render/scene.h"
 
 namespace fl {
 
+// Moves the draws from `first` on before those that lie in front of the world (the cockpit).
+void behind_cockpit(Scene& scene, size_t first);
+
 class BattleView {
 public:
-    explicit BattleView(Install install) : install_(std::move(install)) {}
+    explicit BattleView(Install install, std::shared_ptr<EffectLibrary> library = nullptr)
+        : install_(std::move(install)),
+          library_(library ? std::move(library) : std::make_shared<EffectLibrary>(install_)) {}
 
     // Once per tick, after Battle::step, with its events.
     void update(const Battle& battle, const std::vector<BattleEvent>& events);
@@ -44,21 +50,17 @@ private:
         int ship = 0;     // a muzzle flash stays on this ship, at `local`
         Vec3 local;
     };
-    // The loaded effect of an [Effect] name; nullptr if it has no particles.
-    EffectAsset* effect(const std::string& name);
     const Asset* model(const std::string& arch);
     Playing start(const std::string& name, const Mat4& at);
     void burst(const Battle& battle, const BattleEvent& event);
     void age_bursts(const Battle& battle);
-    const BeamStyle* beam(const std::string& effect);  // nullptr if the [Effect] has none
     void add_beam(Scene& scene, const Shot& shot, const BeamStyle& style);
     void add_bolt(Scene& scene, const Shot& shot);
     const Asset* crate_model(const LootCrate& crate);
     void add_loot(Scene& scene, const Battle& battle, int own);
 
     Install install_;
-    std::unique_ptr<EffectCatalogue> catalogue_;  // read with the first effect
-    std::map<std::string, std::unique_ptr<EffectAsset>> effects_;
+    std::shared_ptr<EffectLibrary> library_;
     std::map<std::string, std::unique_ptr<Asset>> models_;
     std::map<std::string, std::unique_ptr<Asset>> crates_;  // by model path
     const LootField* loot_ = nullptr;

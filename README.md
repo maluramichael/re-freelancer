@@ -37,9 +37,9 @@ The pictures are drawn by this engine from the original game data. The art in th
 
 - It is not a finished game. The whole story in one run is not shown yet, and a flight by the test autopilot does not show that a mission is comfortable for a person.
 - No scene scripts or cut scenes, no job board, no free play after the campaign.
-- Jump holes, levels of detail, animated parts and most particle effects are open.
+- Jump holes, levels of detail, animated parts and the particle effects of stations and jumps are open.
 - A save does not keep your standing with the factions yet.
-- No joystick. Cruise and trade lane speeds are estimates.
+- No joystick. The trade lane speed is an estimate.
 
 ## Install
 

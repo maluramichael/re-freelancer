@@ -9,7 +9,7 @@
 
 namespace fl {
 
-constexpr float kLaneSpeed = 2500;  // assumption, like the cruise speed
+constexpr float kLaneSpeed = 2500;  // assumption
 constexpr float kExitSpeed = 80;    // out of a lane or a dock
 
 enum class Way { Onwards, Back };  // along next_ring or prev_ring

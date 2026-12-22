@@ -30,5 +30,9 @@ How the original does something is looked up in a private Ghidra repository, `re
 | `Act_ChangeState` only notes the new state. The next update sees the change once and calls the success or the failure handler | `content.dll` `0x06ec5640`, `0x06eb9730`, `0x06eb9aa0` | read from the code |
 | Success pays `reward` divided by the size of the player's group, failure pays nothing | `content.dll` `0x06eb9760`, `0x06f0fda0`, failure `0x06f0fea0`; `server.dll` `0x06d563a0` `pub::Player::RewardGroup` | read from the code |
 | Pilot blocks (gun, missile, evade, buzz, strafe, trail, formation): keys and their fields | `content.dll` `0x06f3a2d0` to `0x06f3bbd0` | read from the code |
+| Engine effects: the shown throttle follows the real one (0 with the engine off, 1 in cruise) by at most `MAX_DELTA_FX_THROTTLE` (0.25) per second. The second parameter of flame and trail is that times `MAX_ENGINE_FX_THROTTLE` (0.9); in cruise 0.1 times the share of the charge comes on top | `freelancer.exe` `0x00528020` | read from the code |
+| Every nozzle `HpEngine01` to `num_exhaust_nozzles` gets a `flame_effect` and a trail: `trail_effect_player` for the player, `trail_effect` for all others | `freelancer.exe` `0x00528980` | read from the code |
+| A trade lane ring counts the ships that use it, is lit while there are any, and shows `tl_ring_active` at `HpRightLane` and `HpLeftLane` | `freelancer.exe` `0x00516910`; places `0x00516d10` | read from the code; that only the mouth in use shines is our reading of gameplay video |
+| Defaults of the cruise engine: 300 m/s, 5 s to get there | `common.dll`, `CRUISING_SPEED`, `CRUISE_ACCEL_TIME` | read from the code |
 
 The formats behind these are described in [formate.md](formate.md).

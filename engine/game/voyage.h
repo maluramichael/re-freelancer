@@ -19,6 +19,7 @@
 #include "game/pilot.h"
 #include "game/skirmish.h"
 #include "game/space.h"
+#include "game/space_effects.h"
 #include "game/story.h"
 #include "game/talk.h"
 #include "game/trade.h"
@@ -46,6 +47,7 @@ public:
     Story* story() { return story_.get(); }  // nullptr without a mission
     Visit* visit() { return visit_.get(); }  // while docked
     const FlightView& view() const { return view_; }
+    const SpaceEffects& effects() const { return effects_; }
     void enter_room(const std::string& room);
     void pay(int credits) { player_.money += credits; }
 
@@ -136,6 +138,7 @@ private:
     FlightView view_;
     NavMap map_{texts_, german_};
     Skirmish skirmish_;
+    SpaceEffects effects_{install_, skirmish_.library()};
     int hold_ = -1;  // of the player's ship, read when first needed
     std::unique_ptr<Pilot> pilot_;
     KeyBindings keys_;

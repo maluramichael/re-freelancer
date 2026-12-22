@@ -29,7 +29,7 @@ struct ShipState {
     bool drifting = false;
 };
 
-// Assumption: the speed of the cruise engine is not in the INI files; 300 m/s is what players know from the original.
+// Not in the INI files: the default of the original (CRUISING_SPEED, docs/original.md).
 constexpr float kCruiseSpeed = 300;
 
 inline Vec3 forward_of(const ShipState& ship) {

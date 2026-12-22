@@ -33,7 +33,10 @@ struct GunSounds {
 class Skirmish {
 public:
     Skirmish(Install install, std::string ship, std::string loadout)
-        : install_(std::move(install)), ship_(std::move(ship)), loadout_(std::move(loadout)) {}
+        : install_(std::move(install)),
+          ship_(std::move(ship)),
+          loadout_(std::move(loadout)),
+          library_(std::make_shared<EffectLibrary>(install_)) {}
 
     // From now on the player flies this ship as it is fitted: the mounted equipment and what the hold carries. A ship
     // already in the fight is replaced at the next tick.
@@ -96,6 +99,8 @@ public:
 
     void draw(Scene& scene);
     void draw_hud(Painter& painter, const FlightView& view, const Space& space) const;
+    const std::shared_ptr<EffectLibrary>& library() const { return library_; }
+    const Battle* fight() const { return battle_.get(); }  // nullptr before there is one
     size_t effects_alive() const { return view_ ? view_->effects_alive() : 0; }
 
 private:
@@ -109,6 +114,7 @@ private:
 
     Install install_;
     std::string ship_, loadout_, system_;
+    std::shared_ptr<EffectLibrary> library_;
     std::unique_ptr<Armory> armory_;  // read with the first ship or shot
     std::set<int> carried_;           // ships that go through the next change of system
     std::unique_ptr<Battle> battle_;

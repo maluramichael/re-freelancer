@@ -71,6 +71,9 @@ inline void io(Archive& a, GunArch& v) {
 inline void io(Archive& a, GunMount& v) {
     a(v.weapon, v.gun, v.muzzle);
 }
+inline void io(Archive& a, Mounted& v) {
+    a(v.item, v.hardpoint);
+}
 inline void io(Archive& a, ShipSpec& v) {
     a(v.arch, v.type, v.flight, v.hull, v.radius, v.shield, v.power, v.guns, v.explosion_effect);
     a(v.repairs, v.batteries, v.repair_hull, v.battery_shield, v.ammo, v.fitted, v.cargo, v.level, v.tractor_range);
@@ -92,9 +95,6 @@ inline void io(Archive& a, Crate& v) {
 }
 inline void io(Archive& a, Pickup& v) {
     a(v.item, v.count);
-}
-inline void io(Archive& a, Mounted& v) {
-    a(v.item, v.hardpoint);
 }
 inline void io(Archive& a, Reputation& v) {
     a(v.standing);

@@ -78,6 +78,7 @@ void Voyage::refit() {
         if (!same_name(view_ship_, player_.ship)) view_ = FlightView(install_, player_.ship);
         view_ship_ = player_.ship;
         skirmish_.refit(player_.ship, player_.equipment, player_.cargo);
+        effects_.set_player(player_.ship, player_.equipment);
         fitted_ = key;
     } catch (const std::exception& error) {
         std::printf("ship %s: %s\n", player_.ship.c_str(), error.what());
@@ -531,6 +532,9 @@ void Voyage::tick() {
     skirmish_.tick(space_, helm.trigger);
     for (const Pickup& pickup : skirmish_.take_pickups())
         stow({player_.cargo, hold()}, skirmish_.loot_table(), pickup.item, pickup.count);
+    Traffic traffic{skirmish_.fight(), skirmish_.player(), {}, helm.controls.thruster};
+    if (story_) traffic.riders = story_->fleet().riders();
+    effects_.tick(space_, traffic);
     if (skirmish_.lost()) destroyed();
 }
 
@@ -538,6 +542,7 @@ Scene Voyage::show(float aspect) {
     if (visit_) return visit_->scene(aspect, room_time_);
     Scene scene = view_.show(space_, aspect);
     skirmish_.draw(scene);
+    effects_.draw(scene, space_, view_.inside());
     return scene;
 }
 

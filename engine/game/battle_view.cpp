@@ -27,19 +27,10 @@ Mat4 looking(Vec3 place, Vec3 direction) {
 
 }  // namespace
 
-EffectAsset* BattleView::effect(const std::string& name) {
-    if (name.empty()) return nullptr;
-    const std::string key = lower(name);
-    const auto found = effects_.find(key);
-    if (found != effects_.end()) return found->second.get();
-    std::unique_ptr<EffectAsset>& asset = effects_[key];
-    try {
-        if (!catalogue_) catalogue_ = std::make_unique<EffectCatalogue>(load_effect_catalogue(install_));
-        asset = load_effect(*catalogue_, key);
-    } catch (const std::exception& error) {
-        std::printf("effect %s: %s\n", key.c_str(), error.what());
-    }
-    return asset.get();
+void behind_cockpit(Scene& scene, size_t first) {
+    const auto middle = scene.draws.begin() + static_cast<std::ptrdiff_t>(first);
+    const auto front = std::find_if(scene.draws.begin(), middle, [](const Draw& draw) { return draw.front; });
+    std::rotate(front, middle, scene.draws.end());
 }
 
 const Asset* BattleView::model(const std::string& arch) {
@@ -56,7 +47,7 @@ const Asset* BattleView::model(const std::string& arch) {
 
 BattleView::Playing BattleView::start(const std::string& name, const Mat4& at) {
     Playing playing;
-    playing.asset = effect(name);
+    playing.asset = library_->find(name);
     playing.at = at;
     if (playing.asset)
         playing.system = std::make_unique<ParticleSystem>(playing.asset->file, *playing.asset->effect, seed_++);
@@ -106,17 +97,6 @@ void BattleView::update(const Battle& battle, const std::vector<BattleEvent>& ev
     }
     shots_.swap(flying);
     age_bursts(battle);
-}
-
-const BeamStyle* BattleView::beam(const std::string& effect) {
-    if (effect.empty()) return nullptr;
-    try {
-        if (!catalogue_) catalogue_ = std::make_unique<EffectCatalogue>(load_effect_catalogue(install_));
-    } catch (const std::exception& error) {
-        std::printf("effects: %s\n", error.what());
-        return nullptr;
-    }
-    return catalogue_->beam(effect);
 }
 
 // The streak of a shot whose [Effect] names a beam: ribbons of beam_effects.ini, added to the picture.
@@ -169,7 +149,7 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     bolts_.reserve(battle.shots().size());
     for (const Shot& shot : battle.shots()) {
         const auto playing = shots_.find(shot.id);
-        const BeamStyle* style = beam(shot.projectile_effect);
+        const BeamStyle* style = library_->beam(shot.projectile_effect);
         if (style)
             add_beam(scene, shot, *style);
         else if (playing == shots_.end() || !playing->second.system)
@@ -180,10 +160,7 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     for (auto& entry : shots_)
         if (entry.second.system) entry.second.system->draw(scene, entry.second.asset->sprites);
     for (const Playing& playing : bursts_) playing.system->draw(scene, playing.asset->sprites);
-    // What lies in front of the world (the cockpit) stays behind all of it in the list.
-    const auto middle = scene.draws.begin() + static_cast<std::ptrdiff_t>(before);
-    const auto front = std::find_if(scene.draws.begin(), middle, [](const Draw& draw) { return draw.front; });
-    std::rotate(front, middle, scene.draws.end());
+    behind_cockpit(scene, before);
 }
 
 const Asset* BattleView::crate_model(const LootCrate& crate) {

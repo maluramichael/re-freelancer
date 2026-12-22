@@ -175,6 +175,13 @@ bool Fleet::riding(const std::string& name, LaneRide& ride) const {
     return true;
 }
 
+std::map<int, LaneRide> Fleet::riders() const {
+    std::map<int, LaneRide> riders;
+    for (const auto& entry : members_)
+        if (entry.second.riding) riders.emplace(entry.second.id, entry.second.ride);
+    return riders;
+}
+
 bool Fleet::position(const std::string& name, Vec3& out) const {
     if (same_name(name, "Player")) {
         out = space_.ship().position;

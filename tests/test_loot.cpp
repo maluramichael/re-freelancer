@@ -194,7 +194,7 @@ RE_TEST_DATA(data_tractor_and_wrecks_of_the_original) {
     const fl::LootTable table = fl::load_loot_table(install);
     std::vector<fl::Carried> carried;
     carried.reserve(pirate.fitted.size() + pirate.cargo.size());
-    for (const std::string& item : pirate.fitted) carried.push_back({item, 1});
+    for (const fl::Mounted& piece : pirate.fitted) carried.push_back({piece.item, 1});
     for (const auto& cargo : pirate.cargo) carried.push_back({cargo.first, cargo.second});
     int leaves = 0, strange = 0;
     for (std::uint32_t seed = 1; seed <= 300; ++seed) {

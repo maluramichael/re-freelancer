@@ -56,6 +56,7 @@ public:
     void provoke(const std::string& name);
     // The lane a ship is riding.
     bool riding(const std::string& name, LaneRide& ride) const;
+    std::map<int, LaneRide> riders() const;  // all but the player, by their id in the battle
 
     // One kTick of the orders. What happens is added: lanes entered and left, ships blown up.
     void step(std::vector<MissionEvent>& events);

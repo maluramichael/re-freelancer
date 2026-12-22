@@ -1,0 +1,135 @@
+// What glows in flight: engines, contrails and trade lanes.
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+#include "core/bmp.h"
+#include "data/dealer.h"
+#include "data/install.h"
+#include "data/ship_effects.h"
+#include "data/texts.h"
+#include "game/space_effects.h"
+#include "game/voyage.h"
+#include "re/test.h"
+#include "render/soft_renderer.h"
+
+using re::test::check;
+
+namespace {
+
+constexpr float kWide = 16.0f / 9;
+
+void glow_for(fl::EngineGlow& glow, const fl::ShipState& ship, const fl::FlightStats& stats, double seconds) {
+    for (int i = 0; i < static_cast<int>(std::lround(seconds / fl::kTick)); ++i) glow.step(ship, stats);
+}
+
+bool near(float a, float b) {
+    return std::abs(a - b) < 0.01f;
+}
+
+int count(const std::vector<fl::EffectMount>& mounts, fl::EffectDrive drive) {
+    return static_cast<int>(std::count_if(mounts.begin(), mounts.end(),
+                                          [drive](const fl::EffectMount& mount) { return mount.drive == drive; }));
+}
+
+// The picture of this moment; with FREELANCER_PICTURES=<folder> it is written there.
+void picture(fl::Voyage& voyage, const std::string& name) {
+    const fl::Scene scene = voyage.show(kWide);
+    if (const char* folder = std::getenv("FREELANCER_PICTURES"))
+        fl::write_bmp(std::string(folder) + "/" + name + ".bmp", fl::render_software(scene, 1280, 720));
+}
+
+// Flies on, a picture every tenth of a second, until `done`; false if that never happens.
+template <class Done>
+bool fly_until(fl::Voyage& voyage, double seconds, Done done) {
+    for (int i = 0; i < static_cast<int>(seconds * 10); ++i) {
+        if (done()) return true;
+        voyage.advance(0.1);
+    }
+    return done();
+}
+
+}  // namespace
+
+// The numbers are the original's (docs/original.md): a quarter per second, 0.9 at full throttle, the charge on top.
+RE_TEST(engine_glow_follows_the_throttle) {
+    fl::FlightStats stats;
+    stats.cruise_charge = 5;
+    fl::ShipState ship;
+    fl::EngineGlow glow;
+    ship.throttle = 1;
+    glow_for(glow, ship, stats, 2);
+    check(near(glow.throttle(), 0.5f) && near(glow.power(), 0.45f), "half way up after two seconds");
+    glow_for(glow, ship, stats, 3);
+    check(near(glow.power(), 0.9f), "full throttle is 0.9: " + std::to_string(glow.power()));
+    ship.cruise = 2.5;
+    glow_for(glow, ship, stats, 0.1);
+    check(near(glow.power(), 0.95f), "half charged");
+    ship.cruise = 8;
+    glow_for(glow, ship, stats, 0.1);
+    check(near(glow.power(), 1), "cruise");
+    ship.cruise = -1;
+    ship.drifting = true;
+    glow_for(glow, ship, stats, 5);
+    check(near(glow.power(), 0), "engine off");
+}
+
+RE_TEST_DATA(data_effects_of_the_equipment_find_their_place) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::EffectFittings fittings(install);
+    const std::vector<fl::EffectMount> mounts =
+        fittings.of("ge_fighter", fl::load_mounted(install, "msn_playerloadout"));
+    for (const fl::EffectMount& mount : mounts)
+        std::printf("     %s at %.1f %.1f %.1f\n", mount.effect.c_str(), mount.place.m[0][3], mount.place.m[1][3],
+                    mount.place.m[2][3]);
+    check(count(mounts, fl::EffectDrive::Flame) == 1 && count(mounts, fl::EffectDrive::Trail) == 1 &&
+              count(mounts, fl::EffectDrive::PlayerTrail) == 1,
+          "one nozzle with a flame and both trails");
+    check(count(mounts, fl::EffectDrive::Throttle) == 2, "two contrails");
+    check(count(mounts, fl::EffectDrive::Thruster) == 1, "one thruster");
+    for (const fl::EffectMount& mount : mounts) check(mount.place.m[2][3] > 5, "behind the ship: " + mount.effect);
+
+    fl::EffectLibrary library(install);
+    const fl::LaneEffects& lane = fittings.lane();
+    for (const std::string& name : {lane.ring_active, lane.player_travel, lane.ship_travel, lane.ship_exit})
+        check(library.find(name) != nullptr, "effect of the lane: " + name);
+    check(library.find(lane.ring_active) == library.find(lane.ring_active), "loaded once");
+    check(library.find("no such effect") == nullptr, "an unknown one is none");
+}
+
+RE_TEST_DATA(data_effects_follow_the_flight) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, false);
+    voyage.launch("Li01_01_Base");
+    const fl::SpaceEffects& effects = voyage.effects();
+    voyage.advance(0.1);
+    voyage.show(kWide);
+    voyage.fly_to("Li01_02_Base");
+
+    const auto cruising = [&] { return voyage.space().ship().cruise > voyage.space().stats().cruise_charge; };
+    check(fly_until(voyage, 60, cruising), "the autopilot cruises");
+    check(near(effects.engine().power(), 1), "the flame of the cruise");
+    picture(voyage, "effects-cruise");
+    check(effects.particles() > 20, "engine and contrails: " + std::to_string(effects.particles()));
+
+    const auto riding = [&] { return voyage.space().current_order() == fl::Order::Lane; };
+    check(fly_until(voyage, 300, riding), "it rides a lane");
+    const size_t before = effects.particles();
+    for (int i = 0; i < 20; ++i) {
+        voyage.advance(0.1);
+        voyage.show(kWide);
+    }
+    picture(voyage, "effects-lane");
+    check(effects.particles() > before + 100, "the tunnel around the ship: " + std::to_string(effects.particles()));
+
+    voyage.space().enter("Br01");
+    const fl::Scene scene = voyage.show(kWide);
+    bool finite = true;
+    for (const fl::Draw& draw : scene.draws)
+        for (size_t i = 0; i < draw.vertex_count; ++i) finite = finite && std::isfinite(draw.vertices[i].position.x);
+    check(finite, "a picture right after a change of system");
+}

@@ -28,6 +28,8 @@ constexpr std::uint32_t kInitLifeSpan = ale_id("Emitter_InitLifeSpan");
 constexpr std::uint32_t kPressure = ale_id("Emitter_Pressure");
 constexpr std::uint32_t kMaxParticles = ale_id("Emitter_MaxParticles");
 constexpr std::uint32_t kGravity = ale_id("GravityField_Gravity");
+constexpr std::uint32_t kAirSpeed = ale_id("AirField_Magnitude");
+constexpr std::uint32_t kAirApproach = ale_id("AirField_Approach");
 constexpr std::uint32_t kTexName = ale_id("BasicApp_TexName");
 constexpr std::uint32_t kColor = ale_id("BasicApp_Color");
 constexpr std::uint32_t kAlpha = ale_id("BasicApp_Alpha");
@@ -93,7 +95,8 @@ SpriteCell SpriteBook::cell(const std::string& name, float share) const {
     if (found == animations_.end() || found->second.frames.empty()) {
         const Image* image = library_.texture(name);
         // Assumed: a name with a file ending means the texture of the plain name.
-        return {image ? image : library_.texture(name.substr(0, name.rfind('.')))};
+        if (!image) image = library_.texture(name.substr(0, name.rfind('.')));
+        return image || !shared_ ? SpriteCell{image} : shared_->cell(name, share);
     }
     const std::vector<FrameRect>& frames = found->second.frames;
     const float clamped = std::min(1.0f, std::max(0.0f, share));
@@ -103,6 +106,7 @@ SpriteCell SpriteBook::cell(const std::string& name, float share) const {
 }
 
 const Image* SpriteBook::weighted(const Image& image) {
+    if (shared_) return shared_->weighted(image);
     const auto found = weighted_.find(&image);
     if (found != weighted_.end()) return &found->second;
     Image copy = image;
@@ -202,17 +206,28 @@ void ParticleSystem::update(double dt, const Mat4& at, float sparam) {
     for (Emitter& emitter : emitters_) emit(emitter, dt);
 }
 
-void ParticleSystem::age(Appearance& appearance, float dt) {
-    // ponytail: only gravity pushes; air, radial, turbulence and collide fields are left out, as in Librelancer.
-    Vec3 pull;
+// ponytail: gravity and air push; radial, turbulence and collide fields are left out, as in Librelancer.
+ParticleSystem::Push ParticleSystem::push_of(const Appearance& appearance) const {
+    Push push;
+    const auto when = static_cast<float>(time_);
     const Mat4 back = inverse_affine(parts_[appearance.part].world);
     for (const size_t index : appearance.fields) {
         const Part& field = parts_[index];
-        if (field.node->kind != "FxGravityField") continue;
-        const Vec3 down = normalize(transform_direction(field.world, {0, -1, 0}));
-        const float strength = field.node->curve(kGravity, sparam_, static_cast<float>(time_));
-        pull = pull + transform_direction(back, down) * strength;
+        const Vec3 up = transform_direction(back, normalize(transform_direction(field.world, {0, 1, 0})));
+        if (field.node->kind == "FxGravityField")
+            push.pull = push.pull - up * field.node->curve(kGravity, sparam_, when);
+        if (field.node->kind == "FxAirField") {
+            // Assumed: the air blows along the field's own +Y, the way an emitter does.
+            push.wind = push.wind + up * field.node->curve(kAirSpeed, sparam_, when);
+            push.drag = std::max(push.drag, field.node->curve(kAirApproach, sparam_, when));
+        }
     }
+    return push;
+}
+
+void ParticleSystem::age(Appearance& appearance, float dt) {
+    const Push push = push_of(appearance);
+    const float dragged = std::min(1.0f, push.drag * dt);
     auto& particles = appearance.particles;
     size_t kept = 0;
     for (Particle& particle : particles) {
@@ -221,7 +236,7 @@ void ParticleSystem::age(Appearance& appearance, float dt) {
             --emitters_[particle.emitter].alive;
             continue;
         }
-        particle.velocity = particle.velocity + pull * dt;
+        particle.velocity = particle.velocity + push.pull * dt + (push.wind - particle.velocity) * dragged;
         particle.position = particle.position + particle.velocity * dt;
         particles[kept++] = particle;
     }
@@ -230,6 +245,7 @@ void ParticleSystem::age(Appearance& appearance, float dt) {
 
 void ParticleSystem::emit(Emitter& emitter, double dt) {
     const EffectNode& node = *parts_[emitter.part].node;
+    if (!emitting_) return;
     if (time_ > node.number(kNodeLifeSpan, std::numeric_limits<float>::infinity())) return;
     // Assumed: the initial particles come at once, on top of the steady flow.
     if (!emitter.started) emitter.owed += node.number(kInitialParticles, 0);
@@ -300,7 +316,7 @@ size_t ParticleSystem::count() const {
 bool ParticleSystem::finished() const {
     for (const Emitter& emitter : emitters_) {
         const float end = parts_[emitter.part].node->number(kNodeLifeSpan, std::numeric_limits<float>::infinity());
-        if (time_ <= end) return false;
+        if (emitting_ && time_ <= end) return false;
     }
     return count() == 0;
 }
@@ -492,16 +508,18 @@ void ParticleSystem::draw(Scene& scene, SpriteBook& sprites) {
     }
 }
 
-std::unique_ptr<EffectAsset> load_effect(const EffectCatalogue& catalogue, const std::string& name) {
+std::unique_ptr<EffectAsset> load_effect(const EffectCatalogue& catalogue, const std::string& name,
+                                         SpriteBook* shapes) {
     const VisEffect* visual = catalogue.visual(name);
     if (!visual || visual->alchemy.empty()) return nullptr;
     std::unique_ptr<EffectAsset> asset(new EffectAsset);
     asset->file = parse_effects(Utf::parse(read_file(visual->alchemy)));
     asset->effect = asset->file.effect(visual->crc);
     if (!asset->effect) return nullptr;
-    // ponytail: every effect loads its own copy of the shared shapes; share one SpriteBook when combat loads many.
     for (const std::string& path : visual->textures) asset->sprites.add(Utf::parse(read_file(path)));
-    for (const std::string& path : catalogue.shape_libraries) asset->sprites.add(Utf::parse(read_file(path)));
+    asset->sprites.share(shapes);
+    if (!shapes)
+        for (const std::string& path : catalogue.shape_libraries) asset->sprites.add(Utf::parse(read_file(path)));
     return asset;
 }
 

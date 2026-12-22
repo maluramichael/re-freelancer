@@ -185,7 +185,7 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
             carry(spec, fitting);
             continue;
         }
-        spec.fitted.push_back(fitting.equipment);
+        spec.fitted.push_back({fitting.equipment, fitting.hardpoint});
         const auto tractor = tractors_.find(fitting.equipment);
         if (tractor != tractors_.end()) spec.tractor_range = tractor->second;
         spec.cloak = spec.cloak || cloaks_.count(fitting.equipment) != 0;

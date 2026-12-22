@@ -86,6 +86,9 @@ Exact equality in those scenes is not reachable with the fixed function pipeline
 | `game/battle` | the fight without a screen: ships, orders, shots, damage, events; needs no game data |
 | `game/combat_pilot` | pure functions from what a pilot sees to controls and trigger: attack with lead, go to, formation |
 | `game/battle_view` | the other ships and the effects of shots, hits and explosions |
+| `data/ship_effects` | which effects the engine, thruster and contrails of a ship name and where they sit, and those of the trade lanes |
+| `game/space_effects` | engine flames and trails, thrusters, contrails, lit rings and the lane tunnel. A tick notes only how hard an engine works; the particles run when a picture is drawn, at most two seconds at once |
+| `game/effect_library` | the effects by name, loaded once and shared by `battle_view` and `space_effects` |
 | `game/skirmish` | the battle inside a running flight: the player's guns, the combat autopilot, target marks |
 
 ## Story missions

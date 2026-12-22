@@ -120,7 +120,7 @@ private:
     void open_counter();  // the list of the room: the trader's wares, the people of the bar, the dealers' goods
     void open_dealer(Dealer::Kind kind);
     void close_counter();
-    void note_outcome();  // a finished mission goes into the save
+    void note_outcome();  // a finished mission pays its reward and goes into the save, once
     std::string place_name(const std::string& base) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
     void draw_target(Painter& painter) const;

@@ -237,6 +237,7 @@ void Voyage::note_outcome() {
     for (const std::string& done : player_.done)
         if (same_name(done, story_->name())) return;
     player_.done.push_back(story_->name());
+    pay(story_->runner().mission().reward);  // the original pays it on success, on top of what the triggers pay
     save();
 }
 

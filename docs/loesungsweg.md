@@ -384,7 +384,7 @@ The video is ["Freelancer: The Storyline (all missions and cutscenes)"](https://
 
 ## What this means for the engine
 
-- **Pay of `M01a`:** the sources agree that the escort pays 2,000 credits on Pittsburgh (G, F). The file names `reward = 2000`, our engine does not pay it. This answers the open question in [formate.md](formate.md) ("M03 and M04 flown in the game").
+- **Pay of `M01a`:** the sources agree that the escort pays 2,000 credits on Pittsburgh (G, F). The file names `reward = 2000`, the code of the original pays it on success ([original.md](original.md)), and so does our engine.
 - **Radio lines drive the story.** The best known fault of the original comes from a sound that never ends. `Comm` gives a line without a sound three seconds, so the same fault cannot happen here that way.
 - **Ships the story talks to must not die before their line** (mission 1, Delta 1).
 - **Standing with Samura** in mission 7: once bases refuse hostile players, someone has to decide whether Shinkaku stays open for the story or keeps the dead end of the original.

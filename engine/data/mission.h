@@ -167,7 +167,7 @@ struct Mission {
     std::string ship_file;  // npc_ship_file, relative to DATA
     int title_ids = 0;
     int offer_ids = 0;
-    int reward = 0;
+    int reward = 0;  // credits on success; only M01a names one
     std::vector<MissionTrigger> triggers;
     std::vector<MissionShip> ships;
     std::vector<MissionSolar> solars;

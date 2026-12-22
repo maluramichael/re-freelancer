@@ -408,7 +408,7 @@ How the autopilot gets through, all of it things a player can do:
 - The jump gate of M04 lets nobody in until Juni is there: the autopilot flies to it instead of ordering the dock.
 - Repair kit and shield battery have a pause of three seconds each (`kMendPause`); a held key used up the stock within a second.
 
-Money at the start of M03 in a campaign, from the game files: 500 (`NewPlayer.fl`) plus 750 (M01a), 3500 (M01b) and 5000 (M02) is 9750. `begin_mission` starts with 500 and `msn_playerloadout`. M01a also names `reward = 2000`, which the engine does not pay (two walkthroughs say the original does, see [loesungsweg.md](loesungsweg.md)). The dealers of Li01 sell a light fighter package for 7600. The autopilot does not buy it: the starting ship gets through, and a flight with a bought ship was not tried.
+Money at the start of M03 in a campaign, from the game files: 500 (`NewPlayer.fl`) plus 2000 (M01a, `reward`), 3500 (M01b) and 5000 (M02) is 11000, or 11750 with the bonus of 750 that M01a pays to a player who shoots down most of the second pirate wave before Pittsburgh (`dst_Pitts_bounty`). `begin_mission` starts with 500 and `msn_playerloadout`. `reward` in `[Mission]` is paid once when the mission succeeds, as in the original (addresses in [original.md](original.md)). Of the 14 mission files only M01a names one, all others pay with `Act_AdjAcct`; no trigger pays the 2000 of M01a a second time. The flown test accepts exactly these two sums. The dealers of Li01 sell a light fighter package for 7600. The autopilot does not buy it: the starting ship gets through, and a flight with a bought ship was not tried.
 
 Open:
 

@@ -22,6 +22,9 @@ How the original does something is looked up in a private Ghidra repository, `re
 | `Cnd_Timer = a[, b[, RUN_ON_BASE or RUN_IN_SPACE_ONLY]]`: with `b` a random time between both | `content.dll` `0x06ec1590` | read from the code |
 | The timer stands still while the player is not in space, unless `RUN_ON_BASE` is set | `content.dll` `0x06ec1660` | assumption, from the keyword and the state it tests |
 | Third value of `Cnd_Destroyed`: `EXPLODE`, `SILENT`, `ALL`, `ALL_IGNORE_LANDING` | `content.dll` `0x06ec0b90` | read from the code |
+| `reward` of `[Mission]` goes to field +0x10 of the mission | `content.dll` `0x06f172f0`, key at `0x06f18899` | read from the code |
+| `Act_ChangeState` only notes the new state. The next update sees the change once and calls the success or the failure handler | `content.dll` `0x06ec5640`, `0x06eb9730`, `0x06eb9aa0` | read from the code |
+| Success pays `reward` divided by the size of the player's group, failure pays nothing | `content.dll` `0x06eb9760`, `0x06f0fda0`, failure `0x06f0fea0`; `server.dll` `0x06d563a0` `pub::Player::RewardGroup` | read from the code |
 | Pilot blocks (gun, missile, evade, buzz, strafe, trail, formation): keys and their fields | `content.dll` `0x06f3a2d0` to `0x06f3bbd0` | read from the code |
 
 The formats behind these are described in [formate.md](formate.md).

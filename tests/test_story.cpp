@@ -23,6 +23,13 @@ using fltest::kLongest;
 using fltest::play_through;
 using re::test::check;
 
+// M01a pays 750 more to a player who stays for the second wave of pirates. The autopilot leaves with the transport,
+// so it usually does not get them; both are right.
+int without_bonus(const fl::Voyage& voyage) {
+    const int money = voyage.player().money;
+    return money % 500 == 250 ? money - 750 : money;
+}
+
 std::string wanted_room(const Autopilot& pilot) {
     const std::string& objective = pilot.story().objective();
     std::string wanted = "Bar";
@@ -117,6 +124,8 @@ RE_TEST_DATA(data_story_first_mission_flown) {
     play_through(voyage, pilot, "M01a");
     check(fl::same_name(voyage.docked(), "Li01_02_Base"), "M01a ends docked at the second base: " + voyage.docked());
     check(current(voyage) == "M01b", "M01b follows: " + current(voyage));
+    // 500 of a new game and the reward of the [Mission] section.
+    check(without_bonus(voyage) == 500 + 2000, "pay of M01a: " + std::to_string(voyage.player().money));
 }
 
 RE_TEST_DATA(data_story_second_and_third_mission_flown) {
@@ -129,6 +138,8 @@ RE_TEST_DATA(data_story_second_and_third_mission_flown) {
     play_through(voyage, pilot, "M01a");
     play_through(voyage, pilot, "M01b");
     play_through(voyage, pilot, "M02");
+    // M01a as above, 3500 from M01b and 5000 from M02: the reward of M01a is paid once.
+    check(without_bonus(voyage) == 2500 + 3500 + 5000, "money before M03: " + std::to_string(voyage.player().money));
 }
 
 // Saved at the mission's second save point, a new start loads that and the autopilot plays on to the success: the way

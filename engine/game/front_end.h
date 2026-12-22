@@ -80,6 +80,9 @@ private:
     void load_game();
     void start(std::unique_ptr<Voyage> voyage);  // takes the screen with a flight
     void end_film();
+#ifdef _WIN32
+    void advance_film(double seconds);
+#endif
     void enter(Screen screen);
     void activate();
     void open_options();

@@ -54,6 +54,11 @@ bool flies(const PlayOptions& options) {
     return !options.flight.place.empty() || !options.flight.autopilot.empty();
 }
 
+// -after without -shot: an unattended run ends by itself.
+bool time_is_up(const PlayOptions& options, std::uint32_t start) {
+    return options.after > 0 && (ticks() - start) / 1000.0 >= options.after;
+}
+
 int run(const PlayOptions& options, const Install& install) {
     const bool background = re::background_mode(kBackgroundVariable);
     // Unattended runs neither read nor write the ini (playbook section 10).
@@ -77,7 +82,7 @@ int run(const PlayOptions& options, const Install& install) {
     Screen reported = front.screen();
     report(reported);
     std::string docked;
-    while (display.window().pump() && front.screen() != Screen::Quit) {
+    while (display.window().pump() && front.screen() != Screen::Quit && !time_is_up(options, start)) {
         for (const Event& event : display.window().take_events()) hand_over(front, event);
         const std::uint32_t now = ticks();
         show(display, front, generation, (now - last) / 1000.0);
@@ -94,7 +99,6 @@ int run(const PlayOptions& options, const Install& install) {
             std::fflush(stdout);
         }
         pause(5);
-        if (options.after > 0 && (now - start) / 1000.0 >= options.after) break;
     }
     front.skip_films();  // one that still runs reports its sound
     if (front.settings_changed() && !background && !save_ini(ini_path, ini))

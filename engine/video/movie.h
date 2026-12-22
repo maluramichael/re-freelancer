@@ -40,8 +40,15 @@ private:
     // stay between sound and picture for the rest of the film.
     static constexpr double kSoundLead = 1.0;
 
+    struct Track {
+        unsigned short stream = 0;  // 0: the file has none
+        double time = -1.0;         // start of the last sample read
+        double end = 0;
+        bool over = false;
+    };
+
     bool set_up(std::string& why);
-    bool read(unsigned short stream, Image& picture, std::vector<std::int16_t>& sound, double& time, double& end);
+    void read(Track& track, Image& picture, std::vector<std::int16_t>& sound);
     void take_picture(const std::uint8_t* data, size_t size, Image& picture);
 
     IWMSyncReader* reader_ = nullptr;
@@ -50,13 +57,8 @@ private:
     int rate_ = 0;
     int channels_ = 0;
     int frames_ = 0;
-    unsigned short video_stream_ = 0;
-    unsigned short sound_stream_ = 0;
-    double time_ = -1.0;  // of the last picture read
-    double sound_time_ = -1.0;
-    double sound_end_ = 0;
-    bool over_ = false;  // no more pictures
-    bool sound_over_ = false;
+    Track video_;
+    Track sound_;
     bool com_ = false;
 };
 

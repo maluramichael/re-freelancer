@@ -108,12 +108,12 @@ bool Movie::set_up(std::string& why) {
         release(props);
         WORD stream = 0;
         reader_->GetStreamNumberForOutput(i, &stream);
-        if (IsEqualGUID(major, WMMEDIATYPE_Video) && choose_rgb32(reader_, i, width_, height_)) video_stream_ = stream;
-        if (IsEqualGUID(major, WMMEDIATYPE_Audio) && sound_layout(reader_, i, rate_, channels_)) sound_stream_ = stream;
-        if (stream != video_stream_ && stream != sound_stream_) continue;
+        if (IsEqualGUID(major, WMMEDIATYPE_Video) && choose_rgb32(reader_, i, width_, height_)) video_.stream = stream;
+        if (IsEqualGUID(major, WMMEDIATYPE_Audio) && sound_layout(reader_, i, rate_, channels_)) sound_.stream = stream;
+        if (stream != video_.stream && stream != sound_.stream) continue;
         reader_->SetReadStreamSamples(stream, FALSE);  // decoded, not as stored
     }
-    if (!video_stream_ || width_ <= 0 || height_ <= 0) {
+    if (!video_.stream || width_ <= 0 || height_ <= 0) {
         why = "no picture that can be decoded";
         return false;
     }
@@ -142,36 +142,36 @@ void Movie::take_picture(const std::uint8_t* data, size_t size, Image& picture) 
     ++frames_;
 }
 
-// The next sample of one stream; `time` and `end` get when it starts and stops. false once the stream has no more.
-bool Movie::read(unsigned short stream, Image& picture, std::vector<std::int16_t>& sound, double& time, double& end) {
+// The next sample of one stream, into `picture` or `sound`.
+void Movie::read(Track& track, Image& picture, std::vector<std::int16_t>& sound) {
     INSSBuffer* buffer = nullptr;
     QWORD start = 0, duration = 0;
     DWORD flags = 0, output = 0;
     WORD from = 0;
     // NS_E_NO_MORE_SAMPLES, or a damaged file: the stream ends here either way.
-    if (FAILED(reader_->GetNextSample(stream, &buffer, &start, &duration, &flags, &output, &from))) return false;
+    if (FAILED(reader_->GetNextSample(track.stream, &buffer, &start, &duration, &flags, &output, &from))) {
+        track.over = true;
+        return;
+    }
     BYTE* data = nullptr;
     DWORD size = 0;
     if (SUCCEEDED(buffer->GetBufferAndLength(&data, &size))) {
-        if (stream == video_stream_) take_picture(data, size, picture);
-        if (stream == sound_stream_) {
+        if (track.stream == video_.stream) take_picture(data, size, picture);
+        if (track.stream == sound_.stream) {
             const size_t old = sound.size();
             sound.resize(old + size / 2);
             std::memcpy(sound.data() + old, data, (size / 2) * 2);
         }
     }
     release(buffer);
-    time = std::max(time, static_cast<double>(start) / 1e7);
-    end = std::max(end, static_cast<double>(start + duration) / 1e7);
-    return true;
+    track.time = std::max(track.time, static_cast<double>(start) / 1e7);
+    track.end = std::max(track.end, static_cast<double>(start + duration) / 1e7);
 }
 
 bool Movie::advance(double seconds, Image& picture, std::vector<std::int16_t>& sound) {
-    double unused = 0;
-    while (!over_ && time_ <= seconds) over_ = !read(video_stream_, picture, sound, time_, unused);
-    while (sound_stream_ && !sound_over_ && sound_time_ <= seconds + kSoundLead)
-        sound_over_ = !read(sound_stream_, picture, sound, sound_time_, sound_end_);
-    return !over_ || (sound_stream_ && (!sound_over_ || seconds < sound_end_));
+    while (!video_.over && video_.time <= seconds) read(video_, picture, sound);
+    while (sound_.stream && !sound_.over && sound_.time <= seconds + kSoundLead) read(sound_, picture, sound);
+    return !video_.over || (sound_.stream && (!sound_.over || seconds < sound_.end));
 }
 
 }  // namespace fl

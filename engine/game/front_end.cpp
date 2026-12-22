@@ -575,6 +575,18 @@ Scene FrontEnd::flight(double seconds, float aspect) {
     return scene;
 }
 
+#ifdef _WIN32
+void FrontEnd::advance_film(double seconds) {
+    film_time_ += seconds;
+    std::vector<std::int16_t> samples;
+    const bool more = movie_->advance(film_time_, film_picture_, samples);
+    mixer_.push(film_voice_, samples);
+    if (movie_->sound_rate())
+        film_sound_ += static_cast<double>(samples.size()) / movie_->sound_channels() / movie_->sound_rate();
+    if (!more) end_film();
+}
+#endif
+
 Scene FrontEnd::frame(double seconds, int width, int height) {
     if (height != height_) {
         texts_.clear();  // letters in other sizes
@@ -586,15 +598,7 @@ Scene FrontEnd::frame(double seconds, int width, int height) {
     time_ += seconds;
 
 #ifdef _WIN32
-    if (screen_ == Screen::Film && movie_) {
-        film_time_ += seconds;
-        std::vector<std::int16_t> samples;
-        const bool more = movie_->advance(film_time_, film_picture_, samples);
-        mixer_.push(film_voice_, samples);
-        if (movie_->sound_rate())
-            film_sound_ += static_cast<double>(samples.size()) / movie_->sound_channels() / movie_->sound_rate();
-        if (!more) end_film();
-    }
+    if (screen_ == Screen::Film && movie_) advance_film(seconds);
 #endif
     if (screen_ == Screen::Space) return flight(seconds, aspect);
     Scene scene;

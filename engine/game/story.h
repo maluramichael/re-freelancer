@@ -58,8 +58,10 @@ public:
     void take_over(Helm& helm);          // before the flight's tick: the player's formation
     void hear(const SpaceEvent& event);  // after it
     void tick();                         // one kTick, in flight and on bases
-    bool lost();                         // the player's ship is gone; true: the mission goes back to its save point
-    // true if the whole mission of the last Save act is still there to go back to; false after a load.
+    // The player's ship is gone; true: the mission goes back to its save point, before the first one to its beginning.
+    bool lost();
+    // true if the whole mission of the last Save act (or of its beginning) is still there to go back to; false after a
+    // load from a save point.
     bool kept() const { return static_cast<bool>(back_); }
 
     bool paused() const { return !popups_.empty() || offering_ >= 0; }

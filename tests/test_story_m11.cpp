@@ -19,6 +19,9 @@
 namespace {
 
 using fltest::Autopilot;
+using fltest::lose_ship;
+using fltest::ships_of;
+using fltest::waiting_triggers;
 using re::test::check;
 
 // The plans of the three missions. Each one reads what a player sees (the objective, the room, the ships) and gives
@@ -254,27 +257,6 @@ void fly_mission(const std::string& game_dir, const char* name) {
     pilot.mend_below = 0.85f;
     pilot.mend_pause = 0.2;
     fltest::play_through(voyage, pilot, name);
-}
-
-std::set<std::string> waiting_triggers(const fl::Story& story) {
-    std::set<std::string> out;
-    for (const fl::MissionTrigger* trigger : story.runner().waiting()) out.insert(trigger->nickname);
-    return out;
-}
-
-std::set<std::string> ships_of(const fl::Story& story) {
-    const std::vector<std::string> names = story.fleet().names();
-    return {names.begin(), names.end()};
-}
-
-// No key and no console kills the player: the hull is gone by hand, the game does the rest.
-void lose_ship(fl::Voyage& voyage) {
-    const fl::Battle& battle = voyage.skirmish().battle();
-    const int losses = voyage.losses();
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): the battle gives no way to shoot a ship down by hand
-    const_cast<fl::Fighter*>(battle.find(voyage.skirmish().player()))->alive = false;
-    voyage.advance(fl::kTick * 1.5);
-    check(voyage.losses() == losses + 1, "the ship is lost");
 }
 
 }  // namespace

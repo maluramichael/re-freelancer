@@ -335,6 +335,7 @@ void Story::place_docks() {
 
 void Story::tick() {
     if (paused()) return;
+    if (!started_ && saved_.empty()) keep();  // a loss before the first save point begins the mission again
     watch_place();
     if (docked_.empty()) place_docks();
     play_scenes();
@@ -406,6 +407,7 @@ bool Story::saved_on_base() const {
 }
 
 bool Story::lost() {
+    if (runner_.outcome() == MissionOutcome::Succeeded) return false;  // a finished mission is not flown again
     if (back_) {
         back_();
         return true;

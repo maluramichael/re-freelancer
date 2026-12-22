@@ -20,7 +20,10 @@ using fltest::current;
 using fltest::kF2;
 using fltest::kF3;
 using fltest::kLongest;
+using fltest::lose_ship;
 using fltest::play_through;
+using fltest::ships_of;
+using fltest::waiting_triggers;
 using re::test::check;
 
 // M01a pays 750 more to a player who stays for the second wave of pirates. The autopilot leaves with the transport,
@@ -140,6 +143,34 @@ RE_TEST_DATA(data_story_second_and_third_mission_flown) {
     play_through(voyage, pilot, "M02");
     // M01a as above, 3500 from M01b and 5000 from M02: the reward of M01a is paid once.
     check(without_bonus(voyage) == 2500 + 3500 + 5000, "money before M03: " + std::to_string(voyage.player().money));
+}
+
+// Lost before its first save point, a mission begins again: the triggers and ships of the start are back, and its
+// ships come again as they did.
+RE_TEST_DATA(data_story_lost_before_its_first_save_point) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.begin_mission("M01a", nullptr);
+    voyage.advance(fl::kTick * 1.5);
+    const std::set<std::string> waiting = waiting_triggers(*voyage.story());
+    const std::set<std::string> ships = ships_of(*voyage.story());
+    const std::string system = voyage.space().sector().system, docked = voyage.docked();
+    Autopilot pilot = story_pilot(voyage);
+    const auto spawns = [&] {
+        while (pilot.time < kLongest && ships_of(*voyage.story()) == ships && voyage.story()->saved().empty())
+            pilot.step();
+        check(voyage.story()->saved().empty() && ships_of(*voyage.story()) != ships,
+              "ships come before the first save point");
+    };
+    spawns();
+    while (voyage.story()->paused()) voyage.press(fltest::kEnter);
+    lose_ship(voyage);
+    check(waiting_triggers(*voyage.story()) == waiting && ships_of(*voyage.story()) == ships,
+          "the mission waits and is manned as at its start");
+    check(voyage.space().sector().system == system && voyage.docked() == docked, "where it began");
+    spawns();
 }
 
 // Saved at the mission's second save point, a new start loads that and the autopilot plays on to the success: the way

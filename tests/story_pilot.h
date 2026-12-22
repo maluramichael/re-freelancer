@@ -4,11 +4,14 @@
 // What differs from mission to mission is in the three plans a test sets.
 #pragma once
 #include <functional>
+#include <set>
 #include <string>
+#include <vector>
 
 #include "data/install.h"
 #include "data/texts.h"
 #include "game/voyage.h"
+#include "re/test.h"
 
 // A case that flies one of M03 to M13. The check builds (tools/check.ps1, ASan and debug heap) do not register it:
 // a single flight takes longer there than the time limit of a case. The stand-in cases run the same missions there.
@@ -95,5 +98,26 @@ void buy_fighter(const fl::Install& install, const fl::Texts& texts, fl::Voyage&
 std::string current(fl::Voyage& voyage);
 // Plays until the story has gone on from `mission` (it has succeeded then) or something ends the run; checks that.
 void play_through(fl::Voyage& voyage, Autopilot& pilot, const std::string& mission);
+
+inline std::set<std::string> waiting_triggers(const fl::Story& story) {
+    std::set<std::string> out;
+    for (const fl::MissionTrigger* trigger : story.runner().waiting()) out.insert(trigger->nickname);
+    return out;
+}
+
+inline std::set<std::string> ships_of(const fl::Story& story) {
+    const std::vector<std::string> names = story.fleet().names();
+    return {names.begin(), names.end()};
+}
+
+// No key and no console kills the player: the hull is gone by hand, the game does the rest.
+inline void lose_ship(fl::Voyage& voyage) {
+    const fl::Battle& battle = voyage.skirmish().battle();
+    const int losses = voyage.losses();
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): the battle gives no way to shoot a ship down by hand
+    const_cast<fl::Fighter*>(battle.find(voyage.skirmish().player()))->alive = false;
+    voyage.advance(fl::kTick * 1.5);
+    re::test::check(voyage.losses() == losses + 1, "the ship is lost");
+}
 
 }  // namespace fltest

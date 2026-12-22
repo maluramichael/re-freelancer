@@ -457,7 +457,8 @@ Trigger Voyage::trigger() const {
     return trigger;
 }
 
-// ponytail: the original goes back to the last save; here the ship is repaired at the last base.
+// A mission goes back to its save point. ponytail: without one (no mission, or a finished one) the original loads the
+// last save; here the ship is repaired at the last base.
 void Voyage::destroyed() {
     ++losses_;
     if (story_ && story_->lost()) {

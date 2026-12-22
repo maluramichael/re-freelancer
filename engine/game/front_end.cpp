@@ -120,7 +120,7 @@ std::string option_label(std::string_view id, bool german) {
 
 }  // namespace
 
-FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts, bool play_films)
+FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts)
     : install_(install),
       names_(load_texts(install)),
       ini_(ini),
@@ -130,7 +130,7 @@ FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSourc
       texts_(std::move(texts)) {
     build_menu();
     load_assets(install);
-    if (play_films || !settings_.skip_intro) films_ = startup_films(install);
+    if (!settings_.skip_intro) films_ = startup_films(install);
     start_film();
 }
 
@@ -218,6 +218,13 @@ void FrontEnd::end_film() {
     std::fflush(stdout);
 #endif
     mixer_.stop(film_voice_);
+    start_film();
+}
+
+void FrontEnd::play_films() {
+    if (screen_ == Screen::Film) return;
+    mixer_.stop(music_voice_);  // of the menu
+    films_ = startup_films(install_);
     start_film();
 }
 

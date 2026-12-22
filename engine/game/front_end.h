@@ -40,12 +40,14 @@ struct MenuItem {
 
 class FrontEnd {
 public:
-    // The mixer and the ini must live as long as the front end. play_films shows the films even if the ini skips them.
-    FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts, bool play_films = false);
+    // The mixer and the ini must live as long as the front end.
+    FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts);
 
     // Virtual key codes of Windows, mouse positions in pixels of the last picture.
     // Goes to the menu without the remaining films, whatever the ini says (-skipintro).
     void skip_films();
+    // Starts the films even if the ini skips them (-skipintro 0).
+    void play_films();
     // Leaves films and menu behind. Throws std::runtime_error for an unknown place or base.
     void fly(const FlightStart& start);
     // Where the game is kept: written on landing and launching, read by "load game".

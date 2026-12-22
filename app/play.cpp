@@ -54,6 +54,12 @@ bool flies(const PlayOptions& options) {
     return !options.flight.place.empty() || !options.flight.autopilot.empty();
 }
 
+// What -skipintro says about the films, over the ini.
+void choose_films(FrontEnd& front, const PlayOptions& options) {
+    if (options.skip_films) front.skip_films();
+    if (options.play_films) front.play_films();
+}
+
 // -after without -shot: an unattended run ends by itself.
 bool time_is_up(const PlayOptions& options, std::uint32_t start) {
     return options.after > 0 && (ticks() - start) / 1000.0 >= options.after;
@@ -71,10 +77,10 @@ int run(const PlayOptions& options, const Install& install) {
     Display display(shown.width, shown.height, background, software);
     display.window().set_mode(shown.borderless, shown.width, shown.height);
     int generation = 0;
-    FrontEnd front(install, ini, mixer, text_picture, options.play_films);
+    FrontEnd front(install, ini, mixer, text_picture);
     // An unattended run does not touch the player's save either.
     if (!background) front.set_save_file(options.program + "/autosave.fl");
-    if (options.skip_films) front.skip_films();
+    choose_films(front, options);
     if (flies(options)) front.fly(options.flight);
 
     const std::uint32_t start = ticks();

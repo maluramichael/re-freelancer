@@ -23,6 +23,8 @@ using re::test::check;
 
 namespace {
 
+constexpr bool kGerman = false;
+
 // Two ranks, a group that flies the first of them, and a tree with a fight for the easy half and a kill for the rest.
 fl::JobBook made_up() {
     fl::JobBook book;
@@ -93,7 +95,13 @@ RE_TEST(job_waves_cost_what_the_table_says) {
 RE_TEST(job_offers_come_from_who_likes_the_player) {
     const fl::JobBook book = made_up();
     fl::JobPlaces places;
-    places.zones.push_back({"zone", "open", {1000, 0, 0}, 10000, false, true, 0, "D-4"});
+    fl::JobZone zone;
+    zone.nickname = "zone";
+    zone.kind = "open";
+    zone.middle = {1000, 0, 0};
+    zone.radius = 10000;
+    zone.lawful = false;
+    places.zones.push_back(zone);
     fl::FactionBook factions;
     factions.groups["us"].toward = {{"them", -0.65f}, {"us", 0.9f}};
     factions.groups["them"].toward = {{"us", -0.65f}};
@@ -236,7 +244,7 @@ template <class Wanted>
 void work(const std::string& game_dir, const std::string& base, Wanted wanted) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kGerman);
     go_to_bar(install, texts, voyage, base);
     const bool taken = take_offer(voyage, wanted);
     check(taken, "an offer of the kind is on the board and is taken");
@@ -276,7 +284,7 @@ RE_TEST_DATA(data_job_destroy_a_station) {
 RE_TEST_DATA(data_job_refused_aborted_and_saved) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kGerman);
     go_to_bar(install, texts, voyage);
     fl::PlayerState file;
     voyage.on_save([&](const fl::PlayerState& state) { file = state; });
@@ -286,7 +294,7 @@ RE_TEST_DATA(data_job_refused_aborted_and_saved) {
     check(!voyage.accept_job() && voyage.notice() == texts.name(1840), "a second one is refused in the game's words");
     const std::string text = fl::player_text(file);
     const fl::PlayerState loaded = fl::parse_player(fl::Bytes(text.begin(), text.end()));
-    fl::Voyage again(install, texts, false);
+    fl::Voyage again(install, texts, kGerman);
     again.set_player(loaded);
     again.launch(loaded.base);
     again.land(loaded.base);
@@ -305,7 +313,7 @@ RE_TEST_DATA(data_job_refused_aborted_and_saved) {
 RE_TEST_DATA(data_job_lost_with_the_ship) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kGerman);
     go_to_bar(install, texts, voyage);
     check(voyage.accept_job(), "taken");
     const fl::JobOffer offer = voyage.job()->offer();
@@ -325,7 +333,7 @@ RE_TEST_DATA(data_job_lost_with_the_ship) {
 RE_TEST_DATA(data_free_play_after_the_story) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kGerman);
     fl::PlayerState player = voyage.player();
     player.done = whole_story();
     player.done.pop_back();
@@ -352,7 +360,7 @@ RE_TEST_DATA(data_free_play_after_the_story) {
           "the groups feel as the last mission says");
     voyage.launch("Li01_01_Base");
     voyage.land("Li01_01_Base");
-    fl::Voyage again(install, texts, false);
+    fl::Voyage again(install, texts, kGerman);
     const std::string text = fl::player_text(file);
     again.set_player(fl::parse_player(fl::Bytes(text.begin(), text.end())));
     again.launch(file.base);
@@ -365,7 +373,7 @@ RE_TEST_DATA(data_free_play_after_the_story) {
 RE_TEST_DATA(data_jump_hole_leads_to_its_system) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kGerman);
     voyage.launch("Li01_to_Li03_hole");
     const int hole = voyage.space().sector().find("Li01_to_Li03_hole");
     check(hole >= 0 && fl::place_kind(voyage.space().sector().things[static_cast<size_t>(hole)]) == fl::PlaceKind::Hole,

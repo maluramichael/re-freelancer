@@ -46,6 +46,8 @@ public:
 
 private:
     void go_on();  // from one phase to the next
+    bool first_fight_over();
+    void fight_on();  // reinforcements, and what follows the end of the battle
     void start_pre_battle();
     void start_battle();
     void reinforce();

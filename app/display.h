@@ -1,0 +1,37 @@
+// The window and what draws into it: Direct3D 9 on Windows if there is a device, else the software renderer.
+#pragma once
+#include <memory>
+#include <string>
+
+#include "platform/window.h"
+#include "render/scene.h"
+
+namespace fl {
+
+class D3d9Renderer;
+
+class Display {
+public:
+    // `software` leaves Direct3D 9 out.
+    Display(int width, int height, bool background, bool software);
+    ~Display();
+    Display(const Display&) = delete;
+    Display& operator=(const Display&) = delete;
+    Display(Display&&) = delete;
+    Display& operator=(Display&&) = delete;
+
+    Window& window() { return window_; }
+    // false for a minimised window: there is nothing to draw on.
+    bool drawing_area(int& width, int& height) const;
+    void draw(const Scene& scene, int width, int height);
+    // Call it before pictures of an earlier scene are freed.
+    void forget_textures();
+
+private:
+    Window window_;
+#ifdef _WIN32
+    std::unique_ptr<D3d9Renderer> d3d9_;
+#endif
+};
+
+}  // namespace fl

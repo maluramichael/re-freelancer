@@ -4,7 +4,7 @@
 [![Support me on Ko-fi](https://malura.de/assets/badge/kofi.svg)](https://malura.de/go/kofi?ref=re-freelancer) [![Check out my page](https://malura.de/assets/badge/malura.svg)](https://malura.de/go/site?ref=re-freelancer)
 <!-- links:end -->
 
-An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later, with a native macOS build planned. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
+An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++, for Windows XP and later. It also builds natively on macOS, still without films and without hardware drawing. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
 
 "New game" starts with the first story mission: a radio talk in space, objectives, an escort, a fight with pirates and the way to Planet Manhattan. You walk between the rooms of a base, see the people there, hear their rumors in the bar, trade goods, buy equipment and ships and take off: flight with mouse and keyboard (the keys can be changed), chase camera or cockpit, a system map, shooting with guns, beams, missiles and mines, loot and a tractor beam, standing with the factions, docking, trade lanes, jump gates, asteroid fields, nebulae and the game's sounds and effects, drawn with Direct3D 9 (GDI as fallback). The story missions up to M13 are read and run. An autopilot with only the orders a player has plays the first three, M03 and M05 to M10 to their end; for M09 and M10 the test gives it the best civilian ship, far better than a player would own by then. In M04 and M11 to M13 it does not get through the big fights with the starting ship, so it is not shown that those can be won, and it is not a finished game. Cruise and trade lane speed are estimates.
 
@@ -33,8 +33,8 @@ The pictures are drawn by this engine from the original game data. The art in th
 
 ## Requirements
 
-- To run: your own installation of Freelancer. Windows XP SP3 or later. The executable is checked statically for XP and has not run on a real XP machine yet. A macOS build is planned and not tested yet.
-- To build: Visual Studio 2022 with "MSVC v141 x86/x64" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later.
+- To run: your own installation of Freelancer. Windows XP SP3 or later. The executable is checked statically for XP and has not run on a real XP machine yet. On macOS (Apple Silicon) you build it yourself, see [docs/macos.md](docs/macos.md).
+- To build: Visual Studio 2022 with "MSVC v141 x86/x64" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later. On macOS: `brew install cmake sdl2`, then `sh tools/build-mac.sh -t`.
 
 ## Build and run
 

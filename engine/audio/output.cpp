@@ -1,4 +1,3 @@
-#ifdef _WIN32
 #include "audio/output.h"
 
 namespace fl {
@@ -54,4 +53,3 @@ void AudioOutput::run() {
 }
 
 }  // namespace fl
-#endif

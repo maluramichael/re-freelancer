@@ -117,9 +117,9 @@ private:
     std::vector<std::string> films_;  // full paths
 #ifdef _WIN32
     std::unique_ptr<Movie> movie_;
+    double film_time_ = 0;
 #endif
     Image film_picture_;
-    double film_time_ = 0;
     int film_voice_ = 0;
 
     Scenery scenery_;

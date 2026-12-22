@@ -1,4 +1,4 @@
-// The window that shows a moving scene. Windows only for now; macOS follows with anvil::sdl.
+// The window that shows a moving scene.
 #pragma once
 #include <functional>
 #include <string>

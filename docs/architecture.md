@@ -11,9 +11,9 @@ engine/   library without any dependency upwards
   assets/   one reader per file format (UTF, INI, mesh, model, sphere, material, texture, resource DLL)
   data/     what the game is made of, built from assets (installation, ships, texts, universe, scenery, fields)
   render/   a scene (list of draws, built from a model or a star system) and two renderers for it: software and Direct3D 9
-  platform/ the window and text drawn by the system (Win32)
-  audio/    software mixer and the sound card (waveOut)
-  video/    films through the Windows Media Format SDK
+  platform/ the window and text drawn by the system (Win32; SDL2 and Core Text on macOS, docs/macos.md)
+  audio/    software mixer and the sound card (waveOut; SDL2 on macOS)
+  video/    films through the Windows Media Format SDK (Windows only)
   config/   freelancer.ini next to the program, the key bindings, the table of the launcher
   ui/       flat pictures and text over a scene
   game/     the front end (films, main menu, options) and the flight: sector, flight model, autopilot, HUD
@@ -32,7 +32,7 @@ Dependencies point downwards only: `render` and `data` use `assets`, `assets` us
 
 `model_scene` turns a model and its materials into a `Scene`: vertices, indices, texture, colour and world matrix per draw, one view, one projection, one light. `system_scene` puts all bodies of a `Scenery` into one scene, placed in the world, with the sun at the origin as the light. A planet is built by `load_sphere` as an ordinary model, so nothing downstream knows about planets. Both renderers take the same scene, so a test compares their pictures pixel by pixel with a small tolerance. The software renderer is the fallback with GDI output and the reference that runs everywhere. `d3d9.dll` is loaded at run time.
 
-The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with window messages.
+The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with window messages, on macOS with SDL events.
 
 A draw marked `front` (the cockpit) comes after the world: both renderers clear the depth once before it and leave the fog off. So the cockpit can be grown around the eye, clear of the near plane, without anything outside cutting into it.
 

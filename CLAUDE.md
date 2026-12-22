@@ -31,6 +31,7 @@ The analysis of the original lives in its own private repository `re-freelancer-
 | Engine | `engine/`, `app/` (freelancer.exe), `launcher/` (re-freelancer-launcher.exe), `tests/` (freelancer_test.exe), Schichten in `docs/architecture.md` |
 | Gemeinsamer Code | anvil, per FetchContent auf festem Tag in `CMakeLists.txt`, nie auf master (`tools/anvil_bump.py`) |
 | Bauen und testen | `pwsh -File tools/build.ps1` (VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, Tests gegen `.local/game` |
+| Mac | `sh tools/build-mac.sh -t` → `.local/bin-mac/`, Prüfung `sh tools/check.sh`, Aufbau und Lücken in `docs/macos.md` |
 | Prüfen | `pwsh -File tools/check.ps1 -Full` (Format, Lint, ASan, Lecks), `uv run --no-project python -I tools/sauber.py` |
 | Fortschritt | `progress/features.txt`, nach einer Welle `uv run --no-project python -I tools/progress.py --run` |
 | Galerie im README | Liste `docs/images/shots.txt`, nach einer sichtbaren Welle `pwsh -File tools/shots.ps1` (braucht Spieldaten) |

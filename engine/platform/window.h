@@ -1,13 +1,24 @@
-// The game window on Windows (playbook sections 7 and 18): Alt+Enter switches between a window and the borderless full
-// screen. In background mode the window stays hidden and no display change is applied.
+// The game window (playbook sections 7 and 18): Alt+Enter switches between a window and the borderless full screen. In
+// background mode the window stays hidden and no display change is applied. window.cpp is for Windows, window_sdl.cpp
+// for the rest.
 #pragma once
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <memory>
+#endif
 
 #include <string>
 #include <vector>
 
 #include "assets/texture.h"
+#include "core/background.h"
+
+#ifndef _WIN32
+namespace re::sdl {
+class Window;
+}
+#endif
 
 namespace fl {
 
@@ -41,10 +52,16 @@ public:
     void present(const Image& image);
     void client_size(int& width, int& height) const;
 
+    // As chosen, also in background mode.
+#ifdef _WIN32
+    bool fullscreen() const { return fullscreen_; }
     HWND handle() const { return handle_; }
-    bool fullscreen() const { return fullscreen_; }  // as chosen, also in background mode
+#else
+    bool fullscreen() const;
+#endif
 
 private:
+#ifdef _WIN32
     static LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM wparam, LPARAM lparam);
     LRESULT on_message(UINT message, WPARAM wparam, LPARAM lparam);
     void toggle_fullscreen();
@@ -54,8 +71,10 @@ private:
     bool background_ = false;
     bool fullscreen_ = false;
     bool closed_ = false;
+#else
+    std::unique_ptr<re::sdl::Window> window_;
+#endif
     std::vector<Event> events_;
 };
 
 }  // namespace fl
-#endif

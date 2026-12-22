@@ -145,7 +145,6 @@ fl::Scene seen_from(fl::Vec3 eye, fl::Vec3 target) {
 
 // --- Real data ---
 
-#ifdef _WIN32
 struct Bounds {
     fl::Vec3 low{1e9f, 1e9f, 1e9f}, high{-1e9f, -1e9f, -1e9f};
     bool finite = true;
@@ -199,7 +198,6 @@ bool play_file(const std::string& path, Tally& tally) {
     }
     return finite;
 }
-#endif
 
 }  // namespace
 
@@ -255,7 +253,6 @@ RE_TEST(gun_range_counts_the_motor) {
     check(gun.range() == 210, "plus what the motor adds: " + std::to_string(gun.range()));
 }
 
-#ifdef _WIN32
 // Every effect file reads, and every effect in it plays without producing nonsense.
 RE_TEST_DATA(data_effect_files_play) {
     long long files = 0, good = 0;
@@ -388,4 +385,3 @@ RE_TEST_DATA(data_picture_of_engine_and_gun_effects) {
     picture_of(catalogue, "li_laser_01_flash", {0.1, 1, 0});
     picture_of(catalogue, "li_laser_01_impact", {0.15, 1, 0});
 }
-#endif

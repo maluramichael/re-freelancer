@@ -5,20 +5,18 @@
 
 #include "assets/ini.h"
 #include "assets/model.h"
+#include "audio/mixer.h"
+#include "config/settings.h"
 #include "core/bmp.h"
 #include "core/files.h"
 #include "core/text.h"
 #include "data/install.h"
 #include "data/ships.h"
 #include "game/cockpit.h"
-#include "re/test.h"
-#include "render/soft_renderer.h"
-#ifdef _WIN32
-#include "audio/mixer.h"
-#include "config/settings.h"
 #include "game/front_end.h"
 #include "platform/text.h"
-#endif
+#include "re/test.h"
+#include "render/soft_renderer.h"
 
 using re::test::check;
 
@@ -68,7 +66,6 @@ RE_TEST_DATA(data_cockpits_of_all_ships) {
     check(ships >= 30 && loaded == ships, "all cockpits");
 }
 
-#ifdef _WIN32
 namespace {
 
 constexpr int kControl = 0x11, kEscape = 0x1B, kUp = 0x26, kDown = 0x28, kF2 = 0x71, kF3 = 0x72, kF6 = 0x75;
@@ -209,4 +206,3 @@ RE_TEST_DATA(data_nav_map_docks) {
     check(fl::same_name(voyage.docked(), "Li01_01_Base"), "docked from the map");
     check(!voyage.map().open(), "the map closes on landing");
 }
-#endif

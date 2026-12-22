@@ -1,8 +1,17 @@
 file(GLOB_RECURSE FREELANCER_ENGINE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
+# One implementation per platform.
+if(WIN32)
+  list(FILTER FREELANCER_ENGINE_SOURCES EXCLUDE REGEX "_(sdl|mac)\\.cpp$")
+else()
+  list(FILTER FREELANCER_ENGINE_SOURCES EXCLUDE REGEX "/(platform/(window|text)|audio/output)\\.cpp$")
+endif()
 add_library(freelancer_engine STATIC ${FREELANCER_ENGINE_SOURCES})
 target_include_directories(freelancer_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(freelancer_engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/minimp3)
 target_link_libraries(freelancer_engine PUBLIC anvil::core)
 if(WIN32)
   target_link_libraries(freelancer_engine PUBLIC winmm)
+else()
+  target_link_libraries(freelancer_engine PUBLIC anvil::sdl "-framework CoreText" "-framework CoreGraphics"
+    "-framework CoreFoundation")
 endif()

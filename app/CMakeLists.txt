@@ -1,4 +1,4 @@
-add_executable(freelancer main.cpp check.cpp check.h game_folder.cpp game_folder.h play.cpp play.h viewer.cpp viewer.h)
+add_executable(freelancer main.cpp check.cpp check.h display.cpp display.h game_folder.cpp game_folder.h play.cpp play.h viewer.cpp viewer.h)
 target_include_directories(freelancer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(freelancer PRIVATE freelancer_engine)
 if(WIN32)

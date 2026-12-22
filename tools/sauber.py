@@ -15,7 +15,7 @@ Nur Standardbibliothek; Aufruf mit `uv run tools/sauber.py` oder `python -I tool
   sauber.py --update           Basis neu schreiben; Zahlen dürfen nur sinken, --force erlaubt mehr
 
 $Arch, $Folders und $Extensions kommen aus tools/check.ps1 (eine Quelle). clang-tidy braucht dessen Datenbank:
-einmal `pwsh -File tools/check.ps1 -Only tidy -All`.
+einmal `pwsh -File tools/check.ps1 -Only tidy -All`, off Windows `sh tools/check.sh`.
 """
 
 from __future__ import annotations
@@ -240,6 +240,23 @@ def text_checks(repo: Path, files: list[str]) -> list[Finding]:
 # clang-tidy mit .clang-tidy-befund
 
 
+WINDOWS = sys.platform == "win32"
+DATABASE = ".local/build-check/asan" if WINDOWS else ".local/build-check/posix"
+DATABASE_COMMAND = "pwsh -File tools/check.ps1 -Only tidy -All" if WINDOWS else "sh tools/check.sh"
+TIDY_WHEEL = "clang-tidy==19.1.0.1"  # PyPI, github.com/ssciwr; newest 19.x, Visual Studio 2022 ships 19.1.5
+
+
+def posix_clang_tidy() -> list[str]:
+    """clang-tidy off Windows. Stops when it does not start: without output the gate would silently be green."""
+    command = ["uvx", "--from", TIDY_WHEEL, "clang-tidy"]
+    if subprocess.run([*command, "--version"], capture_output=True).returncode != 0:
+        raise SystemExit(f"clang-tidy does not start: {' '.join(command)} --version")
+    if sys.platform == "darwin":  # the wheel does not know Apple's SDK
+        sdk = subprocess.run(["xcrun", "--show-sdk-path"], capture_output=True, text=True, check=True).stdout.strip()
+        command += ["--extra-arg=-isysroot", f"--extra-arg={sdk}"]
+    return command
+
+
 def find_clang_tidy() -> Path:
     vswhere = Path(r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe")
     vs = subprocess.run([str(vswhere), "-latest", "-products", "*", "-version", "[17.0,18.0)", "-property",
@@ -256,9 +273,9 @@ TIDY_LINE = re.compile(r"^(.+?):(\d+):\d+: (?:warning|error): (.+) \[([\w.,-]+)\
 def tidy_checks(repo: Path, cpp_files: list[str], own_files: list[str], arch: str) -> list[Finding]:
     if not cpp_files:
         return []  # Gate ohne geänderte .cpp: keine Datenbank nötig
-    database = repo / ".local/build-check/asan/compile_commands.json"
+    database = repo / DATABASE / "compile_commands.json"
     if not database.exists():
-        raise SystemExit(f"{database} fehlt: einmal pwsh -File tools/check.ps1 -Only tidy -All")
+        raise SystemExit(f"{database} fehlt: einmal {DATABASE_COMMAND}")
     config = repo / ".clang-tidy-befund"
     if not config.exists():
         config = repo.parent / "re-playbook/templates/.clang-tidy-befund"
@@ -268,9 +285,9 @@ def tidy_checks(repo: Path, cpp_files: list[str], own_files: list[str], arch: st
     in_database = {Path(entry["file"]).resolve() for entry in json.loads(database.read_text(encoding="utf-8"))}
     cpp_files = [f for f in cpp_files if (repo / f).resolve() in in_database]
     print(f"clang-tidy über {len(cpp_files)} Dateien", flush=True)
-    tidy = find_clang_tidy()
-    command = [str(tidy), f"--config-file={config}", "-p", str(database.parent), "--quiet",
-               f"--extra-arg={'-m32' if arch == 'x86' else '-m64'}", "--extra-arg=-Wno-error"]
+    # Off Windows the engine is a 64-bit build, whatever $Arch says.
+    tidy = [str(find_clang_tidy()), f"--extra-arg={'-m32' if arch == 'x86' else '-m64'}"] if WINDOWS else posix_clang_tidy()
+    command = [*tidy, f"--config-file={config}", "-p", str(database.parent), "--quiet", "--extra-arg=-Wno-error"]
 
     def run(file: str) -> str:
         result = subprocess.run(command + [file], cwd=repo, capture_output=True, text=True, encoding="utf-8",

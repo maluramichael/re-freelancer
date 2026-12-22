@@ -1,4 +1,3 @@
-#ifdef _WIN32
 #include "platform/text.h"
 
 #include <windows.h>
@@ -50,4 +49,3 @@ Image render_text(const std::string& utf8, int height, const char* face) {
 }
 
 }  // namespace fl
-#endif

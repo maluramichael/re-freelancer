@@ -22,7 +22,6 @@ RE_TEST(script_text_gives_tables_and_constants) {
     check(pos.items.size() == 3 && pos.items[0].number == -1 && pos.items[2].number == 3, "list");
 }
 
-#ifdef _WIN32
 RE_TEST_DATA(data_scripts_all_load) {
     const fl::Install install = fl::open_install(game_dir);
     size_t scripts = 0;
@@ -43,4 +42,3 @@ RE_TEST_DATA(data_scripts_all_load) {
     check(broken.empty(), "broken:" + broken.substr(0, 600));
     check(scripts > 1400 && entities > 20000, std::to_string(scripts) + " scripts, " + std::to_string(entities));
 }
-#endif

@@ -29,12 +29,16 @@ endif()
 include(FetchContent)
 FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.3.0)
 set(ANVIL_BUILD_TESTS OFF)
+if(NOT WIN32)
+  set(ANVIL_SDL ON)
+endif()
 FetchContent_MakeAvailable(anvil)
 
 if(WIN32)
   add_compile_options(/W4 /WX)
 else()
-  add_compile_options(-Wall -Wextra -Werror)
+  # Fields left out of an initializer list take their defaults, as MSVC accepts at /W4.
+  add_compile_options(-Wall -Wextra -Werror -Wno-missing-field-initializers)
 endif()
 
 add_subdirectory(engine)

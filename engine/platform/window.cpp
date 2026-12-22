@@ -1,4 +1,3 @@
-#ifdef _WIN32
 #include "platform/window.h"
 
 #include <stdexcept>
@@ -163,4 +162,3 @@ void Window::present(const Image& image) {
 }
 
 }  // namespace fl
-#endif

@@ -1,6 +1,5 @@
 // Sound, films, settings and the way from the start of the program through the menu. Nothing opens a window or makes a
 // sound: the mixer is read by the test, keys and clicks go straight into the front end.
-#ifdef _WIN32
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -23,12 +22,19 @@
 #include "platform/text.h"
 #include "re/test.h"
 #include "render/soft_renderer.h"
+#ifdef _WIN32
 #include "video/movie.h"
+#endif
 
 namespace {
 
 using re::test::check;
 
+#ifdef _WIN32
+constexpr int kStartFilms = 3;
+#else
+constexpr int kStartFilms = 0;  // no film can be played there yet
+#endif
 constexpr int kEnter = 0x0D, kEscape = 0x1B, kUp = 0x26, kRight = 0x27, kDown = 0x28, kF10 = 0x79;
 
 fl::Clip load(const std::string& path) {
@@ -149,6 +155,7 @@ RE_TEST_DATA(data_all_sounds_decode) {
     check(rollover.rate == 22050 && rollover.channels == 1 && rollover.frames() == 4337, "cut to the length of fact");
 }
 
+#ifdef _WIN32
 // The three films of the start, read to their end.
 RE_TEST_DATA(data_films_decode) {
     const fl::Install install = fl::open_install(game_dir);
@@ -185,8 +192,10 @@ RE_TEST_DATA(data_films_decode) {
         check(std::abs(heard - film.seconds) < 1.0, "all of the sound");
     }
 }
+#endif
 
-// Films, menu, options, the game and back, only with keys and clicks.
+// Films, menu, options, the game and back, only with keys and clicks. Off Windows no film can be played yet
+// (docs/macos.md): the start leads into the menu.
 RE_TEST_DATA(data_front_end_leads_through_the_menu) {
     fl::IniFile ini("[game]\nskip_intro = 0\n");
     fl::Mixer mixer;
@@ -201,7 +210,8 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
         }
         front->key(kEscape);
     }
-    check(films == 3 && front->screen() == fl::Screen::Menu, "three films, each skipped by a key, then the menu");
+    check(films == kStartFilms && front->screen() == fl::Screen::Menu,
+          "the films, each skipped by a key, then the menu");
     check(front->items().size() == 5 && front->items()[0].label == "NEUES SPIEL", "the labels of the game");
 
     check(front->selected() == 0, "new game is chosen");
@@ -371,8 +381,6 @@ RE_TEST_DATA(data_front_end_loads_a_save_point) {
           "in the mission, at its save point");
     std::remove(save.c_str());
 }
-
-#endif
 
 // Buys at the trader of Manhattan; a second start loads that game.
 RE_TEST_DATA(data_front_end_trades_and_loads) {

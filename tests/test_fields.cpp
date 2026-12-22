@@ -35,7 +35,6 @@ RE_TEST(zones_know_what_they_hold) {
     check(!region.holds({100, 0, 0}) && region.holds({108, 0, 0}), "a zone with a hole");
 }
 
-#ifdef _WIN32
 RE_TEST_DATA(data_fields_of_new_york) {
     const fl::Sector sector = fl::load_sector(fl::open_install(game_dir), "Li01");
     check(sector.fields.asteroids.size() >= 8, "asteroid fields: " + std::to_string(sector.fields.asteroids.size()));
@@ -53,4 +52,3 @@ RE_TEST_DATA(data_fields_of_new_york) {
     }
     check(filled >= 6, "fields with rocks at their middle: " + std::to_string(filled));
 }
-#endif

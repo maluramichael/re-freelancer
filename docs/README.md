@@ -8,6 +8,7 @@
 | [original.md](original.md) | the original program: private Ghidra repository and findings (English) |
 | [loesungsweg.md](loesungsweg.md) | the way through all 13 story missions: goals, order, traps, known faults of the original, with evidence (English) |
 | [architecture.md](architecture.md) | Schichten und Datenfluss (englisch) |
+| [macos.md](macos.md) | native macOS build: build, run, test, known gaps (English) |
 | [installer.md](installer.md) | Setup: Ablauf, Spielordner, Testschalter, Release |
 
 ## Plan in Wellen
@@ -31,6 +32,6 @@ Quer dazu, ab Welle 2: Setup, CI, Icon, `progress/features.txt` mit Fortschritts
 
 - **Original als Orakel:** Die Disc bringt einen Kopierschutztreiber mit (`SECDRV.SYS`, `DRVMGT.DLL`). Nach allgemeinem Kenntnisstand lädt Windows 10 und 11 ihn nicht mehr; hier nicht geprüft. Ein Vergleich mit dem Original braucht dann einen XP-Testrechner.
 - **Schriften:** Zielordner des Original-Installers ungeprüft ([spieldaten.md](spieldaten.md)).
-- **macOS:** Die CMake-Dateien haben einen Zweig dafür, gebaut wurde dort noch nicht.
+- **macOS:** Baut und testet nativ. Filme und Zeichnen über die Grafikkarte fehlen ([macos.md](macos.md)).
 - **XP:** Die Exe ist statisch geprüft (`tools/xp_check.py`), auf einem XP-Testrechner gelaufen ist sie nicht.
 - **Flug:** Reise- und Routengeschwindigkeit sind Annahmen. Wolken der Nebel und Asteroiden-Billboards fehlen. In der Cockpitsicht kann man sich nicht umsehen, die Karte kennt nur das System, in dem man ist ([formate.md](formate.md)).

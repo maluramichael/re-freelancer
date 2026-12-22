@@ -32,7 +32,6 @@ RE_TEST(light_falls_off_and_follows_the_surface) {
     check(std::abs(fl::light_at(stage, {0, -2, 0}, {0, 1, 0}).x - 0.1f) < 0.001f, "nothing beyond the range");
 }
 
-#ifdef _WIN32
 RE_TEST_DATA(data_rooms_of_manhattan_show_something) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::BaseRooms base = fl::load_base_rooms(install, "Li01_01_Base");
@@ -68,7 +67,6 @@ RE_TEST_DATA(data_rooms_of_every_base_load) {
     check(broken.empty(), "broken rooms:" + broken.substr(0, 900));
     check(rooms > 400 && empty < 25, std::to_string(rooms) + " rooms, without a model: " + std::to_string(empty));
 }
-#endif
 
 // The people behind their counters: they are there, they move, and their pictures are kept for a look.
 RE_TEST_DATA(data_the_people_of_manhattan_stand_and_move) {
@@ -106,7 +104,6 @@ RE_TEST(plain_words_of_an_infocard) {
     check(texts.name(1) == "Fort Bush, 5%Mix", texts.name(1));
 }
 
-#ifdef _WIN32
 // The list and the words, with words of our own: they must break into lines and stay clear of the buttons.
 RE_TEST(picture_of_a_talk) {
     fl::Texts texts;
@@ -125,4 +122,3 @@ RE_TEST(picture_of_a_talk) {
     if (const char* folder = std::getenv("FREELANCER_PICTURES"))
         fl::write_bmp(std::string(folder) + "/talk.bmp", picture);
 }
-#endif

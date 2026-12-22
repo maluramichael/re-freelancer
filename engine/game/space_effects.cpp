@@ -1,6 +1,7 @@
 #include "game/space_effects.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 #include "core/text.h"
@@ -216,7 +217,7 @@ void SpaceEffects::draw_rings(Scene& scene, const Space& space, Vec3 eye) {
     for (auto entry = rings_.begin(); entry != rings_.end();) {
         Ring& ring = entry->second;
         const Thing& thing = space.sector().things[static_cast<size_t>(entry->first)];
-        const int steps = std::min(static_cast<int>((time_ - ring.drawn) / kTick + 0.5), kMostSteps);
+        const int steps = std::min(static_cast<int>(std::lround((time_ - ring.drawn) / kTick)), kMostSteps);
         ring.drawn = time_;
         const bool lit = ring.until > time_;
         if (!ring.playing.system && lit && fittings())

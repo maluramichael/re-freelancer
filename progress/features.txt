@@ -52,7 +52,7 @@ Space | Sounds of engine, cruise, docking, lanes, targets and base buttons | dat
 
 Bases | Rooms and the way between them | data_rooms_of_every_base_load,data_front_end_trades_and_loads
 Bases | Scene scripts and cut scenes | scene_script_orders_events_and_picks_the_camera,scene_run_moves_cameras_and_people,data_scene_in_the_bar_plays_to_its_end,scene_run_tells_what_sounds_and_how_loud,data_scene_in_the_bar_is_heard,data_scene_without_its_sounds_still_ends,data_scene_scripts_of_the_story_run,data_joints_of_heads_and_hands_rest_as_made,scene_run_hangs_on_the_object_of_the_mission,data_scene_camera_of_the_first_mission,battle_a_spared_ship_keeps_its_hull
-Bases | Every room and camera scene the story missions call, with offer, decision, accept and decline | data_story_scenes_on_bases,data_story_scenes_in_space,data_story_scenes_ambient_scripts_read
+Bases | Every room and camera scene the story missions call, with offer, decision, accept and decline | data_story_scenes_on_bases,data_story_scenes_in_space,data_story_scenes_ambient_scripts_read,data_story_scenes_king_on_pittsburgh
 Bases | People in the rooms and their motions | data_the_people_of_manhattan_stand_and_move
 Bases | Conversations | data_the_bar_of_manhattan_has_something_to_tell,plain_words_of_an_infocard
 Bases | Commodity trade | trading_needs_money_room_and_goods,data_new_player_and_market_of_manhattan

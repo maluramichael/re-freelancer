@@ -285,6 +285,20 @@ RE_TEST_DATA(data_story_scenes_in_space) {
     }
 }
 
+// No mission file names it: the engine adds it to the mission itself, as the original's code does.
+RE_TEST_DATA(data_story_scenes_king_on_pittsburgh) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.show_films(true);
+    voyage.begin_mission("M01b", nullptr);
+    voyage.land("Li01_02_base");
+    for (int i = 0; i < 60 * 10 && !voyage.story()->film(); ++i) voyage.advance(kStep);
+    check(voyage.story()->film() && fl::lower(voyage.story()->film_file()).find("s006x") != std::string::npos,
+          "King speaks on the landing pad");
+}
+
 // Scenes a mission puts into a room to run beside the player (Act_AddAmbient) are not played (yet); they read.
 RE_TEST_DATA(data_story_scenes_ambient_scripts_read) {
     const fl::Install install = fl::open_install(game_dir);

@@ -453,11 +453,27 @@ Mission parse_mission(const std::vector<IniSection>& sections) {
     return mission;
 }
 
+namespace {
+
+// The one story scene no mission file names, King on the landing pad of Pittsburgh: the original's code adds it in M01b
+// when the player is first on that base (content.dll 0x06ea21c0). Here it goes with the trigger that waits for that.
+void add_scene_of_the_code(Mission& mission) {
+    for (MissionTrigger& trigger : mission.triggers) {
+        if (!same_name(mission.name, "M01b") || !same_name(trigger.nickname, "bse_philwsave")) continue;
+        IniValue file;
+        file.text = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
+        trigger.actions.push_back({"AddRTC", {file}});
+    }
+}
+
+}  // namespace
+
 Mission load_mission(const Install& install, const std::string& name) {
     const std::string path = resolve(install.data_dir, "MISSIONS/" + name + "/" + name + ".ini");
     if (path.empty()) throw std::runtime_error("no mission " + name);
     Mission mission = parse_mission(parse_ini(read_file(path)));
     mission.name = name;
+    add_scene_of_the_code(mission);
     if (!mission.ship_file.empty()) read_ship_archs(mission, resolve(install.data_dir, mission.ship_file));
     read_ship_archs(mission, resolve(install.data_dir, "MISSIONS/npcships.ini"));
     return mission;

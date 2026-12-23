@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "data/scenery.h"
+#include "data/ships.h"
 #include "game/cockpit.h"
 #include "game/moving.h"
 #include "game/space.h"
@@ -24,7 +25,9 @@ public:
     bool inside() const { return inside_; }
 
     // The scene must not outlive this view or the space it was made from.
-    Scene show(const Space& space, float aspect);
+    // `bay_door`: how far the cargo bay of the ship is open, in seconds of its motion.
+    Scene show(const Space& space, float aspect, double bay_door = 0);
+    const Bay& bay() const { return bay_; }  // of the ship
 
     // The point of the world about `distance` metres from the ship on the ray through the mouse cursor. The cursor is
     // measured from the middle of the picture in halves of its height.
@@ -40,6 +43,7 @@ private:
 
     Install install_;
     std::unique_ptr<Asset> ship_;
+    Bay bay_;
     std::unique_ptr<Cockpit> cockpit_;
     bool inside_ = false;
     std::vector<std::unique_ptr<Asset>> sky_;  // the star spheres of the system

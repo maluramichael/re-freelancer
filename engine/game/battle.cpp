@@ -229,6 +229,10 @@ void Battle::set_state(int id, const ShipState& state) {
     if (Fighter* own = fighter(id)) own->ship = state;
 }
 
+void Battle::lower_shield(int id, bool lowered) {
+    if (Fighter* own = fighter(id)) own->shield_lowered = lowered;
+}
+
 void Battle::set_trigger(int id, const Trigger& trigger) {
     if (Fighter* own = fighter(id)) own->helm.trigger = trigger;
 }
@@ -555,7 +559,7 @@ int Battle::struck(const Shot& shot, Vec3 to) const {
 void Battle::damage(int id, const Shot& shot, Vec3 at) {
     Fighter& target = fighters_.at(id);
     const ShieldStats& shield = target.spec.shield;
-    const bool shielded = shield.capacity > 0 && target.shield > 0 && target.shield_down <= 0;
+    const bool shielded = shield.capacity > 0 && target.shield > 0 && target.shield_down <= 0 && !target.shield_lowered;
     events_.push_back({BattleEvent::Type::Hit, id, shot.owner, at, "", shot.hit_effect, shielded});
     if (shielded) {
         // Assumption: energy damage goes to the shield, a gun without it takes the share of its hull damage.

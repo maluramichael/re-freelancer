@@ -6,7 +6,6 @@
 #include "assets/ini.h"
 #include "core/files.h"
 #include "core/text.h"
-#include "data/ships.h"
 #include "game/field.h"
 #include "render/model_scene.h"
 
@@ -70,6 +69,7 @@ bool hidden(const Space& space, Vec3 from, Vec3 to) {
 FlightView::FlightView(const Install& install, const std::string& ship) : install_(install), glow_(make_glow()) {
     const ShipArch arch = find_ship(install, ship);
     ship_ = load_ship_asset(arch);
+    bay_ = bay_of(arch, ship_->model);
     try {
         cockpit_ = Cockpit::load(install, arch, ship_->model);
     } catch (const std::exception& error) {
@@ -134,7 +134,7 @@ Vec3 FlightView::aim_point(const Space& space, Point pointer, float distance) co
     return eye + transform_direction(space.ship().rotation, ray) * (distance + length(eye - space.ship().position));
 }
 
-Scene FlightView::show(const Space& space, float aspect) {
+Scene FlightView::show(const Space& space, float aspect, double bay_door) {
     if (!same_name(sky_of_, space.sector().system)) load_sky(space.sector().system);
     const ShipState& ship = space.ship();
     aspect_ = aspect;
@@ -169,10 +169,13 @@ Scene FlightView::show(const Space& space, float aspect) {
                   {bodies[i].world, moving_.pose(space.sector(), i)});
     for (const PlacedRock& rock : rocks_near(space.sector(), eye, kRockView))
         add_model(scene, rock.kind->asset->model, rock.kind->asset->materials, rock.world);
+    ModelPose pose;
+    const auto door = ship_->model.motions.find(bay_.motion);
+    if (bay_door > 0 && door != ship_->model.motions.end()) pose.motions.push_back({&door->second, bay_door});
     if (inside_)
         cockpit_->add(scene, hull);
     else
-        add_model(scene, ship_->model, ship_->materials, hull);
+        add_model(scene, ship_->model, ship_->materials, {hull, pose});
     scene.fog = fog_at(space.sector().fields, eye);
     if (scene.fog.sky < 0.5f) add_sun(scene, space);
     if (scene.fog.sky > 0) scene.background = scene.fog.color;

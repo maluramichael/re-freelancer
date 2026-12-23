@@ -13,8 +13,10 @@
 #include "data/save.h"
 #include "data/texts.h"
 #include "data/universe.h"
+#include "game/cargo_bay.h"
 #include "game/dealer.h"
 #include "game/flight_view.h"
+#include "game/hold_list.h"
 #include "game/job.h"
 #include "game/job_board.h"
 #include "game/nav_map.h"
@@ -62,6 +64,12 @@ public:
     void hover(Point share);
     void pick(Point share);  // also on the open map
     const NavMap& map() const { return map_; }
+    bool window_open() const { return map_.open() || hold_list_.open(); }  // the mouse belongs to it
+    // Throws so much of the hold out through the cargo bay, as far as it is there; returns how many. Not on a base
+    // and not on a trade lane. The list of the hold (F7) calls it.
+    int jettison(const std::string& item, int count);
+    const CargoBay& bay() const { return bay_; }
+    std::vector<std::string> take_bay_sounds() { return bay_.take_sounds(); }
     bool cockpit() const { return view_.inside(); }
     // Counts up when the pictures of a room are gone.
     int generation() const { return pictures_; }
@@ -131,8 +139,15 @@ private:
     void destroyed();  // the player's ship is gone
     void enter_save_system(const std::string& trigger);
     void tick();
+    // voyage_cargo.cpp
     void collect_loot();
     int hold();
+    const Catalog& catalog();
+    bool can_jettison(const std::string& item);
+    void list_hold();  // reads the lines of the open list again
+    void toggle_hold_list();
+    void tick_bay();
+    void shut_bay();  // what has not left yet stays aboard
     void hear(const SpaceEvent& event);
     void undock();
     void base_key(int code);  // on a base: the trader, the people, the rooms
@@ -166,6 +181,9 @@ private:
     Space space_;
     FlightView view_;
     NavMap map_{texts_, german_};
+    HoldList hold_list_{german_};
+    std::vector<HoldList::Line> hold_lines_;
+    CargoBay bay_;
     Skirmish skirmish_;
     SpaceEffects effects_{install_, skirmish_.library()};
     int hold_ = -1;  // of the player's ship, read when first needed

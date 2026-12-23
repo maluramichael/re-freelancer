@@ -67,6 +67,7 @@ Voyage::Voyage(const Install& install, const Texts& texts, bool german)
 }
 
 void Voyage::set_player(PlayerState player) {
+    bay_.shut();
     player_ = std::move(player);
     if (player_.equipment.empty()) player_.equipment = load_mounted(install_, kMissionLoadout);
     refit();
@@ -93,6 +94,7 @@ void Voyage::refit() {
         view_ship_ = player_.ship;
         skirmish_.refit(player_.ship, player_.equipment, player_.cargo);
         effects_.set_player(player_.ship, player_.equipment);
+        bay_.set(view_.bay());
         fitted_ = key;
     } catch (const std::exception& error) {
         std::printf("ship %s: %s\n", player_.ship.c_str(), error.what());
@@ -119,6 +121,7 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
         system = found->second.system;
     }
     if (system.empty()) throw std::runtime_error("mission " + name + " does not say where it begins");
+    shut_bay();
     space_.enter(system);
     const Sector& sector = space_.sector();
     for (size_t i = 0; i < sector.things.size(); ++i)  // the ship does not begin inside a planet: at its dock then
@@ -156,6 +159,7 @@ void Voyage::follow_on() {
 void Voyage::launch(const std::string& place) {
     const auto base = bases_.find(lower(place));
     const std::string system = base != bases_.end() ? base->second.system : place.substr(0, place.find('_'));
+    shut_bay();
     space_.enter(system);
     skirmish_.enter(space_.sector().system);
     docked_.clear();
@@ -212,8 +216,10 @@ void Voyage::io(Archive& a) {
     std::string room = visit_ ? visit_->place() : std::string();
     std::string docked = docked_;
     PlayerState player = player_;
+    bay_.give_back(player.cargo);
     a(room, docked, player);
     if (a.loading()) {
+        bay_.shut();
         player_ = player;
         refit();  // before the flight and the fight come back: it changes both
     }
@@ -255,8 +261,10 @@ void Voyage::land(const std::string& base) {
         space_.enter(found->second.system);
         skirmish_.enter(space_.sector().system);
     }
+    shut_bay();
     docked_ = base;
     map_.close();
+    hold_list_.show(false);
     skirmish_.repair();
     ++pictures_;
     try {
@@ -279,6 +287,7 @@ void Voyage::land(const std::string& base) {
 void Voyage::save() const {
     if (!save_) return;
     PlayerState state = player_;
+    bay_.give_back(state.cargo);
     state.mission.clear();
     state.resume.clear();
     state.state.clear();
@@ -334,7 +343,7 @@ void Voyage::open_counter() {
 
 void Voyage::open_dealer(Dealer::Kind kind) {
     try {
-        if (!catalog_) catalog_ = std::make_unique<Catalog>(load_catalog(install_, texts_));
+        catalog();
         Dealer::Stock stock;
         stock.kind = kind;
         if (kind == Dealer::Kind::Equipment) stock.gear = load_gear_offers(install_, *catalog_, docked_);
@@ -364,7 +373,13 @@ void Voyage::hover(Point share) {
 
 void Voyage::pick(Point share) {
     if (story_ && story_->skip_film()) return;
-    if (story_ && (visit_ || !map_.open()) && story_->click(share)) return;
+    if (story_ && (visit_ || !window_open()) && story_->click(share)) return;
+    if (!visit_ && hold_list_.open()) {
+        Drop out;
+        hold_list_.click(share, hold_lines_, out);
+        jettison(out.item, out.count);
+        return;
+    }
     if (!visit_ && map_.open()) {
         if (map_.click(share, space_)) pilot_.reset();  // a chosen target is the player's own flying
         return;
@@ -438,8 +453,17 @@ void Voyage::base_key(int code) {
 
 bool Voyage::view_key(int code) {
     const int modifiers = KeyBindings::modifiers(held_);
-    if (keys_.matches(KeyAction::Map, code, modifiers)) map_.toggle();
+    if (keys_.matches(KeyAction::Map, code, modifiers)) {
+        map_.toggle();
+        hold_list_.show(false);
+    }
+    if (keys_.matches(KeyAction::Inventory, code, modifiers)) toggle_hold_list();
     if (keys_.matches(KeyAction::Cockpit, code, modifiers)) view_.toggle_cockpit();
+    Drop out;
+    if (hold_list_.open() && hold_list_.press(code, hold_lines_, out)) {
+        jettison(out.item, out.count);
+        return true;
+    }
     if (map_.open() && code == kDelete && job_) {
         abort_job();
         return true;
@@ -470,8 +494,9 @@ void Voyage::button(bool down) {
 bool Voyage::cancel() {
     if (story_ && story_->skip_film()) return true;
     if (story_ && story_->cancel()) return true;
-    if (map_.open()) {
+    if (window_open()) {
         map_.close();
+        hold_list_.show(false);
         return true;
     }
     const bool busy = pilot_ || (space_.current_order() != Order::None && space_.current_order() != Order::Lane);
@@ -488,7 +513,7 @@ Controls Voyage::controls() const {
     controls.thruster = down(KeyAction::Thruster);
     controls.reverse = down(KeyAction::Reverse);
     // The mouse steers only by hand flight: an order must not end because the cursor lies beside the middle.
-    if ((mouse_flight_ || button_) && !map_.open() && space_.current_order() == Order::None) {
+    if ((mouse_flight_ || button_) && !window_open() && space_.current_order() == Order::None) {
         controls.yaw = deflection(pointer_x_, mouse_reach_);
         controls.pitch = -deflection(pointer_y_, mouse_reach_);
     }
@@ -509,6 +534,7 @@ void Voyage::hear(const SpaceEvent& event) {
         message_ = word("Docked: ", "Angedockt: ") + place_name(event.name);
         if (pilot_ && same_name(pilot_->base(), event.name)) pilot_.reset();
     } else if (event.type == SpaceEvent::Type::Jumped) {
+        shut_bay();
         if (story_) story_->leave_system(space_.sector().system);
         skirmish_.enter(space_.sector().system);
         message_ = word("Jump complete", "Sprung beendet");
@@ -535,7 +561,7 @@ void Voyage::undock() {
 
 Trigger Voyage::trigger() const {
     Trigger trigger;
-    trigger.fire = !map_.open() && keys_.held(KeyAction::Fire, held_);
+    trigger.fire = !window_open() && keys_.held(KeyAction::Fire, held_);
     trigger.aim = view_.aim_point(space_, {pointer_x_, pointer_y_}, skirmish_.aim_distance(space_));
     return trigger;
 }
@@ -544,6 +570,7 @@ Trigger Voyage::trigger() const {
 // last save; here the ship is repaired at the last base.
 void Voyage::destroyed() {
     ++losses_;
+    shut_bay();
     if (story_ && story_->lost()) {
         // Lost in another system than the save (M12, the way out of the lair): a kept mission has the system with it.
         if (!story_->kept()) enter_save_system(story_->saved());
@@ -566,22 +593,6 @@ void Voyage::destroyed() {
     message_until_ = space_.time() + kMessageSeconds;
 }
 
-// The room the tractor beam may fill: what the hold has left.
-void Voyage::collect_loot() {
-    skirmish_.set_room(static_cast<float>(hold()) - cargo_volume(player_.cargo, skirmish_.loot_table()));
-}
-
-int Voyage::hold() {
-    if (hold_ >= 0) return hold_;
-    hold_ = 0;
-    try {
-        hold_ = load_flight_stats(install_, player_.ship, "msn_playerloadout").hold;
-    } catch (const std::exception& error) {
-        std::printf("hold: %s\n", error.what());
-    }
-    return hold_;
-}
-
 void Voyage::tick() {
     if (pilot_ && !skirmish_.fighting()) pilot_->think(space_);
     Helm helm{controls(), trigger()};
@@ -594,11 +605,13 @@ void Voyage::tick() {
         if (story_) story_->hear(event);
     }
     if (!docked_.empty()) return;
+    tick_bay();
     collect_loot();
     skirmish_.tick(space_, helm.trigger);
     for (const Pickup& pickup : skirmish_.take_pickups()) {
         if (job_ && job_->take(pickup.item)) continue;  // the cargo of the job is no ware
         stow({player_.cargo, hold()}, skirmish_.loot_table(), pickup.item, pickup.count);
+        list_hold();
     }
     tick_job();
     Traffic traffic{skirmish_.fight(), skirmish_.player(), {}, helm.controls.thruster};
@@ -609,7 +622,7 @@ void Voyage::tick() {
 
 Scene Voyage::show(float aspect) {
     if (visit_) return visit_->scene(aspect, room_time_, story_ ? story_->film() : nullptr);
-    Scene scene = view_.show(space_, aspect);
+    Scene scene = view_.show(space_, aspect, bay_.door());
     const Mat4 hull = translation(space_.ship().position) * space_.ship().rotation;
     skirmish_.draw(scene, view_.inside() ? nullptr : &hull, trigger().aim);
     effects_.draw(scene, space_, view_.inside());
@@ -728,6 +741,7 @@ void Voyage::draw_hud(Painter& painter) const {
     if (story_) story_->draw(painter, view_);
     if (job_) job_->draw(painter, view_);
     draw_notice(painter);
+    if (hold_list_.open()) hold_list_.draw(painter, hold_lines_, std::max(0, hold_));
     if (mouse_flight_ || button_ || keys_.held(KeyAction::Fire, held_)) {
         const float x = 0.5f * w + pointer_x_ * 0.5f * h, y = 0.5f * h + pointer_y_ * 0.5f * h;
         painter.fill({x - 8, y - 1, 16, 2}, 0xC0FFFFFFu);

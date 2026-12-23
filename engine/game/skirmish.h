@@ -75,8 +75,11 @@ public:
     // How far out the guns should meet: at the chosen enemy, else at the end of their range.
     float aim_distance(const Space& space) const;
 
-    bool lost() const;  // the player's ship was destroyed
-    void repair();      // hull, shield and energy of the player full again
+    bool lost() const;                 // the player's ship was destroyed
+    void lower_shield(bool lowered) {  // of the player, while the cargo bay is open
+        if (battle_) battle_->lower_shield(player_, lowered);
+    }
+    void repair();  // hull, shield and energy of the player full again
     // Its keys: R chooses the nearest enemy, G takes a repair kit, F a shield battery, Q launches missiles (with Shift
     // torpedoes), E drops mines, C countermeasures. A launch goes off with the next tick.
     void press(int code, bool shift = false);

@@ -9,7 +9,7 @@ An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++ f
 ## Status
 
 <!-- status:start -->
-**Features: 64 of 66 (97 %).** Data 14/14, Graphics 9/9, Front end 6/6, Story 9/10, Space 11/11, Bases 7/7, Combat 5/5, Extras 3/4. As of 2026-12-23 01:35, details in [docs/progress.md](docs/progress.md).
+**Features: 65 of 67 (97 %).** Data 14/14, Graphics 9/9, Front end 6/6, Story 9/10, Space 11/11, Bases 7/7, Combat 6/6, Extras 3/4. As of 2026-12-23 01:35, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
@@ -80,6 +80,7 @@ Without `-data` the program looks for the game in its own folder. `re-freelancer
 | T, Shift+T | next or previous target |
 | F2, F3 | fly to the target, dock with it |
 | F6, then Up, Down or a click | map of the system, choose a target on it |
+| F7, then Up, Down, -, Page Down, Delete or a click | the hold: throw out one, ten or all of a ware |
 | Ctrl+V | chase camera or cockpit |
 | Enter | launch again after docking |
 | F5, F9 | take and restore a snapshot (developer tool) |

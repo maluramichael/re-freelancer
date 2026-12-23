@@ -5,6 +5,7 @@
 #include <array>
 #include <map>
 #include <string>
+#include <vector>
 
 #include "audio/mixer.h"
 #include "data/install.h"
@@ -27,8 +28,9 @@ struct FlightState {
     bool boosting = false;
     int pictures = 0;  // counts up with another room
     int money = 0;
-    std::array<int, 3> choice{};  // on a base: button, person of the bar, ware of the trader
-    GunSounds guns;               // shots since the last look
+    std::array<int, 3> choice{};   // on a base: button, person of the bar, ware of the trader
+    std::vector<std::string> bay;  // what the cargo bay made heard since the last look
+    GunSounds guns;                // shots since the last look
 };
 
 FlightState observe(Voyage& voyage);

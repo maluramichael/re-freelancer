@@ -38,6 +38,7 @@ enum class KeyAction {
     ChooseShip,
     MouseFlight,
     Map,
+    Inventory,
     Cockpit
 };
 
@@ -82,7 +83,7 @@ public:
     int relay(int code, int modifiers) const;
 
 private:
-    std::array<int, 32> keys_{};
+    std::array<int, 40> keys_{};  // at least one per row
 };
 
 // Unreadable or missing entries keep the default; "none" unbinds.

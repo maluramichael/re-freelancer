@@ -29,6 +29,7 @@ FlightState observe(Voyage& voyage) {
     state.drifting = ship.drifting;
     state.boosting = voyage.thrusting();
     state.guns = voyage.skirmish().take_sounds();
+    state.bay = voyage.take_bay_sounds();
     state.pictures = voyage.generation();
     state.money = voyage.player().money;
     state.choice = voyage.choice();
@@ -143,6 +144,7 @@ void FlightSound::update(const FlightState& now, float volume) {
     } else {
         flight_events(now);
     }
+    for (const std::string& nickname : now.bay) play(nickname);
     for (const std::string& weapon : now.guns.fired) fire(weapon);
     for (const std::string& weapon : now.guns.empty) dry_fire(weapon);
     loops(now);

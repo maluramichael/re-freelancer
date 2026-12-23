@@ -93,6 +93,8 @@ Exact equality in those scenes is not reachable with the fixed function pipeline
 | `game/effect_library` | the effects by name, loaded once and shared by `battle_view` and `space_effects` |
 | `game/gun_view` | the guns on the hulls: seat, aim and the motion of a shot |
 | `game/moving` | dock doors, jump gates and the turning parts of stations, only for the picture |
+| `game/cargo_bay` | throwing cargo out: the door of the bay, one crate after another, the sounds; `data/ships` finds the place of the bay in the model |
+| `game/hold_list` | the hold in flight as a list with buttons to throw things out; `Voyage` (`voyage_cargo.cpp`) joins it, the bay and the loot |
 | `game/skirmish` | the battle inside a running flight: the player's guns, the combat autopilot, target marks |
 
 ## Story missions

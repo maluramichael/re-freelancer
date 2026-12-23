@@ -487,7 +487,7 @@ void FrontEnd::click(int x, int y) {
         end_film();
     else if (screen_ == Screen::Space) {
         move(x, y);
-        if (voyage_->docked().empty() && !voyage_->map().open())
+        if (voyage_->docked().empty() && !voyage_->window_open())
             voyage_->button(true);
         else
             voyage_->pick({static_cast<float>(x) / static_cast<float>(width_),

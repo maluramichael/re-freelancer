@@ -48,6 +48,7 @@ const std::vector<KeyRow> all_rows = {
     {"choose_ship", "Choose ship", "Schiff wählen", KeyAction::ChooseShip, "Y", "keys_other", true},
     {"mouse_flight", "Mouse flight", "Maussteuerung", KeyAction::MouseFlight, "Space", "keys_other", false},
     {"map", "Map", "Karte", KeyAction::Map, "F6", "keys_other", false},
+    {"inventory", "Hold", "Laderaum", KeyAction::Inventory, "F7", "keys_other", false},
     {"cockpit", "Cockpit view", "Cockpitsicht", KeyAction::Cockpit, "Ctrl+V", "keys_other", false},
 };
 

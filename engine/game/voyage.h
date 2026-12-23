@@ -186,8 +186,6 @@ private:
     std::map<std::string, Base> bases_;
     Space space_;
     FlightView view_;
-    bool passages_ = false;
-    double passage_left_ = 0, passage_time_ = 0;
     GateTunnel passage_;
     std::string passage_effect_;
     JumpTunnel tunnel_;
@@ -224,8 +222,9 @@ private:
     PlayerState player_;                   // reputation and job stay empty here, see save()
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;
-    bool films_ = false;
-    double room_time_ = 0;  // seconds of motion of the people in a room
+    bool films_ = false, passages_ = false;
+    double passage_left_ = 0, passage_time_ = 0;  // in the tunnel
+    double room_time_ = 0;                        // seconds of motion of the people in a room
     int losses_ = 0;
     std::string message_;
     double message_until_ = 0;

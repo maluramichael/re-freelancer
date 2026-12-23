@@ -11,6 +11,7 @@ constexpr float kEngage = 2500;    // a fighter goes for an enemy this close
 constexpr float kLetGo = 4000;     // and gives up beyond this
 constexpr float kBeyond = 1000;    // how far past its leash an enemy may be
 constexpr float kNear = 60;        // of a point without a range
+constexpr size_t kSteps = 16;      // of the curve of a spline
 constexpr float kRingReach = 300;  // this close to a ring the lane takes over
 constexpr float kDockReach = 300;  // beyond the radius of a dock
 
@@ -226,7 +227,6 @@ bool Fleet::carry_out(Member& own, const MissionOrder& order, std::vector<Missio
 // The way is from the second point to the third, the outer two only bend it: in all mission files an order begins where
 // the one before it ends. Assumed: a Catmull-Rom curve. The ship heads for the point on it that is kAhead away.
 bool Fleet::follow_spline(Member& own, const MissionOrder& order) {
-    constexpr size_t kSteps = 16;
     constexpr float kAhead = 600;
     if (order.points.size() < 4) return true;
     const Vec3 at = skirmish_.battle().find(own.id)->ship.position;

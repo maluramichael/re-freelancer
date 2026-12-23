@@ -30,23 +30,28 @@ constexpr double kStep = 1.0 / 60;
 
 using Named = std::vector<std::pair<std::string, std::string>>;  // mission, file
 
+// "//missions\\m01a\\x" as some missions write it, the way the files of the installation are named.
+std::string plain_path(const std::string& written) {
+    std::string out;
+    for (const char c : fl::lower(written)) {
+        const char next = c == '\\' ? '/' : c;
+        if (next != '/' || (!out.empty() && out.back() != '/')) out += next;
+    }
+    return out;
+}
+
 // The files the missions name in actions of that name, each once, with the mission that names it first.
 Named named(const fl::Install& install, const std::string& action) {
     Named out;
     std::set<std::string> seen;
-    for (std::string mission = "M01a"; !mission.empty(); mission = fl::next_mission(mission)) {
-        for (const fl::MissionTrigger& trigger : fl::load_mission(install, mission).triggers) {
-            for (const fl::MissionCall& call : trigger.actions) {
-                if (!fl::same_name(call.name, action) || call.args.empty()) continue;
-                std::string file;  // "//missions\\m01a\\x" as some missions write it
-                for (const char c : fl::lower(call.args[0].text)) {
-                    const char next = c == '\\' ? '/' : c;
-                    if (next != '/' || (!file.empty() && file.back() != '/')) file += next;
-                }
-                if (seen.insert(file).second) out.emplace_back(mission, file);
-            }
-        }
-    }
+    const auto take = [&](const std::string& mission, const fl::MissionCall& call) {
+        if (!fl::same_name(call.name, action) || call.args.empty()) return;
+        const std::string file = plain_path(call.args[0].text);
+        if (seen.insert(file).second) out.emplace_back(mission, file);
+    };
+    for (std::string mission = "M01a"; !mission.empty(); mission = fl::next_mission(mission))
+        for (const fl::MissionTrigger& trigger : fl::load_mission(install, mission).triggers)
+            for (const fl::MissionCall& call : trigger.actions) take(mission, call);
     return out;
 }
 
@@ -63,7 +68,7 @@ fl::MissionAct called(fl::MissionActKind kind, const std::vector<std::string>& a
 
 // What a room script says about its scene.
 struct RoomFile {
-    std::string file, base, room, person;
+    std::string mission, file, base, room, person;
     bool offer = false, autoplay = false, refuses = false;
 };
 
@@ -112,9 +117,8 @@ void settle(fl::Voyage& voyage) {
     }
 }
 
-// Plays what the room script starts and says which of its parts were seen, "offer decision accept". `skip`: every film
-// is skipped after its first second and the offer declined.
-std::string play_room(fl::Voyage& voyage, const RoomFile& scene, const Named& others, bool skip) {
+// Calls the room script the way a mission does, in its room.
+void call_room(fl::Voyage& voyage, const RoomFile& scene, const Named& others) {
     // First what the mission itself has in store for this room, else it could take the script away again (an accepted
     // offer removes its second one).
     voyage.land(scene.base);
@@ -125,53 +129,101 @@ std::string play_room(fl::Voyage& voyage, const RoomFile& scene, const Named& ot
     // A second offer only comes once the first is gone: only the script under test waits.
     for (const auto& [mission, file] : others) voyage.story()->act(called(fl::MissionActKind::RemoveScene, {file}));
     voyage.story()->act(called(fl::MissionActKind::AddScene, {scene.file}));
-    if (!scene.autoplay) {
-        voyage.advance(kStep * 2);
-        voyage.story()->choose(scene.person);
+    if (scene.autoplay) return;
+    voyage.advance(kStep * 2);
+    voyage.story()->choose(scene.person);
+}
+
+// Watches the films of one room script and answers its offer. `skip`: every film is skipped after its first second and
+// the offer declined.
+class Watched {
+public:
+    Watched(fl::Voyage& voyage, const RoomFile& scene, bool skip) : voyage_(voyage), scene_(scene), skip_(skip) {}
+
+    // Which of its parts were seen, "offer decision accept".
+    std::string play() {
+        // 20 minutes of game time: the longest room script with its offer and answer runs 7.
+        for (int i = 0; i < 60 * 60 * 20 && idle_ < 120; ++i) {
+            voyage_.advance(kStep);
+            if (ours()) {
+                if (!look()) return seen_;
+            } else if (!seen_.empty() && !voyage_.story()->film()) {
+                break;
+            } else if (!pass_by(voyage_)) {
+                ++idle_;
+            }
+        }
+        ended();
+        return seen_;
     }
-    std::string seen, part;
-    double at = 0, length = 0;
-    int idle = 0;
-    size_t bars = 0;
-    const auto ended = [&] {
-        if (part.empty() || part == "decision") return;
-        if (skip && length > 2)  // a shorter one is over before a key counts
-            check(at < length - 1, scene.file + " " + part + ": skipped, but it ran to its end");
-        else if (!skip)
-            check(at > length - 0.1,
-                  scene.file + " " + part + ": over after " + std::to_string(at) + " s of " + std::to_string(length));
-    };
-    // 20 minutes of game time: the longest room script with its offer and answer runs 7.
-    for (int i = 0; i < 60 * 60 * 20 && idle < 120; ++i) {
-        voyage.advance(kStep);
-        fl::Story* story = voyage.story();
-        if (story->film() && story->film_file().size() &&
-            fl::lower(story->film_file()).find(scene.file.substr(scene.file.rfind('/') + 1)) != std::string::npos) {
-            if (story->film_part() != part) {
-                ended();
-                // answered: what comes now is the mission offering it again
-                if (part == "accept" || part == "reject") return seen;
-                part = story->film_part();
-                seen += (seen.empty() ? "" : " ") + part;
-            }
-            const fl::SceneRun& run = story->film()->run();
-            at = run.time() + kStep;
-            length = run.script().length;
-            if (part == "offer" && !bars) bars = drawn(voyage);
-            if (part == "decision") {
-                if (run.time() > 1) check(drawn(voyage) > bars, scene.file + ": no window over the decision");
-                if (run.time() > 1) voyage.press(skip ? kEscape : kEnter);
-            } else if (skip && run.time() > 1 && length > 2) {
-                voyage.press(' ');
-            }
-            idle = 0;
-        } else {
-            if (!seen.empty() && !story->film()) break;
-            if (!pass_by(voyage)) ++idle;
+
+private:
+    bool ours() const {
+        const fl::Story& story = *voyage_.story();
+        const std::string name = scene_.file.substr(scene_.file.rfind('/') + 1);
+        return story.film() && fl::lower(story.film_file()).find(name) != std::string::npos;
+    }
+
+    // The part that was on is over: did it last as long as it should?
+    void ended() const {
+        if (part_.empty() || part_ == "decision") return;
+        const std::string what = scene_.file + " " + part_;
+        if (skip_ && length_ > 2)  // a shorter one is over before a key counts
+            check(at_ < length_ - 1, what + ": skipped, but it ran to its end");
+        else if (!skip_)
+            check(at_ > length_ - 0.1,
+                  what + ": over after " + std::to_string(at_) + " s of " + std::to_string(length_));
+    }
+
+    // One tick of one of its films; false once the offer is answered and the mission makes it again.
+    bool look() {
+        const std::string part = voyage_.story()->film_part();
+        if (part != part_) {
+            ended();
+            if (part_ == "accept" || part_ == "reject") return false;
+            part_ = part;
+            seen_ += (seen_.empty() ? "" : " ") + part;
+        }
+        const fl::SceneRun& run = voyage_.story()->film()->run();
+        at_ = run.time() + kStep;
+        length_ = run.script().length;
+        idle_ = 0;
+        press(run.time());
+        return true;
+    }
+
+    void press(double time) {
+        if (part_ == "offer" && !bars_) bars_ = drawn(voyage_);
+        if (time <= 1) return;
+        if (part_ == "decision") {
+            check(drawn(voyage_) > bars_, scene_.file + ": no window over the decision");
+            voyage_.press(skip_ ? kEscape : kEnter);
+        } else if (skip_ && length_ > 2) {
+            voyage_.press(' ');
         }
     }
-    ended();
-    return seen;
+
+    fl::Voyage& voyage_;
+    const RoomFile& scene_;
+    bool skip_;
+    std::string seen_, part_;
+    double at_ = 0, length_ = 0;
+    int idle_ = 0;
+    size_t bars_ = 0;
+};
+
+// A new game in that mission, the script called and watched: what went otherwise than the script says, "" if nothing.
+std::string wrong_with(fl::Voyage& voyage, const RoomFile& scene, const Named& others, bool skip) {
+    voyage.show_films(true);
+    voyage.begin_mission(scene.mission, nullptr);
+    call_room(voyage, scene, others);
+    const std::string seen = Watched(voyage, scene, skip).play();
+    std::string expected = scene.offer ? "offer decision" : "action";
+    if (scene.offer && !skip) expected += " accept";
+    if (scene.offer && skip && scene.refuses) expected += " reject";
+    const std::string line = scene.file + (skip ? " (skipped): " : ": ") + seen;
+    std::printf("%s\n", line.c_str());
+    return seen == expected ? "" : "\n" + line;
 }
 
 }  // namespace
@@ -180,26 +232,16 @@ FL_LONG_FLIGHT(data_story_scenes_on_bases) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
-    std::unique_ptr<fl::Voyage> voyage;
-    std::string mission, wrong;
+    std::string wrong;
     const auto rooms = named(install, "AddRTC");
     check(rooms.size() > 60, "room scripts of the missions: " + std::to_string(rooms.size()));
-    for (const auto& [of, file] : rooms) {
-        const RoomFile scene = read_room_file(install, file);
+    for (const auto& [mission, file] : rooms) {
+        RoomFile scene = read_room_file(install, file);
+        scene.mission = mission;
         for (const bool skip : {false, true}) {
-            if (of != mission || !voyage) {
-                mission = of;
-                voyage = std::make_unique<fl::Voyage>(install, texts, kGerman);
-                voyage->show_films(true);
-                voyage->begin_mission(of, nullptr);
-            }
-            std::string expected = scene.offer ? "offer decision" : "action";
-            if (scene.offer && !skip) expected += " accept";
-            if (scene.offer && skip && scene.refuses) expected += " reject";
-            const std::string seen = play_room(*voyage, scene, rooms, skip);
-            std::printf("%s%s: %s\n", file.c_str(), skip ? " (skipped)" : "", seen.c_str());
-            if (seen != expected) wrong += "\n" + file + (skip ? " (skipped): " : ": ") + seen;
-            voyage.reset();  // each on its own: a scene that stays behind would play into the next one
+            // Each on its own: a scene that stays behind would play into the next one.
+            fl::Voyage voyage(install, texts, kGerman);
+            wrong += wrong_with(voyage, scene, rooms, skip);
         }
     }
     check(wrong.empty(), "not played as the room script says:" + wrong);

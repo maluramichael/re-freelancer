@@ -19,6 +19,7 @@
 #include "game/hold_list.h"
 #include "game/job.h"
 #include "game/job_board.h"
+#include "game/jump_tunnel.h"
 #include "game/nav_map.h"
 #include "game/pilot.h"
 #include "game/skirmish.h"
@@ -118,6 +119,10 @@ public:
 
     void advance(double seconds);
     Scene show(float aspect);
+    // With it, the game waits in the tunnel after a jump, as long as the gate's effect says. The app turns it on; a
+    // flight nobody watches jumps at once.
+    void play_passages(bool on) { passages_ = on; }
+    double passage_left() const { return passage_left_; }
     void draw_hud(Painter& painter) const;
 
     void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
@@ -149,6 +154,7 @@ private:
     void tick_bay();
     void shut_bay();  // what has not left yet stays aboard
     void hear(const SpaceEvent& event);
+    void enter_passage();
     void undock();
     void base_key(int code);  // on a base: the trader, the people, the rooms
     bool view_key(int code);  // map and cockpit; true if the map took the key
@@ -180,6 +186,11 @@ private:
     std::map<std::string, Base> bases_;
     Space space_;
     FlightView view_;
+    bool passages_ = false;
+    double passage_left_ = 0, passage_time_ = 0;
+    GateTunnel passage_;
+    std::string passage_effect_;
+    JumpTunnel tunnel_;
     NavMap map_{texts_, german_};
     HoldList hold_list_{german_};
     std::vector<HoldList::Line> hold_lines_;

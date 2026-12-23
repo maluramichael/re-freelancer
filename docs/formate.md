@@ -180,9 +180,9 @@ Regeln der Simulation, nach Librelancer und nicht am Original gemessen:
 
 Offen: von den Feldern wirken Schwerkraft und Luft (Annahme: sie weht längs +Y des Feldes; Radial, Turbulenz, Kollision und Staub fehlen), Untereffekte (`FxParticleAppearance`) und Netze (`FxMeshAppearance`) werden nicht gezeichnet, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Im Flug zeichnet `engine/game/battle_view.cpp` Mündungsblitz, Geschoss, Einschlag und Explosion; Strahlen siehe unten.
 
-### Effects of ships and trade lanes
+### Effects of ships, solars, trade lanes and jumps
 
-Reader: `engine/data/ship_effects.cpp`, playing: `engine/game/space_effects.cpp`.
+Readers: `engine/data/ship_effects.cpp`, `engine/data/jump.cpp`, playing: `engine/game/space_effects.cpp`, the tunnel `engine/game/jump_tunnel.cpp`.
 
 | What | Layout | Status |
 |---|---|---|
@@ -191,7 +191,12 @@ Reader: `engine/data/ship_effects.cpp`, playing: `engine/game/space_effects.cpp`
 | Contrails | `[AttachedFX]` `particles` at the hardpoint of the loadout; with `use_throttle` the second parameter is the throttle | proven in the data, that it is the smoothed one is assumed |
 | Trade lane | `[TradeLane]` `tl_ring_active` (lit ring), `tl_player_travel` (tunnel around the player), `tl_ship_travel`, `tl_ship_exit` (other ships), `activation_start` 750 m | keys proven; that a ring stays lit for two seconds after its last user is assumed |
 
-Open: the spin of the ring, the other `[AttachedFX]` of stations, jump effects.
+| Stations, jump holes, satellites | `[AttachedFX]` of the `[Loadout]` of the object, else of its archetype, at the hardpoint of the solar model; drawn within the distance of the `[EffectType]`, measured from the effect | layout proven in the data. Effects on a turning part stand still |
+| Jump gate | `[JumpGateEffect]` of the object's `jump_effect` (`fx/jumpeffect.ini`): `glow_ring_effect` i at `glow_ring_hp` i of the gate, `glow_create_time` i seconds after the start | keys proven; that the times count from the approach (900 m here) is assumed |
+| Arrival | `[JumpShipEffect]` `jump_in_effect` at the ships that came through with the player; `jump_done_effect_player` is not set | read from the code |
+| Tunnel | `jump_out_tunnel_time` plus `jump_in_tunnel_time` seconds, `jump_tunnel_effect` around the ship, sizes and colours of the `[gate_tunnel]` named by the third value of `goto` | keys proven. The tube (bulges, streaks) is our own drawing; only the player's window waits, a flight without one jumps at once |
+
+The `spin_accel` and `spin_max` of `[TradeLane]` have nothing to act on: see [original.md](original.md).
 
 ### Strahlen
 

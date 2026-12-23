@@ -31,9 +31,26 @@ Mat4 thruster_nozzle(const Install& install, const IniSection& section) {
     return held ? inverse_rigid(held->transform) * nozzle->transform : nozzle->transform;
 }
 
+// What each [Loadout] puts on, and where.
+std::map<std::string, std::vector<Mounted>> read_loadouts(const Install& install) {
+    std::map<std::string, std::vector<Mounted>> loadouts;
+    for (const DataFile& file : install.data_files) {
+        if (file.path.empty() || file.key != "loadouts") continue;
+        for (const IniSection& section : parse_ini(read_file(file.path))) {
+            if (!same_name(section.name, "Loadout")) continue;
+            std::vector<Mounted>& held = loadouts[lower(text_value(section, "nickname"))];
+            for (const IniEntry& entry : section.entries)
+                if (same_name(entry.name, "equip") && !entry.values.empty())
+                    held.push_back(
+                        {lower(entry.values[0].text), entry.values.size() > 1 ? lower(entry.values[1].text) : ""});
+        }
+    }
+    return loadouts;
+}
+
 }  // namespace
 
-EffectFittings::EffectFittings(const Install& install) : install_(install) {
+EffectFittings::EffectFittings(const Install& install) : install_(install), loadouts_(read_loadouts(install)) {
     for (const DataFile& file : install.data_files) {
         if (file.path.empty() || (file.key != "equipment" && file.key != "ships")) continue;
         for (const IniSection& section : parse_ini(read_file(file.path))) {
@@ -83,6 +100,20 @@ std::vector<EffectMount> EffectFittings::of(const std::string& ship, const std::
         if (attached != attached_.end())
             add(attached->second.particles, holder->transform,
                 attached->second.throttle ? EffectDrive::Throttle : EffectDrive::Steady);
+    }
+    return mounts;
+}
+
+std::vector<EffectMount> EffectFittings::of_solar(const Model& model, const std::string& loadout) const {
+    std::vector<EffectMount> mounts;
+    const auto held = loadouts_.find(lower(loadout));
+    if (held == loadouts_.end()) return mounts;
+    for (const Mounted& piece : held->second) {
+        const auto attached = attached_.find(piece.item);
+        if (attached == attached_.end()) continue;
+        const Hardpoint* holder = hardpoint(model, piece.hardpoint);
+        if (!holder && !piece.hardpoint.empty()) continue;
+        mounts.push_back({attached->second.particles, holder ? holder->transform : Mat4{}, EffectDrive::Steady});
     }
     return mounts;
 }

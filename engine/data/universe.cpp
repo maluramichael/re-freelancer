@@ -35,10 +35,12 @@ SystemObject read_object(const IniSection& section) {
     object.prev_ring = text_value(section, "prev_ring");
     object.next_ring = text_value(section, "next_ring");
     object.loadout = lower(text_value(section, "loadout"));
+    object.jump_effect = lower(text_value(section, "jump_effect"));
     if (const IniEntry* jump = find_entry(section, "goto"))
         if (jump->values.size() >= 2) {
             object.goto_system = jump->values[0].text;
             object.goto_object = jump->values[1].text;
+            if (jump->values.size() > 2) object.goto_tunnel = lower(jump->values[2].text);
         }
     return object;
 }

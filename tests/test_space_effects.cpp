@@ -3,14 +3,19 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "core/bmp.h"
+#include "core/text.h"
 #include "data/dealer.h"
 #include "data/install.h"
+#include "data/jump.h"
+#include "data/scenery.h"
 #include "data/ship_effects.h"
 #include "data/texts.h"
+#include "data/universe.h"
 #include "game/space_effects.h"
 #include "game/voyage.h"
 #include "re/test.h"
@@ -133,4 +138,162 @@ RE_TEST_DATA(data_effects_follow_the_flight) {
     for (const fl::Draw& draw : scene.draws)
         for (size_t i = 0; i < draw.vertex_count; ++i) finite = finite && std::isfinite(draw.vertices[i].position.x);
     check(finite, "a picture right after a change of system");
+}
+
+namespace {
+
+// Puts the ship before the first body of this kind that keeps effects and looks at it. false if the system has none.
+bool visit_solar(fl::Voyage& voyage, const fl::EffectFittings& fittings, fl::EffectLibrary& library,
+                 const std::string& type) {
+    for (const fl::Body& body : voyage.space().sector().scenery.bodies) {
+        if (body.type != type) continue;
+        const std::vector<fl::EffectMount> mounts = fittings.of_solar(body.asset->model, body.loadout);
+        if (mounts.empty()) continue;
+        for (const fl::EffectMount& mount : mounts)
+            check(library.find(mount.effect) != nullptr, "effect of " + body.nickname + ": " + mount.effect);
+        const fl::Vec3 at = fl::transform_point(body.world * mounts.front().place, fl::Vec3{});
+        const bool hole = type == "JUMP_HOLE";
+        voyage.space().ship().position = at + (hole ? fl::Vec3{500, 0, 0} : fl::Vec3{0, 0, 450});
+        voyage.space().ship().rotation = hole ? fl::turned({0, 90, 0}) : fl::Mat4{};  // facing it
+        voyage.space().ship().velocity = {};
+        voyage.advance(0.1);
+        picture(voyage, "effects-" + type);
+        // Nothing is left of the system just left, and the ship has no trail at a standstill.
+        const size_t particles = voyage.effects().particles();
+        std::printf("     %s: %d effects, %d particles\n", body.nickname.c_str(), static_cast<int>(mounts.size()),
+                    static_cast<int>(particles));
+        check(particles > 10, "particles at " + body.nickname);
+        return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+// Stations, jump holes and satellites keep what their loadout's [AttachedFX] names at its hardpoints.
+RE_TEST_DATA(data_solars_keep_their_effects) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.launch("Li01_01_Base");
+    const fl::EffectFittings fittings(install);
+    fl::EffectLibrary library(install);
+    // One jump hole and one station, each seen from close by.
+    for (const std::string& type : {std::string("JUMP_HOLE"), std::string("STATION")}) {
+        bool seen = false;
+        for (const fl::StarSystem& system : fl::list_systems(install)) {
+            if (type == "JUMP_HOLE" && system.nickname[0] == 'L') continue;  // Liberty's holes lie in thick nebulae
+            voyage.space().enter(system.nickname);
+            seen = visit_solar(voyage, fittings, library, type);
+            if (seen) break;
+        }
+        check(seen, "a " + type + " with effects");
+    }
+}
+
+// A gate shows its rings to a ship that comes to jump, and whoever watches sees the tunnel for as long as the data
+// says.
+RE_TEST_DATA(data_a_jump_shows_rings_and_tunnel) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const fl::JumpData jumps = fl::load_jump_data(install);
+    fl::EffectLibrary library(install);
+    check(jumps.effects.size() >= 4 && jumps.tunnels.size() >= 3, "jump effects and tunnels");
+    check(library.find(jumps.arrival) != nullptr, "the effect of an arrival: " + jumps.arrival);
+    for (const auto& entry : jumps.effects)
+        for (const fl::GateGlow& glow : entry.second.glows)
+            check(library.find(glow.effect) != nullptr, entry.first + ": " + glow.effect);
+    for (const char* system : {"Li01", "Br04"}) {
+        fl::Voyage voyage(install, texts, kGerman);
+        voyage.launch("Li01_01_Base");
+        voyage.play_passages(true);
+        voyage.space().enter(system);
+        const fl::Sector& sector = voyage.space().sector();
+        int gate = -1;
+        for (size_t i = 0; i < sector.things.size() && gate < 0; ++i)
+            if (sector.things[i].type == "JUMP_GATE" && !sector.things[i].object.goto_system.empty())
+                gate = static_cast<int>(i);
+        check(gate >= 0, std::string("a gate in ") + system);
+        if (gate < 0) continue;
+        const fl::SystemObject object = sector.things[static_cast<size_t>(gate)].object;
+        voyage.space().undock(gate);
+        voyage.space().ship().position = object.position + (voyage.space().ship().position - object.position) * 3.0f;
+        voyage.space().select(gate);
+        voyage.space().order(fl::Order::Dock);
+        size_t most = 0;
+        check(fly_until(voyage, 90,
+                        [&] {
+                            voyage.show(kWide);
+                            const size_t now = voyage.effects().particles();
+                            if (now > most) {
+                                most = now;
+                                picture(voyage, std::string("jump-gate-") + system);
+                            }
+                            return voyage.passage_left() > 0;
+                        }),
+              std::string("it jumps from ") + system);
+        check(most > 20, "rings at the gate: " + std::to_string(most));
+        const double left = voyage.passage_left();
+        const fl::JumpEffect& effect = jumps.effects.at(object.jump_effect);
+        check(std::abs(left - (effect.out_tunnel + effect.in_tunnel)) < 0.2, "in the tunnel " + std::to_string(left));
+        const double before = voyage.space().time();
+        for (int i = 0; i < 30; ++i) {
+            voyage.advance(0.1);
+            voyage.show(kWide);
+        }
+        picture(voyage, std::string("jump-tunnel-") + system);
+        check(voyage.space().time() == before, "the flight waits in the tunnel");
+        check(fly_until(voyage, 20, [&] { return voyage.passage_left() <= 0; }), "and comes out");
+        voyage.advance(0.2);
+        check(voyage.space().time() > before, "and flies on");
+    }
+}
+
+// The original turns the parts TLR_Right and TLR_Left of a lane ring by spin_accel and spin_max (docs/original.md).
+// The ring of the game data has neither, so nothing turns. A ring that had them would need that spin.
+RE_TEST_DATA(data_the_lane_ring_has_nothing_to_spin) {
+    const fl::Install install = fl::open_install(game_dir);
+    int rings = 0;
+    for (const auto& entry : fl::load_archetypes(install)) {
+        if (entry.second.type != "TRADELANE_RING") continue;
+        ++rings;
+        for (const fl::ModelPart& part : fl::load_asset(install, entry.second)->model.parts)
+            check(!fl::same_name(part.name, "TLR_Right") && !fl::same_name(part.name, "TLR_Left"),
+                  entry.first + " has a part to spin: " + part.name);
+    }
+    check(rings > 0, "a lane ring");
+}
+
+// Who came through with the player shows the jump_in_effect on top of their own engines.
+RE_TEST_DATA(data_ships_that_came_along_flash_on_arrival) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.launch("Li01_01_Base");
+    voyage.advance(0.1);
+    fl::ShipSpec spec;
+    spec.arch = "ge_fighter";
+    fl::ShipState beside = voyage.space().ship();
+    beside.position = beside.position + fl::transform_direction(beside.rotation, {15, 0, -60});
+    fl::Battle battle;
+    fl::Traffic traffic{&battle, -1, {}, false};
+    traffic.player = battle.add(fl::ShipSpec{}, 0, voyage.space().ship());
+    battle.add(spec, 0, beside);
+    const auto library = std::make_shared<fl::EffectLibrary>(install);
+    const auto after_a_jump = [&](bool jumped) {
+        fl::SpaceEffects effects(install, library);
+        effects.tick(voyage.space(), traffic);
+        if (jumped) effects.jumped();
+        fl::Scene scene;
+        for (int i = 0; i < 20; ++i) {
+            effects.tick(voyage.space(), traffic);
+            scene = voyage.show(kWide);
+            effects.draw(scene, voyage.space(), false);
+        }
+        if (const char* folder = std::getenv("FREELANCER_PICTURES"))
+            if (jumped) fl::write_bmp(std::string(folder) + "/jump-arrival.bmp", fl::render_software(scene, 1280, 720));
+        return effects.particles();
+    };
+    const size_t without = after_a_jump(false), with = after_a_jump(true);
+    check(with > without, "the flash of the arrival: " + std::to_string(with) + " against " + std::to_string(without));
 }

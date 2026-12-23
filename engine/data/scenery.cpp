@@ -46,7 +46,8 @@ Scenery load_scenery(const Install& install, const StarSystem& system) {
         body.gate = !archetype.opens.empty();
         // Ships dock at the first place of a base (see place_mount in game/sector.cpp), so that is the door that opens.
         body.opens = lower(body.gate || archetype.docks.empty() ? archetype.opens : archetype.docks.front().opens);
-        const auto lasting = motions.find(object.loadout.empty() ? archetype.loadout : object.loadout);
+        body.loadout = object.loadout.empty() ? archetype.loadout : object.loadout;
+        const auto lasting = motions.find(body.loadout);
         if (lasting != motions.end()) body.lasting = lasting->second;
         scenery.bodies.push_back(std::move(body));
     }

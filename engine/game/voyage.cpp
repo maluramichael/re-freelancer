@@ -538,6 +538,7 @@ void Voyage::hear(const SpaceEvent& event) {
         if (story_) story_->leave_system(space_.sector().system);
         skirmish_.enter(space_.sector().system);
         message_ = word("Jump complete", "Sprung beendet");
+        enter_passage();
     } else if (event.type == SpaceEvent::Type::LaneEntered) {
         message_ = word("Trade lane", "Handelsroute");
     } else {
@@ -545,6 +546,19 @@ void Voyage::hear(const SpaceEvent& event) {
     }
     std::printf("flight: %.1f s, %s %s\n", space_.time(), message_.c_str(), event.name.c_str());
     std::fflush(stdout);
+}
+
+void Voyage::enter_passage() {
+    effects_.jumped();
+    const JumpData* jumps = effects_.jumps();
+    if (!passages_ || !jumps) return;
+    const auto effect = jumps->effects.find(space_.last_gate().jump_effect);
+    const auto tunnel = jumps->tunnels.find(space_.last_gate().goto_tunnel);
+    if (effect == jumps->effects.end() || tunnel == jumps->tunnels.end()) return;
+    passage_ = tunnel->second;
+    passage_effect_ = effect->second.tunnel_effect;
+    passage_left_ = effect->second.out_tunnel + effect->second.in_tunnel;
+    passage_time_ = 0;
 }
 
 void Voyage::undock() {
@@ -622,8 +636,14 @@ void Voyage::tick() {
 
 Scene Voyage::show(float aspect) {
     if (visit_) return visit_->scene(aspect, room_time_, story_ ? story_->film() : nullptr);
-    Scene scene = view_.show(space_, aspect, bay_.door());
     const Mat4 hull = translation(space_.ship().position) * space_.ship().rotation;
+    if (passage_left_ > 0) {
+        Scene scene = view_.ship_alone(space_, aspect);
+        tunnel_.add(scene, passage_, hull, passage_time_);
+        effects_.draw_passage(scene, passage_effect_, hull, passage_time_);
+        return scene;
+    }
+    Scene scene = view_.show(space_, aspect, bay_.door());
     skirmish_.draw(scene, view_.inside() ? nullptr : &hull, trigger().aim);
     effects_.draw(scene, space_, view_.inside());
     return scene;
@@ -631,6 +651,11 @@ Scene Voyage::show(float aspect) {
 
 void Voyage::advance(double seconds) {
     clock_ += seconds;
+    if (passage_left_ > 0) {
+        passage_left_ -= seconds;
+        passage_time_ += seconds;
+        return;
+    }
     if (!docked_.empty()) {
         room_time_ += seconds;
         if (pilot_) undock();

@@ -21,6 +21,7 @@ struct SystemObject {
     // What can be done there; names as written, "" if not.
     std::string dock_with;                 // the base behind a docking ring or a station
     std::string goto_system, goto_object;  // where a jump gate or hole leads
+    std::string goto_tunnel, jump_effect;  // its [gate_tunnel] and [JumpGateEffect], lower case
     std::string prev_ring, next_ring;      // the chain of a trade lane
     std::string loadout;                   // lower case, "" for the one of the archetype
 };

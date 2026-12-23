@@ -1,6 +1,6 @@
-// What glows in flight apart from the fight: engine flames and trails, thrusters, contrails, and the trade lanes with
-// the ships on them. A tick only notes how hard the engines work; the particles run when a picture is drawn, so a
-// flight without a screen does not pay for them.
+// What glows in flight apart from the fight: engine flames and trails, thrusters, contrails, the trade lanes with the
+// ships on them, and what stations, jump holes and the like keep around them. A tick only notes how hard the engines
+// work; the particles run when a picture is drawn, so a flight without a screen does not pay for them.
 #pragma once
 #include <map>
 #include <memory>
@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "data/install.h"
+#include "data/jump.h"
 #include "data/ship_effects.h"
 #include "game/battle.h"
 #include "game/effect_library.h"
@@ -50,6 +51,11 @@ public:
     void draw(Scene& scene, const Space& space, bool inside);
 
     size_t particles() const;  // alive
+    // The player came through a gate or hole: the ships that came along show it on the next tick.
+    void jumped() { arriving_ = true; }
+    // Around the ship in the tunnel, `time` seconds into it.
+    void draw_passage(Scene& scene, const std::string& effect, const Mat4& hull, double time);
+    const JumpData* jumps();  // nullptr if the files cannot be read
 
 private:
     struct Playing {
@@ -80,6 +86,16 @@ private:
         double until = 0, drawn = 0;
         Playing playing;
     };
+    // The rings of a gate the player is about to jump through.
+    struct Gate {
+        int thing = -1;
+        double since = 0, drawn = 0;
+        std::vector<Playing> glows;  // by the glows of its effect, started when their time has come
+    };
+    struct Solar {
+        double drawn = 0;
+        std::vector<Playing> playing;
+    };
     void arrive(const Space& space);  // in another system nothing of the last one glows on
     static void step_ship(Ship& ship, const ShipState& state, const FlightStats& stats, bool thruster);
     void ride(Ship& ship, bool player, const LaneRide* ride, const Space& space);
@@ -93,6 +109,10 @@ private:
     void draw_ship(Scene& scene, Ship& ship, bool inside = false);
     void draw_rings(Scene& scene, const Space& space, Vec3 eye);
     void draw_splashes(Scene& scene);
+    void draw_solars(Scene& scene, const Space& space, Vec3 eye);
+    Solar start_solar(const Body& body);
+    void open_gate(const Space& space);
+    void draw_gate(Scene& scene, const Space& space);
 
     Install install_;
     std::shared_ptr<EffectLibrary> library_;
@@ -100,15 +120,22 @@ private:
     std::unique_ptr<EffectFittings> fittings_;
     std::string system_;
     Ship player_;
-    std::map<int, Ship> others_;  // by their id in the battle
-    std::map<int, Ring> rings_;   // by thing of the sector
+    std::map<int, Ship> others_;      // by their id in the battle
+    std::map<int, Ring> rings_;       // by thing of the sector
+    std::map<size_t, Solar> solars_;  // by body of the scenery, only those near the eye
     struct Splash {
         Playing playing;
+        std::string effect;
         Mat4 at;
         int unseen = 0;
         double until = 0;
     };
     std::vector<Splash> splashes_;  // where ships left a lane
+    Gate gate_;
+    Playing passage_;
+    double passage_drawn_ = 0;
+    bool arriving_ = false, jumps_tried_ = false;
+    std::unique_ptr<JumpData> jumps_;
     double time_ = 0;
     std::uint32_t seed_ = 1;
 };

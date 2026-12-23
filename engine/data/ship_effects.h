@@ -1,11 +1,12 @@
-// Where a ship glows: the effects its equipment names (engine, thruster, contrails) at the hardpoints of its model, and
-// the effects of a trade lane.
+// Where things glow: the effects the equipment names (engine, thruster, contrails, the smoke of a station) at the
+// hardpoints of the model of its carrier, and the effects of a trade lane.
 #pragma once
 #include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
 
+#include "assets/model.h"
 #include "core/math.h"
 #include "data/install.h"
 #include "data/loadout.h"
@@ -17,7 +18,7 @@ enum class EffectDrive : std::uint8_t { Flame, Trail, PlayerTrail, Thruster, Thr
 
 struct EffectMount {
     std::string effect;  // an [Effect] name
-    Mat4 place;          // in the ship's own space
+    Mat4 place;          // in the carrier's own space
     EffectDrive drive = EffectDrive::Steady;
 };
 
@@ -35,6 +36,8 @@ public:
 
     // Throws std::runtime_error for an unknown ship.
     std::vector<EffectMount> of(const std::string& ship, const std::vector<Mounted>& equipment) const;
+    // What a station, a jump hole or a satellite with this loadout keeps glowing, on its model.
+    std::vector<EffectMount> of_solar(const Model& model, const std::string& loadout) const;
     const LaneEffects& lane() const { return lane_; }
 
 private:
@@ -54,6 +57,7 @@ private:
     std::map<std::string, Thruster> thrusters_;
     std::map<std::string, Attached> attached_;
     std::map<std::string, int> nozzles_;  // of the ships
+    std::map<std::string, std::vector<Mounted>> loadouts_;
     LaneEffects lane_;
 };
 

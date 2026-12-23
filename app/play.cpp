@@ -144,6 +144,7 @@ int run(const PlayOptions& options, const Install& install) {
     while (display.window().pump() && front.screen() != Screen::Quit && !time_is_up(options, start)) {
         for (const Event& event : display.window().take_events()) hand_over(front, event);
         const std::uint32_t now = ticks();
+        if (front.voyage()) front.voyage()->play_passages(true);  // somebody watches: a jump takes its time
         show(display, front, generation, (now - last) / 1000.0);
         last = now;
         const Settings& settings = front.settings();

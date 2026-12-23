@@ -284,6 +284,7 @@ void Space::arrive() {
 
 void Space::jump(const SystemObject& gate) {
     const std::string left = sector_.system;
+    last_gate_ = gate;
     enter(gate.goto_system);
     const int exit = sector_.find(gate.goto_object);
     if (exit >= 0) undock(exit);

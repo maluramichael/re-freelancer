@@ -182,4 +182,21 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door) {
     return scene;
 }
 
+Scene FlightView::ship_alone(const Space& space, float aspect) {
+    const ShipState& ship = space.ship();
+    Scene scene;
+    const Vec3 eye = eye_of(space);
+    scene.view = look_at(eye, eye + forward_of(ship), transform_direction(ship.rotation, {0, 1, 0}));
+    scene.projection = perspective(kFov, aspect, kNear, kFar);
+    scene.to_light = transform_direction(ship.rotation, normalize(Vec3{0.3f, 0.7f, 0.6f}));
+    scene.ambient = 0.3f;
+    scene.background = 0xFF02030Au;
+    const Mat4 hull = translation(ship.position) * ship.rotation;
+    if (inside_)
+        cockpit_->add(scene, hull);
+    else
+        add_model(scene, ship_->model, ship_->materials, hull);
+    return scene;
+}
+
 }  // namespace fl

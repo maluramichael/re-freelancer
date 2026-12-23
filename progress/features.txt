@@ -26,6 +26,7 @@ Graphics | Animated parts and characters | a_joint_moves_its_part_and_all_that_h
 Graphics | Levels of detail | lod_ranges_replace_the_switch_distances_of_the_model,data_far_station_draws_a_lower_level
 Graphics | Particle billboards of engine flames and gun flashes | effect_file_is_read_and_played,data_picture_of_engine_and_gun_effects
 Graphics | Effects and particles | data_effects_follow_the_flight,data_effects_of_the_equipment_find_their_place,data_voyage_fights
+Graphics | Effects of stations, jump holes, gates and the jump tunnel | data_solars_keep_their_effects,data_a_jump_shows_rings_and_tunnel,data_ships_that_came_along_flash_on_arrival
 Graphics | Nebulae, asteroid fields and sky | data_fields_of_new_york,data_d3d9_matches_software_in_flight
 
 Front end | Intro films, can be skipped | data_films_decode,data_front_end_leads_through_the_menu

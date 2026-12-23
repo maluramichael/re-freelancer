@@ -89,8 +89,10 @@ Exact equality in those scenes is not reachable with the fixed function pipeline
 | `game/battle` | the fight without a screen: ships, orders, shots, damage, events; needs no game data |
 | `game/combat_pilot` | pure functions from what a pilot sees to controls and trigger: attack with lead, go to, formation |
 | `game/battle_view` | the other ships and the effects of shots, hits and explosions |
-| `data/ship_effects` | which effects the engine, thruster and contrails of a ship name and where they sit, and those of the trade lanes |
-| `game/space_effects` | engine flames and trails, thrusters, contrails, lit rings and the lane tunnel. A tick notes only how hard an engine works; the particles run when a picture is drawn, at most two seconds at once |
+| `data/ship_effects` | which effects the engine, thruster and contrails of a ship name and where they sit, those a solar's loadout keeps running, and those of the trade lanes |
+| `data/jump` | the glows of a jump gate, the times and the tunnel of a jump |
+| `game/jump_tunnel` | the tube between two systems |
+| `game/space_effects` | engine flames and trails, thrusters, contrails, lit rings, the lane tunnel, what stations and jump holes keep around them, the rings of a gate and the effect in the jump tunnel. A tick notes only how hard an engine works; the particles run when a picture is drawn, at most two seconds at once |
 | `game/effect_library` | the effects by name, loaded once and shared by `battle_view` and `space_effects` |
 | `game/gun_view` | the guns on the hulls: seat, aim and the motion of a shot |
 | `game/moving` | dock doors, jump gates and the turning parts of stations, only for the picture |

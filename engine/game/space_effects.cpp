@@ -15,8 +15,12 @@ constexpr float kThrottleChange = 0.25f;  // per second
 constexpr float kFullThrottle = 0.9f;
 constexpr float kReach = 3000;  // further away a flame is a pixel or two
 constexpr float kRingReach = 8000;
-constexpr int kMostSteps = 120;  // longer than a trail lives
-constexpr float kLeap = 1000;    // no ship flies this far in a tick
+constexpr float kGateGlows = 900;     // the rings start when the gate opens: our jump happens at its 225 m dock sphere
+constexpr float kCompany = 600;       // ships this close after a jump came through with the player
+constexpr int kWarmSteps = 600;       // a solar comes into view with its slow clouds already there
+constexpr float kSolarReach = 20000;  // the furthest any [EffectType] of an attached effect goes
+constexpr int kMostSteps = 120;       // longer than a trail lives
+constexpr float kLeap = 1000;         // no ship flies this far in a tick
 constexpr double kSplashSeconds = 4;
 constexpr float kActivation = 750;  // a ring lights up for a ship this close: activation_start of [TradeLane]
 constexpr double kRingSeconds = 2;  // and stays so for a while (assumed)
@@ -74,7 +78,11 @@ void SpaceEffects::ride(Ship& ship, bool player, const LaneRide* ride, const Spa
                 length(things[static_cast<size_t>(ring)].object.position - ship.state.position) < kActivation)
                 light(ring, ride->way == Way::Onwards);
     } else if (ship.riding && !player) {
-        splashes_.push_back({{}, place_of(ship.state), 0, time_ + kSplashSeconds});
+        splashes_.push_back({{},
+                             fittings() ? fittings()->lane().ship_exit : std::string(),
+                             place_of(ship.state),
+                             0,
+                             time_ + kSplashSeconds});
     }
     ship.riding = ride != nullptr;
 }
@@ -85,6 +93,8 @@ void SpaceEffects::arrive(const Space& space) {
     others_.clear();
     rings_.clear();
     splashes_.clear();
+    solars_.clear();
+    gate_ = {};
 }
 
 void SpaceEffects::tick(const Space& space, const Traffic& traffic) {
@@ -115,6 +125,13 @@ void SpaceEffects::tick(const Space& space, const Traffic& traffic) {
             flying.emplace(entry.first, std::move(ship));
         }
     others_.swap(flying);
+    if (arriving_ && jumps()) {
+        for (const auto& entry : others_)
+            if (length(entry.second.state.position - space.ship().position) < kCompany)
+                splashes_.push_back({{}, jumps()->arrival, place_of(entry.second.state), 0, time_ + kSplashSeconds});
+    }
+    arriving_ = false;
+    open_gate(space);
     for (Splash& splash : splashes_) ++splash.unseen;
     splashes_.erase(std::remove_if(splashes_.begin(), splashes_.end(),
                                    [this](const Splash& splash) { return splash.until < time_; }),
@@ -238,12 +255,105 @@ void SpaceEffects::draw_rings(Scene& scene, const Space& space, Vec3 eye) {
 
 void SpaceEffects::draw_splashes(Scene& scene) {
     for (Splash& splash : splashes_) {
-        if (!splash.playing.system && fittings())
-            splash.playing = start(fittings()->lane().ship_exit, splash.at, EffectDrive::Steady);
+        if (!splash.playing.system) splash.playing = start(splash.effect, splash.at, EffectDrive::Steady);
         if (!splash.playing.system) continue;
         for (; splash.unseen > 0; --splash.unseen) splash.playing.system->update(kTick, splash.at, 1);
         splash.playing.system->draw(scene, splash.playing.asset->sprites);
     }
+}
+
+SpaceEffects::Solar SpaceEffects::start_solar(const Body& body) {
+    Solar solar{time_ - kWarmSteps * kTick, {}};
+    for (const EffectMount& mount : fittings()->of_solar(body.asset->model, body.loadout)) {
+        Playing playing = start(mount.effect, mount.place, mount.drive);
+        if (playing.system) solar.playing.push_back(std::move(playing));
+    }
+    return solar;
+}
+
+// What an [AttachedFX] of a solar keeps around it runs all the time: smoke, gas, the funnel of a jump hole. Only what
+// is near enough to be drawn is played, and it starts as if it had been running. ponytail: at the resting pose of the
+// model, what sits on a turning part stands still.
+void SpaceEffects::draw_solars(Scene& scene, const Space& space, Vec3 eye) {
+    const std::vector<Body>& bodies = space.sector().scenery.bodies;
+    for (size_t i = 0; i < bodies.size(); ++i) {
+        const Body& body = bodies[i];
+        if (body.loadout.empty() || !fittings()) continue;
+        const float away = length(transform_point(body.world, {}) - eye);
+        auto known = solars_.find(i);
+        if (known == solars_.end()) {
+            if (away > kSolarReach) continue;
+            known = solars_.emplace(i, start_solar(body)).first;
+        }
+        Solar& solar = known->second;
+        const int steps = std::min(static_cast<int>(std::lround((time_ - solar.drawn) / kTick)), kWarmSteps);
+        solar.drawn = time_;
+        for (const Playing& playing : solar.playing) {
+            const Mat4 at = body.world * playing.place;
+            // As far as its [EffectType] says, from where it is: the smoke of a station only from close by.
+            const float range = playing.asset->type.range;
+            if (length(transform_point(at, Vec3{}) - eye) > (range > 0 ? range : kReach)) continue;
+            for (int step = 0; step < steps; ++step) playing.system->update(kTick, at, 1);
+            playing.system->draw(scene, playing.asset->sprites);
+        }
+    }
+}
+
+const JumpData* SpaceEffects::jumps() {
+    if (jumps_tried_) return jumps_.get();
+    jumps_tried_ = true;
+    try {
+        jumps_ = std::make_unique<JumpData>(load_jump_data(install_));
+    } catch (const std::exception& error) {
+        std::printf("effects of a jump: %s\n", error.what());
+    }
+    return jumps_.get();
+}
+
+// The glow rings of a [JumpGateEffect] appear at the gate as the player comes in to jump.
+// Assumption: their times count from then, the original's start of the sequence has not been read.
+void SpaceEffects::open_gate(const Space& space) {
+    const int target = space.target();
+    if (space.current_order() != Order::Dock || target < 0 || target == gate_.thing) return;
+    const Thing& thing = space.sector().things[static_cast<size_t>(target)];
+    if (thing.object.jump_effect.empty() || length(thing.object.position - space.ship().position) > kGateGlows) return;
+    gate_ = {target, time_, time_, {}};
+}
+
+void SpaceEffects::draw_gate(Scene& scene, const Space& space) {
+    if (gate_.thing < 0 || !jumps()) return;
+    const Thing& thing = space.sector().things[static_cast<size_t>(gate_.thing)];
+    const auto effect = jumps()->effects.find(thing.object.jump_effect);
+    const auto asset = space.sector().scenery.assets.find(thing.object.archetype);
+    if (effect == jumps()->effects.end() || asset == space.sector().scenery.assets.end()) return;
+    const std::vector<GateGlow>& glows = effect->second.glows;
+    gate_.glows.resize(glows.size());
+    const int steps = std::min(static_cast<int>(std::lround((time_ - gate_.drawn) / kTick)), kMostSteps);
+    gate_.drawn = time_;
+    for (size_t i = 0; i < glows.size(); ++i) {
+        if (time_ - gate_.since < glows[i].at) continue;
+        Playing& playing = gate_.glows[i];
+        if (!playing.system) {
+            for (const Hardpoint& point : asset->second->model.hardpoints)
+                if (same_name(point.name, glows[i].hardpoint))
+                    playing = start(glows[i].effect, point.transform, EffectDrive::Steady);
+            if (!playing.system) continue;
+        }
+        for (int step = 0; step < steps; ++step) playing.system->update(kTick, thing.world * playing.place, 1);
+        playing.system->draw(scene, playing.asset->sprites);
+    }
+}
+
+void SpaceEffects::draw_passage(Scene& scene, const std::string& effect, const Mat4& hull, double time) {
+    if (!passage_.system || time < passage_drawn_) {
+        passage_ = start(effect, Mat4{}, EffectDrive::Steady);
+        passage_drawn_ = 0;
+    }
+    if (!passage_.system) return;
+    const int steps = std::min(static_cast<int>(std::lround((time - passage_drawn_) / kTick)), kMostSteps);
+    passage_drawn_ = time;
+    for (int step = 0; step < steps; ++step) passage_.system->update(kTick, hull, 1);
+    passage_.system->draw(scene, passage_.asset->sprites);
 }
 
 void SpaceEffects::draw(Scene& scene, const Space& space, bool inside) {
@@ -259,8 +369,10 @@ void SpaceEffects::draw(Scene& scene, const Space& space, bool inside) {
         }
         draw_ship(scene, ship);
     }
+    draw_solars(scene, space, eye);
     draw_rings(scene, space, eye);
     draw_splashes(scene);
+    draw_gate(scene, space);
     behind_cockpit(scene, first);
 }
 
@@ -274,7 +386,10 @@ size_t SpaceEffects::particles() const {
     add_ship(player_);
     for (const auto& entry : others_) add_ship(entry.second);
     for (const auto& entry : rings_) add(entry.second.playing);
+    for (const auto& entry : solars_)
+        for (const Playing& playing : entry.second.playing) add(playing);
     for (const Splash& splash : splashes_) add(splash.playing);
+    for (const Playing& playing : gate_.glows) add(playing);
     return count;
 }
 

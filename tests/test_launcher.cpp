@@ -107,7 +107,7 @@ RE_TEST(launcher_every_setting_has_a_control) {
         for (const std::string& name : read) keys.emplace_back(section, name);
     }
     for (const fl::KeyRow& row : fl::key_rows()) keys.emplace_back("controls", row.id);
-    Rig rig;
+    const Rig rig;
     for (const std::string& name : rig.launcher.model.uncovered_keys("main", keys))
         check(false, "a control for " + name);
 }
@@ -136,7 +136,9 @@ RE_TEST(launcher_keeps_the_ini_of_the_player) {
 
 RE_TEST(launcher_binds_keys_as_the_game_spells_them) {
     Rig rig;
-    check(rig.bind("cruise", {key("Shift", 0x10, true), key("W", 'W', true)}) == "Shift+W", "Shift waits for its key");
+    constexpr bool kShifted = true;
+    check(rig.bind("cruise", {key("Shift", 0x10, kShifted), key("W", 'W', kShifted)}) == "Shift+W",
+          "Shift waits for its key");
     ui::KeyInput ctrl_v = key("V", 'V');
     ctrl_v.ctrl = true;
     check(rig.bind("cockpit", {ctrl_v}) == "Ctrl+V", "with Ctrl: " + rig.value("cockpit"));
@@ -170,7 +172,7 @@ RE_TEST(launcher_refuses_what_the_game_would_misread) {
 }
 
 RE_TEST_DATA(data_launcher_accepts_the_game_folder) {
-    Rig rig({}, {"-data", game_dir});
+    const Rig rig({}, {"-data", game_dir});
     check(rig.launcher.folder_state().ok, rig.launcher.folder_state().text);
 }
 // The button of the workshop runs the game's own check and shows the end of its report.

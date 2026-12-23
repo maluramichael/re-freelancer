@@ -72,7 +72,7 @@ On a Mac `.githooks/pre-push` runs `tools/check.sh` in place of `tools/check.ps1
 All flown story cases pass here. `known` in `tools/build-mac.sh` is the place for a case that fails on the Mac only, with its cause noted here; it is empty now.
 
 - **What happens:** the test autopilot flies to the marker of the lair's shield. The last generator is 3.4 km from there and he only looks for enemies within 2 km, so he waits until the time of the mission is up.
-- **Cause:** a gap in the autopilot (`tests/test_story_m11.cpp`), not in the engine. Which generator is left depends on the course of the fight. Moving the ship by millimetres at the start gave 1 success in 41 flights on the Mac.
+- **Cause:** a gap in the autopilot (`pilot/plan_m11.cpp`), not in the engine. Which generator is left depends on the course of the fight. Moving the ship by millimetres at the start gave 1 success in 41 flights on the Mac.
 - **Assumption:** the fight runs differently from Windows because the math libraries round the last digit differently. Not measured.
 
 ## Known gaps

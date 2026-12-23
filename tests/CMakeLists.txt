@@ -3,7 +3,7 @@ add_executable(freelancer_test ${FREELANCER_TEST_SOURCES})
 # The parts of the setup and the program that need no window (test_setup.cpp).
 target_sources(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR}/setup/game_check.cpp ${CMAKE_SOURCE_DIR}/app/game_folder.cpp)
 target_include_directories(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR})
-target_link_libraries(freelancer_test PRIVATE freelancer_engine)
+target_link_libraries(freelancer_test PRIVATE freelancer_pilot)
 if(WIN32)
   target_link_libraries(freelancer_test PRIVATE shell32)
 endif()

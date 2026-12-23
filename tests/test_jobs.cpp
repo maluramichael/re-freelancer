@@ -17,7 +17,7 @@
 #include "game/nav_map.h"
 #include "game/voyage.h"
 #include "re/test.h"
-#include "story_pilot.h"
+#include "story_test.h"
 
 using re::test::check;
 

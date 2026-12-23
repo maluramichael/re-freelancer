@@ -54,6 +54,6 @@ Aus Git Bash vorher `MSYS_NO_PATHCONV=1` setzen, sonst werden `/S`, `/game` und 
 Checked on Windows 11:
 
 - `tools/build-setup.ps1 -Version 0.1.0 -Full`: setup test with `/testroot` (an empty folder is refused, install, the installed program finds the game without `-data` and reaches the main menu, with the counter-check without ini, uninstall without leftovers, save and changed ini stay) and `tools/xp_check.py` over setup, program and launcher.
-- `tools/prove.ps1`: build, install into an empty folder, Play in the installed launcher (`-play`), the flight autopilot docks in the same system and in another one, the story test autopilot plays the missions, uninstall. Log in `.local/prove.log`.
+- `tools/prove.ps1`: build, install into an empty folder, Play in the installed launcher (`-play`), the flight autopilot docks in the same system and in another one, the installed game plays the story from New Game by itself (`-story`, see [durchspielen.md](durchspielen.md)), uninstall. Log in `.local/prove.log`.
 
 Not checked: install into the real user profile (without `/testroot`), buttons and message boxes by hand, the entry in the Windows settings, the registry value `AppPath` on an installation made by the original setup, start on Windows XP, the GitHub workflow run.

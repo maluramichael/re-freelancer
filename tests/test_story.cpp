@@ -13,14 +13,12 @@
 #include "game/visit.h"
 #include "game/voyage.h"
 #include "re/test.h"
-#include "story_pilot.h"
+#include "story_test.h"
 
 namespace {
 
 using fltest::Autopilot;
 using fltest::current;
-using fltest::kF2;
-using fltest::kF3;
 using fltest::kLongest;
 using fltest::lose_ship;
 using fltest::play_through;
@@ -35,93 +33,7 @@ int without_bonus(const fl::Voyage& voyage) {
     return money % 500 == 250 ? money - 750 : money;
 }
 
-std::string wanted_room(const Autopilot& pilot) {
-    const std::string& objective = pilot.story().objective();
-    std::string wanted = "Bar";
-    if (objective == "mlog_equip") wanted = "Equipment";
-    if (objective == "mlog_54747" || objective == "mlog_meetking") wanted = "";  // launch
-    if (pilot.story().name() == "M01b") wanted = "";
-    const bool offered = pilot.story().name() == "M02" && objective != "meet_juni" && objective != "talk_to_juni";
-    if (offered) wanted = "";
-    if (offered && fl::same_name(pilot.voyage.docked(), "Li01_03_Base")) return "~";  // the story ends there by itself
-    return wanted;
-}
-
-bool talks(const Autopilot& pilot) {
-    const std::string& objective = pilot.story().objective();
-    return !(pilot.story().name() == "M02" && objective != "meet_juni" && objective != "talk_to_juni");
-}
-
-// Once the objective is to leave, the pirates keep coming: stay with the transport instead of fighting. In M02 it is
-// the same on the way to the jump gate: whoever is still after the player is left behind.
-bool flees(const Autopilot& pilot) {
-    const std::string& objective = pilot.story().objective();
-    return objective == "mlog_21890" || objective == "mlog_21855" ||
-           (pilot.story().name() == "M02" && objective == "goto_gate");
-}
-
-void second_mission(Autopilot& pilot) {
-    const fl::Story& story = pilot.story();
-    const std::string& objective = story.objective();
-    fl::Vec3 place;
-    if (objective == "nn_22010")
-        pilot.fly_with("gmg_leader");
-    else if (pilot.objective_place(place))
-        pilot.fly_to_point(place, 600);
-    else if (const fl::Fighter* king = story.fleet().fighter("escort"))
-        pilot.fly_to_point(king->ship.position, 700);
-}
-
-void third_mission(Autopilot& pilot) {
-    const fl::Story& story = pilot.story();
-    const std::string& objective = story.objective();
-    fl::Vec3 place;
-    if (objective == "meet_juni" || objective == "path" || objective == "talk_to_juni")
-        pilot.order_to("dock_ring_Li01_01", kF3);
-    else if (objective.rfind("take_tl", 0) == 0 || objective == "jump" || objective == "dock_li03_to_li01" ||
-             objective == "goto_gate" || objective == "return" || objective == "dock_missouri")
-        pilot.order_to(story.objective_data()->target, kF3);
-    else if (!story.loot().empty())
-        pilot.fly_to_point(story.loot().begin()->second, 60);
-    else if (pilot.objective_place(place))
-        pilot.fly_to_point(place, 150);
-    else if (const fl::Fighter* king = story.fleet().fighter("King"))
-        pilot.fly_to_point(king->ship.position, 120);
-}
-
-void fly(Autopilot& pilot) {
-    const fl::Story& story = pilot.story();
-    const std::string& objective = story.objective();
-    if (story.name() == "M01b") {
-        second_mission(pilot);
-    } else if (story.name() == "M02") {
-        third_mission(pilot);
-    } else if (objective == "mlog_TL1" || objective == "mlog_stop") {
-        pilot.order_to("Li01_Trade_Lane_Ring_146", kF2);
-    } else if (objective == "mlog_dockTL") {
-        pilot.order_to("Li01_Trade_Lane_Ring_146", kF3);
-    } else if (objective == "mlog_21870") {
-        pilot.order_to("Li01_02_dock_ring", kF3);
-    } else if (objective == "mlog_meettransports" || objective == "mlog_21850" || objective == "mlog_21855" ||
-               objective == "mlog_21860" || objective == "mlog_21865" || objective == "mlog_21890") {
-        pilot.fly_with("transport1");
-    }
-}
-
-Autopilot story_pilot(fl::Voyage& voyage) {
-    Autopilot pilot(voyage);
-    pilot.room = wanted_room;
-    pilot.talks = talks;
-    pilot.flees = flees;
-    pilot.flight = fly;
-    return pilot;
-}
-
 }  // namespace
-
-fltest::Autopilot fltest::pilot_m01_m02(fl::Voyage& voyage) {
-    return story_pilot(voyage);
-}
 
 RE_TEST_DATA(data_story_first_mission_flown) {
     const fl::Install install = fl::open_install(game_dir);
@@ -129,7 +41,7 @@ RE_TEST_DATA(data_story_first_mission_flown) {
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
     voyage.begin_mission("M01a", nullptr);
-    Autopilot pilot = story_pilot(voyage);
+    Autopilot pilot = fltest::pilot_m01_m02(voyage);
     play_through(voyage, pilot, "M01a");
     check(fl::same_name(voyage.docked(), "Li01_02_Base"), "M01a ends docked at the second base: " + voyage.docked());
     check(current(voyage) == "M01b", "M01b follows: " + current(voyage));
@@ -143,7 +55,7 @@ RE_TEST_DATA(data_story_second_and_third_mission_flown) {
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
     voyage.begin_mission("M01a", nullptr);
-    Autopilot pilot = story_pilot(voyage);
+    Autopilot pilot = fltest::pilot_m01_m02(voyage);
     play_through(voyage, pilot, "M01a");
     play_through(voyage, pilot, "M01b");
     play_through(voyage, pilot, "M02");
@@ -163,7 +75,7 @@ RE_TEST_DATA(data_story_lost_before_its_first_save_point) {
     const std::set<std::string> waiting = waiting_triggers(*voyage.story());
     const std::set<std::string> ships = ships_of(*voyage.story());
     const std::string system = voyage.space().sector().system, docked = voyage.docked();
-    Autopilot pilot = story_pilot(voyage);
+    Autopilot pilot = fltest::pilot_m01_m02(voyage);
     const auto spawns = [&] {
         while (pilot.time < kLongest && ships_of(*voyage.story()) == ships && voyage.story()->saved().empty())
             pilot.step();
@@ -199,7 +111,7 @@ SavePoint second_save_point(const fl::Install& install, const fl::Texts& texts) 
         if (points.size() == 2) at.file = fl::player_text(player);
     });
     voyage.begin_mission("M01a", nullptr);
-    Autopilot pilot = story_pilot(voyage);
+    Autopilot pilot = fltest::pilot_m01_m02(voyage);
     while (pilot.time < kLongest && at.file.empty() &&
            voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
         pilot.step();
@@ -263,7 +175,7 @@ RE_TEST_DATA(data_story_goes_on_from_a_save_point) {
     check(voyage.story()->lost(), "lost after the load");
     check(fltest::waiting_triggers(*voyage.story()) == at.waiting && fltest::ships_of(*voyage.story()) == at.ships,
           "back at the save");
-    Autopilot pilot = story_pilot(voyage);
+    Autopilot pilot = fltest::pilot_m01_m02(voyage);
     play_through(voyage, pilot, "M01a");  // the story goes on at once, so nothing may keep a reference into it
     check(fl::same_name(voyage.docked(), "Li01_02_Base"), "docked at the second base: " + voyage.docked());
     check(last.done == std::vector<std::string>{"M01a"} && last.mission.empty() && last.resume.empty(),

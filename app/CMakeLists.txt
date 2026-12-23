@@ -1,6 +1,6 @@
 add_executable(freelancer main.cpp check.cpp check.h display.cpp display.h game_folder.cpp game_folder.h play.cpp play.h viewer.cpp viewer.h)
 target_include_directories(freelancer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(freelancer PRIVATE freelancer_engine)
+target_link_libraries(freelancer PRIVATE freelancer_pilot)
 if(WIN32)
   target_sources(freelancer PRIVATE freelancer.rc)
   # Console program for now, subsystem version 5.01 for XP.

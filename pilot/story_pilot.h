@@ -1,7 +1,7 @@
-// The autopilot of the story tests. It gives the orders a player gives: keys, the mouse, and what the screen offers;
-// the fights are flown by the combat autopilot (Skirmish::hunt). It reads the objective, the room and the ship and sets
-// nothing in the game. If the ship is destroyed, the game goes back to the mission's save point, as for a player.
-// What differs from mission to mission is in the three plans a test sets.
+// The story pilot: it plays the story missions, for the tests and for `freelancer -story`. It gives the orders a player
+// gives: keys, the mouse, and what the screen offers; the fights are flown by the combat autopilot (Skirmish::hunt). It
+// reads the objective, the room and the ship and sets nothing in the game. If the ship is destroyed, the game goes back
+// to the mission's save point, as for a player. What differs from mission to mission is in the three plans a test sets.
 #pragma once
 #include <cmath>
 #include <functional>
@@ -12,18 +12,6 @@
 #include "data/install.h"
 #include "data/texts.h"
 #include "game/voyage.h"
-#include "re/test.h"
-
-// A case that flies one of M03 to M13. The check builds (tools/check.ps1, ASan and debug heap) do not register it:
-// a single flight takes longer there than the time limit of a case. The stand-in cases run the same missions there.
-// ponytail: all or nothing; give a short flight back to the check builds if one is found that fits the limit.
-// NOLINTBEGIN(cppcoreguidelines-macro-usage): registers a case like RE_TEST_DATA, no function can do that
-#ifdef FREELANCER_CHECK_BUILD
-#define FL_LONG_FLIGHT(name) [[maybe_unused]] static void name([[maybe_unused]] const std::string& game_dir)
-#else
-#define FL_LONG_FLIGHT(name) RE_TEST_DATA(name)
-#endif
-// NOLINTEND(cppcoreguidelines-macro-usage)
 
 namespace fltest {
 
@@ -60,6 +48,9 @@ struct Autopilot {
     // mission ends the run.
     std::function<bool()> reload;
     std::string pictures = "m01a";  // the start of the file names of FREELANCER_PICTURES
+
+    // Called at the end of every step: the game draws its picture there.
+    std::function<void()> shown;
 
     RoomPlan room;
     TalkPlan talks;
@@ -147,8 +138,22 @@ std::string gate_towards(const fl::Install& install, const std::string& from, co
 
 // The mission the game is in, "" when the story is over.
 std::string current(fl::Voyage& voyage);
-// Plays until the story has gone on from `mission` (it has succeeded then) or something ends the run; checks that.
-void play_through(fl::Voyage& voyage, Autopilot& pilot, const std::string& mission);
+// How a mission went, `what` in words.
+struct Verdict {
+    bool ok;
+    std::string what;
+};
+// Plays until the story has gone on from `mission` (it has succeeded then) or something ends the run.
+Verdict play_mission(fl::Voyage& voyage, Autopilot& pilot, const std::string& mission);
+
+// Does the mission wait for this trigger?
+bool waits(const Autopilot& pilot, const char* trigger);
+
+// What the mission runner has said so far, kept by the plans of M08 to M10: the story goes on at once after a success.
+struct Books {
+    std::set<std::string> not_done, unknown;
+};
+Books& books();
 
 inline std::set<std::string> waiting_triggers(const fl::Story& story) {
     std::set<std::string> out;
@@ -159,32 +164,6 @@ inline std::set<std::string> waiting_triggers(const fl::Story& story) {
 inline std::set<std::string> ships_of(const fl::Story& story) {
     const std::vector<std::string> names = story.fleet().names();
     return {names.begin(), names.end()};
-}
-
-// No key and no console kills the player: the hull is gone by hand, the game does the rest.
-inline void lose_ship(fl::Voyage& voyage) {
-    const fl::Battle& battle = voyage.skirmish().battle();
-    const int losses = voyage.losses();
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): the battle gives no way to shoot a ship down by hand
-    const_cast<fl::Fighter*>(battle.find(voyage.skirmish().player()))->alive = false;
-    voyage.advance(fl::kTick * 1.5);
-    re::test::check(voyage.losses() == losses + 1, "the ship is lost");
-}
-
-// Where every ship of the mission is, to the metre, after `seconds` with nothing held: the same after two loads of the
-// same state if nothing the flight needs was left out of it.
-inline std::string places_after(fl::Voyage& voyage, double seconds) {
-    voyage.release_all();
-    for (int i = 0; i < static_cast<int>(seconds * 10); ++i) voyage.advance(0.1);
-    std::string out;
-    const auto add = [&](const std::string& name, fl::Vec3 at) {
-        out += " " + name + "=" + std::to_string(std::lround(at.x)) + "," + std::to_string(std::lround(at.y)) + "," +
-               std::to_string(std::lround(at.z));
-    };
-    add("Player", voyage.space().ship().position);
-    for (const std::string& name : voyage.story()->fleet().names())
-        if (const fl::Fighter* ship = voyage.story()->fleet().fighter(name)) add(name, ship->ship.position);
-    return out;
 }
 
 }  // namespace fltest

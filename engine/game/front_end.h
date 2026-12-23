@@ -27,6 +27,8 @@ struct FlightStart {
     std::string place;      // a base or an object, "" for Planet Manhattan
     std::string autopilot;  // a base to fly to, "" for none
     int time_factor = 1;
+    // Begins this story mission instead, for the story pilot: silent radio, the keys as without an ini.
+    std::string mission;
 };
 
 struct MenuItem {

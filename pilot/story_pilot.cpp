@@ -12,7 +12,6 @@
 #include "data/universe.h"
 #include "game/combat_pilot.h"
 #include "platform/text.h"
-#include "re/test.h"
 #include "render/soft_renderer.h"
 
 namespace fltest {
@@ -334,6 +333,7 @@ void Autopilot::step() {
     if (!voyage.story()) return;  // the last mission has succeeded
     trace();
     log();
+    if (shown) shown();
 }
 
 namespace {
@@ -370,7 +370,7 @@ std::string current(fl::Voyage& voyage) {
     return voyage.story() ? voyage.story()->name() : "";
 }
 
-void play_through(fl::Voyage& voyage, Autopilot& pilot, const std::string& mission) {
+Verdict play_mission(fl::Voyage& voyage, Autopilot& pilot, const std::string& mission) {
     const double start = pilot.time;
     pilot.delayed = false;
     // A run that hangs ends early: nothing new waits, no loss, no other place for that long.
@@ -388,17 +388,22 @@ void play_through(fl::Voyage& voyage, Autopilot& pilot, const std::string& missi
     }
     if (!voyage.story()) {  // the last mission: the story is over
         const std::vector<std::string>& done = voyage.player().done;
-        re::test::check(std::find(done.begin(), done.end(), mission) != done.end(), mission + " flown to success");
-        return;
+        return {std::find(done.begin(), done.end(), mission) != done.end(), mission + " flown to success"};
     }
     const fl::MissionRunner& runner = voyage.story()->runner();
-    re::test::check(
+    return {
         // after the last mission there is no next one to go on with
         current(voyage) != mission || runner.outcome() == fl::MissionOutcome::Succeeded,
         mission +
             (runner.outcome() == fl::MissionOutcome::Failed ? " FAILED " + std::to_string(runner.outcome_ids()) : "") +
             " flown to success; after " + std::to_string(static_cast<int>(pilot.time)) + " s, objective " +
-            voyage.story()->objective() + ", waiting:" + waiting(runner));
+            voyage.story()->objective() + ", waiting:" + waiting(runner)};
+}
+
+bool waits(const Autopilot& pilot, const char* trigger) {
+    for (const fl::MissionTrigger* each : pilot.story().runner().waiting())
+        if (fl::same_name(each->nickname, trigger)) return true;
+    return false;
 }
 
 }  // namespace fltest

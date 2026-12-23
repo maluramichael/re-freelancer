@@ -1,5 +1,4 @@
-// The voyage's part in the job board: the offers of a base, taking and giving back a job, what its end brings, and the
-// free play that begins when the story is over.
+// The voyage's part in the job board: the offers of a base, taking and giving back a job and what its end brings.
 #include <algorithm>
 #include <cstdio>
 #include <stdexcept>
@@ -107,14 +106,6 @@ void Voyage::load_job(const Bytes& saved) {
     } catch (const std::exception& error) {
         std::printf("saved job: %s\n", error.what());
     }
-}
-
-// The last mission says how every group feels about the player from now on.
-void Voyage::end_story() {
-    for (const auto& standing : story_->reputation()) skirmish_.reputation().standing[standing.first] = standing.second;
-    story_->finish();
-    story_.reset();
-    save();
 }
 
 void Voyage::notify(const std::string& text) {

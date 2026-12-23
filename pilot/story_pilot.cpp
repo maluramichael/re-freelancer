@@ -324,18 +324,19 @@ void Autopilot::take_plans(const Autopilot& other) {
 void Autopilot::step() {
     // With FREELANCER_LATE=<n> the first order in space comes n tenths of a second later: every fight runs differently.
     const char* late = std::getenv("FREELANCER_LATE");
-    if (!delayed && !story().paused() && !voyage.visit()) {
+    const bool waiting_window = voyage.story() && story().paused();  // none between two missions
+    if (!delayed && !waiting_window && !voyage.visit()) {
         delayed = true;
         for (int i = (late ? std::atoi(late) : 0) + (keeps_up ? losses_seen % 20 : 0); i > 0; --i) voyage.advance(0.1);
     }
     // The same start later is the same flight later when a jump or a trigger puts everybody in place again (M09). With
     // FREELANCER_HESITATE=<n> the pilot also gives no order for n tenths of a second at each new objective in space.
     const char* hesitate = std::getenv("FREELANCER_HESITATE");
-    if (hesitate && !story().paused() && !voyage.visit() && story().objective() != hesitated_at) {
+    if (hesitate && voyage.story() && !story().paused() && !voyage.visit() && story().objective() != hesitated_at) {
         hesitated_at = story().objective();
         hesitates = std::atoi(hesitate);
     }
-    if (story().paused())
+    if (waiting_window)
         voyage.press(kEnter);
     else if (voyage.visit())
         on_base();
@@ -363,9 +364,10 @@ void Autopilot::step() {
         }
     }
     time += 0.1;
-    if (!voyage.story()) return;  // the last mission has succeeded
-    trace();
-    log();
+    if (voyage.story()) {
+        trace();
+        log();
+    }
     if (shown) shown();
 }
 
@@ -399,7 +401,7 @@ void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& vo
     voyage.set_player(player);
 }
 
-std::string current(fl::Voyage& voyage) {
+std::string current(const fl::Voyage& voyage) {
     return voyage.story() ? voyage.story()->name() : "";
 }
 

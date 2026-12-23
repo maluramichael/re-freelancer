@@ -61,6 +61,7 @@ void read_equipment(const IniSection& section, const std::string& nickname, int 
     const auto gear = catalog.gear.find(item);
     if (gear == catalog.gear.end()) return;
     gear->second.price = price;
+    gear->second.stacks = same_name(text_value(section, "combinable"), "true");
     const IniEntry* ammo = find_entry(section, "free_ammo");
     if (ammo && ammo->values.size() >= 2) {
         gear->second.free_ammo = lower(ammo->values[0].text);

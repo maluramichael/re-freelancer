@@ -11,7 +11,7 @@ The test case `data_playthrough` (`tests/test_playthrough.cpp`) starts a new gam
 
 ## Results
 
-Six variants, flown on 2026-12-23 on macOS with one build, all six from the new game to the success of mission 13. Seconds of game time, in brackets the ships lost:
+Six variants, flown on 2026-12-23 on macOS with one build, before the story waited for money between missions, all six from the new game to the success of mission 13. Seconds of game time, in brackets the ships lost:
 
 | `FREELANCER_LATE` | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
@@ -39,6 +39,10 @@ Mission 9 costs the most ships, up to ten. No saved game had to be loaded. The e
 
 A ship lost means that the engine put the player back to the last save point of the mission by itself. `FREELANCER_LATE` delays the first order in space of each mission by that many tenths of a second. All later fights then go differently, which is what makes several variants worth flying.
 
+## Money between the missions
+
+Before missions 2 to 6, 8 and 9 the story waits until the player has gained enough worth ([original.md](original.md)). The pilot earns it as a player does: it takes the easiest job of the board in the bar, flies it, and docks again (`pilot/story_jobs.cpp`).
+
 ## Ships and money
 
 | Before | Where | Ship and guns | Paid with |
@@ -48,7 +52,7 @@ A ship lost means that the engine put the player back to the last save point of 
 | M08 | Kyushu (`Ku03_01_base`) | Hawk (`bhe_package`), six `ku_gun01_mark01`, thruster `ge_s_thruster_03` | pay up to M07 and six trips with sidearms |
 | M11 | Osiris (`Li04_06_base`) | Anubis (`oe_package`), `fc_or_gun02_mark02` | the old ship |
 
-**The trade before mission 8:** sidearms from New Tokyo (`Ku01_01_base`, 630 credits) to the Battleship Matsumoto (`Ku05_01_base`, 1,120 credits). One trip pays for the ship, which has the larger hold, five more for its guns: about 9,300 s of game time. The original asks for money at this point as well: it offers the next mission only to a player who is worth enough ([original.md](original.md)).
+**The trade before mission 8:** sidearms from New Tokyo (`Ku01_01_base`, 630 credits) to the Battleship Matsumoto (`Ku05_01_base`, 1,120 credits). One trip pays for the ship, which has the larger hold, five more for its guns: about 9,300 s of game time. Before that the pilot has already earned what the story asks for at this point, with jobs (see below).
 
 **The thruster matters:** the Hawk without it lost mission 9 in six of six flights, with it won six of six.
 
@@ -56,7 +60,7 @@ A ship lost means that the engine put the player back to the last save point of 
 
 These are gaps of the engine, not helps of the pilot. They make the way easier than it was in 2003:
 
-- The next mission is offered at once. The original waits until the player is worth enough.
+- While the story waits for money, jobs come from the board only; the original also offers patrols and traffic in space that pay.
 - Dealers take the old ship at its full value.
 - Nanobots and shield batteries are filled up for free at every base and after a loss, up to the number the player bought.
 - There is one save file, written at the save points of the missions. A save in mission 12 made late can be a dead end, because the countdown of the jump hole goes on after loading.
@@ -98,3 +102,5 @@ FREELANCER_LATE=0 FREELANCER_BACKGROUND=1 SDL_AUDIODRIVER=dummy .local/bin-mac/f
 A state loaded at the start of a mission does not fly exactly like the whole run, because the ships are numbered anew. A fault found in the whole run is therefore repeated in the whole run.
 
 The table above is from macOS. On Windows (build for XP, v141_xp) the variants 0 to 5 were flown on 2026-12-23 with the code of 8f9f41a: all six reached the success of mission 13, losing 3 to 15 ships each. The flights differ from the ones on macOS.
+
+With the jobs between the missions (FRL-5958), variants 0 to 5 were flown on Windows on 2026-12-23: all six reached the success of mission 13 in 31,405 to 36,984 s of game time, with 18 to 25 jobs, 2 to 12 ships lost and 1 or 2 saved games loaded each.

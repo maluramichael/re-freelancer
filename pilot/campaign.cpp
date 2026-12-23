@@ -108,11 +108,13 @@ bool play_story(const fl::Install& install, Autopilot& pilot, const std::string&
     game.follow(pilot);
     bool ok = true;
     for (std::string mission = current(voyage); !mission.empty();) {
-        const Verdict verdict = fly_one(mission, pilot, install, catalog);
+        Verdict verdict = fly_one(mission, pilot, install, catalog);
+        if (verdict.ok && mission != last && voyage.player().worth_due > 0 && !earn_the_next(pilot, install))
+            verdict = {false, mission + ": the money for the next mission is not earned"};
         ok = ok && verdict.ok;
         done(mission, verdict);
         const std::string next = current(voyage);
-        if (next == mission || mission == last) break;
+        if (next == mission || next.empty() || mission == last) break;
         mission = next;
     }
     std::printf("== the way took %.0f s of game time, %d saved games loaded, %d ships lost\n", pilot.time, game.reloads,

@@ -171,6 +171,18 @@ int ship_worth(const PlayerState& player, const Catalog& catalog) {
     return worth;
 }
 
+int player_worth(const PlayerState& player, const Catalog& catalog) {
+    constexpr float kHull = 0.8f, kEquipment = 0.3f;
+    const Hull* hull = catalog.hull(player.ship);
+    float worth = static_cast<float>(player.money) + (hull ? kHull * static_cast<float>(hull->price) : 0.0f);
+    for (const Mounted& mounted : player.equipment)
+        if (const Gear* piece = catalog.find(mounted.item)) worth += kEquipment * static_cast<float>(piece->price);
+    for (const auto& carried : player.cargo)
+        if (const Gear* piece = catalog.find(carried.first))
+            worth += (piece->stacks ? 1.0f : kEquipment) * static_cast<float>(piece->price * carried.second);
+    return static_cast<int>(worth);
+}
+
 Refusal buy_ship(PlayerState& player, const Catalog& catalog, const std::vector<ShipOffer>& offers,
                  const std::string& package) {
     const auto offer =

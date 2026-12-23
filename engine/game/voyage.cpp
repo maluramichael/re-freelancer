@@ -111,7 +111,9 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     if (job_) job_->leave();
     job_.reset();
     auto story = std::make_unique<Story>(*this, install_, texts_, name, mixer);
+    mixer_ = mixer;
     story->set_german(german_);
+    story->set_volume(volume_, music_volume_);
     std::string system = story->start_system();
     std::string room;
     const std::string base = story->start_base(room);
@@ -137,7 +139,8 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     close_counter();
     ++pictures_;
     story_ = std::move(story);
-    raise_rank(name);
+    player_.worth_due = 0;
+    player_.rank = std::max(player_.rank, rank_in_mission(name));
     if (!base.empty()) land(base);
     if (!room.empty()) enter_room(room);
 }
@@ -145,15 +148,58 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
 void Voyage::follow_on() {
     if (!story_ || story_->runner().outcome() != MissionOutcome::Succeeded) return;
     const std::string next = next_mission(story_->name());
-    if (next.empty()) {
-        end_story();
+    const int asked = next.empty() ? 0 : worth_before(next);
+    if (!next.empty() && asked == 0) {
+        start_story(next);
         return;
     }
-    auto story = std::make_unique<Story>(*this, install_, texts_, next, story_->mixer());
+    leave_story();
+    if (asked > 0) {
+        player_.worth_due = worth() + asked;  // content.dll 0x06ea6280: from what the player is worth now
+        to_go_ = asked;
+        notify(word("Free flight: take jobs until the next mission", "Freier Flug: Jobs bis zur nächsten Mission"));
+    }
+    save();
+}
+
+void Voyage::start_story(const std::string& mission) {
+    auto story = std::make_unique<Story>(*this, install_, texts_, mission, mixer_);
     story->set_german(german_);
-    story->set_volume(story_->volume(), story_->music_volume());
-    story_->finish();
+    story->set_volume(volume_, music_volume_);
+    if (story_) story_->finish();
     story_ = std::move(story);
+    player_.worth_due = 0;
+    player_.rank = std::max(player_.rank, rank_in_mission(mission));
+    save();
+}
+
+// The last mission says how every group feels about the player from then on; so do those before a free flight.
+void Voyage::leave_story() {
+    for (const auto& standing : story_->reputation()) skirmish_.reputation().standing[standing.first] = standing.second;
+    story_->finish();
+    story_.reset();
+}
+
+int Voyage::worth() {
+    return player_worth(player_, catalog());
+}
+
+// content.dll 0x06ea5f90: enough worth and no mission from a board, then the next one of the story begins.
+void Voyage::go_on_with_story() {
+    if (story_ || player_.worth_due <= 0 || player_.done.empty()) return;
+    to_go_ = std::max(0, player_.worth_due - worth());
+    if (to_go_ > 0 || job_) return;
+    const std::string next = next_mission(player_.done.back());
+    if (next.empty())
+        player_.worth_due = 0;
+    else
+        start_story(next);
+}
+
+void Voyage::set_volume(float sound, float music) {
+    volume_ = sound;
+    music_volume_ = music;
+    if (story_) story_->set_volume(sound, music);
 }
 
 void Voyage::launch(const std::string& place) {
@@ -204,6 +250,7 @@ void Voyage::resume_mission(const std::string& name, const std::string& trigger,
 
 void Voyage::load(const PlayerState& player, Mixer* mixer) {
     set_player(player);
+    mixer_ = mixer;
     if (!player.mission.empty()) resume_mission(player.mission, player.resume, mixer, player.state);
     if (!player.resume.empty() || player.base.empty() || same_name(docked_, player.base)) return;
     // A mission that shows no way to where it begins would wait for the player in vain on any other base.
@@ -301,18 +348,14 @@ void Voyage::save() const {
     save_(state);
 }
 
-// ponytail: the original asks for more worth before some missions begin and gives a part of the ranks for that; here
-// the next mission begins at once and the rank comes with it.
-void Voyage::raise_rank(const std::string& mission) {
-    player_.rank = std::max(player_.rank, rank_in_mission(mission));
-}
-
 void Voyage::note_outcome() {
     if (!story_ || story_->runner().outcome() != MissionOutcome::Succeeded) return;
     for (const std::string& done : player_.done)
         if (same_name(done, story_->name())) return;
     player_.done.push_back(story_->name());
-    raise_rank(next_mission(story_->name()));
+    // The rank of the next mission, one less while the player has to earn it first (content.dll 0x06f47a30).
+    const std::string next = next_mission(story_->name());
+    player_.rank = std::max(player_.rank, rank_in_mission(next) - (worth_before(next) > 0 ? 1 : 0));
     pay(story_->runner().mission().reward);  // the original pays it on success, on top of what the triggers pay
     save();
 }
@@ -670,6 +713,7 @@ void Voyage::advance(double seconds) {
         note_outcome();
     }
     follow_on();
+    go_on_with_story();
 }
 
 void Voyage::draw_target(Painter& painter) const {
@@ -735,6 +779,7 @@ void Voyage::draw_room_hud(Painter& painter) const {
     }
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     painter.text({0.01f * w, 0.01f * h}, place_name(docked_), static_cast<int>(0.028f * h), 0xFFC0D8F0u);
+    draw_waiting(painter, 0.045f * h);
     if (trade_) trade_->draw(painter, player_);
     if (dealer_) dealer_->draw(painter, player_);
     if (talk_) talk_->draw(painter);
@@ -742,6 +787,14 @@ void Voyage::draw_room_hud(Painter& painter) const {
     visit_->draw(painter);
     if (story_) story_->draw(painter, view_);
     draw_notice(painter);
+}
+
+void Voyage::draw_waiting(Painter& painter, float top) const {
+    if (story_ || player_.worth_due <= 0) return;
+    const std::string text =
+        word("Next mission: earn $ ", "Nächste Mission: noch $ ") + std::to_string(to_go_) + word(" more", " verdienen");
+    painter.text({0.01f * static_cast<float>(painter.width()), top}, text,
+                 static_cast<int>(0.024f * static_cast<float>(painter.height())), 0xFFFFD040u);
 }
 
 void Voyage::draw_hud(Painter& painter) const {
@@ -773,6 +826,7 @@ void Voyage::draw_hud(Painter& painter) const {
         painter.fill({x - 1, y - 8, 2, 16}, 0xC0FFFFFFu);
     }
     painter.text({0.01f * w, 0.01f * h}, texts_.name(space_.sector().name), size, 0xFFC0D8F0u);
+    draw_waiting(painter, 0.045f * h);
     painter.text({0.99f * w - painter.text_width("00:00.0", size), 0.01f * h}, clock_text(space_.time()), size,
                  0xFFC0D8F0u);
     if (!docked_.empty() || space_.time() < message_until_) {

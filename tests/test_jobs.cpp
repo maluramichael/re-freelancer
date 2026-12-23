@@ -14,6 +14,7 @@
 #include "data/texts.h"
 #include "data/universe.h"
 #include "game/job_offer.h"
+#include "game/outfit.h"
 #include "game/nav_map.h"
 #include "game/voyage.h"
 #include "re/test.h"
@@ -369,6 +370,54 @@ RE_TEST_DATA(data_free_play_after_the_story) {
     again.land(file.base);
     again.enter_room("Bar");
     check(again.board() && !again.board()->offers().empty() && again.accept_job(), "loaded, a job can be taken");
+}
+
+RE_TEST(story_worth_counts_ship_equipment_and_wares) {
+    fl::Catalog catalog;
+    catalog.hulls["ship"].price = 1000;
+    catalog.gear["gun"].price = 200;
+    catalog.gear["water"].price = 30;
+    catalog.gear["water"].stacks = true;
+    fl::PlayerState player;
+    player.money = 500;
+    player.ship = "ship";
+    player.equipment = {{"gun", "hpweapon01"}, {"unknown", ""}};
+    player.cargo = {{"gun", 2}, {"water", 3}};
+    check(fl::player_worth(player, catalog) == 500 + 800 + 3 * 60 + 90, "money, hull, equipment and wares");
+    player.worth_due = 9000;
+    const std::string text = fl::player_text(player);
+    check(fl::parse_player(fl::Bytes(text.begin(), text.end())).worth_due == 9000, "what waits is in the save");
+}
+
+// Between two missions: the board is open, and the next one begins once the player is worth enough and has no job.
+RE_TEST_DATA(data_story_waits_for_money) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kGerman);
+    fl::PlayerState player = voyage.player();
+    player.done = {"M01a", "M01b"};
+    voyage.set_player(player);
+    player.worth_due = voyage.worth() + 3500;
+    voyage.set_player(player);
+    fl::PlayerState file;
+    voyage.on_save([&](const fl::PlayerState& state) { file = state; });
+    voyage.launch("Li01_01_Base");
+    voyage.land("Li01_01_Base");
+    voyage.enter_room("Bar");
+    voyage.advance(0.1);
+    check(!voyage.story() && file.worth_due == player.worth_due && file.mission.empty(), "it waits, and is saved so");
+    check(voyage.accept_job(), "a job is taken");
+    voyage.pay(3500);
+    voyage.advance(0.1);
+    check(!voyage.story(), "not beside a job");
+    const std::string text = fl::player_text(file);
+    fl::Voyage again(install, texts, kGerman);
+    again.load(fl::parse_player(fl::Bytes(text.begin(), text.end())), nullptr);
+    check(!again.story() && again.job() && again.player().worth_due == player.worth_due, "loaded, it still waits");
+    voyage.abort_job();
+    voyage.advance(0.1);
+    check(voyage.story() && voyage.story()->name() == "M02", "then M02 begins");
+    check(voyage.player().worth_due == 0 && voyage.player().rank == 3 && file.mission == "M02", "and is saved");
 }
 
 // The same way as a jump gate: chosen, F3, and out of the hole that belongs to it.

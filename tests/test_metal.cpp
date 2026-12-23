@@ -58,10 +58,15 @@ void check_nearly_equal(const std::string& what, const fl::Image& card, const fl
     check(any < 0.005 && more < 0.0005 && far_off < 0.0002, text);
 }
 
-void compare(Card& card, const std::string& what, const fl::Scene& scene, int width, int height) {
+struct Size {
+    int width, height;
+};
+constexpr Size kSmall{1280, 720}, kLarge{1920, 1080}, kHuge{3840, 2160};
+
+void compare(Card& card, const std::string& what, const fl::Scene& scene, Size size) {
     fl::Image picture;
-    check(card.renderer->draw(scene, width, height, &picture), what + ": drawn and read back");
-    check_nearly_equal(what, picture, fl::render_software(scene, width, height));
+    check(card.renderer->draw(scene, size.width, size.height, &picture), what + ": drawn and read back");
+    check_nearly_equal(what, picture, fl::render_software(scene, size.width, size.height));
 }
 
 struct Game {
@@ -174,7 +179,7 @@ RE_TEST_DATA(data_metal_matches_software) {
     const fl::Scene scene = fl::show_model(model, materials, 0.6f, 16.0f / 9.0f);
     Card card;
     if (!card.renderer) return;
-    compare(card, "ship", scene, 1920, 1080);
+    compare(card, "ship", scene, kLarge);
     fl::Image before, after;
     check(card.renderer->draw(scene, 1920, 1080, &before) && card.renderer->draw(scene, 640, 360) &&
               card.renderer->draw(scene, 1920, 1080, &after) && before.pixels == after.pixels,
@@ -187,7 +192,7 @@ RE_TEST_DATA(data_metal_matches_software_in_space) {
     const fl::Scenery scenery = fl::load_scenery(install, fl::load_system(install, "Li01"));
     Card card;
     if (!card.renderer) return;
-    compare(card, "space", fl::show_system(scenery, fl::focus_body(scenery, ""), 0.0f, 16.0f / 9.0f), 1920, 1080);
+    compare(card, "space", fl::show_system(scenery, fl::focus_body(scenery, ""), 0.0f, 16.0f / 9.0f), kLarge);
 }
 
 // The menu with its flat pictures and text over the scene, also after the textures were forgotten.
@@ -196,7 +201,7 @@ RE_TEST_DATA(data_metal_matches_software_in_the_menu) {
     Card card;
     if (!card.renderer) return;
     const fl::Scene scene = game.front.frame(0.0, 1280, 720);
-    compare(card, "menu", scene, 1280, 720);
+    compare(card, "menu", scene, kSmall);
     fl::Image before, after;
     check(card.renderer->draw(scene, 1280, 720, &before), "drawn again");
     card.renderer->forget_textures();
@@ -210,24 +215,21 @@ RE_TEST_DATA(data_metal_matches_software_in_flight) {
     Card card;
     if (!card.renderer) return;
     game.fly();
-    compare(card, "flight", game.front.frame(0.1, 1280, 720), 1280, 720);
+    compare(card, "flight", game.front.frame(0.1, 1280, 720), kSmall);
     game.sit_down();
-    compare(card, "cockpit", game.front.frame(0.1, 1280, 720), 1280, 720);
+    compare(card, "cockpit", game.front.frame(0.1, 1280, 720), kSmall);
     game.front.key(re::kVkF6);
-    compare(card, "map", game.front.frame(0.1, 1280, 720), 1280, 720);
+    compare(card, "map", game.front.frame(0.1, 1280, 720), kSmall);
 }
 
 // The frame times in docs/macos.md. Read back, so that the time holds all the work of the card.
 RE_TEST_DATA(data_metal_is_faster_than_software) {
-    struct Size {
-        int width, height;
-    };
     Card card;
     if (!card.renderer) return;
     for (const bool flying : {false, true}) {
         Game game(game_dir);
         if (flying) game.fly();
-        for (const Size size : {Size{1280, 720}, Size{1920, 1080}, Size{3840, 2160}}) {
+        for (const Size size : {kSmall, kLarge, kHuge}) {
             const fl::Scene scene = game.front.frame(0.1, size.width, size.height);
             fl::Image picture;
             card.renderer->draw(scene, size.width, size.height);  // loads the textures

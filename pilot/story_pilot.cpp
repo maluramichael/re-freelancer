@@ -253,6 +253,7 @@ void picture_of(fl::Voyage& voyage, const std::string& name) {
 
 // One line whenever the objective or the place changes.
 void Autopilot::log() {
+    if (!voyage.story()) return;  // between two missions, or after the last
     const std::string now = story().objective() + (voyage.docked().empty() ? "" : " on " + voyage.docked()) +
                             (story().formation().empty() ? "" : " with " + story().formation());
     if (now == said) return;
@@ -265,7 +266,7 @@ void Autopilot::log() {
 // With FREELANCER_TRACE=<n> set: the ships every n tenths of a second, every five seconds for 1.
 void Autopilot::trace() const {
     const char* set = std::getenv("FREELANCER_TRACE");
-    if (!set) return;
+    if (!set || !voyage.story()) return;
     const long long pause = std::atoi(set) > 1 ? std::atoi(set) : 50;
     if (voyage.visit()) {
         static std::string was;
@@ -364,10 +365,8 @@ void Autopilot::step() {
         }
     }
     time += 0.1;
-    if (voyage.story()) {
-        trace();
-        log();
-    }
+    trace();
+    log();
     if (shown) shown();
 }
 

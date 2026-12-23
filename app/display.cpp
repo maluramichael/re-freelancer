@@ -5,6 +5,8 @@
 #include "render/soft_renderer.h"
 #ifdef _WIN32
 #include "render/d3d9_renderer.h"
+#elif defined(__APPLE__)
+#include "render/metal_renderer.h"
 #endif
 
 namespace fl {
@@ -14,8 +16,16 @@ Display::Display(int width, int height, bool background, [[maybe_unused]] bool s
 #ifdef _WIN32
     if (software) return;
     std::string why;
-    d3d9_ = D3d9Renderer::create(window_.handle(), why);
-    if (!d3d9_) std::printf("drawing with GDI: %s\n", why.c_str());
+    card_ = D3d9Renderer::create(window_.handle(), why);
+    if (!card_) std::printf("drawing with GDI: %s\n", why.c_str());
+#elif defined(__APPLE__)
+    if (software) return;
+    std::string why;
+    card_ = MetalRenderer::create(window_, why);
+    if (card_)
+        window_.use_pixels();
+    else
+        std::printf("drawing in software: %s\n", why.c_str());
 #endif
 }
 
@@ -27,9 +37,9 @@ bool Display::drawing_area(int& width, int& height) const {
 }
 
 void Display::draw(const Scene& scene, int width, int height) {
-#ifdef _WIN32
-    if (d3d9_) {
-        d3d9_->draw(scene, width, height);
+#if defined(_WIN32) || defined(__APPLE__)
+    if (card_) {
+        card_->draw(scene, width, height);
         return;
     }
 #endif
@@ -37,8 +47,8 @@ void Display::draw(const Scene& scene, int width, int height) {
 }
 
 void Display::forget_textures() {
-#ifdef _WIN32
-    if (d3d9_) d3d9_->forget_textures();
+#if defined(_WIN32) || defined(__APPLE__)
+    if (card_) card_->forget_textures();
 #endif
 }
 

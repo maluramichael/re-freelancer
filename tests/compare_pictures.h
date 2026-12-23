@@ -1,0 +1,62 @@
+// For the tests that compare a renderer on the graphics card with the software renderer (test_display.cpp for
+// Direct3D 9, test_metal.cpp for Metal).
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <vector>
+
+#include "assets/mesh.h"
+#include "assets/texture.h"
+#include "render/scene.h"
+
+namespace fl::test {
+
+// Share of the pixels where one colour channel differs by more than `levels`.
+inline double share_off(const fl::Image& a, const fl::Image& b, int levels) {
+    if (a.pixels.size() != b.pixels.size() || a.pixels.empty()) return 1.0;
+    size_t different = 0;
+    for (size_t i = 0; i < a.pixels.size(); ++i)
+        for (int shift = 0; shift < 24; shift += 8)
+            if (std::abs(static_cast<int>((a.pixels[i] >> shift) & 255u) -
+                         static_cast<int>((b.pixels[i] >> shift) & 255u)) > levels) {
+                ++different;
+                break;
+            }
+    return static_cast<double>(different) / static_cast<double>(a.pixels.size());
+}
+
+// Two triangles without any game data. Positions are pixels of a 256x256 picture, so both renderers compute the same
+// corners from them (identity view and projection).
+struct Box {
+    float left, top, right, bottom;
+};
+
+struct Panel {
+    std::vector<fl::Vertex> vertices;
+    std::vector<std::uint16_t> indices{0, 1, 2, 0, 2, 3};
+
+    Panel(const Box& box, float depth, float repeat = 1) {
+        const auto corner = [&](float x, float y, float u, float v) {
+            vertices.push_back({{x / 128 - 1, 1 - y / 128, depth}, {0, 0, 1}, 0xFFFFFFFFu, u, v});
+        };
+        corner(box.left, box.top, 0, 0);
+        corner(box.right, box.top, repeat, 0);
+        corner(box.right, box.bottom, repeat, repeat);
+        corner(box.left, box.bottom, 0, repeat);
+    }
+    fl::Draw draw(std::uint32_t color, const fl::Image* texture = nullptr) const {
+        fl::Draw out;
+        out.vertices = vertices.data();
+        out.vertex_count = vertices.size();
+        out.indices = indices.data();
+        out.index_count = indices.size();
+        out.texture = texture;
+        out.color = color;
+        out.two_sided = true;
+        out.prelit = true;  // no light: the colour as it is
+        return out;
+    }
+};
+
+}  // namespace fl::test

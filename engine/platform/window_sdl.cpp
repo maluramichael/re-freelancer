@@ -1,5 +1,5 @@
-// The game window off Windows, on anvil::sdl. Sizes and mouse positions are points, not pixels: on a Retina screen the
-// software renderer would have four times the work, so SDL enlarges the picture instead.
+// The game window off Windows, on anvil::sdl. Sizes and mouse positions are points unless use_pixels() was called: on a
+// Retina screen the software renderer would have four times the work, so SDL enlarges its picture instead.
 #include <SDL.h>
 
 #include "platform/window.h"
@@ -90,15 +90,31 @@ bool Window::pump() {
 std::vector<Event> Window::take_events() {
     std::vector<Event> events;
     events.swap(events_);
+    if (!pixels_) return events;
+    int points = 0, points_high = 0, pixels = 0, pixels_high = 0;
+    SDL_GetWindowSize(native(*window_), &points, &points_high);
+    client_size(pixels, pixels_high);
+    if (points <= 0 || points_high <= 0) return events;
+    for (Event& event : events) {
+        event.x = event.x * pixels / points;
+        event.y = event.y * pixels_high / points_high;
+    }
     return events;
 }
 
 void Window::client_size(int& width, int& height) const {
-    SDL_GetWindowSize(native(*window_), &width, &height);
+    if (pixels_)
+        SDL_GetWindowSizeInPixels(native(*window_), &width, &height);
+    else
+        SDL_GetWindowSize(native(*window_), &width, &height);
 }
 
 void Window::present(const Image& image) {
     window_->present(image.pixels.data(), image.width, image.height);
+}
+
+void* Window::native_handle() const {
+    return window_->native_handle();
 }
 
 bool Window::fullscreen() const {

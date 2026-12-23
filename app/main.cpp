@@ -1,4 +1,4 @@
-// freelancer [-data <game folder>] [-skipintro [0]] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-check]
+// freelancer [-data <game folder>] [-skipintro [0]] [-renderer auto|gdi] [-shot <file.bmp>] [-check]
 //            [-system <nickname>] [-at <object>] [-ship <nickname>]
 //            [-start <base or object>] [-autopilot <base>] [-timefactor <n>] [-after <seconds>]
 // Without switches: the films of the original, then the main menu. Without -data the game folder is the folder of the

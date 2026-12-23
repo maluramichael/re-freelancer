@@ -58,6 +58,11 @@ public:
     HWND handle() const { return handle_; }
 #else
     bool fullscreen() const;
+    // The SDL_Window*.
+    void* native_handle() const;
+    // Sizes and mouse positions in real pixels from now on, not in points: for a renderer that is fast enough to fill
+    // a Retina screen.
+    void use_pixels() { pixels_ = true; }
 #endif
 
 private:
@@ -73,6 +78,7 @@ private:
     bool closed_ = false;
 #else
     std::unique_ptr<re::sdl::Window> window_;
+    bool pixels_ = false;
 #endif
     std::vector<Event> events_;
 };

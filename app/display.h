@@ -1,4 +1,5 @@
-// The window and what draws into it: Direct3D 9 on Windows if there is a device, else the software renderer.
+// The window and what draws into it: Direct3D 9 on Windows and Metal on macOS if there is a device, else the
+// software renderer.
 #pragma once
 #include <memory>
 #include <string>
@@ -9,10 +10,11 @@
 namespace fl {
 
 class D3d9Renderer;
+class MetalRenderer;
 
 class Display {
 public:
-    // `software` leaves Direct3D 9 out.
+    // `software` leaves Direct3D 9 and Metal out.
     Display(int width, int height, bool background, bool software);
     ~Display();
     Display(const Display&) = delete;
@@ -30,7 +32,9 @@ public:
 private:
     Window window_;
 #ifdef _WIN32
-    std::unique_ptr<D3d9Renderer> d3d9_;
+    std::unique_ptr<D3d9Renderer> card_;
+#elif defined(__APPLE__)
+    std::unique_ptr<MetalRenderer> card_;
 #endif
 };
 

@@ -1,4 +1,4 @@
-// What a renderer gets per frame. Both renderers (software and Direct3D 9) draw the same scene.
+// What a renderer gets per frame. All renderers (software, Direct3D 9, Metal) draw the same scene.
 #pragma once
 #include <cstddef>
 #include <cstdint>

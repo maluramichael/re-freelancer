@@ -1,12 +1,12 @@
 // Window and Direct3D 9, invisible: the window stays hidden and keys arrive as window messages (playbook section 22).
 #ifdef _WIN32
 #include <cstdio>
-#include <cstdlib>
 #include <string>
 
 #include "assets/material.h"
 #include "assets/model.h"
 #include "audio/mixer.h"
+#include "compare_pictures.h"
 #include "config/settings.h"
 #include "core/files.h"
 #include "data/install.h"
@@ -23,23 +23,11 @@
 
 namespace {
 
+using fl::test::Panel;
+using fl::test::share_off;
 using re::test::check;
 
 constexpr bool kHidden = true;  // background mode
-
-// Share of the pixels where one colour channel differs by more than `levels`.
-double share_off(const fl::Image& a, const fl::Image& b, int levels) {
-    if (a.pixels.size() != b.pixels.size() || a.pixels.empty()) return 1.0;
-    size_t different = 0;
-    for (size_t i = 0; i < a.pixels.size(); ++i)
-        for (int shift = 0; shift < 24; shift += 8)
-            if (std::abs(static_cast<int>((a.pixels[i] >> shift) & 255u) -
-                         static_cast<int>((b.pixels[i] >> shift) & 255u)) > levels) {
-                ++different;
-                break;
-            }
-    return static_cast<double>(different) / static_cast<double>(a.pixels.size());
-}
 
 // What a scene from the game data may differ by. Exact equality is out of reach with a perspective correct, bilinear
 // picture: the card interpolates and filters with its own arithmetic (docs/architecture.md, "Two renderers").
@@ -50,39 +38,6 @@ void check_nearly_equal(const fl::Image& card, const fl::Image& own) {
                   any * 100, more * 100, far_off * 100);
     check(any < 0.15 && more < 0.002 && far_off < 0.0001, text);
 }
-
-// Two triangles without any game data. Positions are pixels of a 256x256 picture, so both renderers compute the same
-// corners from them (identity view and projection).
-struct Box {
-    float left, top, right, bottom;
-};
-
-struct Panel {
-    std::vector<fl::Vertex> vertices;
-    std::vector<std::uint16_t> indices{0, 1, 2, 0, 2, 3};
-
-    Panel(const Box& box, float depth, float repeat = 1) {
-        const auto corner = [&](float x, float y, float u, float v) {
-            vertices.push_back({{x / 128 - 1, 1 - y / 128, depth}, {0, 0, 1}, 0xFFFFFFFFu, u, v});
-        };
-        corner(box.left, box.top, 0, 0);
-        corner(box.right, box.top, repeat, 0);
-        corner(box.right, box.bottom, repeat, repeat);
-        corner(box.left, box.bottom, 0, repeat);
-    }
-    fl::Draw draw(std::uint32_t color, const fl::Image* texture = nullptr) const {
-        fl::Draw out;
-        out.vertices = vertices.data();
-        out.vertex_count = vertices.size();
-        out.indices = indices.data();
-        out.index_count = indices.size();
-        out.texture = texture;
-        out.color = color;
-        out.two_sided = true;
-        out.prelit = true;  // no light: the colour as it is
-        return out;
-    }
-};
 
 }  // namespace
 

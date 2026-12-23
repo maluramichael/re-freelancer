@@ -22,6 +22,13 @@ if(WIN32)
   include(cmake/ReCheck.cmake)
 else()
   add_compile_options(-ffp-contract=off)  # same float results as MSVC x86
+  if(APPLE)  # render/metal_renderer.mm, with the flags of the C++ files: tools/check.sh turns AddressSanitizer on there
+    set(CMAKE_OBJCXX_FLAGS "${CMAKE_CXX_FLAGS}" CACHE STRING "Flags of Objective-C++" FORCE)
+    enable_language(OBJCXX)
+    set(CMAKE_OBJCXX_STANDARD 17)
+    set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+    set(CMAKE_OBJCXX_EXTENSIONS OFF)
+  endif()
 endif()
 
 # Shared code of the rebuilds: anvil (https://github.com/maluramichael/anvil), always on a fixed tag.

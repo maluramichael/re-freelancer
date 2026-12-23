@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "assets/model.h"
 #include "data/install.h"
 
 namespace fl {
@@ -22,6 +23,7 @@ struct GunLook {
     std::string connects = "hpconnect";  // its hardpoint that sits on the one of the ship, lower case
     std::string fires;                   // the motion of a shot, lower case, "" for none
     float turn_rate = 0;                 // radians per second
+    LodRanges lod_ranges;
 };
 
 // By lower-case nickname.

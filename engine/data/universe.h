@@ -47,6 +47,7 @@ struct Archetype {
     std::vector<DockPoint> docks;
     std::string opens;    // the motion of a jump gate
     std::string loadout;  // lower case
+    std::vector<float> lod_ranges;
 };
 
 // A place with rooms; the thing to dock at is the object of its system that names it in dock_with.

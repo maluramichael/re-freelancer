@@ -48,9 +48,16 @@ std::map<std::string, std::vector<std::string>> load_loadout_motions(const Insta
 
 std::map<std::string, GunLook> load_gun_looks(const Install& install) {
     std::map<std::string, GunLook> looks;
+    GunLook* last = nullptr;  // the [lod] sections after a gun name single parts of it
     for_sections(install, "equipment", [&](const IniSection& section) {
+        if (same_name(section.name, "lod")) {
+            if (last) last->lod_ranges[lower(text_value(section, "obj"))] = numbers(section, "LODranges");
+            return;
+        }
+        last = nullptr;
         if (!shoots(section)) return;
         GunLook look;
+        look.lod_ranges[""] = numbers(section, "LODranges");
         for (const IniEntry& entry : section.entries) {
             if (entry.values.empty()) continue;
             const std::string& text = entry.values[0].text;
@@ -60,7 +67,7 @@ std::map<std::string, GunLook> load_gun_looks(const Install& install) {
             if (same_name(entry.name, "use_animation")) look.fires = lower(text);
             if (same_name(entry.name, "turn_rate")) look.turn_rate = number(entry.values[0]) * 3.14159265f / 180;
         }
-        looks[lower(text_value(section, "nickname"))] = std::move(look);
+        last = &(looks[lower(text_value(section, "nickname"))] = std::move(look));
     });
     return looks;
 }

@@ -88,6 +88,7 @@ void read_equipment(const Install& install, LootTable& table) {
             const std::string material = text_value(section, "material_library");
             crate.model = model.empty() ? std::string() : resolve(install.data_dir, model);
             crate.material = material.empty() ? std::string() : resolve(install.data_dir, material);
+            crate.lod_ranges = numbers(section, "LODranges");
             table.crates[nickname] = crate;
             return;
         }

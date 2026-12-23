@@ -38,5 +38,7 @@ const IniEntry* find_entry(const IniSection& section, const char* name);
 std::string text_value(const IniSection& section, const char* name);
 // A value as a number, whether the file is binary or text. 0 for other text.
 float number(const IniValue& value);
+// All values of the first entry of that name, none if the section has no such entry.
+std::vector<float> numbers(const IniSection& section, const char* name);
 
 }  // namespace fl

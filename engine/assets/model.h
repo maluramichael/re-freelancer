@@ -27,6 +27,9 @@ struct ModelPart {
     std::string name;
     Mat4 transform;               // part space to model space, at rest
     std::vector<MeshRef> levels;  // levels of detail, the finest first; empty for parts without a surface
+    // Per level the depth up to which it is drawn, in metres at the game's own field of view. Beyond the last one the
+    // part is not drawn. Empty: always the finest.
+    std::vector<float> reach;
 };
 
 // A named place on a model where something is mounted or happens: guns, engines, docking points.
@@ -59,6 +62,20 @@ struct ModelPose {
 
 // Throws std::runtime_error on damaged data, or if a part refers to triangles outside its mesh.
 Model load_model(const Utf& utf);
+
+// The game's distances are meant for a camera that sees 70 degrees across a 4:3 picture: the tangent of half of that
+// width and of half the height.
+constexpr float kLodWidth = 0.700208f;
+constexpr float kLodHeight = kLodWidth * 3 / 4;
+
+// The "LODranges" the game data gives for a model, by lower-case part name; "" holds those of every other part.
+using LodRanges = std::map<std::string, std::vector<float>>;
+
+// Puts them over the model's own switch distances.
+void set_lod_ranges(Model& model, const LodRanges& ranges);
+
+// Which level of a part is drawn at this depth, -1 for none.
+int level_at(const ModelPart& part, float depth);
 
 // Part space to model space for every part of the model, in the order of the parts.
 std::vector<Mat4> pose_parts(const Model& model, const ModelPose& pose);

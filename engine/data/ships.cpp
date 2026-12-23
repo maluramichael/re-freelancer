@@ -19,6 +19,7 @@ ShipArch read_ship(const Install& install, const IniSection& section, const std:
     ShipArch ship;
     ship.nickname = nickname;
     ship.model = require_file(install, text_value(section, "DA_archetype"));
+    ship.lod_ranges = numbers(section, "LODranges");
     const std::string cockpit = text_value(section, "cockpit");
     if (!cockpit.empty()) ship.cockpit = resolve(install.data_dir, cockpit);
     for (const IniEntry& entry : section.entries)
@@ -33,6 +34,7 @@ std::unique_ptr<Asset> load_ship_asset(const ShipArch& ship) {
     const Utf utf = Utf::parse(read_file(ship.model));
     auto asset = std::make_unique<Asset>();
     asset->model = load_model(utf);
+    set_lod_ranges(asset->model, {{"", ship.lod_ranges}});
     asset->materials.add(utf);
     for (const std::string& path : ship.materials) asset->materials.add(Utf::parse(read_file(path)));
     return asset;

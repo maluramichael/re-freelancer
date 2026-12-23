@@ -22,6 +22,7 @@ std::unique_ptr<Asset> load_asset(const Install& install, const Archetype& arche
     const Utf model = open_utf(install, archetype.model);
     auto asset = std::make_unique<Asset>();
     asset->model = extension(lower(archetype.model)) == ".sph" ? load_sphere(model) : load_model(model);
+    set_lod_ranges(asset->model, {{"", archetype.lod_ranges}});
     asset->materials.add(model);
     for (const std::string& name : archetype.materials) asset->materials.add(open_utf(install, name));
     return asset;

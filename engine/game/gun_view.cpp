@@ -33,6 +33,7 @@ const GunView::Kind& GunView::kind(const std::string& weapon) {
         const Utf utf = Utf::parse(read_file(kind.look.model));
         auto asset = std::make_unique<Asset>();
         asset->model = load_model(utf);
+        set_lod_ranges(asset->model, kind.look.lod_ranges);
         asset->materials.add(utf);
         for (const std::string& path : kind.look.materials)
             if (!path.empty()) asset->materials.add(Utf::parse(read_file(path)));

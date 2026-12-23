@@ -2,6 +2,7 @@
 // begin_mission: the player orders only what a player can, nothing is set in the game.
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 #include <map>
 #include <set>
 #include <string>
@@ -53,13 +54,14 @@ void keep_books(const Autopilot& pilot) {
 // The bar of each base of the mission; at the arch of Ku07: bar, deck again, then out (the story hands out its scenes
 // in that order). Back on Ku06 one stays: the story ends there.
 std::string room_m09(const Autopilot& pilot) {
-    static bool seen_bar = false, back = false;
     const std::string& objective = pilot.story().objective();
     const std::string room = pilot.voyage.visit() ? pilot.voyage.visit()->room() : "";
     if (fl::same_name(pilot.voyage.docked(), "Ku07_02_Base")) {
-        if (fl::same_name(room, "Bar")) seen_bar = true;
-        if (seen_bar && fl::same_name(room, "Deck")) back = true;
-        return back ? "" : (seen_bar ? "Deck" : "Bar");
+        for (const std::string& trigger : fltest::waiting_triggers(pilot.story())) {
+            if (trigger == "lce_bar_Ku07_02") return "Bar";
+            if (trigger.rfind("lce_deck_Ku07_02", 0) == 0) return "Deck";
+        }
+        return "";
     }
     // back at the dragon base the mission ends on leaving the cityscape
     static bool seen_city = false;
@@ -72,10 +74,16 @@ std::string room_m09(const Autopilot& pilot) {
     return "";
 }
 
-// M10: the bar of each base, once (the scenes of the story are in the bars), then out again.
+// M10: the bar of each base, once (the scenes of the story are in the bars), then out again. In Kyoto the story waits
+// for the player to come into the bar: who stands there already since the mission before goes out and in again.
 std::string room_m10(const Autopilot& pilot) {
     static std::set<std::string> seen;
+    // The end: M11 is offered in the room behind the dock of the Osiris, and no door leads back to it.
+    if (fl::same_name(pilot.voyage.docked(), "Li04_06_base")) return "~";
     const std::string room = pilot.voyage.visit() ? pilot.voyage.visit()->room() : "";
+    if (fltest::waiting_triggers(pilot.story()).count("lce_barKu06_01") != 0 &&
+        fl::same_name(pilot.voyage.docked(), "Ku06_01_Base"))
+        return fl::same_name(room, "Bar") ? "Cityscape" : "Bar";
     if (fl::same_name(room, "Bar")) seen.insert(pilot.voyage.docked());
     return seen.count(pilot.voyage.docked()) ? "" : "Bar";
 }
@@ -123,6 +131,12 @@ const fl::Fighter* lost_guide(const Autopilot& pilot, float farther) {
     return lost ? guide : nullptr;
 }
 
+// M10's great battle at the start, the hardest place of that mission: fought in and out (draws_back).
+bool in_the_sigma_battle(const Autopilot& pilot) {
+    const std::string& objective = pilot.story().objective();
+    return pilot.story().name() == "M10" && (objective == "NNObj_23832" || objective == "NNObj_23833");
+}
+
 bool flees(const Autopilot& pilot) {
     keep_books(pilot);
     const std::string& objective = pilot.story().objective();
@@ -130,7 +144,7 @@ bool flees(const Autopilot& pilot) {
            (pilot.story().name() == "M09" &&
             (objective == "mlog_destroy_the_tekagi_patrol" || objective == "mlog_destroy_the_generators" ||
              objective == "mlog_dock_with_arch" || objective == "mlog_take_the_jumphole_back_to_ku06")) ||
-           lost_guide(pilot, 3000) || new_ship(pilot);
+           in_the_sigma_battle(pilot) || lost_guide(pilot, 3000) || new_ship(pilot);
 }
 
 bool waits_for(const Autopilot& pilot, const char* trigger) {
@@ -139,7 +153,6 @@ bool waits_for(const Autopilot& pilot, const char* trigger) {
     return false;
 }
 
-// Takes the hands off the mouse flight, as a player does before choosing a formation.
 // Flies from the nearest enemy; the allies, who cannot be sunk, have the fight to themselves.
 void run_away(Autopilot& pilot) {
     const fl::Battle& battle = pilot.voyage.skirmish().battle();
@@ -159,16 +172,40 @@ void stand_off(Autopilot& pilot, const std::string& ship, float distance) {
     pilot.fly_to_point(other->ship.position + away * distance, 300);
 }
 
+// The nearest of these ships that is still there, nullptr if none is.
+const fl::Fighter* nearest_of(const Autopilot& pilot, std::initializer_list<const char*> names) {
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    const fl::Fighter* nearest = nullptr;
+    for (const char* name : names) {
+        const fl::Fighter* ship = pilot.story().fleet().fighter(name);
+        if (ship && ship->alive &&
+            (!nearest || fl::length(ship->ship.position - at) < fl::length(nearest->ship.position - at)))
+            nearest = ship;
+    }
+    return nearest;
+}
+
+const fl::Fighter* platform_to_fight(const Autopilot& pilot) {
+    if (pilot.story().objective() != "destroy_platforms") return nullptr;
+    return nearest_of(pilot, {"hostile_platform1", "hostile_platform2"});
+}
+
 void fly_m08(Autopilot& pilot) {
     const fl::Story& story = pilot.story();
     const std::string& objective = story.objective();
     fl::Vec3 place;
+    // the first ship leaves the platforms to the allies
+    const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
+    const bool strong = own && own->spec.hull > 2500;
+    for (const int held_key : {kRightButton, fltest::kTab}) pilot.voyage.release(held_key);
     if (objective == "land" || objective == "path" || objective == "launch" || objective == "mark_ring" ||
         objective == "Follow" || objective == "goto_ku06" || objective == "return" || objective == "return2" ||
         objective == "land_end")
         pilot.order_to(story.objective_data()->target, kF3);
     else if (objective == "search" && pilot.objective_place(place))
         pilot.fly_to_point(place, 3000.0f);  // the allies take the escort on, the player stays back
+    else if (const fl::Fighter* platform = strong ? platform_to_fight(pilot) : nullptr)
+        pilot.attack_run(*platform);
     else if (objective == "destroy_platforms")
         stand_off(pilot, "Transport1", waits_for(pilot, "near_transport") ? 3000.0f : 5000.0f);
     else if (objective == "capture" || objective == "defend" || objective == "defend_transport") {
@@ -182,37 +219,32 @@ void fly_m08(Autopilot& pilot) {
         pilot.fly_to_point(place, 300.0f);
 }
 
-// Never stands still under fire: full thrust on a circle around that point.
-void circle(Autopilot& pilot, fl::Vec3 centre, float radius) {
-    const float angle = static_cast<float>(pilot.time) * 220.0f / radius;
-    const fl::Vec3 point = centre + fl::Vec3{std::cos(angle), 0.4f * std::sin(angle * 2.7f), std::sin(angle)} * radius;
-    pilot.fly_to_point(point, 0.0f);
-    pilot.voyage.press(fltest::kTab);
-}
-
-// The fight at the arch: circle Ozu, where the story fails the player who leaves him; for the generators go up to one
-// with the guns open and weave in front of it, and back to Ozu when the hull runs low.
+// The fight for the arch. The patrol: hunted near Ozu, whom the story does not let the player leave, and away from the
+// arch. Then the generators, one after the other.
 void fight_m09(Autopilot& pilot) {
     const fl::Story& story = pilot.story();
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    const bool patrol = story.objective() == "mlog_destroy_the_tekagi_patrol";
+    // Ozu calls after 30 seconds beyond 3000 m and gives up on the player after another 30; near him it starts again.
+    static double left = 0;
+    static bool home = false;
     const fl::Fighter* ozu = story.fleet().fighter("Ozu");
-    const fl::Fighter* target = nullptr;
-    if (story.objective() == "mlog_destroy_the_generators")
-        for (const char* name : {"generator_1", "generator_2", "generator_3", "generator_4"}) {
-            const fl::Fighter* generator = story.fleet().fighter(name);
-            if (!target && generator && generator->alive) target = generator;
-        }
-    const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
-    if (target && own && own->hull > own->spec.hull * 0.35f) {
-        const float far = fl::length(target->ship.position - pilot.voyage.space().ship().position);
-        // Guns open, never still: thrust in, then strafe from side to side in front of it.
-        pilot.fly_to_point(target->ship.position, 200.0f);
-        pilot.voyage.press(fltest::kTab);
-        const bool left = static_cast<int>(pilot.time * 2) % 2 == 0;
-        pilot.voyage.release(left ? 'D' : 'A');
-        pilot.voyage.press(left ? 'A' : 'D');
-        if (far < 700) pilot.voyage.press(kRightButton);
-    } else if (ozu)
-        circle(pilot, ozu->ship.position, 700.0f);
+    const float from_ozu = patrol && ozu ? fl::length(ozu->ship.position - at) : 0;
+    if (from_ozu < 2400) home = false;
+    if (from_ozu < 2900) left = pilot.time;
+    if (pilot.time - left > 25) home = true;
+    if (home) return pilot.fly_to_point(ozu->ship.position, 300.0f);
+    // on the way to the arch the story fails a player who comes near it before the patrol is gone
+    const fl::Fighter* arch = story.fleet().fighter("generator_1");
+    if (pilot.draws_back({patrol ? 40.0 : 60.0, 5000, patrol ? arch : nullptr})) return;
+    if (patrol) {
+        if (arch && fl::length(arch->ship.position - at) < 10500)
+            return pilot.fly_to_point(at + fl::normalize(at - arch->ship.position) * 3000, 300.0f);
+        pilot.voyage.skirmish().hunt(true);
+        return;
+    }
+    const fl::Fighter* target = nearest_of(pilot, {"generator_1", "generator_2", "generator_3", "generator_4"});
+    if (target) pilot.attack_run(*target);
 }
 
 void fly_m09(Autopilot& pilot) {
@@ -243,6 +275,10 @@ void fly_m10(Autopilot& pilot) {
     pilot.voyage.release(kRightButton);
     pilot.voyage.release('S');
     if (!pilot.story().formation().empty()) return;  // the mission has the ship follow somebody
+    if (in_the_sigma_battle(pilot)) {
+        if (pilot.draws_back({60, 5000, nullptr})) return;
+        if (pilot.nearest_enemy() < fltest::kDanger) return pilot.voyage.skirmish().hunt(true);
+    }
     if (const fl::Fighter* guide = lost_guide(pilot, 800)) {
         pilot.fly_to_point(guide->ship.position, 500.0f);
         return;
@@ -293,8 +329,7 @@ void fly_mission(const std::string& game_dir, const char* name) {
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
     const bool armed = std::string(name) != "M08";
-    if (armed)
-        fltest::buy_ship(install, texts, voyage, std::string(name) == "M09" ? fltest::kBestShip : fltest::kAnubis);
+    if (armed) fltest::buy_ship(install, texts, voyage, fltest::kHawkShip);
     voyage.begin_mission(name, nullptr);
     Autopilot pilot = mission_pilot(voyage, name);
     if (armed) {  // under the fire of capital ships and three fighters at once the kits are used early
@@ -312,6 +347,10 @@ void fly_mission(const std::string& game_dir, const char* name) {
 }
 
 }  // namespace
+
+fltest::Autopilot fltest::pilot_m08_m10(fl::Voyage& voyage) {
+    return mission_pilot(voyage, "m08");
+}
 
 FL_LONG_FLIGHT(data_story_m08_flown) {
     fly_mission(game_dir, "M08");

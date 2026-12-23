@@ -65,7 +65,9 @@ void Story::play_scenes() {
     for (size_t i = 0; i < scenes_.size(); ++i) {
         const RoomScene& scene = scenes_[i];
         if (scene.autoplay && !scene.offer && !scene.start.empty() && voyage_.visit() &&
-            same_name(scene.base, docked_) && !same_name(scene.room, room_) && !voyage_.visit()->go(scene.room)) {
+            same_name(scene.base, docked_) && !same_name(scene.room, room_) &&
+            // a counter in another room is no room of its own to wait for
+            (!voyage_.visit()->go(scene.room) || !same_name(voyage_.visit()->room(), scene.room))) {
             finish_scene(i);
             post(MissionEvent::Type::RoomExit, scene.room, scene.base);
             return;

@@ -7,6 +7,7 @@
 | [quellen.md](quellen.md) | vorhandene Arbeiten und ihre Lizenzen |
 | [original.md](original.md) | the original program: private Ghidra repository and findings (English) |
 | [loesungsweg.md](loesungsweg.md) | the way through all 13 story missions: goals, order, traps, known faults of the original, with evidence (English) |
+| [durchspielen.md](durchspielen.md) | the whole story flown in one run by the test pilot: route, ships, money, variants, what is simpler than in the original (English) |
 | [architecture.md](architecture.md) | Schichten und Datenfluss (englisch) |
 | [macos.md](macos.md) | native macOS build: build, run, test, known gaps (English) |
 | [installer.md](installer.md) | Setup: Ablauf, Spielordner, Testschalter, Release |
@@ -24,7 +25,7 @@ Die Wellen folgen der Reihenfolge, in der man das Spiel erlebt. Eine Welle ist f
 | 4 | Weltraum: Flug, Kamera, HUD, Kollision (SUR), Andocken, Handelsrouten, Sprungtore, Sonnen, Nebel, Asteroiden | Autopilot fliegt von einer Basis zur nächsten | fertig |
 | 5 | Basis: Räume, Szenenskripte (Lua 3.2), Figuren und Animationen, Gespräche, Handel, Spielstände | neues Spiel bis zum ersten Start ins All | offen |
 | 6 | Kampf: Waffen, KI, Effekte (ALE), Missionsablauf | erste Story-Mission mit dem Autopiloten ohne Hilfen | offen |
-| 7 und weiter | restliche Kampagne in Reihenfolge, freies Spiel | Autopilot bis zum Abspann | offen |
+| 7 und weiter | restliche Kampagne in Reihenfolge, freies Spiel | Autopilot bis zum Ende der letzten Mission in einem Lauf ([durchspielen.md](durchspielen.md)) | Kampagne und freies Spiel fertig, Abspann offen |
 
 Quer dazu, ab Welle 2: Setup, CI, Icon, `progress/features.txt` mit Fortschrittskurve, macOS-Build über `anvil::sdl`. Mehrspieler ist nicht Teil des Plans.
 

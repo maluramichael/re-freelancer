@@ -23,8 +23,8 @@ enum class Refusal {
     Missing,    // it is not in the hold, or there is nothing to take off
 };
 
-// The level the dealers' lists ask for. Assumed: it is the rank of the save plus one, so that a new player (rank 0)
-// can buy what the lists mark with level 1.
+// The level the dealers' lists ask for: the rank of the save. The guides' levels (mission 9 at level 16) are the ranks
+// the original counts up to at that point.
 int player_level(const PlayerState& player);
 
 // Our own wording.

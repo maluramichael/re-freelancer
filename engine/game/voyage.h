@@ -68,10 +68,14 @@ public:
     const PlayerState& player() const { return player_; }
     // A saved game: the ship is fitted as the save says (as the first mission has it if the save does not say).
     void set_player(PlayerState player);
+    // Goes on with a saved game: at the save point of its mission, else on the base of the save. A mission without a
+    // save point begins again, where it begins if it does not show the way there. Throws like resume_mission.
+    void load(const PlayerState& player, Mixer* mixer);
     // The ship of the player as the flight and the fight have it; call after the equipment or the ship changed.
     void refit();
     // The dealer of this room of the base, nullptr if it has none.
     Dealer* dealer() { return dealer_.get(); }
+    Trade* trade() { return trade_.get(); }  // the same for the trader
 
     // The job board of the bar one is in, nullptr elsewhere or if the base has none.
     JobBoard* board() { return board_.get(); }
@@ -142,7 +146,8 @@ private:
     void end_story();  // the last mission is over: free play
     void notify(const std::string& text);
     void draw_notice(Painter& painter) const;
-    void note_outcome();  // a finished mission pays its reward and goes into the save, once
+    void raise_rank(const std::string& mission);  // to what that part of the story gives, never down
+    void note_outcome();                          // a finished mission pays its reward and goes into the save, once
     std::string place_name(const std::string& base) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
     void draw_target(Painter& painter) const;

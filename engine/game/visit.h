@@ -26,30 +26,33 @@ public:
     void point(Point share);  // of the picture, 0..1 from the top left
     Step click(Point share);
     const std::string& room() const { return room_; }  // its nickname
+    // Where one stands: a counter in the room ("Trader" on a deck, the original's virtual rooms), or the room itself.
+    const std::string& place() const { return counter_.empty() ? room_ : counter_; }
     int chosen() const { return static_cast<int>(chosen_); }
     // Somebody to talk to in this room, a button of their own; another room forgets them.
     void set_people(const std::vector<std::string>& names);
     const std::string& person() const { return person_; }  // of the last Step::Person
-    bool go(const std::string& room);                      // false if it cannot be entered
-    // The buttons in their order (digit keys from '1'): the room each leads to, "" launches, "@name" a person.
+    bool go(const std::string& place);                     // a room or a counter; false if it cannot be entered
+    // The buttons in their order (digit keys from '1'): the place each leads to, "" launches, "@name" a person.
     std::vector<std::string> buttons() const;
 
 private:
     struct Button {
-        std::string room;  // "" launches
+        std::string place;  // a room or a counter in one, "" launches
         std::string label;
         std::string person;
     };
-    void enter(const Room& room);
+    void enter(const Room& room, const std::string& counter = "");
+    const Room* room_with(const std::string& counter) const;  // nullptr if no room of the base has it
     Step take(size_t index);
     int button_at(Point share) const;
-    Box place(size_t index) const;  // in shares of the picture
+    Box box_of(size_t index) const;  // in shares of the picture
 
     Install install_;
     std::string base_;
     bool german_;
     BaseRooms rooms_;
-    std::string room_;
+    std::string room_, counter_;
     std::unique_ptr<RoomView> view_;
     std::vector<Button> buttons_;
     size_t chosen_ = 0;

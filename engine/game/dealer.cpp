@@ -119,6 +119,12 @@ void Dealer::act(PlayerState& player, const Line& line, int amount) {
     message_ = refusal_text(result, german_);
 }
 
+std::string Dealer::item(const PlayerState& player) const {
+    const std::vector<Line> shown = lines(active_, player);
+    const auto row = static_cast<size_t>(chosen_[active_]);
+    return row < shown.size() ? shown[row].item : "";
+}
+
 bool Dealer::press(int code, PlayerState& player) {
     const bool equipment = stock_.kind == Kind::Equipment;
     if (code == kTab && equipment) {

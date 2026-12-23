@@ -1,5 +1,6 @@
 // The first story missions played by our autopilot (tests/story_pilot.h) from "New game" to their success. If the ship
 // is destroyed, the game goes back to the mission's save point, as for a player.
+#include <algorithm>
 #include <cstdio>
 #include <set>
 #include <string>
@@ -9,6 +10,7 @@
 #include "data/install.h"
 #include "data/save.h"
 #include "data/texts.h"
+#include "game/visit.h"
 #include "game/voyage.h"
 #include "re/test.h"
 #include "story_pilot.h"
@@ -116,6 +118,10 @@ Autopilot story_pilot(fl::Voyage& voyage) {
 }
 
 }  // namespace
+
+fltest::Autopilot fltest::pilot_m01_m02(fl::Voyage& voyage) {
+    return story_pilot(voyage);
+}
 
 RE_TEST_DATA(data_story_first_mission_flown) {
     const fl::Install install = fl::open_install(game_dir);
@@ -262,4 +268,56 @@ RE_TEST_DATA(data_story_goes_on_from_a_save_point) {
     check(fl::same_name(voyage.docked(), "Li01_02_Base"), "docked at the second base: " + voyage.docked());
     check(last.done == std::vector<std::string>{"M01a"} && last.mission.empty() && last.resume.empty(),
           "the save now says the mission is done");
+}
+
+// The ranks the original gives on the way through the story (docs/original.md); they open the dealers' goods.
+RE_TEST(story_rank_follows_the_missions) {
+    int before = 0;
+    for (std::string mission = "M01a"; !mission.empty(); mission = fl::next_mission(mission)) {
+        check(fl::rank_in_mission(mission) >= before, "never down, " + mission);
+        before = fl::rank_in_mission(mission);
+    }
+    check(fl::rank_in_mission("M01a") == 0 && fl::rank_in_mission("m03") == 5 && before == 17, "start, M03, end");
+    check(fl::rank_in_mission("") == 18, "after the story");
+}
+
+// On some bases the dealers have no room of their own: counters on the deck lead to them (virtual rooms).
+RE_TEST_DATA(data_a_deck_leads_to_its_counters) {
+    fl::Visit visit(fl::open_install(game_dir), "Ku05_01_base", kEnglish);
+    for (const char* counter : {"Trader", "Equipment", "ShipDealer"}) {
+        const std::vector<std::string> buttons = visit.buttons();
+        check(std::any_of(buttons.begin(), buttons.end(),
+                          [&](const std::string& place) { return fl::same_name(place, counter); }),
+              std::string("a button to ") + counter);
+        check(visit.go(counter) && fl::same_name(visit.place(), counter), std::string("at ") + counter);
+    }
+}
+
+// Saved between two missions, on a base where the next one is not offered: M12 shows no way to its offer, so the game
+// goes on where the mission begins instead of waiting on the old base for ever.
+RE_TEST_DATA(data_story_load_begins_where_the_mission_does) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage fresh(install, texts, kEnglish), loaded(install, texts, kEnglish);
+    fresh.begin_mission("M12", nullptr);
+    fl::PlayerState player = fresh.player();
+    player.mission = "M12";
+    player.base = "Li04_06_base";
+    loaded.load(player, nullptr);
+    check(!fresh.docked().empty() && loaded.docked() == fresh.docked(), "on " + loaded.docked());
+    check(loaded.space().sector().system == fresh.space().sector().system, "in " + loaded.space().sector().system);
+}
+
+// A save point in another system than the mission's beginning: the player is out there and not on the first base.
+RE_TEST_DATA(data_story_load_in_another_system_is_in_space) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kEnglish);
+    fl::PlayerState player = voyage.player();
+    player.mission = "M12";
+    player.resume = "key_to_core";
+    player.base = "St02_01_base";
+    voyage.load(player, nullptr);
+    check(voyage.docked().empty() && !voyage.visit(), "in space, not on " + voyage.docked());
+    check(fl::same_name(voyage.space().sector().system, "St02c"), "in " + voyage.space().sector().system);
 }

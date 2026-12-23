@@ -25,6 +25,9 @@ class Voyage;
 
 // The story missions in the order the game plays them; "" after the last.
 std::string next_mission(const std::string& name);
+// The rank a player has while that mission runs, the highest one of the story for "" (it is over). The original raises
+// the rank by one at fixed steps of the story (content.dll 0x06f47a30, docs/original.md).
+int rank_in_mission(const std::string& name);
 
 // A dialog window over the game; it stands still while one is open.
 struct StoryPopup {
@@ -48,6 +51,7 @@ public:
     bool restore(const std::string& trigger);
     std::string system_of(const std::string& trigger) const;  // where a trigger waits, "" if it does not say
     std::string start_system() const;  // where the player is when it begins, "" if the mission does not say
+    std::string offer_system() const;  // to which it shows the way from the start on, "" if it shows none
     // The base the player begins on when the mission's first wait is for a base or a room, "" if it begins in space.
     // `room` is the room that wait names, "" if it names none.
     std::string start_base(std::string& room) const;

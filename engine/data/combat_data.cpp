@@ -1,6 +1,7 @@
 #include "data/combat_data.h"
 
 #include <algorithm>
+#include <memory>
 #include <set>
 #include <stdexcept>
 
@@ -156,7 +157,8 @@ void Armory::read_ships() {
     });
     listed_sections(install_, "solar", [this](const IniSection& section) {
         if (same_name(section.name, "Solar") && read_number(section, "hit_pts") > 0)
-            solars_[nickname_of(section)] = {read_number(section, "hit_pts"), read_number(section, "solar_radius")};
+            solars_[nickname_of(section)] = {read_number(section, "hit_pts"), read_number(section, "solar_radius"),
+                                             text_value(section, "DA_archetype")};
     });
     listed_sections(install_, "explosions", [this](const IniSection& section) {
         const std::string effect = text_value(section, "effect");
@@ -186,8 +188,9 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
     Vec3 center;
     float radius = 0;
     model_bounds(model, center, radius);
-    // ponytail: one ball a bit smaller than the box around the model; the .sur hulls when shots must be exact.
+    // ponytail: for the small ships one ball a bit smaller than the box around the model.
     if (radius > 0) spec.radius = radius * 0.7f;
+    shape(spec);
     for (const Fitting& fitting : fittings) {
         if (fitting.cargo) {
             carry(spec, fitting);
@@ -246,14 +249,41 @@ ShipSpec Armory::fitted(const std::string& arch, const std::vector<Mounted>& mou
     return spec;
 }
 
+void Armory::shape(ShipSpec& spec) const {
+    std::string model;
+    if (spec.type == "solar") {
+        const auto found = solars_.find(spec.arch);
+        if (found != solars_.end() && !found->second.model.empty())
+            model = resolve(install_.data_dir, found->second.model);
+    } else if (spec.type == "gunboat" || spec.type == "cruiser" || spec.type == "capital") {
+        model = find_ship(install_, spec.arch).model;
+    }
+    if (!model.empty()) spec.solids = hulls_beside(model);
+}
+
+// The .sur has the name of the model. nullptr if there is none.
+std::shared_ptr<const std::vector<Solid>> Armory::hulls_beside(const std::string& model_path) const {
+    const auto known = hulls_.find(model_path);
+    if (known != hulls_.end()) return known->second;
+    std::shared_ptr<const std::vector<Solid>>& kept = hulls_[model_path];
+    const size_t name = model_path.find_last_of("/\\") + 1;
+    const std::string sur =
+        resolve(model_path.substr(0, name), model_path.substr(name, model_path.find_last_of('.') - name) + ".sur");
+    if (sur.empty()) return kept;
+    std::vector<Solid> solids = load_solids(sur, load_model(Utf::parse(read_file(model_path))));
+    if (!solids.empty()) kept = std::make_shared<const std::vector<Solid>>(std::move(solids));
+    return kept;
+}
+
 bool Armory::solar_spec(const std::string& arch, const std::string& loadout, ShipSpec& out) const {
     const auto found = solars_.find(lower(arch));
     if (found == solars_.end()) return false;
     out = ShipSpec();
     out.arch = found->first;
-    out.hull = found->second.first;
+    out.hull = found->second.hull;
     out.type = "solar";
-    out.radius = std::max(10.0f, found->second.second * 0.5f);
+    shape(out);
+    out.radius = std::max(10.0f, found->second.radius * 0.5f);
     const auto fittings = loadouts_.find(lower(loadout));
     if (fittings != loadouts_.end())
         for (const Fitting& fitting : fittings->second)

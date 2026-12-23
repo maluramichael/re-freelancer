@@ -391,6 +391,7 @@ RE_TEST_DATA(data_a_bought_ship_flies) {
     if (!found) return;
     fl::PlayerState player = voyage.player();
     player.money = 10000000;
+    player.rank = 1;  // a new game has 0, the story raises it after its first mission
     check(fl::buy_ship(player, catalog, offers, found->package) == fl::Refusal::None, "bought");
     const fl::Package& package = catalog.packages.at(found->package);
     voyage.launch(base);

@@ -1,4 +1,5 @@
 // M11 to M13, the end of the story: first through the stand-in (tests/mission_player.h), then flown by the autopilot.
+#include <cmath>
 #include <map>
 #include <memory>
 #include <set>
@@ -37,7 +38,8 @@ std::string wanted_room(const Autopilot& pilot) {
     }
     const std::string& room = pilot.voyage.visit()->room();
     if (name == "M11") {  // the offer is made in a room that no door leads to; once it is taken one stands on the deck
-        if (fl::same_name(base, "Li04_06_base")) return fl::same_name(room, "Deck2") ? "~" : "";
+        if (fl::same_name(base, "Li04_06_base"))
+            return fl::same_name(room, "Deck2") || waiting_triggers(pilot.story()).count("bse_Osiris") ? "~" : "";
         return "";
     }
     if (name == "M13" && fl::same_name(base, "st01_01_base")) {
@@ -64,11 +66,14 @@ const fl::Fighter* capital(const Autopilot& pilot) {
     if (objective == "destroy_generators") prefix = "dyson_generator";
     if (objective == "destroy_generators_again") prefix = "final_generator";
     if (prefix.empty()) return nullptr;
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    const fl::Fighter* nearest = nullptr;
     for (const std::string& name : pilot.story().fleet().names()) {
         const fl::Fighter* ship = pilot.story().fleet().fighter(name);
-        if (name.rfind(prefix, 0) == 0 && ship->alive) return ship;
+        if (name.rfind(prefix, 0) != 0 || !ship->alive) continue;
+        if (!nearest || fl::length(ship->ship.position - at) < fl::length(nearest->ship.position - at)) nearest = ship;
     }
-    return nullptr;
+    return nearest;
 }
 
 constexpr float kGunRange = 1200;
@@ -115,6 +120,12 @@ bool stays_with_walker(const std::string& objective) {
     return objective == "mlog_13" || objective == "mlog_20" || objective == "mlog_16";
 }
 
+// The last stand in Li05 (M11) lasts two minutes whatever the player does, and the nomads who come for the player are
+// replaced without end: one draws back from them to recharge instead of fighting on.
+bool holds_out(const Autopilot& pilot) {
+    return pilot.story().name() == "M11" && pilot.story().objective() == "mlog_16";
+}
+
 // The generators of the lair (M12) can only be hurt once King has said so, half a minute after the nomads have come.
 // Until then the ship stays out of their reach: whoever fights them there has used up the batteries before it begins.
 bool too_early(const Autopilot& pilot) {
@@ -137,23 +148,29 @@ bool escaping(const Autopilot& pilot) {
             objective == "mlog_dock_with_jumphole" || at_the_end(pilot));
 }
 
-// Ways around the lair (M12), where the straight line runs into its walls: from the last shield generator to the
-// airlock out to the west, up and over to the mark; from the lower airlock to the jump hole first straight on down, far
-// enough that the cruise engine starts at once. Returns false when the ship is past the way.
+// The straight line from one side of the lair (M12) to the other runs into its walls: first outwards and up, then over
+// the top until the ship is above the place. Returns false when it is.
+bool over_the_lair(Autopilot& pilot, const fl::Vec3& place, float near) {
+    constexpr fl::Vec3 kMiddle{-1377, 0, -1234};
+    constexpr float kRoof = 400;
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    if (std::hypot(at.x - place.x, at.z - place.z) < near) return false;
+    const fl::Vec3 aside{at.x - kMiddle.x, 0, at.z - kMiddle.z};
+    const fl::Vec3 up = fl::length(aside) > 1 ? kMiddle + fl::normalize(aside) * 1900 : at;
+    pilot.fly_to_point(at.y < kRoof ? fl::Vec3{up.x, kRoof + 200, up.z} : fl::Vec3{place.x, kRoof + 200, place.z}, 100);
+    return true;
+}
+
+// From the last shield generator over the lair to the airlock; from the lower airlock to the jump hole first straight
+// on down, far enough that the cruise engine starts at once. Returns false when the ship is past the way.
 bool round_the_lair(Autopilot& pilot) {
-    static constexpr fl::Vec3 kWay[] = {{-2300, 100, -2600}, {-2400, 1200, -2400}, {-1377, 1200, -1234}};
     const fl::Vec3 at = pilot.voyage.space().ship().position;
     if (escaping(pilot)) {
         if (at.y < -900 || fl::length(at - fl::Vec3{-1373, -158, -1237}) > 1200) return false;
         pilot.fly_to_point({-1373, -5000, -1237}, 100);
         return true;
     }
-    if (pilot.story().objective() != "mlog_above_the_airlock") return false;
-    size_t& next = pilot.way;
-    while (next < std::size(kWay) && fl::length(kWay[next] - at) < 250) ++next;
-    if (next == std::size(kWay)) return false;
-    pilot.fly_to_point(kWay[next], 100);
-    return true;
+    return pilot.story().objective() == "mlog_above_the_airlock" && over_the_lair(pilot, {-1377, 0, -1234}, 300);
 }
 
 // At it with the guns open, weaving from side to side so as not to stand still.
@@ -226,11 +243,60 @@ void to_the_objective(Autopilot& pilot) {
     }
 }
 
-void fly(Autopilot& pilot, bool stuck) {
-    for (const int held : {fltest::kRightButton, static_cast<int>('A'), static_cast<int>('D')})
-        pilot.voyage.release(held);
-    if (stuck && on_the_way_to_the_capital(pilot)) return back_away(pilot);
-    if (const fl::Fighter* ship = capital(pilot)) return attack(pilot, *ship);
+// The generators of the lair (M12) stand among up to fifty nomads, and each one takes a whole charge of the guns. The
+// nomads keep to their zones and their reserves are finite: the wing thins them out while the ship waits out of reach.
+// It goes in when few are left at the nearest generator, and out again to recharge when shield and batteries run low.
+constexpr fl::Vec3 kOutOfReach{-3090, 3640, 790};
+
+struct Siege {
+    int losses = -1;  // when it began
+    double begun = 0, out_since = 0;
+    bool out = false;
+
+    bool waits(const Autopilot& pilot);
+    bool too_late(const Autopilot& pilot) const;
+};
+
+int enemies_around(const Autopilot& pilot, const fl::Vec3& place) {
+    const fl::Battle& battle = pilot.voyage.skirmish().battle();
+    int count = 0;
+    for (const auto& entry : battle.fighters())
+        count += entry.second.alive && entry.second.spec.type != "solar" &&
+                 battle.hostile(pilot.voyage.skirmish().player(), entry.first) &&
+                 fl::length(entry.second.ship.position - place) < 1500;
+    return count;
+}
+
+bool Siege::waits(const Autopilot& pilot) {
+    constexpr double kAtLeast = 110, kAtMost = 210, kRecharge = 30;
+    constexpr int kReserve = 10, kFew = 3;
+    const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
+    const fl::Fighter* generator = capital(pilot);
+    if (!own || !generator) return false;
+    if (losses != pilot.voyage.losses()) *this = {pilot.voyage.losses(), pilot.time, 0, false};
+    const double lasts = pilot.time - begun;
+    if (lasts < kAtLeast) return true;
+    if (!out && own->shield <= 0 && own->batteries <= kReserve) {
+        out = true;
+        out_since = pilot.time;
+    }
+    if (own->shield >= own->spec.shield.capacity * 0.95f || pilot.time - out_since > kRecharge) out = false;
+    if (out) return true;
+    const bool on_the_way = fl::length(generator->ship.position - own->ship.position) > 3000;
+    return on_the_way && lasts < kAtMost && enemies_around(pilot, generator->ship.position) > kFew;
+}
+
+// Ten minutes after the launch the lair collapses. The game saves on the way in, and from there the way out takes a
+// minute and a half: a player who hears that this is no longer left loads the save from the start of the mission.
+bool Siege::too_late(const Autopilot& pilot) const {
+    const std::string& objective = pilot.story().objective();
+    return losses == pilot.voyage.losses() && pilot.time - begun > 385 &&
+           (objective == "mlog_destroy_the_shield" || objective == "mlog_above_the_airlock" ||
+            objective == "mlog_goto_the_airlock");
+}
+
+// Nothing to be shot at: on along the way of the mission.
+void travel(Autopilot& pilot) {
     if (too_early(pilot)) return pilot.fly_to_point({-5920, 9595, 4138}, 100);  // back to where the flight began
     if (pilot.flees(pilot) && !escaping(pilot)) return back_away(pilot);
     if (pilot.voyage.space().current_order() == fl::Order::Dock) return pilot.hands_off();  // the game docks us
@@ -254,16 +320,37 @@ void fly(Autopilot& pilot, bool stuck) {
     if (!to_a_ship_or_the_sphere(pilot)) to_the_objective(pilot);
 }
 
+void fly(Autopilot& pilot, bool stuck, Siege& siege) {
+    for (const int held : {fltest::kRightButton, static_cast<int>('A'), static_cast<int>('D')})
+        pilot.voyage.release(held);
+    if (stuck && on_the_way_to_the_capital(pilot)) return back_away(pilot);
+    if (holds_out(pilot)) {
+        if (pilot.draws_back({40, 6000, nullptr})) return;
+        if (pilot.nearest_enemy() < fltest::kDanger) return pilot.voyage.skirmish().hunt(true);
+    }
+    const std::string objective = pilot.story().objective();
+    if (objective == "mlog_mission_accept") siege.losses = -1;  // the mission begins (again)
+    if (objective == "mlog_destroy_the_shield" && siege.waits(pilot)) return pilot.fly_to_point(kOutOfReach, 100);
+    if (pilot.reload && siege.too_late(pilot) && pilot.reload()) return;
+    if (const fl::Fighter* ship = capital(pilot)) {
+        if (pilot.story().name() == "M12" && over_the_lair(pilot, ship->ship.position, kGunRange)) return;
+        return attack(pilot, *ship);
+    }
+    travel(pilot);
+}
+
 Autopilot m11_pilot(fl::Voyage& voyage) {
     Autopilot pilot(voyage);
     pilot.pictures = "m11";
     pilot.room = wanted_room;
     pilot.talks = talks;
+    pilot.keeps_up = true;
     const auto unstick = std::make_shared<Unstick>();
+    const auto siege = std::make_shared<Siege>();
     pilot.flees = [unstick](const Autopilot& at) {
-        return (*unstick)(at) || escaping(at) || capital(at) || too_early(at);
+        return (*unstick)(at) || escaping(at) || capital(at) || too_early(at) || holds_out(at);
     };
-    pilot.flight = [unstick](Autopilot& own) { fly(own, own.time < unstick->until); };
+    pilot.flight = [unstick, siege](Autopilot& own) { fly(own, own.time < unstick->until, *siege); };
     return pilot;
 }
 
@@ -313,6 +400,10 @@ void fly_mission(const std::string& game_dir, const char* name) {
 }
 
 }  // namespace
+
+fltest::Autopilot fltest::pilot_m11_m13(fl::Voyage& voyage) {
+    return m11_pilot(voyage);
+}
 
 // Lost after M12's save point, the game is back where it saved: the same triggers wait and the same ships are there,
 // not only the trigger the save names. From there the mission is still flown to its success.

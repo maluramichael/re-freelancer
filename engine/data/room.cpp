@@ -43,8 +43,8 @@ void take_section(Room& room, const IniSection& section) {
     } else if (same_name(section.name, "Camera")) {
         room.camera = text_value(section, "name");
     } else if (same_name(section.name, "Hotspot")) {
-        room.hotspots.push_back(
-            {text_value(section, "name"), text_value(section, "behavior"), text_value(section, "room_switch")});
+        room.hotspots.push_back({text_value(section, "name"), text_value(section, "behavior"),
+                                 text_value(section, "room_switch"), text_value(section, "set_virtual_room")});
     }
 }
 

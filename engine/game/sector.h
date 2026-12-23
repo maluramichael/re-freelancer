@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "assets/solid.h"
 #include "core/math.h"
 #include "data/fields.h"
 #include "data/install.h"
@@ -12,17 +13,6 @@
 #include "data/universe.h"
 
 namespace fl {
-
-// A convex collision shape as planes: a point is inside if dot(normal, p) <= offset for all of them.
-struct Solid {
-    struct Plane {
-        Vec3 normal;
-        float offset = 0;
-    };
-    std::vector<Plane> planes;
-    Vec3 center;
-    float radius = 0;
-};
 
 constexpr const char* kWaypoint = "WAYPOINT";  // nickname and type of the place a job leads to
 

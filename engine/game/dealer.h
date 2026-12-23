@@ -32,6 +32,7 @@ public:
     bool click(Point share, PlayerState& player);
     void draw(Painter& painter, const PlayerState& player) const;
     int chosen() const { return chosen_[active_]; }
+    std::string item(const PlayerState& player) const;  // what the chosen line of the list in use is, "" if empty
     Kind kind() const { return stock_.kind; }
     const std::string& message() const { return message_; }  // why the last thing did not work, "" if it did
 

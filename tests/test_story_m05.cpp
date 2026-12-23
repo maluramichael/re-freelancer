@@ -72,24 +72,8 @@ RE_TEST_DATA(data_story_m07_stand_in) {
 
 namespace {
 
+using fltest::gate_towards;
 using fltest::kF3;
-
-// The gate to take in `from` to come towards `to`: found by walking the jump gates of the systems.
-std::string gate_towards(const fl::Install& install, const std::string& from, const std::string& to) {
-    std::map<std::string, std::string> first_gate;  // system reached -> the gate to take in `from`
-    std::vector<std::string> queue{from};
-    first_gate[fl::lower(from)] = "";
-    for (size_t i = 0; i < queue.size(); ++i) {
-        for (const fl::SystemObject& object : fl::load_system(install, queue[i]).objects) {
-            const std::string next = fl::lower(object.goto_system);
-            if (object.goto_system.empty() || first_gate.count(next)) continue;
-            first_gate[next] = queue[i] == from ? object.nickname : first_gate[fl::lower(queue[i])];
-            queue.push_back(object.goto_system);
-        }
-    }
-    const auto found = first_gate.find(fl::lower(to));
-    return found == first_gate.end() ? "" : found->second;
-}
 
 // Flies where the objective says: to a thing of the system (a ring, a gate, a base), through the gates to another
 // system, to a ship or a marker.
@@ -97,8 +81,6 @@ std::string gate_towards(const fl::Install& install, const std::string& from, co
 // without a place: the last place stays the goal.
 struct Course {
     fl::Vec3 goal;
-    std::string objective;  // the last that was flown for, and since when
-    double since = 0;
     // The ring that is being flown through: the point beyond it, until when the way through goes on whatever the
     // objective says (it counts a ring as passed before the ship is through it).
     struct Carry {
@@ -115,6 +97,12 @@ bool racing(const Autopilot& pilot) {
     if (pilot.story().name() != "M06" || objective.rfind("mlog_", 0) != 0) return false;
     const int number = std::atoi(objective.c_str() + 5);
     return number >= 3 && number <= 21;
+}
+
+// The rival's friends have come and one of them is the nearest enemy. Before that a shot at anybody ends the race.
+bool rivals_attack(const Autopilot& pilot) {
+    const int enemy = pilot.voyage.skirmish().battle().nearest_enemy(pilot.voyage.skirmish().player());
+    return enemy && pilot.nearest_enemy() < 1200 && pilot.story().fleet().name(enemy).rfind("dexboy", 0) == 0;
 }
 
 // The ambush of M06 has begun: its ships drop their cloak and go for whoever is nearest, and that is the player.
@@ -143,7 +131,14 @@ bool fleeing(const Autopilot& pilot) {
     const std::string& objective = pilot.story().objective();
     if (ambushed(pilot)) return true;
     return objective == "mlog_22835" || objective == "mlog_22850" || objective == "mlog_22910" ||
-           objective == "mlog_22880" || objective == "nn_gonav1" || objective == "nn_killhostiles" || racing(pilot);
+           objective == "mlog_22880" || objective == "nn_gonav1" || objective == "nn_killhostiles" ||
+           // Tau-31: a battleship with gunboats waits at the lane, everybody runs for the broken one
+           objective == "mlog_take_the_tradelane_to_the_tau29_gate" || objective == "mlog_fly_to_the_tradelane" ||
+           // the friends wait there, the two gunboats at the broken lane may live
+           objective == "mlog_meet_up_with_the_others_at_the_tau29_hole" ||
+           objective == "mlog_take_the_jumphole_to_tau29" ||
+           // the rival cheats once the player leads: then his friends are shot at like anybody else
+           (racing(pilot) && !rivals_attack(pilot));
 }
 
 // While the friends fight: stay with them. Later the way leads on.
@@ -182,6 +177,10 @@ fl::Vec3 ring_goal(fl::Vec3 own, const fl::Thing& ring, bool& through) {
     const fl::Vec3 from = own - ring.object.position;
     const float along = fl::dot(from, axis), side = along < 0 ? -1.0f : 1.0f;
     const float off_axis = fl::length(from - axis * along);
+    if (off_axis < std::fabs(along) * 0.6f) {  // it lies ahead well enough: through its middle without a stop
+        through = true;
+        return ring.object.position - fl::normalize(from) * kThrough;
+    }
     through = off_axis <= kOnAxis && std::fabs(along) <= kFront + 100;
     return ring.object.position + axis * (side * (through ? -kThrough : kFront));
 }
@@ -195,14 +194,19 @@ bool thing_place(const Autopilot& pilot, const fl::MissionObjective& data, fl::V
     return true;
 }
 
-// The race is started by the one who counts down: whoever flies before is out.
-bool held_back(const Autopilot& pilot, Course& course) {
-    constexpr double kCountdown = 8;
-    if (pilot.story().objective() != course.objective) {
-        course.objective = pilot.story().objective();
-        course.since = pilot.time;
-    }
-    return pilot.story().name() == "M06" && course.objective == "mlog_3" && pilot.time - course.since < kCountdown;
+// The race is started by the one who counts down: whoever flies before is out. After a lost first race the mission
+// takes the ship back to the start by itself, for the second one.
+bool held_back(Autopilot& pilot) {
+    if (pilot.story().name() != "M06") return false;
+    const std::set<std::string> waiting = fltest::waiting_triggers(pilot.story());
+    bool hold = false;
+    for (const char* back :
+         {"tm_playerstops", "tm_P1_fliesback", "tm_reset_thn2", "tm_reset_thn3", "tm_cuttodex", "dst_dexstart"})
+        hold = hold || waiting.count(back);
+    if (waiting.count("dst_jumpthegun") || waiting.count("dst_jumpthegunfail"))
+        hold = hold || fl::length(pilot.voyage.space().ship().position - fl::Vec3{-10880, 0, -11443}) < 100;
+    if (hold) pilot.hands_off();
+    return hold;
 }
 
 constexpr double kCarry = 5;
@@ -277,7 +281,7 @@ bool go_to_objective(Autopilot& pilot, const fl::Install& install, Course& cours
         pilot.order_to(data->target, kF3);
         return true;
     }
-    if (held_back(pilot, course)) return true;
+    if (held_back(pilot)) return true;
     if (keeps_through(pilot, course)) return true;
     float arrive = data->kind == "navmarker" ? kMarker : 300.0f;
     if (pilot.objective_place(place)) goal = place;
@@ -300,6 +304,9 @@ std::string wanted_room(const Autopilot& pilot) {
         return objective == "path" ? "Bar" : "";
     if (story.name() == "M05" && fl::same_name(pilot.voyage.docked(), "Br04_01_Base") && objective == "mlog_1")
         return "Equipment";
+    if (story.name() == "M05" && fl::same_name(pilot.voyage.docked(), "Br04_01_Base") &&
+        fltest::waiting_triggers(story).count("mission_succeed"))  // the end: in to Tobias and out again
+        return fl::same_name(pilot.voyage.visit()->room(), "Equipment") ? "Bar" : "Equipment";
     if (story.name() == "M06" && fl::same_name(pilot.voyage.docked(), "Br05_01_Base") && objective == "mlog_54755")
         return "Bar";
     if (story.name() == "M07" && fl::same_name(pilot.voyage.docked(), "Br04_01_Base") && objective.empty())
@@ -335,6 +342,10 @@ void fly_mission(const std::string& game_dir, const std::string& name, const std
 }
 
 }  // namespace
+
+fltest::Autopilot fltest::pilot_m05_m07(fl::Voyage& voyage, const fl::Install& install) {
+    return story_pilot(voyage, install);
+}
 
 FL_LONG_FLIGHT(data_story_m05_flown) {
     fly_mission(game_dir, "M05", "Br04_01_Base");

@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 
 #include "core/bmp.h"
 #include "core/text.h"
 #include "data/dealer.h"
 #include "data/save.h"
+#include "data/universe.h"
 #include "game/combat_pilot.h"
 #include "platform/text.h"
 #include "re/test.h"
@@ -31,7 +33,7 @@ void Autopilot::on_base() {
     const std::vector<std::string> buttons = voyage.visit()->buttons();
     for (size_t i = 0; i < buttons.size(); ++i) {
         const bool person = talk && !buttons[i].empty() && buttons[i][0] == '@';
-        const bool here = fl::same_name(voyage.visit()->room(), wanted);
+        const bool here = fl::same_name(voyage.visit()->place(), wanted);
         if (person || (!here && fl::same_name(buttons[i], wanted))) {
             voyage.press('1' + static_cast<int>(i));
             return;
@@ -139,6 +141,60 @@ void Autopilot::break_the_circle() {
     aside_until = time + kBreak;
 }
 
+bool Autopilot::draws_back(const Retreat& how) {
+    constexpr float kChase = 1500;
+    const fl::Battle& battle = voyage.skirmish().battle();
+    const fl::Fighter* own = battle.find(voyage.skirmish().player());
+    if (!own) return false;
+    if (back_losses != voyage.losses()) {
+        back_losses = voyage.losses();
+        back_kits = own->repairs;
+        back_out = back_chased = false;
+    }
+    const fl::Fighter* enemy = battle.find(battle.nearest_enemy(voyage.skirmish().player()));
+    const fl::Vec3 at = own->ship.position;
+    back_kits = std::max(back_kits, own->repairs);
+    const int spent = std::min(8, std::max(2, back_kits / 3));
+    if (!back_out && !back_chased && enemy && own->shield <= 0 && back_kits - own->repairs >= spent) {
+        back_out = true;
+        aside_until = time + how.longest;
+        aside = at + fl::normalize(at - (how.away_from ? how.away_from : enemy)->ship.position) * how.distance;
+    }
+    if (back_out) {
+        const bool there = fl::length(aside - at) < 600;
+        if (!there && own->shield < own->spec.shield.capacity * 0.95f && time < aside_until) {
+            fly_to_point(aside, 300.0f);
+            return true;
+        }
+        back_out = false;
+        back_chased = true;
+        aside_until = 0;
+    }
+    if (back_chased) {
+        if (enemy && fl::length(enemy->ship.position - at) < kChase) {
+            voyage.skirmish().hunt(true);
+            return true;
+        }
+        back_chased = false;
+        back_kits = own->repairs;
+    }
+    return false;
+}
+
+void Autopilot::attack_run(const fl::Fighter& target) {
+    const fl::Vec3 at = voyage.space().ship().position;
+    const float far = fl::length(target.ship.position - at);
+    if (!past && far < 180) {
+        past = true;
+        beyond = at + fl::transform_direction(voyage.space().ship().rotation, {0.5f, 0.3f, -1}) * 2000;
+    }
+    if (far > 700) past = false;
+    fly_to_point(past ? beyond : target.ship.position, 0.0f);
+    voyage.press('W');
+    if (far < 1500) voyage.press(kTab);
+    if (!past && far < 800) voyage.press(kRightButton);
+}
+
 void Autopilot::in_space() {
     mend();
     const bool fight = !(flees && flees(*this)) && nearest_enemy() < kDanger;
@@ -174,9 +230,11 @@ void Autopilot::log() {
     picture(story().objective() + (voyage.docked().empty() ? "" : "-base"));
 }
 
-// With FREELANCER_TRACE set: the ships every five seconds.
+// With FREELANCER_TRACE=<n> set: the ships every n tenths of a second, every five seconds for 1.
 void Autopilot::trace() const {
-    if (!std::getenv("FREELANCER_TRACE")) return;
+    const char* set = std::getenv("FREELANCER_TRACE");
+    if (!set) return;
+    const long long pause = std::atoi(set) > 1 ? std::atoi(set) : 50;
     if (voyage.visit()) {
         static std::string was;
         std::string now = voyage.docked() + "/" + voyage.visit()->room() + ":";
@@ -185,10 +243,10 @@ void Autopilot::trace() const {
         was = now;
         return;
     }
-    if (static_cast<long long>(time * 10) % 50 != 0) return;
+    if (static_cast<long long>(time * 10 + 0.5) % pause != 0) return;
     const fl::Vec3 at = voyage.space().ship().position;
     const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
-    std::printf("   t=%.0f player %.0f+%.0f kits %d/%d (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |",
+    std::printf("   t=%.1f player %.0f+%.0f kits %d/%d (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |",
                 time, own ? own->hull : 0, own ? own->shield : 0, own ? own->repairs : 0, own ? own->batteries : 0,
                 at.x, at.y, at.z, fl::length(voyage.space().ship().velocity), voyage.space().ship().cruise >= 0,
                 static_cast<int>(voyage.space().current_order()), voyage.space().target());
@@ -200,12 +258,43 @@ void Autopilot::trace() const {
     std::printf("\n");
 }
 
+// The gate to take in `from` to come towards `to`: found by walking the jump gates of the systems.
+std::string gate_towards(const fl::Install& install, const std::string& from, const std::string& to) {
+    static std::map<std::string, std::string> known;  // asked for at every step, and it reads many files
+    const auto before = known.find(from + ">" + to);
+    if (before != known.end()) return before->second;
+    std::map<std::string, std::string> first_gate;  // system reached -> the gate to take in `from`
+    std::vector<std::string> queue{from};
+    first_gate[fl::lower(from)] = "";
+    for (size_t i = 0; i < queue.size(); ++i) {
+        for (const fl::SystemObject& object : fl::load_system(install, queue[i]).objects) {
+            const std::string next = fl::lower(object.goto_system);
+            if (object.goto_system.empty() || first_gate.count(next)) continue;
+            first_gate[next] = queue[i] == from ? object.nickname : first_gate[fl::lower(queue[i])];
+            queue.push_back(object.goto_system);
+        }
+    }
+    const auto found = first_gate.find(fl::lower(to));
+    return known[from + ">" + to] = found == first_gate.end() ? "" : found->second;
+}
+
+void Autopilot::take_plans(const Autopilot& other) {
+    room = other.room;
+    talks = other.talks;
+    flees = other.flees;
+    flight = other.flight;
+    mend_below = other.mend_below;
+    mend_pause = other.mend_pause;
+    keeps_up = other.keeps_up;
+    pictures = other.pictures;
+}
+
 void Autopilot::step() {
     // With FREELANCER_LATE=<n> the first order in space comes n tenths of a second later: every fight runs differently.
     const char* late = std::getenv("FREELANCER_LATE");
-    if (late && !delayed && !story().paused() && !voyage.visit()) {
+    if (!delayed && !story().paused() && !voyage.visit()) {
         delayed = true;
-        for (int i = std::atoi(late); i > 0; --i) voyage.advance(0.1);
+        for (int i = (late ? std::atoi(late) : 0) + (keeps_up ? losses_seen % 20 : 0); i > 0; --i) voyage.advance(0.1);
     }
     if (story().paused())
         voyage.press(kEnter);
@@ -225,8 +314,12 @@ void Autopilot::step() {
     // that; this one first flies off to another side, a different one and for a different time after each loss.
     if (voyage.losses() != losses_seen) {
         losses_seen = voyage.losses();
-        aside = voyage.space().ship().position + kSides[losses_seen % 6] * 3000;
-        aside_until = time + 3 + 2 * (losses_seen % 7);
+        if (keeps_up) {
+            delayed = false;
+        } else {
+            aside = voyage.space().ship().position + kSides[losses_seen % 6] * 3000;
+            aside_until = time + 3 + 2 * (losses_seen % 7);
+        }
     }
     time += 0.1;
     if (!voyage.story()) return;  // the last mission has succeeded
@@ -256,6 +349,8 @@ void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& vo
         bool used = false;
         for (const fl::Mounted& m : player.equipment) used = used || m.hardpoint == slot.hardpoint;
         if (!used && slot.hardpoint.find("hpweapon") == 0) player.equipment.push_back({purchase.gun, slot.hardpoint});
+        if (!used && *purchase.thruster && slot.hardpoint.find("hpthruster") == 0)
+            player.equipment.push_back({purchase.thruster, slot.hardpoint});
     }
     player.cargo["ge_s_repair_01"] = hull->repair_limit;
     player.cargo["ge_s_battery_01"] = hull->battery_limit;
@@ -268,9 +363,20 @@ std::string current(fl::Voyage& voyage) {
 
 void play_through(fl::Voyage& voyage, Autopilot& pilot, const std::string& mission) {
     const double start = pilot.time;
-    while (pilot.time - start < kLongest && current(voyage) == mission &&
-           voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
+    pilot.delayed = false;
+    // A run that hangs ends early: nothing new waits, no loss, no other place for that long.
+    double news = pilot.time;
+    std::string was;
+    while (pilot.time - start < kLongest && pilot.time - news < kStandstill && current(voyage) == mission &&
+           (voyage.story()->runner().outcome() == fl::MissionOutcome::Running ||
+            (voyage.story()->runner().outcome() == fl::MissionOutcome::Failed && pilot.reload && pilot.reload()))) {
         pilot.step();
+        if (!voyage.story()) break;  // the last mission has succeeded
+        const std::string now = waiting(voyage.story()->runner()) + voyage.space().sector().system + voyage.docked() +
+                                std::to_string(voyage.losses());
+        if (now != was) news = pilot.time;
+        was = now;
+    }
     if (!voyage.story()) {  // the last mission: the story is over
         const std::vector<std::string>& done = voyage.player().done;
         re::test::check(std::find(done.begin(), done.end(), mission) != done.end(), mission + " flown to success");

@@ -3,9 +3,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "assets/solid.h"
 #include "core/bmp.h"
 #include "core/text.h"
 #include "data/combat_data.h"
@@ -448,4 +450,32 @@ RE_TEST(battle_protected_hull_keeps_its_floor) {
     run(range.battle, 8);
     const fl::Fighter* target = range.battle.find(range.target);
     check(target->alive && std::fabs(target->hull - 50) < 0.01f, "the hull stops at its floor");
+}
+
+// A long ship has room beside it: a shot that passes the hull inside the ball around it does no harm.
+RE_TEST(battle_shots_hit_the_hull_of_a_big_ship) {
+    const auto hull_after = [](float beside) {
+        fl::Battle battle;
+        fl::ShipSpec big = duelist();
+        big.guns.clear();
+        big.shield = {};
+        big.radius = 300;
+        fl::Solid solid;
+        solid.planes = {{{1, 0, 0}, 20},  {{-1, 0, 0}, 20}, {{0, 1, 0}, 20},
+                        {{0, -1, 0}, 20}, {{0, 0, 1}, 300}, {{0, 0, -1}, 300}};
+        solid.radius = 302;
+        big.solids = std::make_shared<const std::vector<fl::Solid>>(1, solid);
+        const int target = battle.add(big, 2, at({0, 0, 0}));
+        const int shooter = battle.add(duelist(), 1, at({beside, 0, 500}));
+        battle.fly_outside(target);
+        battle.fly_outside(shooter);
+        fl::Trigger trigger;
+        trigger.fire = true;
+        trigger.aim = {beside, 0, -500};
+        battle.set_trigger(shooter, trigger);
+        run(battle, 2);
+        return battle.find(target)->hull;
+    };
+    check(hull_after(0) < 100, "the hull ahead is hit");
+    check(hull_after(100) == 100, "the empty space beside it is not");
 }

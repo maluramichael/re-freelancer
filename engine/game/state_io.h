@@ -74,6 +74,7 @@ inline void io(Archive& a, GunMount& v) {
 inline void io(Archive& a, Mounted& v) {
     a(v.item, v.hardpoint);
 }
+// Without the hulls (solids): Skirmish::io has the armory give them back.
 inline void io(Archive& a, ShipSpec& v) {
     a(v.arch, v.type, v.flight, v.hull, v.radius, v.shield, v.power, v.guns, v.explosion_effect);
     a(v.repairs, v.batteries, v.repair_hull, v.battery_shield, v.ammo, v.fitted, v.cargo, v.level, v.tractor_range);

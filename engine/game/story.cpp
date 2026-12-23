@@ -1,6 +1,8 @@
 // The frame of a running mission: what happens in the game goes to the runner, one tick after the other.
 #include "game/story.h"
 
+#include <iterator>
+
 #include "core/files.h"
 #include "core/text.h"
 #include "game/state_io.h"
@@ -51,12 +53,29 @@ Story::Story(Voyage& voyage, const Install& install, const Texts& texts, const s
       death_fuses_(load_death_fuses(install)),
       runner_(load_mission(install, mission), *this) {}
 
+namespace {
+
+struct Chapter {
+    const char* mission;
+    int rank;
+};
+constexpr Chapter kStory[] = {{"M01a", 0}, {"M01b", 1}, {"M02", 3},  {"M03", 5},  {"M04", 7},
+                              {"M05", 9},  {"M06", 11}, {"M07", 12}, {"M08", 14}, {"M09", 16},
+                              {"M10", 17}, {"M11", 17}, {"M12", 17}, {"M13", 17}};
+constexpr int kRankAfterTheStory = 18;
+
+}  // namespace
+
 std::string next_mission(const std::string& name) {
-    static const char* const order[] = {"M01a", "M01b", "M02", "M03", "M04", "M05", "M06",
-                                        "M07",  "M08",  "M09", "M10", "M11", "M12", "M13"};
-    for (size_t i = 0; i + 1 < sizeof(order) / sizeof(order[0]); ++i)
-        if (same_name(name, order[i])) return order[i + 1];
+    for (size_t i = 0; i + 1 < std::size(kStory); ++i)
+        if (same_name(name, kStory[i].mission)) return kStory[i + 1].mission;
     return "";
+}
+
+int rank_in_mission(const std::string& name) {
+    for (const Chapter& chapter : kStory)
+        if (same_name(name, chapter.mission)) return chapter.rank;
+    return name.empty() ? kRankAfterTheStory : 0;
 }
 
 void Story::finish() {
@@ -69,11 +88,17 @@ void Story::finish() {
     voyage_.space().clear_rules();
 }
 
-std::string Story::start_system() const {
-    for (const MissionTrigger& trigger : runner_.mission().triggers)  // the way to the offer's base, from the start
+std::string Story::offer_system() const {
+    for (const MissionTrigger& trigger : runner_.mission().triggers)
         for (const MissionCall& action : trigger.actions)
             if (trigger.active && same_name(action.name, "NNPath") && action.args.size() > 3)
                 return action.args[3].text;
+    return "";
+}
+
+std::string Story::start_system() const {
+    const std::string offer = offer_system();
+    if (!offer.empty()) return offer;
     for (const MissionTrigger& trigger : runner_.mission().triggers)
         for (const MissionCall& condition : trigger.conditions)
             if (same_name(condition.name, "SpaceEnter") && !trigger.system.empty()) return trigger.system;

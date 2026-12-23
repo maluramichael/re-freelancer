@@ -20,8 +20,10 @@ How the original does something is looked up in a private Ghidra repository, `re
 | Activating a trigger: reset, check the condition once without an event, run the actions at once if it already holds; a repeating trigger is armed again after its actions | `content.dll` `0x06eb82c0` `ActivateMissionTrigger` | read from the code |
 | Triggers switched on while an event is handed out wait until it has reached all others, they do not see that event | `content.dll` `0x06eb9af0` | read from the code |
 | `Cnd_Timer = a[, b[, RUN_ON_BASE or RUN_IN_SPACE_ONLY]]`: with `b` a random time between both | `content.dll` `0x06ec1590` | read from the code |
-| The timer stands still while the player is not in space, unless `RUN_ON_BASE` is set | `content.dll` `0x06ec1660` | assumption, from the keyword and the state it tests |
-| Third value of `Cnd_Destroyed`: `EXPLODE`, `SILENT`, `ALL`, `ALL_IGNORE_LANDING` | `content.dll` `0x06ec0b90` | read from the code |
+| The timer also runs while the player is on a base; only `RUN_IN_SPACE_ONLY` stops it there. All 401 lines of the story missions have one value, so the engine does not read the other two | `content.dll` `0x06ec1560`, `0x06ec1590`, `0x06ec1660` | read from the code |
+| Third value of `Cnd_Destroyed`: `EXPLODE` (blown up), `SILENT` (vanished), `ALL` (both), `ALL_IGNORE_LANDING` (both, only while the player is in space). Without it `ALL_IGNORE_LANDING` counts. Of the 310 story lines 131 say `EXPLODE`, 33 `ALL`, 23 `ALL_IGNORE_LANDING`, 3 `SILENT`, 120 nothing | `content.dll` `0x06ebb850`, `0x06ec0b90`, `0x06ec0cf0` | read from the code |
+| `Cnd_Destroyed` with count -1 holds when a loss of its kind leaves no other ship of the label | `content.dll` `0x06ec0cf0` | read from the code |
+| A ship that docks or whose lifetime ends is a `SILENT` loss | | assumption: M04 waits that way for Juni to dock, M11 for her to land |
 | `Cnd_Destroyed` counts only what is destroyed after its trigger was switched on | `content.dll` `0x06ec0cc0`, `0x06ec0cf0` | read from the code |
 | A ship with a cloaking device starts cloaked: the constructor of the device switches it on. `Act_Cloak = label, false` lets all ships of the label appear, over `cloakout_time` seconds | `common.dll` `0x06294460`, `0x06294770`, `0x06294660`; `content.dll` `0x06ec5700` | read from the code |
 | A mission save lists the ships that have been uncloaked (`Decloaked`), so cloaked is the normal state | `content.dll` `0x06f0ff90` | read from the code |

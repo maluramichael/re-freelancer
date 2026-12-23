@@ -206,13 +206,19 @@ void Fleet::step(std::vector<MissionEvent>& events) {
         const Fighter* fighter = skirmish_.battle().find(own.id);
         const bool blown = own.blown_at >= 0 && time_ >= own.blown_at;
         if (blown && fighter && fighter->alive) events.push_back({MissionEvent::Type::Destroyed, own.name, "", ""});
-        if (!fighter || !fighter->alive || blown || (own.gone_at >= 0 && time_ >= own.gone_at))
+        const bool expired = own.gone_at >= 0 && time_ >= own.gone_at;
+        if (expired && !blown && fighter && fighter->alive)
+            events.push_back({MissionEvent::Type::Destroyed, own.name, "", kSilentLoss});
+        if (!fighter || !fighter->alive || blown || expired)
             gone.push_back(own.name);
         else if (!own.solar)
             fly_member(own, events);
     }
     for (const std::string& name : gone) remove(name);
-    for (const std::string& name : docked_) remove(name);
+    for (const std::string& name : docked_) {
+        if (member(name)) events.push_back({MissionEvent::Type::Destroyed, name, "", kSilentLoss});
+        remove(name);
+    }
     docked_.clear();
 }
 

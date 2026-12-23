@@ -278,9 +278,9 @@ Ein Name in Bedingungen und Aktionen ist ein Schiff, eine Station, ein `label`, 
 | `Cnd_` | Argumente (Bedeutung meist vermutet) |
 |---|---|
 | `True` | keine |
-| `Timer` | Sekunden seit Beginn des Wartens |
+| `Timer` | Sekunden seit Beginn des Wartens, auch auf einer Basis |
 | `WatchTrigger` | Trigger, `ON`/`ACTIVE` (wartet), `OFF` (wartet nicht), `COMPLETE` (hat ausgelöst) |
-| `Destroyed` | Ziel, Anzahl (-1: keines mehr da), Grund, Täter. Der Grund wird nicht ausgewertet |
+| `Destroyed` | Ziel, Anzahl (-1 oder keine: dieser Verlust lässt keines übrig), Art, Täter. Art: `EXPLODE`, `SILENT` (angedockt, Lebenszeit um, weggenommen), `ALL` oder `ALL_IGNORE_LANDING` (beides, aber nur solange der Spieler im All ist; gilt auch ohne Angabe) |
 | `DistShip` | `inside`/`outside`, a, b, Abstand[, Sekunden am Stück, `TICK_AWAY`] |
 | `DistVec` | `inside`/`outside`, Name, x, y, z, Abstand[, Sekunden, `TICK_AWAY`] |
 | `DistVecLbl` | `inside`, `any`, Label, x, y, z, Abstand |

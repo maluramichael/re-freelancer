@@ -55,7 +55,7 @@ private:
     struct Watch {
         int count = 0;
         double held_since = -1;  // a distance that holds, since when; -1: it does not
-        bool happened = false;   // its event came
+        bool happened = false;   // its event came; Destroyed: the last one was lost
         void io(Archive& a);
     };
     struct Trigger {
@@ -91,7 +91,8 @@ private:
     bool met(const MissionCall& condition, size_t at, Watch& watch);
     bool timer_met(const MissionCall& condition, size_t at) const;
     bool watch_met(const MissionCall& condition) const;
-    bool gone_met(const MissionCall& condition, size_t at, const Watch& watch) const;
+    bool any_left(const std::string& name) const;
+    bool loss_counts(const MissionCall& condition, const MissionEvent& loss) const;
     bool distance_met(const MissionCall& condition, const std::string& system, Watch& watch) const;
     bool near_any(const MissionCall& condition) const;
     bool health_met(const MissionCall& condition) const;

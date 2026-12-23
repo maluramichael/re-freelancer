@@ -121,7 +121,7 @@ public:
     virtual ~MissionWorld() = default;
 
     virtual void spawn(const MissionSpawn& spawn) = 0;
-    // Take a ship out. The game reports no Destroyed for it; the mission counts it itself.
+    // Take a ship out. The game reports no Destroyed for it; the mission posts that itself.
     virtual void remove(const std::string& name, MissionRemoval removal) = 0;
     virtual void give_orders(const std::string& ship, const MissionOrderList& orders) = 0;
     virtual void place(const std::string& ship, const MissionPlace& place) = 0;
@@ -141,11 +141,14 @@ public:
     virtual bool act(const MissionAct& act) = 0;
 };
 
+// How a ship was lost that did not blow up: it docked, its time was up, or the mission took it away.
+constexpr const char* kSilentLoss = "SILENT";
+
 // What happened. The fields a, b, c are named per type.
 struct MissionEvent {
     enum class Type {
         CommDone,           // a line
-        Destroyed,          // a ship or solar, b who did it; only for explosions from damage
+        Destroyed,          // a ship or solar, b who did it, c kSilentLoss if it vanished without an explosion
         Hit,                // a target, b shooter: one projectile
         SpaceEnter,         // the player is in space: after a launch, or when a mission starts there
         SpaceExit,          // the player left space

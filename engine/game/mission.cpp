@@ -308,7 +308,7 @@ bool MissionRunner::met(const MissionCall& condition, size_t at, Watch& watch) {
         case Test::WatchTrigger:
             return watch_met(condition);
         case Test::Destroyed:
-            return gone_met(condition, at, watch);
+            return watch.happened;
         case Test::DistShip:
         case Test::DistVec:
         case Test::DistVecLabel:
@@ -341,6 +341,8 @@ bool MissionRunner::met(const MissionCall& condition, size_t at, Watch& watch) {
     return false;
 }
 
+// The clock also runs while the player is on a base, as in the original: only RUN_IN_SPACE_ONLY would stop it there.
+// That word and a second value (a random time between both) are in no mission, so they are not read.
 bool MissionRunner::timer_met(const MissionCall& condition, size_t at) const {
     return time_ - triggers_[at].since >= amount(condition, 0);
 }
@@ -355,19 +357,25 @@ bool MissionRunner::watch_met(const MissionCall& condition) const {
     return state == State::Waiting;
 }
 
-// "target, count, ...": that many of them exploded since the trigger waits; -1: none of them is left.
-bool MissionRunner::gone_met(const MissionCall& condition, size_t at, const Watch& watch) const {
-    const int wanted = condition.args.size() > 1 ? static_cast<int>(amount(condition, 1)) : -1;
-    if (wanted >= 0) return watch.count >= wanted;
-    bool there_was_one = false;
-    for (const std::string& name : members(word(condition, 0))) {
-        const auto ship = ships_.find(lower(name));
-        if (ship == ships_.end()) continue;
-        if (ship->second.alive) return false;
-        there_was_one = true;
-    }
-    // A repeating trigger needs a new loss, else it would fire on every step until the next ships come.
-    return there_was_one && (!mission_.triggers[at].repeatable || watch.count > 0);
+bool MissionRunner::any_left(const std::string& name) const {
+    const std::vector<std::string> names = members(name);
+    return std::any_of(names.begin(), names.end(), [&](const std::string& each) {
+        const auto ship = ships_.find(lower(each));
+        return ship != ships_.end() && ship->second.alive;
+    });
+}
+
+// "target, count, kind, by". The kind: EXPLODE, SILENT (docked, expired or taken away), ALL, or ALL_IGNORE_LANDING,
+// which takes both but only while the player is in space, and which is also what counts without a word.
+bool MissionRunner::loss_counts(const MissionCall& condition, const MissionEvent& loss) const {
+    if (!contains(word(condition, 0), loss.a)) return false;
+    if (condition.args.size() > 3 && !contains(word(condition, 3), loss.b)) return false;
+    const bool silent = loss.c == kSilentLoss;
+    const std::string kind = word(condition, 2);
+    if (same_name(kind, "EXPLODE")) return !silent;
+    if (same_name(kind, "SILENT")) return silent;
+    Vec3 spot;
+    return same_name(kind, "ALL") || world_.position("Player", spot);
 }
 
 // "inside|outside, name, x, y, z, range" for DistVec; with a label "inside, any, label, x, y, z, range".
@@ -472,10 +480,11 @@ void MissionRunner::count(const MissionCall& condition, const MissionEvent& even
     const ConditionKind* kind = condition_kind(condition.name);
     if (!kind) return;
     if (kind->test == Test::Destroyed && event.type == MissionEvent::Type::Destroyed) {
-        // "target, count, reason, by": the fourth word, if there, is who has to have done it.
-        if (contains(word(condition, 0), event.a) &&
-            (condition.args.size() < 4 || contains(word(condition, 3), event.b)))
-            ++watch.count;
+        if (!loss_counts(condition, event)) return;
+        ++watch.count;
+        // Without a count, or with -1: this loss leaves none of them. Losses before the trigger waited do not count.
+        const int wanted = condition.args.size() > 1 ? static_cast<int>(amount(condition, 1)) : -1;
+        watch.happened = watch.happened || (wanted < 0 ? !any_left(word(condition, 0)) : watch.count >= wanted);
     } else if (kind->test == Test::ProjHit && event.type == MissionEvent::Type::Hit) {
         // "target, hits, shooter"
         if (contains(word(condition, 0), event.a) &&

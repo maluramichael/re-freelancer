@@ -375,3 +375,104 @@ RE_TEST(mission_waits_for_a_launch_a_jump_and_a_job) {
     runner.step(0.1);
     check(runner.outcome() == fl::MissionOutcome::Succeeded, "launch, jump and no job: succeeded, not failed");
 }
+
+namespace {
+
+// Three ships, and one trigger per kind of loss that says its line when it fires.
+std::string losses(const std::string& more) {
+    const std::string text = R"(
+[Mission]
+[NPC]
+nickname = npc
+[MsnShip]
+nickname = one
+NPC = npc
+label = wing
+[MsnShip]
+nickname = two
+NPC = npc
+label = wing
+[MsnShip]
+nickname = three
+NPC = npc
+label = wing
+[Trigger]
+nickname = begin
+InitState = ACTIVE
+Cnd_True = no_params
+Act_SpawnShip = one
+Act_SpawnShip = two
+Act_SpawnShip = three
+)";
+    return text + more;
+}
+
+std::string on_loss(const std::string& line, const std::string& values) {
+    return "[Trigger]\nnickname = " + line + "\nInitState = ACTIVE\nCnd_Destroyed = " + values +
+           "\nAct_SendComm = one, Player, " + line + "\n";
+}
+
+}  // namespace
+
+RE_TEST(mission_counts_the_kind_of_loss_a_trigger_asks_for) {
+    const std::string text = losses(on_loss("explode", "wing, 1, EXPLODE") + on_loss("silent", "wing, 1, silent") +
+                                    on_loss("all", "wing, 2, ALL") + on_loss("space", "wing, 2, ALL_IGNORE_LANDING") +
+                                    on_loss("plain", "wing, 2") + on_loss("hunter", "wing, 1, ALL, Player"));
+    Notebook world;
+    fl::MissionRunner runner(mission_of(text), world);
+    runner.step(0.1);
+    runner.post({Type::Destroyed, "one", "", fl::kSilentLoss});
+    runner.step(0.1);
+    check(world.said == std::vector<std::string>{"silent"}, "a ship that vanished is no explosion");
+    runner.post({Type::Destroyed, "two", "Player", ""});
+    runner.step(0.1);
+    check(world.heard("explode") && world.heard("hunter"), "an explosion, by the player");
+    check(world.heard("all") && world.heard("space") && world.heard("plain"), "both kinds count for the others");
+
+    Notebook base;
+    base.places.erase("Player");
+    fl::MissionRunner landed(mission_of(text), base);
+    landed.step(0.1);
+    for (const char* ship : {"one", "two"}) landed.post({Type::Destroyed, ship, "", fl::kSilentLoss});
+    landed.step(0.1);
+    check(base.heard("all") && base.heard("silent"), "on a base ALL and SILENT count");
+    check(!base.heard("space") && !base.heard("plain"), "ALL_IGNORE_LANDING does not, nor a line without a kind");
+}
+
+RE_TEST(mission_waits_for_the_last_loss_of_the_kind) {
+    const std::string text = losses(on_loss("explode", "wing, -1, EXPLODE") + on_loss("plain", "wing") +
+                                    "[Trigger]\nnickname = late\nInitState = ACTIVE\nCnd_Timer = 2\n"
+                                    "Act_ActTrig = after\n[Trigger]\nnickname = after\n"
+                                    "Cnd_Destroyed = wing, -1\nAct_SendComm = one, Player, after\n");
+    Notebook world;
+    fl::MissionRunner runner(mission_of(text), world);
+    runner.step(0.1);
+    runner.post({Type::Destroyed, "one", "", ""});
+    runner.post({Type::Destroyed, "two", "", ""});
+    runner.step(0.1);
+    check(world.said.empty(), "one is left");
+    runner.post({Type::Destroyed, "three", "", fl::kSilentLoss});
+    runner.step(0.1);
+    check(world.said == std::vector<std::string>{"plain"}, "the last one did not explode");
+    seconds(runner, 3);
+    check(!world.heard("after"), "losses before the trigger waited do not count");
+
+    Notebook other;
+    fl::MissionRunner destroyed(mission_of(text + "[Trigger]\nnickname = away\nInitState = ACTIVE\nCnd_Timer = 1\n"
+                                                  "Act_Destroy = wing, SILENT\n"),
+                                other);
+    seconds(destroyed, 2);
+    check(other.said == std::vector<std::string>{"plain"}, "Act_Destroy SILENT is such a loss too");
+}
+
+RE_TEST(mission_clock_runs_on_a_base) {
+    Notebook world;
+    world.places.erase("Player");
+    fl::MissionRunner runner(mission_of("[Trigger]\nnickname = wait\nInitState = ACTIVE\nCnd_Timer = 3\n"
+                                        "Act_ChangeState = SUCCEED\n"),
+                             world);
+    seconds(runner, 2);
+    check(runner.outcome() == fl::MissionOutcome::Running, "three seconds are not over");
+    seconds(runner, 2);
+    check(runner.outcome() == fl::MissionOutcome::Succeeded, "the time passes there as well");
+}

@@ -318,7 +318,7 @@ void MissionRunner::destroy(const MissionCall& action) {
         if (ship == ships_.end() || !ship->second.alive) continue;
         ship->second.alive = false;
         world_.remove(name, silent ? MissionRemoval::Silent : MissionRemoval::Explode);
-        if (!silent) post({MissionEvent::Type::Destroyed, name, "", ""});
+        post({MissionEvent::Type::Destroyed, name, "", silent ? kSilentLoss : ""});
     }
 }
 

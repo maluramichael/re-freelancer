@@ -1,11 +1,13 @@
 // freelancer [-data <game folder>] [-skipintro [0]] [-renderer auto|gdi] [-shot <file.bmp>] [-check]
 //            [-system <nickname>] [-at <object>] [-ship <nickname>]
-//            [-start <base or object>] [-autopilot <base>] [-timefactor <n>] [-after <seconds>]
+//            [-start <base or object>] [-autopilot <base>] [-timefactor <n>] [-after <seconds>] [-story <mission>]
 // Without switches: the films of the original, then the main menu. Without -data the game folder is the folder of the
 // program if the game lies there, else the one freelancer.ini next to the program names ([game] folder, written by the
 // setup). -start begins flying there, -autopilot lets the ship fly to a base, -timefactor runs the flight faster,
 // -after flies that long before -shot takes its picture; without -shot the program ends after that many seconds.
 // -skipintro 0 shows the films even if the ini leaves them out. -system, -at and -ship show one system or ship instead
+// -story plays a new game by itself: the story pilot (pilot/) flies it to the success of that mission (M01a .. M13),
+// says how each went and the program ends; -timefactor then says how many times faster than real time it may go.
 // (Escape closes). Alt+Enter switches between window and full screen. -shot writes one picture without a window, -check
 // reads the whole installation.
 #include <cstdio>
@@ -48,6 +50,7 @@ struct Options {
     bool play_films = false;
     fl::FlightStart flight;
     double after = 0;
+    std::string story;
 };
 
 std::string folder_of(const std::string& program) {
@@ -69,6 +72,7 @@ void set_flight_option(Options& options, const std::string& name, const std::str
     if (name == "-autopilot") options.flight.autopilot = value;
     if (name == "-timefactor") options.flight.time_factor = std::atoi(value.c_str());
     if (name == "-after") options.after = std::atof(value.c_str());
+    if (name == "-story") options.story = value;
 }
 
 Options read_options(int argc, char** argv) {
@@ -124,7 +128,7 @@ int show_system(const Options& options, const fl::Install& install) {
 int show(const Options& options) {
     if (options.ship.empty() && options.system.empty() && options.at.empty())
         return fl::play({options.game, options.program, options.renderer, options.shot, options.skip_films,
-                         options.play_films, options.flight, options.after});
+                         options.play_films, options.flight, options.after, options.story});
     const fl::Install install = fl::open_install(options.game);
     return options.ship.empty() ? show_system(options, install) : show_ship(options, install);
 }

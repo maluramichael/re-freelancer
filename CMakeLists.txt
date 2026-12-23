@@ -52,6 +52,7 @@ endif()
 include(cmake/ReWarnings.cmake)
 
 add_subdirectory(engine)
+add_subdirectory(pilot)
 add_subdirectory(app)
 add_subdirectory(launcher)
 add_subdirectory(tests)

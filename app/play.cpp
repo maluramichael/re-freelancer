@@ -1,9 +1,12 @@
 #include "play.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 #include "audio/output.h"
+#include "campaign.h"
 #include "config/settings.h"
 #include "core/bmp.h"
 #include "core/clock.h"
@@ -60,6 +63,55 @@ void choose_films(FrontEnd& front, const PlayOptions& options) {
     if (options.play_films) front.play_films();
 }
 
+// Thrown out of the story pilot when the window is closed.
+struct Closed {};
+
+// -story: a new game that the story pilot plays. It steps the voyage itself, a tenth of a second a step; the window
+// shows what it does, at most `time factor` times as fast as a player would see it. What is typed or clicked there is
+// not heard. Returns the exit code: 0 if every mission succeeded.
+int play_by_itself(const PlayOptions& options, const Install& install, Display& display, FrontEnd& front) {
+    FlightStart start;
+    start.mission = "M01a";
+    front.fly(start);
+    report(front.screen());
+    fltest::Autopilot pilot(*front.voyage());
+    const int factor = options.flight.time_factor > 0 ? options.flight.time_factor : 1;
+    int generation = 0;
+    double due = ticks(), draw_after = 0;
+    pilot.shown = [&] {
+        if (!display.window().pump()) throw Closed{};
+        display.window().take_events();
+        due += 100.0 / factor;
+        const double now = ticks();
+        if (now >= draw_after) {
+            show(display, front, generation, 0.0);
+            // Thirty pictures a second, fewer if drawing would take more than a fifth of the time.
+            draw_after = ticks() + std::max(33.0, 4 * (ticks() - now));
+        }
+        if (due > now + 1)
+            pause(static_cast<int>(due - now));
+        else
+            due = now;  // behind: no catching up
+    };
+    bool ok = false;
+    try {
+        ok = fltest::play_story(install, pilot, options.story,
+                                [](const std::string& mission, const fltest::Verdict& verdict) {
+                                    std::printf("mission %s: %s (%s)\n", mission.c_str(),
+                                                verdict.ok ? "success" : "FAILED", verdict.what.c_str());
+                                    std::fflush(stdout);
+                                });
+    } catch (const Closed&) {
+        std::printf("story: the window was closed\n");
+    }
+    // A name that is no mission would play to the end and look like success.
+    const std::vector<std::string>& done = front.voyage()->player().done;
+    ok = ok && std::find(done.begin(), done.end(), options.story) != done.end();
+    std::printf("story: %s\n", ok ? "success" : "FAILED");
+    std::fflush(stdout);
+    return ok ? 0 : 1;
+}
+
 // -after without -shot: an unattended run ends by itself.
 bool time_is_up(const PlayOptions& options, std::uint32_t start) {
     return options.after > 0 && (ticks() - start) / 1000.0 >= options.after;
@@ -78,9 +130,10 @@ int run(const PlayOptions& options, const Install& install) {
     display.window().set_mode(shown.borderless, shown.width, shown.height);
     int generation = 0;
     FrontEnd front(install, ini, mixer, text_picture);
-    // An unattended run does not touch the player's save either.
-    if (!background) front.set_save_file(options.program + "/autosave.fl");
+    // An unattended run does not touch the player's save either, nor does a game that plays itself.
+    if (!background && options.story.empty()) front.set_save_file(options.program + "/autosave.fl");
     choose_films(front, options);
+    if (!options.story.empty()) return play_by_itself(options, install, display, front);
     if (flies(options)) front.fly(options.flight);
 
     const std::uint32_t start = ticks();

@@ -280,6 +280,12 @@ void FrontEnd::new_game() {
 
 void FrontEnd::fly(const FlightStart& start) {
     auto voyage = std::make_unique<Voyage>(install_, names_, german_);
+    if (!start.mission.empty()) {
+        voyage->begin_mission(start.mission, nullptr);
+        this->start(std::move(voyage));
+        voyage_->set_controls(KeyBindings(), Settings().mouse_sensitivity);
+        return;
+    }
     voyage->launch(start.place.empty() ? "Li01_01_Base" : start.place);
     if (start.place.empty()) voyage->land("Li01_01_Base");
     if (!start.autopilot.empty()) voyage->fly_to(start.autopilot);
@@ -569,7 +575,9 @@ void FrontEnd::draw_options(Painter& painter) {
 }
 
 Scene FrontEnd::flight(double seconds, float aspect) {
-    voyage_->advance(seconds);
+    // A picture without time (the story pilot steps the voyage itself) must not move anything: ticks left over from a
+    // pause would run at another moment than without a picture.
+    if (seconds > 0) voyage_->advance(seconds);
     flight_sound_->update(observe(*voyage_), static_cast<float>(settings_.sound_volume) / 100.0f);
     // The HUD changes its numbers all the time: their pictures must not pile up.
     if (texts_.size() > 600) {

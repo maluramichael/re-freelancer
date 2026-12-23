@@ -6,7 +6,7 @@ The test case `data_playthrough` (`tests/test_playthrough.cpp`) starts a new gam
 
 - Only a run from the new game to the end counts. Runs over a part (see "Running it") are for working on that part.
 - **Helps: 0.** The pilot sets no state, no money, no hull and no place, and skips nothing. It flies, shoots, docks, talks, trades and buys through the same orders and keys a player has. The game is stepped without a window and faster than real time, with the same simulation.
-- **What it knows:** it reads positions, hull and the name of the current objective from the game instead of from the picture. The plans in `tests/test_story_m*.cpp` hold what a player learns from a guide: which target first, when to draw back, the way through the caves of mission 12.
+- **What it knows:** it reads positions, hull and the name of the current objective from the game instead of from the picture. The plans in `pilot/plan_m*.cpp` hold what a player learns from a guide: which target first, when to draw back, the way through the caves of mission 12.
 - **Saved games:** a failed mission, or one that cannot be won any more, is answered as a player would, by loading the last save. The pilot does it through `Voyage::load` with the text of the save file, not through the menu. Loads are counted below.
 
 ## Results
@@ -73,6 +73,10 @@ Found by flying the missions one after another. Most of it stays hidden when eac
 - **Mission 7:** the pilot fought two gunboats at the broken lane that it did not have to kill, in one variant for twenty minutes. It now follows its friends, as the guides say.
 - **Mission 10 to 11:** the offer of mission 11 is made in the room behind the dock of the Osiris, and no door leads back to it. Who left within the first tenth of a second never got it.
 - **Missions 11 and 12:** see "Flights won with it" in [formate.md](formate.md).
+
+## In the game
+
+`freelancer -story <mission>` starts a new game and lets the same pilot (`pilot/`) play it in the window, to the success of that mission (`M13` for the whole story). It prints a line `mission <name>: success` or `FAILED` for each, `story: success` or `story: FAILED` at the end, and exits (code 0 or 1). `-timefactor <n>` is the most it may run faster than real time. In the window nothing typed or clicked is heard, closing it ends the run, and the player's save and ini are left alone. The launcher has it as "Autopilot plays to mission" (tab Developer); `tools/prove.ps1` runs it in the installed game.
 
 ## Running it
 

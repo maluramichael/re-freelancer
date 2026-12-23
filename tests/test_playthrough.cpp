@@ -1,52 +1,20 @@
 // The whole story in one run (docs/durchspielen.md): from "New game" to the success of the last mission, one game, one
-// ship, one purse. The plans are those of the missions flown one by one (tests/story_pilot.h).
+// ship, one purse (pilot/campaign.h, the same flight as `freelancer -story`).
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <string>
 
-#include "core/text.h"
+#include "campaign.h"
 #include "data/install.h"
 #include "data/save.h"
 #include "data/texts.h"
 #include "game/voyage.h"
 #include "re/test.h"
-#include "story_market.h"
-#include "story_pilot.h"
+#include "story_test.h"
 
 namespace {
-
-using fltest::Autopilot;
-
-Autopilot plans_for(const std::string& mission, fl::Voyage& voyage, const fl::Install& install) {
-    if (mission == "M01a" || mission == "M01b" || mission == "M02") return fltest::pilot_m01_m02(voyage);
-    if (mission == "M03") return fltest::pilot_m03(voyage);
-    if (mission == "M04") return fltest::pilot_m04(voyage);
-    if (mission == "M05" || mission == "M06" || mission == "M07") return fltest::pilot_m05_m07(voyage, install);
-    if (mission == "M08" || mission == "M09" || mission == "M10") return fltest::pilot_m08_m10(voyage);
-    return fltest::pilot_m11_m13(voyage);
-}
-
-// The next mission is offered where it begins, often some systems away from where the last one ended: the way there
-// leads through the jump gates.
-void travel_first(Autopilot& pilot, const fl::Install& install) {
-    pilot.flight = [&install, plan = pilot.flight](Autopilot& self) {
-        const fl::MissionObjective* data = self.story().objective_data();
-        const std::string here = self.voyage.space().sector().system;
-        if (self.story().objective() == "path" && data && !data->system.empty() && !fl::same_name(data->system, here)) {
-            const std::string gate = fltest::gate_towards(install, here, data->system);
-            if (!gate.empty()) return self.order_to(gate, fltest::kF3);
-        }
-        plan(self);
-    };
-    pilot.room = [plan = pilot.room](const Autopilot& self) {
-        const fl::MissionObjective* data = self.story().objective_data();
-        const bool elsewhere = self.story().objective() == "path" && data && !data->system.empty() &&
-                               !fl::same_name(data->system, self.voyage.space().sector().system);
-        return elsewhere ? std::string() : plan(self);
-    };
-}
 
 std::string setting(const char* name) {
     const char* value = std::getenv(name);
@@ -80,22 +48,6 @@ void begin_at(fl::Voyage& voyage, const std::string& mission) {
         voyage.land(player.base);
 }
 
-// The three ships of the way, each bought at a counter with the money the player has: before mission 3 from its pay,
-// before mission 8 from trade (the original asks for money there too, before it lets the story go on), before mission
-// 11 at the Osiris.
-void shop_before(const std::string& mission, Autopilot& pilot, const fl::Install& install, const fl::Catalog& catalog) {
-    if (mission == "M03")
-        re::test::check(fltest::change_ship(pilot, catalog, fltest::kDefender), "the Defender is bought");
-    if (mission == "M08")
-        re::test::check(fltest::earn(pilot, install, catalog, {fltest::kHawk, fltest::kSidearms, "Ku03_01_base"}),
-                        "the ship for the missions 8 to 10 is earned");
-    // The offer of mission 11 is made at once, in a room that is left for good with the first step to the counter.
-    for (int i = 0; mission == "M11" && i < 6000 && fltest::waiting_triggers(pilot.story()).count("bse_Osiris"); ++i)
-        pilot.step();
-    if (mission == "M11")
-        re::test::check(fltest::change_ship(pilot, catalog, fltest::kAnubisOutfit), "the Anubis is bought");
-}
-
 }  // namespace
 
 FL_LONG_FLIGHT(data_playthrough) {
@@ -103,46 +55,13 @@ FL_LONG_FLIGHT(data_playthrough) {
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
-    const fl::Catalog catalog = fl::load_catalog(install, texts);
-    const std::string from = setting("FREELANCER_PLAY_FROM"), to = setting("FREELANCER_PLAY_TO");
+    const std::string from = setting("FREELANCER_PLAY_FROM");
     from.empty() ? voyage.begin_mission("M01a", nullptr) : begin_at(voyage, from);
-    Autopilot pilot(voyage);
-    // A mission that failed or cannot be won any more is not the end for a player: the last saved game is loaded, from
-    // the text that is in the file.
-    std::string saved;
-    int reloads = 0;
-    voyage.on_save([&](const fl::PlayerState& player) { saved = fl::player_text(player); });
-    pilot.reload = [&] {
-        constexpr int kMost = 20;
-        if (saved.empty() || ++reloads > kMost) return false;
-        std::printf("%6.1f the last saved game is loaded, time %d (mission failed: %d)\n", pilot.time, reloads,
-                    voyage.story()->runner().outcome_ids());
-        voyage.load(fl::parse_player(fl::Bytes(saved.begin(), saved.end())), nullptr);
-        for (int i = 0; i < reloads; ++i) voyage.advance(0.1);  // nobody goes on at the same moment twice
-        return true;
-    };
-    for (std::string mission = fltest::current(voyage); !mission.empty();) {
-        const int losses = voyage.losses();
-        const double start = pilot.time;
-        std::printf("== %s from %s, %d credits, ship %s\n", mission.c_str(), voyage.docked().c_str(),
-                    voyage.player().money, voyage.player().ship.c_str());
-        pilot.take_plans(plans_for(mission, voyage, install));
-        shop_before(mission, pilot, install, catalog);
-        pilot.take_plans(plans_for(mission, voyage, install));
-        if (voyage.player().rank >= 16) {  // under the fire of capital ships the kits are used early
-            pilot.mend_below = 0.85f;
-            pilot.mend_pause = 0.2;
-        }
-        travel_first(pilot, install);
-        fltest::play_through(voyage, pilot, mission);
-        std::printf("== %s done in %.0f s, ship lost %d times\n", mission.c_str(), pilot.time - start,
-                    voyage.losses() - losses);
-        const std::string next = fltest::current(voyage);
-        if (next == mission) break;
-        if (!next.empty()) keep_state(voyage, next);
-        if (mission == to) break;
-        mission = next;
-    }
-    std::printf("== the way took %.0f s of game time, %d saved games loaded, %d ships lost\n", pilot.time, reloads,
-                voyage.losses());
+    fltest::Autopilot pilot(voyage);
+    fltest::play_story(install, pilot, setting("FREELANCER_PLAY_TO"),
+                       [&](const std::string&, const fltest::Verdict& verdict) {
+                           re::test::check(verdict.ok, verdict.what);
+                           const std::string next = fltest::current(voyage);
+                           if (!next.empty()) keep_state(voyage, next);
+                       });
 }

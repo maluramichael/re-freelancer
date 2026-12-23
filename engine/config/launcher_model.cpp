@@ -28,6 +28,7 @@ std::vector<LauncherField> make_fields() {
         {"Developer", "Autopilot to base", FieldKind::Text, nullptr, nullptr, "-autopilot", nullptr, ""},
         {"Developer", "Time factor", FieldKind::Number, nullptr, nullptr, "-timefactor", nullptr, ""},
         {"Developer", "Picture after seconds", FieldKind::Number, nullptr, nullptr, "-after", nullptr, ""},
+        {"Developer", "Autopilot plays to mission", FieldKind::Text, nullptr, nullptr, "-story", nullptr, ""},
         {"Developer", "Show system", FieldKind::Text, nullptr, nullptr, "-system", nullptr, ""},
         {"Developer", "Look at object", FieldKind::Text, nullptr, nullptr, "-at", nullptr, ""},
         {"Developer", "Show ship", FieldKind::Text, nullptr, nullptr, "-ship", nullptr, ""},

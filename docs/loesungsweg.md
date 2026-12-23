@@ -240,6 +240,7 @@ The video is ["Freelancer: The Storyline (all missions and cutscenes)"](https://
 - Step 4: fighters first (G) or cruiser first (C, F); T sees both ways work.
 - Step 6: about 30 seconds (F). The kills are not needed (G, F). In C the order to follow came shortly after the first gunboat was gone.
 - Step 8, contradiction on the order: fighters first and stay away from the big ships (G, T), or the big ships first, sitting close behind them (C). In the end the whole fleet has to go (G, F); T leaves the big ships to the friends.
+- Step 5: its turrets reach far. Turn away the moment the group uncloaks; a docking order under way has to be cancelled first, or the ship flies on into their fire (our test pilot, FRL-5957).
 - Step 8: do not fly into the middle, pull the fighters away from the fleet. Attack the battleship from a different direction each time (T). The edge of the asteroid field is a place to recover the shield (C).
 - Flying close to the gas pockets on the way to Tau-23 costs some shield (F).
 

@@ -1,6 +1,7 @@
 // The story pilot's plans for M05 to M07.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -72,9 +73,20 @@ bool behind_the_escort(Autopilot& pilot) {
 
 // The fights that are not for the player's ship (its guns do not hurt heavy fighters before it is shot to pieces):
 // the friends that cannot be killed do them, the player stays out of it.
+// The battleship in the fleet of M07, while the player is in reach of its turrets. The Order brings it down in about a
+// minute, and the guides say to stay away from the big ships (docs/loesungsweg.md).
+const fl::Fighter* battleship_of_the_fleet(const Autopilot& pilot) {
+    constexpr float kReach = 1800;
+    if (pilot.story().name() != "M07") return nullptr;
+    const fl::Fighter* ship = pilot.story().fleet().fighter("sluthammer1");
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    const bool there = ship && ship->alive && ship->cloak < 1;
+    return there && fl::length(ship->ship.position - at) < kReach ? ship : nullptr;
+}
+
 bool fleeing(const Autopilot& pilot) {
     const std::string& objective = pilot.story().objective();
-    if (ambushed(pilot)) return true;
+    if (ambushed(pilot) || battleship_of_the_fleet(pilot)) return true;
     return objective == "mlog_22835" || objective == "mlog_22850" || objective == "mlog_22910" ||
            objective == "mlog_22880" || objective == "nn_gonav1" || objective == "nn_killhostiles" ||
            // Tau-31: a battleship with gunboats waits at the lane, everybody runs for the broken one
@@ -208,29 +220,37 @@ bool objective_with_convoy(Autopilot& pilot) {
     return true;
 }
 
+constexpr std::array kRings = {4, 19, 5, 6, 7, 8, 9, 10, 11, 20, 12, 13, 14, 21, 15, 22, 16, 23, 17};
+
+// Notes the rings the rival has come through.
+void watch_the_rival(const Autopilot& pilot, Course& course, const fl::Fighter& rival) {
+    constexpr float kPassed = 250;
+    const fl::Sector& sector = pilot.voyage.space().sector();
+    for (size_t ring = course.rival; ring < std::min(course.rival + 2, kRings.size()); ++ring) {
+        const int next = sector.find("Br05_track_ring_" + std::to_string(kRings[ring]));
+        if (next < 0) continue;
+        const fl::Vec3 place = sector.things[static_cast<size_t>(next)].object.position;
+        if (fl::length(place - rival.ship.position) < kPassed) course.rival = ring + 1;
+    }
+}
+
 // The platforms and the rival's friends open fire on a player who leads in the last third of the race (triggers
 // dst_P1_winning* of the mission), and that is more than the first ship stands. So the rival goes first through every
 // ring up to the last of these and is overtaken after it, as the guides advise (docs/loesungsweg.md).
 bool lets_the_rival_lead(Autopilot& pilot, Course& course, const std::string& target, fl::Vec3 ring) {
-    static const std::vector<int> kRings = {4, 19, 5, 6, 7, 8, 9, 10, 11, 20, 12, 13, 14, 21, 15, 22, 16, 23, 17};
-    constexpr float kWait = 500, kPassed = 250;
+    constexpr float kWait = 500;
     constexpr double kPatience = 22;  // the mission gives up on a player 30 s after the last ring
     if (pilot.story().objective() == "mlog_3") course.rival = 0;
-    const fl::Sector& sector = pilot.voyage.space().sector();
     const fl::Fighter* rival = pilot.story().fleet().fighter("dexter");
     if (!rival || course.rival >= kRings.size()) return false;
-    for (size_t ring_at = course.rival; ring_at < std::min(course.rival + 2, kRings.size()); ++ring_at) {
-        const int next = sector.find("Br05_track_ring_" + std::to_string(kRings[ring_at]));
-        if (next < 0) continue;
-        const fl::Vec3 place = sector.things[static_cast<size_t>(next)].object.position;
-        if (fl::length(place - rival->ship.position) < kPassed) course.rival = ring_at + 1;
-    }
+    watch_the_rival(pilot, course, *rival);
     if (course.ring != target) {
         course.ring = target;
         course.ring_since = pilot.time;
     }
-    const auto mine = std::find(kRings.begin(), kRings.end(), std::atoi(target.c_str() + target.rfind('_') + 1));
-    if (mine == kRings.end() || static_cast<size_t>(mine - kRings.begin()) < course.rival) return false;
+    const int number = std::atoi(target.c_str() + target.rfind('_') + 1);
+    const auto mine = static_cast<size_t>(std::find(kRings.begin(), kRings.end(), number) - kRings.begin());
+    if (mine == kRings.size() || mine < course.rival) return false;
     const fl::Vec3 at = pilot.voyage.space().ship().position;
     if (fl::length(ring - at) > kWait || pilot.time - course.ring_since > kPatience) return false;
     pilot.fly_to_point(ring, 0.0f);  // turned towards it, but braking
@@ -250,24 +270,45 @@ void race_on(Autopilot& pilot, fl::Vec3 goal) {
     pilot.voyage.press('W');
 }
 
+// To the thing itself, or to the gate towards its system.
+bool docks(Autopilot& pilot, const fl::Install& install, const fl::MissionObjective& data) {
+    const std::string here = pilot.voyage.space().sector().system;
+    if (!data.system.empty() && !fl::same_name(data.system, here)) {
+        const std::string gate = gate_towards(install, here, data.system);
+        if (!gate.empty()) pilot.order_to(gate, kF3);
+        return true;
+    }
+    if (!may_take(pilot, data.target)) return false;
+    pilot.order_to(data.target, kF3);
+    return true;
+}
+
+bool keeps_off_the_battleship(Autopilot& pilot) {
+    // the one that uncloaks at the lane to Holman: to the unfinished lane at once, not only when Tobias says so
+    const fl::Fighter* ambush = pilot.story().fleet().fighter("rh_battleship_force_wing2");
+    if (pilot.story().objective() == "mlog_take_the_tradelane_to_the_tau29_gate" && ambush && ambush->cloak < 1) {
+        const fl::Sector& sector = pilot.voyage.space().sector();
+        const int lane = sector.find("Bw10_Trade_Lane_Ring_Construct_A_8");
+        if (lane < 0) return false;
+        if (pilot.voyage.space().current_order() == fl::Order::Dock) pilot.voyage.cancel();  // Escape, or it flies on
+        pilot.fly_to_point(sector.things[static_cast<size_t>(lane)].object.position, 300);
+        return true;
+    }
+    const fl::Fighter* ship = battleship_of_the_fleet(pilot);
+    if (!ship) return false;
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    pilot.fly_to_point(at + fl::normalize(at - ship->ship.position) * 3000, 100);
+    return true;
+}
+
 bool go_to_objective(Autopilot& pilot, const fl::Install& install, Course& course) {
     const fl::Story& story = pilot.story();
-    if (stay_with_friend(pilot) || behind_the_escort(pilot)) return true;
+    if (keeps_off_the_battleship(pilot) || stay_with_friend(pilot) || behind_the_escort(pilot)) return true;
     const fl::MissionObjective* data = story.objective_data();
     if (!data) return fleeing(pilot) && follow_friend(pilot);
     fl::Vec3& goal = course.goal;
-    const std::string here = pilot.voyage.space().sector().system;
-    if (data->kind == "rep_inst" && !data->system.empty() && !fl::same_name(data->system, here)) {
-        const std::string gate = gate_towards(install, here, data->system);
-        if (gate.empty()) return false;
-        pilot.order_to(gate, kF3);
-        return true;
-    }
     fl::Vec3 place;
-    if (data->kind == "rep_inst" && may_take(pilot, data->target)) {
-        pilot.order_to(data->target, kF3);
-        return true;
-    }
+    if (data->kind == "rep_inst" && docks(pilot, install, *data)) return true;
     if (held_back(pilot)) return true;
     if (keeps_through(pilot, course)) return true;
     float arrive = data->kind == "navmarker" ? kMarker : 300.0f;

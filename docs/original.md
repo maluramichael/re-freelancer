@@ -49,5 +49,8 @@ How the original does something is looked up in a private Ghidra repository, `re
 | A wave: for every rank the formation size whose cost is nearest to the difficulty, then one rank by a weight for the size | `content.dll` `0x06f98780` | read from the code |
 | Share of the difficulty per wave, for ships and for solars | `content.dll` `0x06f9b790`, `0x06f9a700` | read from the code |
 | Which hostile faction and which zone an offer takes | | not read: our engine takes an enemy of the client that flies in the system and any fitting zone |
+| `LODranges` of a ship, solar or piece of equipment replaces the switch distances of the model, level by level; `[lod]` sections after a gun name single parts | `freelancer.exe` `0x00402310`, `0x004023f0`, `0x00401ed0` | read from the code |
+| A level is drawn up to its distance, in view depth times the tangent of half the horizontal field of view; past the last one the part is not drawn | `rendcomp.dll` `0x06c32a80`, `0x06c32040`; `freelancer.exe` `0x00401ed0` (factor tan 35 degrees) | read from the code |
+| The depth is taken at the middle of the part's surface; a zoom keeps the finer levels longer, a wider picture changes nothing | | assumption |
 
 The formats behind these are described in [formate.md](formate.md).

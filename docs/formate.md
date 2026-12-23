@@ -550,3 +550,7 @@ Read by `data/jobs`, played by `game/job_offer` and `game/job` (FRL-5752). Addre
 - Limits: platforms and stations do not shoot, reinforcements come once, jobs lie in the system of their base, and patrons in the bar offer none.
 
 **After M13** the story ends: the `SetRep` lines of its last triggers become the player's standings, the save has no mission any more. `EXE/NewPlayer.FL` has `house` lines too, they are not used yet: a new game starts with the standings of a citizen of Liberty (`house = standing, faction` in `[Player]` holds the standings, `job = hex` the job taken). A job goes on at its way to the waypoint after a load, or on the way back if the cargo was on board.
+
+## Levels of detail
+
+`MultiLevel` of a part holds `Level0`, `Level1` ... (each its own `VMeshRef`, the finest first) and `Switch2`, one float more than there are levels: where each level starts and ends. The exporter's defaults are 0, 100, 1000 ... 1000000; the real distances are `LODranges` in `shiparch.ini`, `solararch.ini` and the equipment files.

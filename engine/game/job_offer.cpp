@@ -194,8 +194,10 @@ const T* choose(const std::vector<T>& list, Dice& dice, Weight weight) {
     float sum = 0;
     for (const T& each : list) sum += weight(each);
     float left = dice.next() * sum;
-    for (const T& each : list)
-        if ((left -= weight(each)) < 0) return &each;
+    for (const T& each : list) {
+        left -= weight(each);
+        if (left < 0) return &each;
+    }
     return list.empty() ? nullptr : &list.back();
 }
 

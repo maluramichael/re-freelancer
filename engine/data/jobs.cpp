@@ -366,8 +366,10 @@ JobWave roll_wave(const JobBook& book, const std::string& group, float difficult
         sum += weight;
     }
     float left = dice.next() * sum;
-    for (const auto& choice : choices)
-        if ((left -= choice.second) < 0) return choice.first;
+    for (const auto& choice : choices) {
+        left -= choice.second;
+        if (left < 0) return choice.first;
+    }
     return choices.empty() ? JobWave() : choices.back().first;
 }
 

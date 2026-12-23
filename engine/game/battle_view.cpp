@@ -208,6 +208,7 @@ const Asset* BattleView::crate_model(const LootCrate& crate) {
         const Utf utf = Utf::parse(read_file(crate.model));
         asset = std::make_unique<Asset>();
         asset->model = load_model(utf);
+        set_lod_ranges(asset->model, {{"", crate.lod_ranges}});
         asset->materials.add(utf);
         if (!crate.material.empty()) asset->materials.add(Utf::parse(read_file(crate.material)));
     } catch (const std::exception& error) {

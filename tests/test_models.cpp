@@ -10,6 +10,7 @@
 #include "core/bmp.h"
 #include "core/files.h"
 #include "data/install.h"
+#include "data/scenery.h"
 #include "data/ships.h"
 #include "re/test.h"
 #include "render/model_scene.h"
@@ -173,4 +174,42 @@ RE_TEST_DATA(data_hardpoints_of_all_ships) {
     check(std::any_of(ship.model.hardpoints.begin(), ship.model.hardpoints.end(),
                       [](const fl::Hardpoint& p) { return p.name.find("HpWeapon") == 0; }),
           "the player's ship has gun mounts");
+}
+
+RE_TEST(lod_ranges_replace_the_switch_distances_of_the_model) {
+    fl::Model model;
+    fl::ModelPart part;
+    part.name = "Hull";
+    part.levels.resize(3);
+    part.reach = {100, 1000, 1000000};
+    model.parts.push_back(part);
+    check(fl::level_at(model.parts[0], 100) == 0 && fl::level_at(model.parts[0], 101) == 1, "the model's own");
+    fl::set_lod_ranges(model, {{"", {0, 2000, 15000}}});
+    check(fl::level_at(model.parts[0], 1999) == 0 && fl::level_at(model.parts[0], 14999) == 1, "the archetype's");
+    check(fl::level_at(model.parts[0], 20000) == 2, "a level the data does not name keeps the model's distance");
+    fl::set_lod_ranges(model, {{"", {0, 10, 20, 30}}, {"hull", {0, 50, 60, 70}}});
+    check(fl::level_at(model.parts[0], 40) == 0 && fl::level_at(model.parts[0], 71) == -1, "one part by name, gone");
+    check(fl::level_at(fl::ModelPart{}, 1e9f) == 0, "a model without distances stays");
+}
+
+// A station as the flight sees it, from nearer and farther, through a camera with the game's field of view.
+RE_TEST_DATA(data_far_station_draws_a_lower_level) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Archetype arch = fl::load_archetypes(install).at("largestation1");
+    const std::unique_ptr<fl::Asset> station = fl::load_asset(install, arch);
+    const auto triangles = [&](float distance, float fov) {
+        fl::Scene scene;
+        scene.view = fl::look_at({0, 0, -distance}, {0, 0, 0}, {0, 1, 0});
+        scene.projection = fl::perspective(fov, 16.0f / 9, 1, 100000);
+        fl::add_model(scene, station->model, station->materials, fl::Mat4{});
+        size_t count = 0;
+        for (const fl::Draw& draw : scene.draws) count += draw.index_count / 3;
+        return count;
+    };
+    const float fov = 0.966f;
+    const size_t near = triangles(1000, fov), middle = triangles(5500, fov), far = triangles(20000, fov);
+    std::printf("largestation1: %zu triangles at 1 km, %zu at 5.5 km, %zu at 20 km\n", near, middle, far);
+    check(near > middle && middle > far && far > 0, "a lower level the farther it is");
+    check(triangles(60000, fov) == 0, "not drawn beyond its last range");
+    check(triangles(20000, fov / 10) == near, "a zoom shows the fine level again");
 }

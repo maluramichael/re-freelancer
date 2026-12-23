@@ -32,6 +32,7 @@ enum class ItemKind { Commodity, Equipment, RepairKit, ShieldBattery, Ammunition
 struct LootCrate {
     std::string model;     // resolved path of the .3db
     std::string material;  // resolved path of its material library, "" if it has none
+    std::vector<float> lod_ranges;
 };
 
 struct LootTable {

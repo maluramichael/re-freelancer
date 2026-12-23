@@ -145,4 +145,11 @@ float number(const IniValue& value) {
     return std::strtof(value.text.c_str(), nullptr);
 }
 
+std::vector<float> numbers(const IniSection& section, const char* name) {
+    std::vector<float> values;
+    if (const IniEntry* entry = find_entry(section, name))
+        for (const IniValue& value : entry->values) values.push_back(number(value));
+    return values;
+}
+
 }  // namespace fl

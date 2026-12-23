@@ -89,6 +89,17 @@ void add_meshes(const UtfNode& node, Model& model) {
             model.meshes.emplace(name_crc(entry.name), parse_vmesh(data->data));
 }
 
+// MultiLevel/Switch2 of a part holds where each level starts and ends, in depth times the tangent of half the width of
+// the view.
+std::vector<float> read_reach(const UtfNode& node, size_t levels) {
+    std::vector<float> reach;
+    const UtfNode* switches = node.find("MultiLevel/Switch2");
+    if (!switches) return reach;
+    for (size_t i = 1; i <= levels && (i + 1) * 4 <= switches->data.size; ++i)
+        reach.push_back(switches->data.read<float>(i * 4) / kLodWidth);
+    return reach;
+}
+
 std::vector<MeshRef> read_levels(const UtfNode& node) {
     std::vector<MeshRef> levels;
     if (const UtfNode* multi = node.child("MultiLevel")) {
@@ -196,7 +207,9 @@ void add_compound(const UtfNode& root, const UtfNode& compound, Model& model) {
         const UtfNode* file = root.child(text_of(entry, "File name"));
         if (object.empty() || !file) continue;  // the joint list, or a camera
         add_meshes(*file, model);
-        model.parts.push_back({object, resolve(model.joints, object, {}), read_levels(*file)});
+        std::vector<MeshRef> levels = read_levels(*file);
+        std::vector<float> reach = read_reach(*file, levels.size());
+        model.parts.push_back({object, resolve(model.joints, object, {}), std::move(levels), std::move(reach)});
         add_hardpoints(*file, model.parts.back().transform, model);
     }
 }
@@ -211,12 +224,36 @@ Model load_model(const Utf& utf) {
         add_compound(root, *compound, model);
         add_motions(root, model);
     } else {
-        model.parts.push_back({"Root", Mat4{}, read_levels(root)});
+        std::vector<MeshRef> levels = read_levels(root);
+        std::vector<float> reach = read_reach(root, levels.size());
+        model.parts.push_back({"Root", Mat4{}, std::move(levels), std::move(reach)});
         add_hardpoints(root, Mat4{}, model);
     }
     for (const ModelPart& part : model.parts)
         for (const MeshRef& ref : part.levels) validate(model, ref);
     return model;
+}
+
+void set_lod_ranges(Model& model, const LodRanges& ranges) {
+    for (ModelPart& part : model.parts) {
+        auto found = ranges.find(lower(part.name));
+        if (found == ranges.end()) found = ranges.find("");
+        if (found == ranges.end()) continue;
+        // As many levels as the data names; the levels after them keep the model's own.
+        for (size_t i = 0; i < part.levels.size() && i + 1 < found->second.size(); ++i) {
+            if (i < part.reach.size())
+                part.reach[i] = found->second[i + 1];
+            else
+                part.reach.push_back(found->second[i + 1]);
+        }
+    }
+}
+
+int level_at(const ModelPart& part, float depth) {
+    if (part.reach.empty()) return 0;
+    for (size_t i = 0; i < part.reach.size(); ++i)
+        if (depth <= part.reach[i]) return static_cast<int>(i);
+    return -1;
 }
 
 std::vector<Mat4> pose_parts(const Model& model, const ModelPose& pose) {

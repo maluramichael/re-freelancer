@@ -49,6 +49,7 @@ Archetype read_archetype(const IniSection& section) {
     archetype.model = text_value(section, "DA_archetype");
     archetype.opens = text_value(section, "open_anim");
     archetype.loadout = lower(text_value(section, "loadout"));
+    archetype.lod_ranges = numbers(section, "LODranges");
     for (const IniEntry& entry : section.entries) {
         if (entry.values.empty()) continue;
         if (same_name(entry.name, "material_library")) archetype.materials.push_back(entry.values[0].text);

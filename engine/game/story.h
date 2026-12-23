@@ -16,6 +16,7 @@
 #include "game/fleet.h"
 #include "game/flight_view.h"
 #include "game/mission.h"
+#include "game/scene_view.h"
 #include "ui/painter.h"
 
 namespace fl {
@@ -92,6 +93,10 @@ public:
     const MissionObjective* objective_data() const {
         return objective_ == path_.nickname ? &path_ : find_named(runner_.mission().objectives, objective_);
     }
+    // The scene that plays in the room right now, nullptr for none. While it plays the mission stands still, and any
+    // key or click skips it.
+    SceneView* film() const { return film_.get(); }
+    bool skip_film();                                            // false if none plays
     const std::string& picked() const { return picked_; }        // the ship chosen
     const std::string& formation() const { return formation_; }  // the ship the player flies with
     std::vector<std::string> characters() const;                 // to talk to in this room
@@ -139,6 +144,7 @@ private:
     void close_popup();
     void answer(bool accept);
     void play_scenes();
+    bool start_film(size_t at);  // false if it cannot be played
     void finish_scene(size_t at);
     void relocate_player(const RoomScene& scene);
     void watch_place();  // bases and rooms entered and left
@@ -176,6 +182,8 @@ private:
     std::set<std::string> cargo_;         // what the player picked up, lower case
     std::map<std::string, Vec3> wrecks_;  // where ships blew up, by name in lower case
     std::vector<RoomScene> scenes_;
+    std::unique_ptr<SceneView> film_;  // not in io(): read back, the scene begins again
+    size_t filmed_ = 0;                // the scene it belongs to
     std::deque<StoryPopup> popups_;
     int offering_ = -1;  // index of the scene whose offer is open
     std::string objective_, objective_text_;

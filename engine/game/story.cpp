@@ -362,6 +362,11 @@ void Story::place_docks() {
 
 void Story::tick() {
     if (paused()) return;
+    if (film_) {
+        film_->step();
+        if (film_->run().over()) finish_scene(filmed_);
+        return;
+    }
     if (!started_ && saved_.empty()) keep();  // a loss before the first save point begins the mission again
     watch_place();
     if (docked_.empty()) place_docks();
@@ -395,6 +400,7 @@ void Story::RoomScene::io(Archive& a) {
 }
 
 void Story::io(Archive& a) {
+    if (a.loading()) film_.reset();
     a(solars_, docks_, loot_, cargo_, wrecks_, scenes_, popups_, offering_, objective_, objective_text_, picked_,
       formation_, brought_, leader_rode_, path_, reputation_, saved_, docked_, room_, started_);
     runner_.io(a);

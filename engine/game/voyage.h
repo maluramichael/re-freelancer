@@ -65,6 +65,10 @@ public:
     bool cockpit() const { return view_.inside(); }
     // Counts up when the pictures of a room are gone.
     int generation() const { return pictures_; }
+    void pictures_changed() { ++pictures_; }
+    // Whether the scenes of the story on a base are played; without it, as at the start, they are over at once.
+    void show_films(bool shown) { films_ = shown; }
+    bool shows_films() const { return films_; }
     const PlayerState& player() const { return player_; }
     // A saved game: the ship is fitted as the save says (as the first mission has it if the save does not say).
     void set_player(PlayerState player);
@@ -145,6 +149,7 @@ private:
     void load_job(const Bytes& saved);
     void end_story();  // the last mission is over: free play
     void notify(const std::string& text);
+    void draw_room_hud(Painter& painter) const;
     void draw_notice(Painter& painter) const;
     void raise_rank(const std::string& mission);  // to what that part of the story gives, never down
     void note_outcome();                          // a finished mission pays its reward and goes into the save, once
@@ -190,6 +195,7 @@ private:
     PlayerState player_;                   // reputation and job stay empty here, see save()
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;
+    bool films_ = false;
     double room_time_ = 0;  // seconds of motion of the people in a room
     int losses_ = 0;
     std::string message_;

@@ -106,12 +106,13 @@ void add_loose_hardpoints(const UtfNode& root, const std::set<std::string>& list
     }
 }
 
-// Who hangs on whom: two 64-byte names and the origin; the rest of a record is not needed.
+// Who hangs on whom: two 64-byte names, the origin and the turn at rest.
 void read_joints(const UtfNode& compound, Figure& figure) {
     static constexpr struct {
         const char* name;
         size_t size;
-    } kKinds[] = {{"Fix", 176}, {"Loose", 176}, {"Rev", 208}, {"Pris", 208}, {"Sphere", 212}};
+        size_t rest;  // where the turn of the joint is
+    } kKinds[] = {{"Fix", 176, 140}, {"Loose", 176, 140}, {"Rev", 208, 152}, {"Pris", 208, 152}, {"Sphere", 212, 152}};
     const UtfNode& cons = need(compound, "Cons");
     for (const auto& kind : kKinds) {
         const UtfNode* block = cons.child(kind.name);
@@ -121,6 +122,7 @@ void read_joints(const UtfNode& compound, Figure& figure) {
             Bone& child = figure.bones[static_cast<size_t>(bone_named(figure, record.slice(64, 64)))];
             child.parent = bone_named(figure, record.slice(0, 64));
             child.origin = {record.read<float>(128), record.read<float>(132), record.read<float>(136)};
+            child.rest = turn_at(record, kind.rest);
         }
     }
 }

@@ -56,7 +56,8 @@ void MaterialLibrary::add(const Utf& utf) {
     for (const UtfNode& node : library->children) {
         const UtfNode* data = texture_data(node);
         const std::string name = lower(node.name);
-        if (data && !textures.count(name)) textures.emplace(name, decode_texture(data->data));
+        // The models count v from the row that is stored first, although the TGA headers call that one the lowest.
+        if (data && !textures.count(name)) textures.emplace(name, decode_texture(data->data, TgaRows::AsStored));
     }
 }
 

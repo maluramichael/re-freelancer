@@ -77,6 +77,10 @@ RE_TEST(texture_decodes_dds_and_tga) {
     const fl::Bytes tga = {0, 1, 1, 0, 0, 2, 0, 24, 0, 0, 0, 0, 2, 0, 1, 0, 8, 0, 0, 0, 255, 0, 255, 0, 1, 0};
     const fl::Image b = fl::decode_texture({tga.data(), tga.size()});
     check(b.width == 2 && b.pixels[0] == 0xFF00FF00u && b.pixels[1] == 0xFFFF0000u, "palette TGA");
+    // The same with two rows, the lower one green as its header has it: in a model the stored order counts.
+    const fl::Bytes rows = {0, 1, 1, 0, 0, 2, 0, 24, 0, 0, 0, 0, 1, 0, 2, 0, 8, 0, 0, 0, 255, 0, 255, 0, 1, 0};
+    check(fl::decode_texture({rows.data(), rows.size()}).pixels[0] == 0xFFFF0000u, "top row last");
+    check(fl::decode_texture({rows.data(), rows.size()}, fl::TgaRows::AsStored).pixels[0] == 0xFF00FF00u, "as stored");
 
     bool refused = false;
     try {

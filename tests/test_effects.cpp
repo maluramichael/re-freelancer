@@ -10,7 +10,9 @@
 
 #include "assets/effect.h"
 #include "assets/mesh.h"
+#include "assets/texture.h"
 #include "core/bmp.h"
+#include "core/files.h"
 #include "core/text.h"
 #include "data/arsenal.h"
 #include "data/install.h"
@@ -395,4 +397,39 @@ RE_TEST_DATA(data_picture_of_engine_and_gun_effects) {
     picture_of(catalogue, "gf_li_smallengine01_playtrail", {1, 1, 0});
     picture_of(catalogue, "li_laser_01_flash", {0.1, 1, 0});
     picture_of(catalogue, "li_laser_01_impact", {0.15, 1, 0});
+}
+
+// The frames of an explosion lie in four rows: it flares up in the first and is smoke in the last.
+RE_TEST_DATA(data_frames_of_an_explosion_run_from_flash_to_smoke) {
+    const fl::Install install = fl::open_install(game_dir);
+    for (const std::string& path : fl::list_files(fl::resolve(install.data_dir, "fx"))) {
+        if (fl::extension(path) != ".txm") continue;
+        const fl::Bytes file = fl::read_file(path);
+        const fl::Utf utf = fl::Utf::parse(file);
+        const auto animations = fl::parse_frame_animations(utf);
+        const auto found = animations.find("xp_herm");
+        if (found == animations.end()) continue;
+        const fl::UtfNode* data = utf.root().find("texture library/xp_herm_0/MIP0");
+        check(data != nullptr && found->second.frames.size() == 16, "sixteen frames of one picture");
+        if (!data) return;
+        const fl::Image picture = fl::decode_texture(data->data, fl::TgaRows::AsStored);
+        const auto glow = [&](const fl::FrameRect& rect) {
+            const auto x0 = static_cast<int>(rect.left * static_cast<float>(picture.width));
+            const auto x1 = static_cast<int>(rect.right * static_cast<float>(picture.width));
+            const auto y0 = static_cast<int>(rect.top * static_cast<float>(picture.height));
+            const auto y1 = static_cast<int>(rect.bottom * static_cast<float>(picture.height));
+            double sum = 0;
+            for (int y = y0; y < y1; ++y)
+                for (int x = x0; x < x1; ++x)
+                    sum += picture.pixels[static_cast<size_t>(y) * static_cast<size_t>(picture.width) +
+                                          static_cast<size_t>(x)] >>
+                               8 &
+                           255u;
+            return sum;
+        };
+        const double flare = glow(found->second.frames[2]), smoke = glow(found->second.frames[15]);
+        check(flare > 2 * smoke, std::to_string(flare) + " at first, " + std::to_string(smoke) + " at last");
+        return;
+    }
+    check(false, "no xp_herm");
 }

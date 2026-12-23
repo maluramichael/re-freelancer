@@ -1,6 +1,9 @@
 // The mission on a base and at the keys: room scripts, offers, dialog windows, people to talk to, choosing a ship.
 #include <algorithm>
+#include <cstdio>
+#include <set>
 
+#include "core/files.h"
 #include "core/text.h"
 #include "game/story.h"
 #include "game/voyage.h"
@@ -11,6 +14,8 @@ namespace {
 constexpr int kBackspace = 0x08, kEnter = 0x0D, kEscape = 0x1B, kF4 = 0x73;
 // The two buttons of a window, in shares of the picture.
 constexpr float kButtonTop = 0.70f, kButtonHigh = 0.065f, kAccept = 0.33f, kReject = 0.53f, kButtonWide = 0.14f;
+
+constexpr double kNoSkip = 0.5;  // seconds
 
 // "missions\\m01a\\x.ini" as some files write it.
 std::string plain_path(const std::string& path) {
@@ -60,7 +65,8 @@ void Story::remove_scene(const std::string& file) {
     offering_ = -1;
 }
 
-// The films are passed over: a script that plays by itself is done once the player stands in its room.
+// A script that plays by itself begins once the player stands in its room. Where nobody watches (Voyage::show_films)
+// the film is passed over.
 void Story::play_scenes() {
     for (size_t i = 0; i < scenes_.size(); ++i) {
         const RoomScene& scene = scenes_[i];
@@ -77,15 +83,54 @@ void Story::play_scenes() {
             offering_ = static_cast<int>(i);
             return;
         }
-        finish_scene(i);
+        if (!voyage_.shows_films() || !start_film(i)) finish_scene(i);
         return;  // one a tick
     }
+}
+
+bool Story::start_film(size_t at) {
+    std::string script;
+    std::set<std::string> taken;  // [Reserve] spot and [Char] spot: the scene needs them for itself
+    try {
+        for (const IniSection& section :
+             parse_ini(read_file(resolve(install_.data_dir, plain_path(scenes_[at].file))))) {
+            for (const IniEntry& entry : section.entries) {
+                if (entry.values.empty()) continue;
+                if (same_name(entry.name, "action") && script.empty()) script = entry.values[0].text;
+                if (same_name(entry.name, "spot")) taken.insert(lower(entry.values[0].text));
+            }
+        }
+        const std::string path = resolve(install_.data_dir, plain_path(script));
+        if (script.empty() || path.empty()) return false;
+        // ponytail: some rooms of the films have no light but the scene's own, which is not read yet; all would be
+        // black
+        const Stage& stage = voyage_.visit()->stage();
+        if (stage.lights.empty() && length(stage.ambient) <= 0) return false;
+        film_ = std::make_unique<SceneView>(install_, stage, path, std::move(taken));
+    } catch (const std::exception& error) {
+        std::printf("scene %s: %s\n", script.c_str(), error.what());
+        return false;
+    }
+    filmed_ = at;
+    voyage_.pictures_changed();
+    return true;
+}
+
+// The first moments take no key: the one that led into the room may still be held and repeat.
+bool Story::skip_film() {
+    if (!film_) return false;
+    if (film_->run().time() >= kNoSkip) finish_scene(filmed_);
+    return true;
 }
 
 // A script that plays by itself ends with the player in the room (and on the base) it names (ponytail: also for a room
 // the player cannot walk into, a place of the films: then the scene plays at once and the room is left in the same
 // tick; that "relocate_player" is meant like this for all scripts, not only those with a room to start in, is assumed).
 void Story::finish_scene(size_t at) {
+    if (film_) {
+        film_.reset();
+        voyage_.pictures_changed();
+    }
     const RoomScene scene = scenes_[at];
     scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(at));
     post(MissionEvent::Type::SceneDone, scene.file);

@@ -15,6 +15,7 @@ struct Bone {
     std::string name;  // lower case
     int parent = -1;
     Vec3 origin;  // of its joint, in the space of the parent bone
+    Mat4 rest;    // the turn of the joint itself; what a motion says is added to it
     Mat4 bind;    // bone space to model space, as the mesh was made
 };
 

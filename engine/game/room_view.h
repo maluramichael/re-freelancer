@@ -8,6 +8,7 @@
 #include "data/scenery.h"
 #include "data/stage.h"
 #include "game/cast.h"
+#include "game/scene_view.h"
 #include "render/scene.h"
 
 namespace fl {
@@ -18,7 +19,9 @@ public:
     RoomView(const Install& install, const Room& room, const std::vector<Person>& people = {});
 
     // Points into this view, which must outlive the scene. The people and the set move with `seconds`.
-    Scene scene(float aspect, double seconds = 0);
+    // With a film its people are there too and its camera looks.
+    Scene scene(float aspect, double seconds = 0, SceneView* film = nullptr);
+    const Stage& stage() const { return stage_; }
     size_t people() const { return cast_->size(); }
 
 private:

@@ -19,7 +19,8 @@ public:
     // Throws std::runtime_error if the base or its start room cannot be loaded.
     Visit(const Install& install, const std::string& base, bool german);
 
-    Scene scene(float aspect, double seconds) { return view_->scene(aspect, seconds); }
+    Scene scene(float aspect, double seconds, SceneView* film = nullptr) { return view_->scene(aspect, seconds, film); }
+    const Stage& stage() const { return view_->stage(); }  // of the room, until one leaves it
     void draw(Painter& painter) const;
     // Left and right choose, Enter takes the chosen button, digits take theirs at once (Windows key codes).
     Step press(int code);

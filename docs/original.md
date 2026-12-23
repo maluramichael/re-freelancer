@@ -66,5 +66,12 @@ How the original does something is looked up in a private Ghidra repository, `re
 | The battery key does the same for the shield, and a fallen shield is back at once (its rebuild time is cleared) | `freelancer.exe` `0x004dc7e4`; `server.dll` `0x06ce7630`; `common.dll` `0x0629caa0` | read from the code |
 | Who attacks the player: a pilot chooses its target anew every second (`0x063a0348`), among the enemies of the first kind on its list that has any in reach; the player counts as fighter and freighter | `common.dll` `0x062d2b10`, `0x062ed780`, `0x062ee600` | read from the code |
 | `Act_PlayerEnemyClamp = a, b`: with fewer than `a` pilots after the player the choice falls on the player, with more than `b` on somebody else if there is anybody; both are 2 until a mission sets them. Nobody holds fire because of it | `common.dll` `0x062ee5e0`, `0x062ee600`, values at `0x063ec754`, `0x063ec758` | read from the code |
+| Scene scripts: every event kind is a class, created in one factory; most have a start, a run per frame and a stop | `thorn.dll` `0x06f25340` | read from the code |
+| `START_SPATIAL_PROP_ANIM` goes each frame the share `(c - before) / (1 - before)` of what is left towards where the target is now, so it also meets a target that moves | `thorn.dll` `0x06f46430`, start `0x06f46910`, run `0x06f46a40` | read from the code |
+| Curves over an event: elapsed time over the duration, or over `pcurve_period` ms again and again; between two points a cubic with a slope at each end, a point without a slope out holds its value | `thorn.dll` `0x06f2f810`, `0x06f30520`, `0x06f30480` | read from the code |
+| `ATTACH_ENTITY` and its flags | `thorn.dll` `0x06f47660`, start `0x06f478f0`, run `0x06f47c30` | read from the code |
+| `START_MOTION` | `thorn.dll` `0x06f439b0`, start `0x06f43cd0`; `freelancer.exe` start `0x00452240`, stop `0x004523a0` | read from the code |
+| `START_PATH_ANIMATION` | `thorn.dll` `0x06f48050`, start `0x06f48320` | read from the code; the curve between the points of a path is an assumption (uniform Catmull-Rom) |
+| `START_IK` (a head or hand reaches for something), not built yet | `freelancer.exe` `0x00452460` | found, not read to the end |
 
 The formats behind these are described in [formate.md](formate.md).

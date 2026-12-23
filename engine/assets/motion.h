@@ -19,10 +19,15 @@ void add_motions(const Utf& utf, const std::set<std::string>& wanted, std::map<s
 struct Layer {
     const Motion* motion = nullptr;
     double at = 0;
+    float share = 1;  // how far it has taken over from the layers before it
 };
 
 // Bone space to model space for every bone. Body, hands and face have their own motions at the same time: for each
-// bone the last layer that names it wins. Without layers this is the bind pose.
-std::vector<Mat4> pose(const Figure& figure, const std::vector<Layer>& layers);
+// bone the last layer that names it wins, or is mixed with those before it. Without layers this is the bind pose.
+// `walks`: somebody else moves the figure along with the root of its motion (root_at), only its height is left here.
+std::vector<Mat4> pose(const Figure& figure, const std::vector<Layer>& layers, bool walks = false);
+
+// How far the root of a motion has gone and turned over the floor since its start. false if it does not name the root.
+bool root_at(const Motion& motion, double at, Mat4& out);
 
 }  // namespace fl

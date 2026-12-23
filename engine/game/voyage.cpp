@@ -41,6 +41,15 @@ std::string clock_text(double seconds) {
     return text;
 }
 
+// Black above and below a picture of that shape.
+void draw_bars(Painter& painter, float aspect) {
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    const float bar = (h - w / aspect) / 2;
+    if (bar <= 0) return;
+    painter.fill({0, 0, w, bar}, 0xFF000000u);
+    painter.fill({0, h - bar, w, bar}, 0xFF000000u);
+}
+
 }  // namespace
 
 Voyage::Voyage(const Install& install, const Texts& texts, bool german)
@@ -354,6 +363,7 @@ void Voyage::hover(Point share) {
 }
 
 void Voyage::pick(Point share) {
+    if (story_ && story_->skip_film()) return;
     if (story_ && (visit_ || !map_.open()) && story_->click(share)) return;
     if (!visit_ && map_.open()) {
         if (map_.click(share, space_)) pilot_.reset();  // a chosen target is the player's own flying
@@ -381,6 +391,7 @@ void Voyage::fly_to(const std::string& base) {
 }
 
 void Voyage::press(int code) {
+    if (story_ && story_->skip_film()) return;
     // Story and Skirmish know their keys by the defaults; they are told the one that belongs to what was pressed.
     const int relayed = keys_.relay(code, KeyBindings::modifiers(held_));
     if (story_ && relayed && story_->press(relayed & kKeyCode)) return;
@@ -457,6 +468,7 @@ void Voyage::button(bool down) {
 }
 
 bool Voyage::cancel() {
+    if (story_ && story_->skip_film()) return true;
     if (story_ && story_->cancel()) return true;
     if (map_.open()) {
         map_.close();
@@ -596,7 +608,7 @@ void Voyage::tick() {
 }
 
 Scene Voyage::show(float aspect) {
-    if (visit_) return visit_->scene(aspect, room_time_);
+    if (visit_) return visit_->scene(aspect, room_time_, story_ ? story_->film() : nullptr);
     Scene scene = view_.show(space_, aspect);
     const Mat4 hull = translation(space_.ship().position) * space_.ship().rotation;
     skirmish_.draw(scene, view_.inside() ? nullptr : &hull, trigger().aim);
@@ -678,18 +690,27 @@ std::string Voyage::key_hint() const {
            key(KeyAction::NextEnemy) + word(": enemy", ": Gegner");
 }
 
+void Voyage::draw_room_hud(Painter& painter) const {
+    if (story_ && story_->film()) {
+        draw_bars(painter, story_->film()->run().lens().aspect);
+        return;
+    }
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    painter.text({0.01f * w, 0.01f * h}, place_name(docked_), static_cast<int>(0.028f * h), 0xFFC0D8F0u);
+    if (trade_) trade_->draw(painter, player_);
+    if (dealer_) dealer_->draw(painter, player_);
+    if (talk_) talk_->draw(painter);
+    if (board_) board_->draw(painter, job_ ? job_->objective() : "");
+    visit_->draw(painter);
+    if (story_) story_->draw(painter, view_);
+    draw_notice(painter);
+}
+
 void Voyage::draw_hud(Painter& painter) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const int size = static_cast<int>(0.028f * h);
     if (visit_) {
-        painter.text({0.01f * w, 0.01f * h}, place_name(docked_), size, 0xFFC0D8F0u);
-        if (trade_) trade_->draw(painter, player_);
-        if (dealer_) dealer_->draw(painter, player_);
-        if (talk_) talk_->draw(painter);
-        if (board_) board_->draw(painter, job_ ? job_->objective() : "");
-        visit_->draw(painter);
-        if (story_) story_->draw(painter, view_);
-        draw_notice(painter);
+        draw_room_hud(painter);
         return;
     }
     if (map_.open()) {

@@ -9,10 +9,10 @@
 namespace fl {
 namespace {
 
-std::vector<IniSection> body_parts(const Install& install) {
+std::vector<IniSection> data_sections(const Install& install, const char* key) {
     std::vector<IniSection> sections;
     for (const DataFile& file : install.data_files) {
-        if (file.key != "bodyparts" || file.path.empty()) continue;
+        if (file.key != key || file.path.empty()) continue;
         for (IniSection& section : parse_ini(read_file(file.path))) sections.push_back(std::move(section));
     }
     return sections;
@@ -21,7 +21,7 @@ std::vector<IniSection> body_parts(const Install& install) {
 // Mesh files by the lower-case nickname of the part.
 std::map<std::string, std::string> meshes(const Install& install) {
     std::map<std::string, std::string> result;
-    for (const IniSection& section : body_parts(install)) {
+    for (const IniSection& section : data_sections(install, "bodyparts")) {
         const std::string mesh = text_value(section, "mesh");
         if (!mesh.empty()) result[lower(text_value(section, "nickname"))] = resolve(install.data_dir, mesh);
     }
@@ -93,9 +93,26 @@ std::vector<Person> load_fixtures(const Install& install, const std::string& bas
     return people;
 }
 
+Person load_costume(const Install& install, const std::string& name) {
+    Person person;
+    const std::map<std::string, std::string> parts = meshes(install);
+    for (const IniSection& section : data_sections(install, "costumes")) {
+        if (!same_name(section.name, "Costume") || !same_name(text_value(section, "nickname"), name)) continue;
+        const auto file = [&](const char* part) {
+            const auto found = parts.find(lower(text_value(section, part)));
+            return found == parts.end() ? std::string() : found->second;
+        };
+        person.body = file("body");
+        person.head = file("head");
+        person.left = file("lefthand");
+        person.right = file("righthand");
+    }
+    return person;
+}
+
 std::vector<std::string> motion_files(const Install& install) {
     std::vector<std::string> files;
-    for (const IniSection& section : body_parts(install)) {
+    for (const IniSection& section : data_sections(install, "bodyparts")) {
         if (!same_name(section.name, "Animations")) continue;
         for (const IniEntry& entry : section.entries) {
             if (!same_name(entry.name, "anim") || entry.values.empty()) continue;

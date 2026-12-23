@@ -1,11 +1,13 @@
 // What a set scene puts into a room: models, the camera, lights and fog, read from its scripts.
 #pragma once
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
 
 #include "core/math.h"
 #include "data/room.h"
+#include "data/script_values.h"
 
 namespace fl {
 
@@ -24,13 +26,6 @@ struct StageLight {
     float range = 0;
     bool directional = false;
     bool on = true;
-};
-
-struct StageCamera {
-    Mat4 world;  // looks along its -Z
-    float half_width_degrees = 30;
-    float aspect = 1.85f;  // width to height the angle is meant for
-    float near_plane = 0.2f, far_plane = 5000;
 };
 
 struct StageFog {
@@ -52,5 +47,8 @@ Stage load_stage(const Install& install, const Room& room);
 
 // The light that reaches a point of a surface, each channel 0..1.
 Vec3 light_at(const Stage& stage, Vec3 point, Vec3 normal);
+
+// 0..1 for each part, as the renderers take it.
+std::uint32_t argb(Vec3 colour);
 
 }  // namespace fl

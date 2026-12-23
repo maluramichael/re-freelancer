@@ -202,7 +202,7 @@ FrameAnimation read_animation(const UtfNode& node, const UtfNode& rects) {
     if (const UtfNode* fps = node.child("FPS")) animation.fps = fps->data.read<float>(0);
     for (size_t at = 0; at < rects.data.size; at += kRect) {
         const auto value = [&](size_t index) { return rects.data.read<float>(at + index * sizeof(float)); };
-        // The file counts v from the bottom (assumed, as Librelancer does).
+        // The file counts v from the bottom, as Librelancer has it: read so, the explosions go from flash to smoke.
         animation.frames.push_back({static_cast<int>(value(0)), value(1), 1 - value(2), value(3), 1 - value(4)});
     }
     return animation;

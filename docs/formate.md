@@ -44,7 +44,7 @@ Feldnamen und Aufbau stammen aus Librelancer (MIT), siehe `quellen.md`. "Belegt"
 | Bewegungen (`Animation/Script/<Name>`) | wie in `.anm` (unten), je Gelenk ein `Joint map`; Art 1 ist der Weg ab der Ruhelage in Radiant oder Metern, Art 4 die Drehung ab der Ruhelage | belegt an 181 Modellen; Räder springen von +π auf -π |
 | Wer sie auslöst | vierter Wert von `docking_sphere`, `open_anim`, `bay_door_anim`, `use_animation` in `[Gun]` und `[InternalFX]`, `animation` in `[Room_Info]` | belegt |
 | Material | `Type`, `Dt_name`, `Dc`; "Two" im Typ: beidseitig | vermutet für die Beidseitigkeit |
-| Texturen | DDS (DXT1, DXT3, DXT5, unkomprimiert) und TGA (Palette, 16, 24, 32 Bit), keine Lauflängen | belegt: 6847 von 6847 aus allen Texturbibliotheken dekodiert. Ausrichtung nur am Bild geprüft |
+| Texturen | DDS (DXT1, DXT3, DXT5, unkomprimiert) und TGA (Palette, 16, 24, 32 Bit), keine Lauflängen | belegt: 6847 von 6847 aus allen Texturbibliotheken dekodiert. In Modellen, Figuren und Effekten gelten die Zeilen einer TGA so, wie sie in der Datei liegen, das Kennzeichen für die Richtung im Kopf zählt nicht (`TgaRows::AsStored`): belegt an Gesichtern und Kleidung und an 300 von 334 TGA-Texturen der Raumszenen und an den Kanten der Himmel (Farbsprung zwischen zwei Texturen 12,5 statt 34,4) |
 
 Schiffe stehen in `DATA/SHIPS/shiparch.ini`: `DA_archetype` ist das Modell, `material_library` die Materialdateien.
 
@@ -109,7 +109,13 @@ Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigen
 |---|---|---|
 | Szenenskripte `.thn` | setzen `duration`, `entities`, `events`. Meist übersetztes Lua 3.2 (Kopf `ESC Lua 32`, Zahlen als Text), davon nur 16 Befehle; 10 Dateien liegen als Lua-Text vor. Leser: `engine/data/script.cpp` | belegt: alle 1433 Dateien laden, 42234 Objekte |
 | Konstanten darin | `CAMERA`, `SCENE`, `LIT_DYNAMIC` usw. sind Namen ohne Wert in den Daten; addierte Schalter bleiben als `A+B` erhalten | eigene Lösung |
-| Ereignisse | `{ Zeit, Art, { Objekte }, { Werte } }`. Die Art steht als Name oder als Zahl da: 2 `SET_CAMERA`, 3 `START_SOUND`, 7 `START_SPATIAL_PROP_ANIM`, 8 `ATTACH_ENTITY`, 10 `START_MOTION`, 11 `START_IK`, 15 `START_AUDIO_PROP_ANIM`. Leser als Zeitleiste: `engine/data/scene_script.cpp`, noch nicht im Spiel | Zahlen aus Werten und Zielobjekten erschlossen; 215 Skripte unter `missions` und `scripts/story`, bei jedem Kameraschnitt wird eine Kamera gefunden |
+| Ereignisse | `{ Zeit, Art, { Objekte }, { Werte } }`. Die Art steht als Name oder als Zahl da: 2 `SET_CAMERA`, 3 `START_SOUND`, 7 `START_SPATIAL_PROP_ANIM`, 8 `ATTACH_ENTITY`, 10 `START_MOTION`, 11 `START_IK`, 15 `START_AUDIO_PROP_ANIM`. Leser als Zeitleiste: `engine/data/scene_script.cpp`, abgespielt von `engine/game/scene_run.cpp` | Zahlen aus Werten und Zielobjekten erschlossen; 215 Skripte unter `missions` und `scripts/story`, bei jedem Kameraschnitt wird eine Kamera gefunden |
+| `START_SPATIAL_PROP_ANIM` | moves the first entity to `spatialprops`, or towards the second entity as that moves itself; `axisrot` = degrees and axis. `q_orient` is no quaternion: it holds the first four numbers of the 3x3 turn, so only the second entity counts | belegt, [original.md](original.md) |
+| `param_curve` | `points = { time 0..1, value, slope in, slope out }`, cubic between two points; `pcurve_period` in ms repeats it, 0 or less stretches it over the duration | belegt |
+| `ATTACH_ENTITY` | `flags`: 1 loop, 2 place, 4 turn, 8 look at, 0x20 offset in the space of the target, 0x40 child of the target, 0x80 keep the turn relative to it; `target_part` = hardpoint or bone | belegt |
+| `START_MOTION` | `animation`, `start_time`, `trans_time` (blend in), `time_scale`, `weight`, `event_flags` 2 = loop. The way of the root bone moves the person for good; they stand at `floor_height` plus the `Root height` of the motion | belegt |
+| `START_PATH_ANIMATION` | first entity along the `MOTION_PATH` in the second one, `start_percent` to `stop_percent` | Punkte belegt; that the path between them is a uniform Catmull-Rom curve is assumed |
+| Two monitors | a story scene cuts twice: `userprops.Priority = Monitor_Moving_1` is the film, `Monitor_Static_1` the same with cameras that stand still, for slow computers | belegt |
 
 ### Handel und Spielstand
 
@@ -138,10 +144,11 @@ Felder nach Librelancer (MIT), die Richtungen der Matrizen an den Daten geprüft
 - `mbases.ini`: je Basis `[GF_NPC]` (Körper, Kopf, Hände) und `[MRoom]` mit `fixture = Figur, Marke, Skript, Art`. Die Marke ist ein `MARKER` der Raumszene, das Skript (`scripts/vendors/*_fidget.thn`) listet `START_MOTION`-Ereignisse.
 - `.dfm` (UTF): `Cmpnd` nennt je Knochen Name, Datei und Nummer (Nummern haben Lücken), `Cons` die Eltern und den Gelenkursprung. `MultiLevel/Mesh0` enthält Ecken (`Point_indices`, `UV0_indices`), Punkte mit Gewichten (`Point_bone_first`, `Point_bone_count`, `Bone_id_chain`, `Bone_weight_chain`) und Dreiecksstreifen je Material.
 - Belegt: `Bone to root` (9 + 3 Gleitkommazahlen) führt vom Modell in den Knochen; der Gelenkursprung liegt im Raum des Elternknochens (Abweichung 0 an zwei Körpern).
+- Belegt: the joints in `Cons` also hold a turn at rest (3x3 at byte 140 for `Fix` and `Loose`, 152 for `Rev`, `Pris` and `Sphere`), and the turn of a motion comes on top. Bodies have none, all joints of heads and hands do; it equals the pose the mesh was made in (`data_joints_of_heads_and_hands_rest_as_made`).
 - Belegt: Der Halspunkt `hp_neck` eines Kopfes steht in einer Knochendatei, die `Cmpnd` nicht nennt. Kopf an `hp_neck`, Hände an `hp_left b` und `hp_right b` des Körpers.
 - `.anm` (UTF): `Animation/Script/<Name>` mit `Root height` und je Gelenk `Channel`: `Header` = Anzahl, Abstand (negativ: jeder Schlüssel trägt seine Zeit), Art (1 Winkel, 2 Verschiebung, 4 Quaternion, 0x40 und 0x80 gepackt in 3 mal `int16`).
 - Gespräche in der Bar: `[GF_NPC]` mit `room = bar`, `individual_name` (Textnummer) und `rumor = ab Stand, bis Stand, Gewicht, Textnummer`. Die Gerüchte sind Infokarten (XML in den DLLs), gezeigt wird der Inhalt der `<TEXT>`-Elemente. Bisher nur die Gerüchte ab `base_0_rank`, weil der Missionsstand noch nicht läuft. Belegt: in binären INI-Dateien sind die Nummern Zahlen, keine Texte.
-- Offen: Übergänge zwischen zwei Bewegungen werden noch nicht gemischt, die Figur wird als Ganzes mit einem Lichtwert beleuchtet.
+- Offen: Übergänge zwischen zwei Bewegungen werden nur in Szenen gemischt, noch nicht bei den Leuten im Raum. Die Figur wird als Ganzes mit einem Lichtwert beleuchtet.
 
 ## Effekte und Waffen (Welle 6)
 
@@ -155,7 +162,7 @@ Aufbau und Regeln stammen aus Librelancer (MIT), siehe `quellen.md`. "Belegt" he
 | Effektbibliothek | Version 1.0 oder 1.1, je Effekt Name, bei 1.1 vier ungenutzte Zahlen, Teile (Kennzeichen, Knoten, Eltern, Nummer), Paare (Quelle, Ziel): Emitter zu Erscheinung, Erscheinung zu Feld. Kennzeichen 1 ist die Wurzel, an der das Spiel den Effekt befestigt. Manche Dateien nennen mehr Paare, als sie enthalten | belegt |
 | INI zu den Effekten | `Freelancer.ini`, `[Data]` `effects` und `effect_shapes`: `[VisEffect]` (`alchemy`, `effect_crc`, `textures`), `[Effect]` (`vis_effect`, `vis_beam`), `[Texture] file` mit Texturen für alle | belegt: 1210 von 1218 `[VisEffect]` finden ihren Effekt |
 | Texturen | `BasicApp_TexName` nennt eine Textur der Bibliotheken des `[VisEffect]` oder der gemeinsamen | belegt: 2522 von 2587 gefunden. Dass ein Name mit Endung (`.tga`) die Textur ohne sie meint, ist eine Annahme. Fehlt eine Textur, bleibt das Teilchen unsichtbar |
-| Bildfolgen (`.txm`) | Knoten mit `FPS` und `Frame rects` (Textur, u1, v1, u2, v2); Textur n heißt `Name_n` | Aufbau belegt; dass v von unten zählt, ist angenommen |
+| Bildfolgen (`.txm`) | Knoten mit `FPS` und `Frame rects` (Textur, u1, v1, u2, v2); Textur n heißt `Name_n` | Aufbau belegt; v zählt von unten: belegt an `xp_herm` und `impact`, deren Explosion nur so mit dem Blitz beginnt und mit Rauch endet. Ob die Richtung bei einzelnen Teilchenbildern stimmt, ist nicht geprüft |
 | Zweiter Parameter | Das Spiel gibt jedem Effekt einen Wert 0 bis 1 mit. Die Kurven des Triebwerks `gf_li_smallengine01` lesen sich so: bis 0,9 Schub, 0,9 bis 1 Aufladen des Reiseantriebs, 1 Reiseantrieb | belegt am Original, siehe `original.md` |
 | Geschütze | `equipment/weapon_equip.ini`: `[Gun]` (`muzzle_velocity`, `refire_delay`, `power_usage`, `projectile_archetype`, `flash_particle_name`), `[Munition]` (`lifetime`, `hull_damage`, `energy_damage`, `const_effect`, `munition_hit_effect`, `motor`, `seeker`, `explosion_arch`), `[Motor]`, `[Explosion]` | belegt: 513 Geschütze mit Geschwindigkeit, Feuerpause und Schaden; 442 mit Mündungsblitz, 510 mit sichtbarem Geschoss, davon 92 nur als Strahl |
 | Reichweite | Geschwindigkeit mal Lebensdauer, bei Raketen dazu der Weg durch den Motor | vermutet |

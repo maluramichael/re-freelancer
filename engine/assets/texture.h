@@ -14,7 +14,10 @@ struct Image {
     unsigned revision = 0;              // raise it after changing pixels a renderer has seen
 };
 
+// Which way a TGA is read: as its header says, or with the row the file stores first on top.
+enum class TgaRows { ByHeader, AsStored };
+
 // Decodes the largest level. Throws std::runtime_error on damaged or unknown data.
-Image decode_texture(ByteView data);
+Image decode_texture(ByteView data, TgaRows rows = TgaRows::ByHeader);
 
 }  // namespace fl

@@ -9,7 +9,7 @@ An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++ f
 ## Status
 
 <!-- status:start -->
-**Features: 63 of 66 (95 %).** Data 14/14, Graphics 9/9, Front end 6/6, Story 9/10, Space 11/11, Bases 6/7, Combat 5/5, Extras 3/4. As of 2026-12-23 01:35, details in [docs/progress.md](docs/progress.md).
+**Features: 64 of 66 (97 %).** Data 14/14, Graphics 9/9, Front end 6/6, Story 9/10, Space 11/11, Bases 7/7, Combat 5/5, Extras 3/4. As of 2026-12-23 01:35, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
@@ -36,7 +36,7 @@ The pictures are drawn by this engine from the original game data. The art in th
 ## What is missing
 
 - It is not a finished game. A flight by the test autopilot does not show that a mission is comfortable for a person.
-- No scene scripts or cut scenes, no end credits.
+- Cut scenes on bases play without sound and without their light changes; none in space, no end credits.
 - No jobs between the story missions: the next mission starts as soon as one is done.
 - Weapon platforms do not shoot yet.
 - The particle effects of stations and jumps are open.

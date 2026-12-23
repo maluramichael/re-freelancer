@@ -132,14 +132,14 @@ std::uint32_t tga_color(std::uint32_t pixel, size_t bytes) {
     return bytes == 3 ? 0xFF000000u | pixel : pixel;
 }
 
-Image decode_tga(ByteView data) {
+Image decode_tga(ByteView data, TgaRows rows) {
     const auto id_length = data.read<std::uint8_t>(0);
     const auto has_palette = data.read<std::uint8_t>(1);
     const auto type = data.read<std::uint8_t>(2);
     const size_t palette_count = data.read<std::uint16_t>(5);
     const size_t palette_bits = data.read<std::uint8_t>(7);
     const size_t depth = data.read<std::uint8_t>(16);
-    const bool top_down = (data.read<std::uint8_t>(17) & 0x20) != 0;
+    const bool top_down = rows == TgaRows::AsStored || (data.read<std::uint8_t>(17) & 0x20) != 0;
     const bool indexed = type == 1 && has_palette == 1 && depth == 8;
     const bool plain = type == 2 && (depth == 16 || depth == 24 || depth == 32);
     if (!indexed && !plain) throw std::runtime_error("unknown TGA format");
@@ -170,8 +170,8 @@ Image decode_tga(ByteView data) {
 
 }  // namespace
 
-Image decode_texture(ByteView data) {
-    return data.read<std::uint32_t>(0) == 0x20534444u ? decode_dds(data) : decode_tga(data);  // "DDS "
+Image decode_texture(ByteView data, TgaRows rows) {
+    return data.read<std::uint32_t>(0) == 0x20534444u ? decode_dds(data) : decode_tga(data, rows);  // "DDS "
 }
 
 }  // namespace fl

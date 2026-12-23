@@ -3,18 +3,44 @@
 #include <string>
 #include <vector>
 
-#include "data/script.h"
+#include "assets/channel.h"
+#include "data/script_values.h"
 
 namespace fl {
 
-enum class SceneEntityKind { Model, Person, Camera, Monitor, Light, Sound, Marker, Scene, Other };
+enum class SceneEntityKind { Model, Person, Camera, Monitor, Light, Sound, Marker, Scene, Path, Other };
 
-enum class SceneEventKind { Camera, Sound, AudioChange, Motion, Reach, Move, Attach, Path, Other };
+enum class SceneEventKind {
+    Camera,
+    Sound,
+    AudioChange,
+    Lens,
+    Path,
+    Move,
+    Attach,
+    Connect,
+    Motion,
+    Reach,
+    Floor,
+    Other
+};
+
+// A point of a path, in the space of its entity.
+struct ScenePathPoint {
+    Vec3 place;
+    Quat turn;
+};
 
 struct SceneEntity {
     std::string name;
     std::string template_name;
     SceneEntityKind kind = SceneEntityKind::Other;
+    StageCamera camera;  // where the entity is at the start; the rest only counts for a camera
+    float floor = 0;     // of a person: the height they stand on
+    bool hidden = false;
+    // A monitor whose cuts are for slow computers: the same scene from cameras that stand still.
+    bool still = false;
+    std::vector<ScenePathPoint> path;
 };
 
 struct SceneEvent {
@@ -32,7 +58,8 @@ struct SceneScript {
 
     // Ignores case. nullptr if there is none.
     const SceneEntity* entity(const std::string& name) const;
-    // The camera the latest camera event up to `seconds` picks, nullptr before the first one.
+    // The camera the latest camera event up to `seconds` picks, nullptr before the first one. The cuts of a still
+    // monitor count only in a script without another one.
     const SceneEntity* camera_at(double seconds) const;
 };
 

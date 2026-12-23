@@ -10,11 +10,6 @@ namespace {
 
 constexpr float kDegrees = 3.14159265f / 180.0f;
 
-std::uint32_t argb(Vec3 colour) {
-    const auto channel = [](float value) { return static_cast<std::uint32_t>(std::clamp(value, 0.0f, 1.0f) * 255); };
-    return 0xFF000000u | channel(colour.x) << 16 | channel(colour.y) << 8 | channel(colour.z);
-}
-
 Vec3 rgb(std::uint32_t colour) {
     return Vec3{static_cast<float>(colour >> 16 & 255u), static_cast<float>(colour >> 8 & 255u),
                 static_cast<float>(colour & 255u)} *
@@ -67,7 +62,7 @@ void RoomView::bake() {
     }
 }
 
-Scene RoomView::scene(float aspect, double seconds) {
+Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
     Scene scene = built_;
     for (const Mover& mover : movers_) {
         Scene moved;
@@ -75,13 +70,18 @@ Scene RoomView::scene(float aspect, double seconds) {
                   {mover.world, {{{mover.motion, std::fmod(seconds, mover.motion->length)}}, {}}});
         for (size_t i = 0; i < moved.draws.size(); ++i) scene.draws[mover.first + i].world = moved.draws[i].world;
     }
-    const StageCamera& camera = stage_.camera;
-    // The angle is half the width the camera sees at its own shape; the height stays, a narrower window shows less.
-    const float half_height = std::atan(std::tan(camera.half_width_degrees * kDegrees) / camera.aspect);
+    StageCamera camera = film && film->run().camera() ? film->run().lens() : stage_.camera;
+    // The cameras of the films see less far than the sky of the sets is away, and in the original it is there.
+    camera.far_plane = std::max(camera.far_plane, stage_.camera.far_plane);
+    // The angle is half the width the camera sees at its own shape; the height stays, a narrower window shows less. A
+    // film keeps its shape there: all of its width, with bars above and below.
+    const float shape = film ? std::min(aspect, camera.aspect) : camera.aspect;
+    const float half_height = std::atan(std::tan(camera.half_width_degrees * kDegrees) / shape);
     scene.view = inverse_rigid(camera.world);
     scene.projection = perspective(half_height * 2, aspect, camera.near_plane, camera.far_plane);
     scene.fog = {argb(stage_.fog.color), stage_.fog.from, stage_.fog.to, 0};
-    cast_->add(scene, seconds);
+    cast_->add(scene, seconds, film);
+    if (film) film->add(scene);
     return scene;
 }
 

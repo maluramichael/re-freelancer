@@ -18,6 +18,9 @@ struct Person {
 // The fixtures of a room of a base; none for a base mbases.ini does not know.
 std::vector<Person> load_fixtures(const Install& install, const std::string& base, const std::string& room);
 
+// Somebody of a scene script by the name of their template: [Costume] of costumes.ini. Without a body if it has none.
+Person load_costume(const Install& install, const std::string& name);
+
 // Somebody one can talk to in the bar, as numbers of the texts in the resource DLLs.
 struct Patron {
     std::uint32_t name = 0;

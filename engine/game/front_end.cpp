@@ -312,6 +312,7 @@ void FrontEnd::start(std::unique_ptr<Voyage> voyage) {
             std::printf("cannot write %s\n", save_file_.c_str());
     });
     voyage_ = std::move(voyage);
+    voyage_->show_films(true);
     use_controls();
     flight_sound_ = std::make_unique<FlightSound>(install_, mixer_);
     ++generation_;  // the pictures of an earlier flight are gone

@@ -80,7 +80,7 @@ How the original does something is looked up in a private Ghidra repository, `re
 | `START_AUDIO_PROP_ANIM` goes from the level at its start to the new one by its curve, for each value it names; the end value stays | `thorn.dll` `0x06f471a0`, start `0x06f47320`, run `0x06f473a0` | read from the code |
 | The attenuation of a scene and that of the sound itself add up in decibels; `pan` times 100 goes to DirectSound, so it is the decibels taken off the other side | `freelancer.exe` `0x00457630`, `0x00429450`, `0x0042a620` | read from the code |
 | A sound marked `SPATIAL` (2) is heard from its place: full up to `dmin`, then `dmin / distance`, no quieter beyond `dmax` | | the law of DirectSound3D; how much the far ear loses is an assumption |
-| `BackgroundMusic` and `BackgroundAmbient` are the sounds of the room that are playing already; a scene sets their level and never stops them. One that does not name the ambience fades it out | `freelancer.exe` `0x00456ff0`, `0x00428ba0`, `0x00428bc0`, `0x00455290` | read from the code |
+| `BackgroundMusic` and `BackgroundAmbient` are the sounds of the room that are playing already; a scene sets their level and never stops them. One that does not name the ambience fades it out | `freelancer.exe` `0x00456ff0`, `0x00428ba0`, `0x00428bc0`, `0x00455290` | read from the code; the first scene in the bar of Manhattan against a recording of the original: effects at the same time within 0.01 s, music, steps and effects in the same proportion within about 0.5 dB |
 | `START_IK` (a head or hand reaches for something), not built yet | `freelancer.exe` `0x00452460` | found, not read to the end |
 
 The formats behind these are described in [formate.md](formate.md).

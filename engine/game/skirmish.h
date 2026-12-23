@@ -92,6 +92,10 @@ public:
         if (battle_) battle_->lower_shield(player_, lowered);
     }
     void repair();  // hull, shield and energy of the player full again
+    // Repair kits and shield batteries the player's ship in the fight has left.
+    std::pair<int, int> kits() const;
+    // The hold changed: the kits and batteries of the fight are the ones in it.
+    void stock(const std::map<std::string, int>& hold);
     // Its keys: R chooses the nearest enemy, G takes a repair kit, F a shield battery, Q launches missiles (with Shift
     // torpedoes), E drops mines, C countermeasures. A launch goes off with the next tick.
     void press(int code, bool shift = false);

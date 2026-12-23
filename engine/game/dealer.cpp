@@ -37,6 +37,11 @@ std::string money(int amount) {
     return std::to_string(amount) + " $";
 }
 
+int held(const PlayerState& player, const std::string& item) {
+    const auto found = player.cargo.find(item);
+    return found == player.cargo.end() ? 0 : found->second;
+}
+
 }  // namespace
 
 std::string Dealer::name_of(const std::string& item) const {
@@ -99,13 +104,27 @@ std::vector<Dealer::Line> Dealer::lines(int list, const PlayerState& player) con
     return list == 0 ? offer_lines(player) : ship_lines(player);
 }
 
+Refusal Dealer::buy(PlayerState& player, const std::string& item, int count) {
+    const int before = held(player, item);
+    const Refusal result = buy_gear(player, catalog_, stock_.gear, {item, count});
+    fresh_[item] += held(player, item) - before;
+    return result;
+}
+
+Refusal Dealer::sell(PlayerState& player, const std::string& item, int count) {
+    const int before = held(player, item);
+    int& fresh = fresh_[item];
+    const Refusal result = sell_gear(player, catalog_, stock_.gear, {item, count}, fresh);
+    fresh = std::max(0, fresh - (before - held(player, item)));
+    return result;
+}
+
 void Dealer::act(PlayerState& player, const Line& line, int amount) {
     Refusal result = Refusal::None;
     if (stock_.kind == Kind::Ships) {
         if (amount > 0) result = buy_ship(player, catalog_, stock_.ships, line.item);
     } else if (line.source == Source::Offer) {
-        result = amount > 0 ? buy_gear(player, catalog_, stock_.gear, {line.item, amount})
-                            : sell_gear(player, catalog_, stock_.gear, {line.item, -amount});
+        result = amount > 0 ? buy(player, line.item, amount) : sell(player, line.item, -amount);
     } else if (line.source == Source::Slot && amount < 0) {
         result = unmount_gear(player, line.hardpoint);
     } else if (line.source == Source::Hold && amount > 0) {
@@ -114,7 +133,7 @@ void Dealer::act(PlayerState& player, const Line& line, int amount) {
                      ? mount_gear(player, catalog_, {line.item, 1}, hardpoint)
                      : Refusal::Type;
     } else if (line.source == Source::Hold) {
-        result = sell_gear(player, catalog_, stock_.gear, {line.item, -amount});
+        result = sell(player, line.item, -amount);
     }
     message_ = refusal_text(result, german_);
 }

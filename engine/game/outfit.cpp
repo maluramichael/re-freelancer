@@ -92,12 +92,23 @@ Refusal buy_gear(PlayerState& player, const Catalog& catalog, const std::vector<
     return Refusal::None;
 }
 
-Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal) {
+int used_price(const Gear& piece) {
+    if (piece.stacks) return piece.price;
+    constexpr float kUsed = 0.3f, kHalf = 0.49999f;  // freelancer.exe 0x005d6d3c, 0x005d1914
+    return static_cast<int>(static_cast<double>(piece.price) * kUsed + kHalf);
+}
+
+Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal,
+                  int fresh) {
+    const Gear* piece = catalog.find(deal.nickname);
     const GearOffer* offer = offer_of(offers, deal.nickname);
-    if (!offer || !catalog.find(deal.nickname)) return Refusal::Unknown;
+    if (!piece || (!offer && piece->price <= 0)) return Refusal::Unknown;
     const int given = std::min(deal.count, held(player, lower(deal.nickname)));
     if (given <= 0) return Refusal::Missing;
-    player.money += given * offer->price;
+    Gear here = *piece;
+    if (offer) here.price = offer->price;
+    const int unused = std::min(given, std::max(0, fresh));
+    player.money += unused * here.price + (given - unused) * used_price(here);
     put_in_hold(player, lower(deal.nickname), -given);
     return Refusal::None;
 }
@@ -164,10 +175,11 @@ Refusal unmount_gear(PlayerState& player, const std::string& hardpoint) {
 }
 
 int ship_worth(const PlayerState& player, const Catalog& catalog) {
+    constexpr float kHull = 0.8f;  // freelancer.exe 0x005d6d38
     const Hull* hull = catalog.hull(player.ship);
-    int worth = hull ? hull->price : 0;
+    int worth = hull ? static_cast<int>(static_cast<double>(hull->price) * kHull) : 0;
     for (const Mounted& mounted : player.equipment)
-        if (const Gear* piece = catalog.find(mounted.item)) worth += piece->price;
+        if (const Gear* piece = catalog.find(mounted.item)) worth += used_price(*piece);
     return worth;
 }
 
@@ -201,10 +213,20 @@ Refusal buy_ship(PlayerState& player, const Catalog& catalog, const std::vector<
     const Hull* hull = catalog.hull(parts->second.ship);
     if (!hull) return Refusal::Unknown;
     if (offer->rank > player_level(player)) return Refusal::Rank;
-    const int net = offer->price - ship_worth(player, catalog);
-    if (net > player.money) return Refusal::Money;
+    int net = offer->price - ship_worth(player, catalog);
     std::map<std::string, int> cargo = player.cargo;
     for (const auto& carried : parts->second.hold) cargo[carried.first] += carried.second;
+    for (auto& carried : cargo) {
+        const Gear* piece = catalog.find(carried.first);
+        if (!piece) continue;
+        const int limit = piece->kind == "repairkit"       ? hull->repair_limit
+                          : piece->kind == "shieldbattery" ? hull->battery_limit
+                                                           : 0;
+        if (limit <= 0 || carried.second <= limit) continue;
+        net -= (carried.second - limit) * piece->price;
+        carried.second = limit;
+    }
+    if (net > player.money) return Refusal::Money;
     if (catalog.hold_volume(cargo) > static_cast<float>(hull->hold)) return Refusal::Room;
     player.money -= net;
     player.ship = hull->ship;

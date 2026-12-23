@@ -49,6 +49,8 @@ private:
     std::vector<Line> ship_lines(const PlayerState& player) const;
     std::string name_of(const std::string& item) const;
     void act(PlayerState& player, const Line& line, int amount);
+    Refusal buy(PlayerState& player, const std::string& item, int count);
+    Refusal sell(PlayerState& player, const std::string& item, int count);
     const char* title_of(int list) const;
     void draw_list(Painter& painter, int list, const PlayerState& player) const;
     void draw_details(Painter& painter, const PlayerState& player) const;
@@ -58,6 +60,7 @@ private:
     bool german_;
     int active_ = 0;
     int chosen_[2] = {0, 0};
+    std::map<std::string, int> fresh_;  // bought during this visit
     std::string message_;
 };
 

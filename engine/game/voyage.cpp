@@ -214,6 +214,7 @@ void Voyage::io(Archive& a) {
     skirmish_.io(a);
     if (!a.loading()) return;
     skirmish_.repair();  // assumed: who was nearly dead when the mission saved does not come back like that
+    skirmish_.stock(player_.cargo);
     pilot_.reset();
     map_.close();
     docked_.clear();
@@ -253,6 +254,7 @@ void Voyage::land(const std::string& base) {
     map_.close();
     hold_list_.show(false);
     skirmish_.repair();
+    skirmish_.stock(player_.cargo);
     ++pictures_;
     try {
         visit_ = std::make_unique<Visit>(install_, base, german_);
@@ -394,7 +396,7 @@ void Voyage::press(int code) {
     if (is(KeyAction::EngineKill)) once_.toggle_engine = true;
     if (is(KeyAction::NextTarget)) space_.select_next(1);
     if (is(KeyAction::PrevTarget)) space_.select_next(-1);
-    if (relayed) skirmish_.press(relayed & kKeyCode, (relayed & kKeyShift) != 0);
+    if (relayed) fight_key(relayed & kKeyCode, (relayed & kKeyShift) != 0);
     if (is(KeyAction::Goto)) space_.order(Order::Goto);
     if (is(KeyAction::Dock)) space_.order(Order::Dock);
     if (is(KeyAction::MouseFlight)) mouse_flight_ = !mouse_flight_;
@@ -512,6 +514,7 @@ void Voyage::hear(const SpaceEvent& event) {
         skirmish_.enter(space_.sector().system);
         message_ = word("Jump complete", "Sprung beendet");
         enter_passage();
+        autosave_point();
     } else if (event.type == SpaceEvent::Type::LaneEntered) {
         message_ = word("Trade lane", "Handelsroute");
     } else {
@@ -539,6 +542,7 @@ void Voyage::undock() {
     const int dock = space_.sector().find_base(docked_);
     if (dock >= 0) space_.undock(dock);
     save();
+    autosave_point();
     docked_.clear();
     visit_.reset();
     close_counter();
@@ -553,8 +557,14 @@ Trigger Voyage::trigger() const {
     return trigger;
 }
 
-// A mission goes back to its save point. ponytail: without one (no mission, or a finished one) the original loads the
-// last save; here the ship is repaired at the last base.
+// The original writes its autosave at every launch and every arrival in a system (server.dll 0x06d4c430, called by
+// BaseExit and SystemSwitchOutComplete), and a lost ship is loaded from it.
+void Voyage::autosave_point() {
+    autosaved_ = std::make_unique<PlayerState>(player_);
+}
+
+// A mission goes back to its save point, which has the player with it. Without one (no mission, or a finished one) the
+// player is what the last autosave had. ponytail: the ship then stands at the last base, not where that save was made.
 void Voyage::destroyed() {
     ++losses_;
     shut_bay();
@@ -570,6 +580,10 @@ void Voyage::destroyed() {
     if (job_) job_->fail();
     settle_job();
     skirmish_.withdraw();
+    if (autosaved_) {
+        player_ = *autosaved_;
+        refit();
+    }
     skirmish_.repair();
     pilot_.reset();
     if (!player_.base.empty()) {
@@ -598,6 +612,7 @@ void Voyage::tick() {
     for (const Pickup& pickup : skirmish_.take_pickups()) {
         if (job_ && job_->take(pickup.item)) continue;  // the cargo of the job is no ware
         stow({player_.cargo, hold()}, skirmish_.loot_table(), pickup.item, pickup.count);
+        skirmish_.stock(player_.cargo);
         list_hold();
     }
     tick_job();

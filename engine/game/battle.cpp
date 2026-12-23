@@ -163,6 +163,8 @@ int Battle::add(const ShipSpec& spec, int side, const ShipState& state) {
     own.ready.assign(spec.guns.size(), 0);
     own.cloaking = spec.cloak.fitted;
     own.cloak = own.cloaking ? 1.0f : 0.0f;
+    own.repairs = spec.repairs;
+    own.batteries = spec.batteries;
     restore(id);
     return id;
 }
@@ -201,9 +203,6 @@ void Battle::restore(int id) {
         own->energy = own->spec.power.capacity;
         own->shield_down = 0;
         own->alive = true;
-        // ponytail: kits come back with the ship; refill only by trade once the dealer sells them.
-        own->repairs = own->spec.repairs;
-        own->batteries = own->spec.batteries;
         own->ammo = own->spec.ammo;
     }
 }
@@ -334,6 +333,15 @@ void Battle::heal(int id, float share) {
     Fighter* own = fighter(id);
     if (!own || !own->alive) return;
     own->hull = std::max(own->spec.hull * 0.01f, std::min(own->spec.hull, own->hull + share * own->spec.hull));
+}
+
+void Battle::stock(int id, const ShipSpec& hold) {
+    if (Fighter* own = fighter(id)) {
+        own->repairs = own->spec.repairs = hold.repairs;
+        own->batteries = own->spec.batteries = hold.batteries;
+        own->spec.repair_hull = hold.repair_hull;
+        own->spec.battery_shield = hold.battery_shield;
+    }
 }
 
 bool Battle::use_repair_kits(int id) {

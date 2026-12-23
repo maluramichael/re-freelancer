@@ -134,8 +134,10 @@ public:
     void heal(int id, float share);     // of the full hull, may be negative; never below a sliver
     // What a player does with a key: uses as many as it takes to fill up. false if none is left or needed.
     bool use_repair_kits(int id);
+    // The repair kits and shield batteries of a ship become those of `hold`: its hold changed under way.
+    void stock(int id, const ShipSpec& hold);
     bool use_batteries(int id);  // also brings a fallen shield back
-    void restore(int id);        // hull, shield and energy full, kits refilled, alive again
+    void restore(int id);        // hull, shield, energy and ammunition full, alive again; used kits stay used
 
     void step();          // one tick of kTick
     void io(Archive& a);  // all but the rules, written or read back

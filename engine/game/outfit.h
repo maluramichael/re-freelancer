@@ -32,8 +32,13 @@ std::string refusal_text(Refusal refusal, bool german);
 
 // Into the hold; the missiles that come with a launcher come too.
 Refusal buy_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal);
-// Out of the hold; the base must list the piece.
-Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal);
+// Out of the hold. Every base takes everything, at its own price or else the plain one of the good. A piece owned
+// before the visit brings 0.3 of it (freelancer.exe 0x0047eea0); one bought during the visit (`fresh` of them), and
+// whatever stacks, brings the full price.
+Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal,
+                  int fresh = 0);
+// What a dealer pays for one piece the player has owned.
+int used_price(const Gear& piece);
 
 // From the hold onto a hardpoint ("" for the inside of the ship: it takes the place of the piece of that kind). What
 // was there goes to the hold.
@@ -44,7 +49,8 @@ Refusal unmount_gear(PlayerState& player, const std::string& hardpoint);
 // false if none does.
 bool place_for(const PlayerState& player, const Catalog& catalog, const std::string& item, std::string& hardpoint);
 
-// What the dealer pays for the ship as it is: hull and mounted equipment (assumed: at the price it is sold at).
+// What the dealer pays for the ship as it is (freelancer.exe 0x004c6e90, 0x004c6f70): 0.8 of the hull's price and the
+// used price of what is mounted. The original also scales by the damage, which our player state does not keep.
 int ship_worth(const PlayerState& player, const Catalog& catalog);
 // What the story counts before it goes on (server.dll 0x06d552d0): the money, 0.8 of the hull's price, 0.3 of that of
 // a piece of equipment, mounted or not, and the full price of what stacks (assumed: that flag of the good is the
@@ -53,6 +59,7 @@ int player_worth(const PlayerState& player, const Catalog& catalog);
 // The rank this worth stands for in free play, 0 below the first step of the table.
 int rank_for_worth(const Catalog& catalog, int worth);
 // The package of the list replaces the player's ship; the old one's worth goes against the price, the hold stays.
+// Repair kits and shield batteries the new ship has no room for are sold.
 Refusal buy_ship(PlayerState& player, const Catalog& catalog, const std::vector<ShipOffer>& offers,
                  const std::string& package);
 

@@ -106,17 +106,33 @@ RE_TEST(dealer_hold_is_the_limit_for_what_has_volume) {
     check(fl::buy_gear(player, heavy, {{"kit", 10, 0, -1, true}}, {"kit", 1}) == fl::Refusal::Room, "then it is full");
 }
 
-RE_TEST(dealer_selling_gives_the_price_of_the_base) {
+RE_TEST(dealer_selling_gives_three_tenths_for_what_was_owned) {
     const fl::Catalog catalog = shop();
     fl::PlayerState player = pilot();
     player.cargo["gun_a"] = 2;
     player.cargo["gun_b"] = 1;
-    check(fl::sell_gear(player, catalog, gear_offers, {"gun_a", 5}) == fl::Refusal::None && player.money == 2200 &&
+    check(fl::sell_gear(player, catalog, gear_offers, {"gun_a", 5}) == fl::Refusal::None && player.money == 2060 &&
               !player.cargo.count("gun_a"),
-          "all there is, at the price of the list");
+          "all there is, three tenths of the price of the list each");
     check(fl::sell_gear(player, catalog, gear_offers, {"gun_a", 1}) == fl::Refusal::Missing, "nothing left");
-    check(fl::sell_gear(player, catalog, {}, {"gun_b", 1}) == fl::Refusal::Unknown,
-          "a base without a list takes nothing");
+    check(fl::sell_gear(player, catalog, {}, {"gun_b", 1}) == fl::Refusal::None && player.money == 2150,
+          "a base that does not list it takes it at the plain price");
+    player.cargo["gun_a"] = 2;
+    constexpr int kFresh = 1;
+    check(fl::sell_gear(player, catalog, gear_offers, {"gun_a", 2}, kFresh) == fl::Refusal::None && player.money == 2280,
+          "the one just bought at the full price, the other at three tenths");
+}
+
+RE_TEST(dealer_takes_back_what_was_just_bought) {
+    const fl::Catalog catalog = shop();
+    fl::Dealer::Stock stock;
+    stock.gear = gear_offers;
+    fl::PlayerState player = pilot();
+    player.cargo["gun_a"] = 1;
+    fl::Dealer dealer(catalog, stock, kEnglish);
+    check(dealer.press(kPlus, player) && player.money == 1900, "a gun bought");
+    check(dealer.press(kMinus, player) && player.money == 2000, "given back in the same visit, at the full price");
+    check(dealer.press(kMinus, player) && player.money == 2030 && !player.cargo.count("gun_a"), "the old one is used");
 }
 
 RE_TEST(dealer_mounting_follows_the_type_of_the_hardpoint) {
@@ -149,10 +165,10 @@ RE_TEST(dealer_mounting_follows_the_type_of_the_hardpoint) {
 RE_TEST(dealer_ship_takes_the_old_one_in_part_payment) {
     const fl::Catalog catalog = shop();
     fl::PlayerState player = pilot();
-    check(fl::ship_worth(player, catalog) == 1200, "hull and drive");
+    check(fl::ship_worth(player, catalog) == 860, "0.8 of the hull and 0.3 of the drive");
     player.money = 5000;
     check(fl::buy_ship(player, catalog, ship_offers, "big_package") == fl::Refusal::None, "the big ship");
-    check(player.money == 5000 - (5800 - 1200) && player.ship == "big", "the old one is counted against it");
+    check(player.money == 5000 - (5800 - 860) && player.ship == "big", "the old one is counted against it");
     check(player.equipment.size() == 1 && player.equipment[0].item == "drive_b" && player.cargo["kit"] == 2,
           "it comes as the package says");
     player.money = 100;
@@ -162,6 +178,17 @@ RE_TEST(dealer_ship_takes_the_old_one_in_part_payment) {
     check(fl::buy_ship(player, catalog, ship_offers, "nothing") == fl::Refusal::Unknown, "an unknown ship");
     player.money = 1;
     check(fl::buy_ship(player, catalog, ship_offers, "big_package") == fl::Refusal::Money, "too little money");
+}
+
+RE_TEST(dealer_ship_sells_the_kits_the_new_one_has_no_room_for) {
+    const fl::Catalog catalog = shop();
+    fl::PlayerState player = pilot();
+    player.ship = "big";
+    player.money = 0;
+    player.cargo["kit"] = 5;
+    check(fl::buy_ship(player, catalog, ship_offers, "small_package") == fl::Refusal::None && player.cargo["kit"] == 3,
+          "the small ship carries three");
+    check(player.money == 4000 + 60 - 1200 + 2 * 10, "two are sold at their full price");
 }
 
 RE_TEST(dealer_ship_must_hold_what_is_in_the_hold) {
@@ -220,7 +247,7 @@ RE_TEST(dealer_ship_screen_buys_the_chosen_ship) {
     stock.ships = ship_offers;
     fl::Dealer dealer(catalog, stock, kGerman);
     fl::PlayerState player = pilot();
-    player.money = 4700;
+    player.money = 5040;
     check(dealer.press(kDown, player) && dealer.chosen() == 1, "down chooses the second ship");
     check(dealer.press(kPlus, player) && player.ship == "big" && player.money == 100, "plus buys it");
     check(dealer.press(kPlus, player) && !dealer.message().empty() && player.money == 100,

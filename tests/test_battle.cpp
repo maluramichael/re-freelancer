@@ -238,7 +238,7 @@ RE_TEST(battle_repair_kits_and_shield_batteries) {
     check(battle.use_repair_kits(own) && std::fabs(hull() - 50) < 0.01f, "the last one is not enough");
     check(!battle.use_repair_kits(own), "and is then gone");
     battle.restore(own);
-    check(battle.find(own)->repairs == 3 && battle.find(own)->batteries == 1, "a ship made whole has them again");
+    check(battle.find(own)->repairs == 0 && battle.find(own)->batteries == 1, "made whole, the used ones stay used");
 }
 
 RE_TEST(battle_guns_need_energy_and_aim_within_their_cone) {

@@ -1,7 +1,6 @@
 #include "data/dealer.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <stdexcept>
 
@@ -120,9 +119,10 @@ void read_slots(const IniSection& section, Hull& hull) {
     }
 }
 
-int rounded(int price, const IniEntry& entry) {
+// The price at a base: the factor of its market line, cut off, not rounded (common.dll 0x06265900).
+int priced(int price, const IniEntry& entry) {
     const float factor = entry.values.size() > 6 ? number(entry.values[6]) : 1.0f;
-    return static_cast<int>(std::lround(static_cast<float>(price) * factor));
+    return static_cast<int>(static_cast<double>(price) * factor);
 }
 
 // The MarketGood lines of the base in every market file, with what each good is.
@@ -210,7 +210,7 @@ std::vector<GearOffer> load_gear_offers(const Install& install, const Catalog& c
     for_market_goods(install, base, [&](const IniEntry& entry) {
         const Gear* piece = catalog.find(entry.values[0].text);
         if (!piece || piece->price <= 0 || piece->kind == "commodity") return;  // the trader has those
-        offers.push_back({piece->nickname, rounded(piece->price, entry), static_cast<int>(number(entry.values[1])),
+        offers.push_back({piece->nickname, priced(piece->price, entry), static_cast<int>(number(entry.values[1])),
                           number(entry.values[2]), number(entry.values[5]) == 0});
     });
     return offers;
@@ -221,7 +221,7 @@ std::vector<ShipOffer> load_ship_offers(const Install& install, const Catalog& c
     for_market_goods(install, base, [&](const IniEntry& entry) {
         const auto package = catalog.packages.find(lower(entry.values[0].text));
         if (package == catalog.packages.end()) return;
-        offers.push_back({package->first, rounded(catalog.package_price(package->second), entry),
+        offers.push_back({package->first, priced(catalog.package_price(package->second), entry),
                           static_cast<int>(number(entry.values[1])), number(entry.values[2]),
                           number(entry.values[5]) == 0});
     });

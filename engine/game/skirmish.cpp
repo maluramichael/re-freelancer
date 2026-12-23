@@ -321,6 +321,18 @@ void Skirmish::repair() {
     if (battle_) battle_->restore(player_);
 }
 
+std::pair<int, int> Skirmish::kits() const {
+    const Fighter* own = battle_ ? battle_->find(player_) : nullptr;
+    return own ? std::make_pair(own->repairs, own->batteries) : std::make_pair(0, 0);
+}
+
+void Skirmish::stock(const std::map<std::string, int>& hold) {
+    hold_ = hold;
+    shown_.reset();
+    shown_read_ = false;
+    if (battle_ && player_ && fitted_) battle_->stock(player_, armory().fitted(ship_, mounted_, hold_));
+}
+
 void Skirmish::press(int code, bool shift) {
     if (code == 'R') select_enemy();
     if (code == 'Q') (shift ? launches_.torpedo : launches_.missile) = true;

@@ -27,8 +27,30 @@ const Catalog& Voyage::catalog() {
     return *catalog_;
 }
 
-// ponytail: repair kits, shield batteries and ammunition are not in the list, because the fight counts its own and
-// fills them up again from the hold with every repair; the original lets one throw them out too.
+// Kits and batteries leave the hold as they are used (server.dll 0x06ce7210 takes them off the stack).
+void Voyage::fight_key(int code, bool shift) {
+    const std::pair<int, int> before = skirmish_.kits();
+    skirmish_.press(code, shift);
+    const std::pair<int, int> after = skirmish_.kits();
+    use_up(ItemKind::RepairKit, before.first - after.first);
+    use_up(ItemKind::ShieldBattery, before.second - after.second);
+}
+
+void Voyage::use_up(ItemKind kind, int count) {
+    for (auto held = player_.cargo.begin(); count > 0 && held != player_.cargo.end();) {
+        if (skirmish_.loot_table().kind(held->first) != kind) {
+            ++held;
+            continue;
+        }
+        const int used = std::min(count, held->second);
+        count -= used;
+        held->second -= used;
+        held = held->second ? std::next(held) : player_.cargo.erase(held);
+    }
+}
+
+// ponytail: repair kits, shield batteries and ammunition are not in the list, because the fight keeps its own count of
+// them; the original lets one throw them out too.
 bool Voyage::can_jettison(const std::string& item) {
     const ItemKind kind = skirmish_.loot_table().kind(item);
     return kind == ItemKind::Commodity || kind == ItemKind::Equipment;

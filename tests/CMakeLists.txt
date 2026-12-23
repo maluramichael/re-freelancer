@@ -4,7 +4,7 @@ add_executable(freelancer_test ${FREELANCER_TEST_SOURCES})
 target_sources(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR}/app/game_folder.cpp)
 target_include_directories(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(freelancer_test PRIVATE freelancer_pilot)
-if(WIN32)  # the launcher brings game_check.cpp along
+if(WIN32 OR APPLE)  # the launcher brings game_check.cpp along
   target_link_libraries(freelancer_test PRIVATE freelancer_launcher_model)
 else()
   target_sources(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR}/setup/game_check.cpp)

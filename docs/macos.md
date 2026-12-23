@@ -1,6 +1,6 @@
 # macOS build
 
-The engine, the game and the tests build natively on Apple Silicon with clang and SDL2, without Wine. As of 2026-12-22. Setup, launcher and the comparison with the original program stay on Windows.
+The engine, the game and the tests build natively on Apple Silicon with clang and SDL2, without Wine. As of 2026-12-22. The launcher (`re-freelancer-launcher`) is built too, its window comes from SDL. Setup and the comparison with the original program stay on Windows.
 
 ## Build, run, test
 

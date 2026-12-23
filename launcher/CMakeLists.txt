@@ -1,5 +1,5 @@
-if(NOT WIN32)
-  return()  # no launcher there yet
+if(NOT WIN32 AND NOT APPLE)
+  return()
 endif()
 
 # What the launcher adds to the one of anvil, as a library so that tests have it.
@@ -15,4 +15,6 @@ add_executable(freelancer_launcher WIN32 main.cpp launcher.rc)
 set_target_properties(freelancer_launcher PROPERTIES OUTPUT_NAME re-freelancer-launcher)
 target_link_libraries(freelancer_launcher PRIVATE freelancer_launcher_model)
 # Subsystem version 5.01 for XP.
-set_target_properties(freelancer_launcher PROPERTIES LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01")
+if(WIN32)
+  set_target_properties(freelancer_launcher PROPERTIES LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01")
+endif()

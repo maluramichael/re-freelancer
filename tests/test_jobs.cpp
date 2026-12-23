@@ -28,7 +28,7 @@ constexpr bool kGerman = false;
 // Two ranks, a group that flies the first of them, and a tree with a fight for the easy half and a kill for the rest.
 fl::JobBook made_up() {
     fl::JobBook book;
-    book.pay = {{0, 100}, {1, 200}, {3, 1000}};
+    book.pay = {{0.0f, 100.0f}, {1.0f, 200.0f}, {3.0f, 1000.0f}};
     book.formation_cost = {{0.1f, 0.2f, 0.4f, 0.8f}, {1, 2, 4, 8}};
     book.story = {0.1f, 0.2f, 5};
     fl::JobGroup foe;

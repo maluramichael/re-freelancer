@@ -86,6 +86,7 @@ FREELANCER_LATE=0 FREELANCER_BACKGROUND=1 SDL_AUDIODRIVER=dummy .local/bin-mac/f
 | Variable | Effect |
 |---|---|
 | `FREELANCER_LATE=<n>` | another variant, see above |
+| `FREELANCER_HESITATE=<n>` | no new order for n tenths of a second at each new objective in space; for flights of a single mission, where `FREELANCER_LATE` can give the same flight again |
 | `FREELANCER_PLAY_FOLDER=<folder>` | keeps the state at the start of each mission there |
 | `FREELANCER_PLAY_FROM=M07`, `FREELANCER_PLAY_TO=M09` | flies only this part, from a kept state |
 | `FREELANCER_TRACE=<n>` | writes all ships every n tenths of a second |

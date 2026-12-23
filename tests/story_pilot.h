@@ -79,7 +79,9 @@ struct Autopilot {
     bool objective_place(fl::Vec3& out) const;
     // Picks the ship in the wing list and takes the formation with it (F4).
     void fly_with(const std::string& ship);
-    bool delayed = false;  // FREELANCER_LATE has been waited for
+    bool delayed = false;      // FREELANCER_LATE has been waited for
+    std::string hesitated_at;  // FREELANCER_HESITATE: the objective it last waited at, and the steps left of that
+    int hesitates = 0;
     int losses_seen = 0;
     bool keeps_up =
         false;  // after a loss: no detour, only a later start, for a fight where the friends must not be alone

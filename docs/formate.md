@@ -454,7 +454,17 @@ Not done (`not_done`, never faked): `Fuse` without a death fuse (`fuse_MSN03_tra
 - Der Spieler hält sich aus den Kämpfen heraus (`run_away`: vom nächsten Feind weg, solange Verbündete da sind, die nicht sinken können) und fliegt mit dem Transporter. Das ist eine Taktik des Tests, kein Eingriff.
 - `not_done` am Ende (gelesen, nicht getan): `AdjHealth`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` ist leer.
 
-**The ship for M08 to M10.** The starting ship (1100 hull) wins neither M09 nor M10. Both are flown with the **Hawk** (`bhe_package`) with `ku_gun01_mark01` on all six weapon hardpoints and the thruster `ge_s_thruster_03`, all of it sold on Kyushu (`Ku03_01_base`) up to the rank of M08, about 121,000 credits. Six of six flights each (measured 2026-12-23, first order delayed by 0 to 0.5 s). Without the thruster M09 is lost at the generators six times out of six.
+**The ship for M08 to M10.** The starting ship (1100 hull) wins neither M09 nor M10. Both are flown with the **Hawk** (`bhe_package`) with `ku_gun01_mark01` on all six weapon hardpoints and the thruster `ge_s_thruster_03`, all of it sold on Kyushu (`Ku03_01_base`), about 121,000 credits. The markets sell the ship from level 13, the gun from 10 and the thruster from 2; the player is at 14 in M08 and at 16 in M09.
+
+Measured 2026-12-23 on macOS with `FREELANCER_HESITATE=<n>` (no new order for n tenths of a second at each new objective):
+
+| Mission | Ship | Won | Game time | Ships lost per flight |
+|---|---|---|---|---|
+| M09 | Hawk with thruster | 12 of 12 (n = 0 to 11) | 780 to 3201 s | 0 to 9, none in two flights |
+| M09 | Hawk without thruster | 0 of 6 (n = 0 to 5) | not won within 6000 s | not counted |
+| M10 | Hawk with thruster | 6 of 6 (n = 0 to 5) | 1840 to 2289 s | not counted |
+
+`FREELANCER_LATE` says nothing about M09 flown alone: with 0 to 11 all twelve flights were the same one, each leg equally long, only shifted by the delay. The run of the whole story does vary with it.
 
 **M09 (Ku06, Ku07): bis zum Erfolg geflogen.** `data_story_m09_flown` (belegt). Rund 670 s Spielzeit, wenige Sekunden Rechenzeit. Der Autopilot umkreist Ozu, fliegt die vier Generatoren mit offenen Waffen und seitlichem Ausweichen an, dockt am Bogen an, geht dort in Bar und Deck, fliegt nach Ku06 zurück und verlässt am Ende die `Cityscape` der Drachenbasis. Reparatursätze nimmt er früh (ab 85 % Hülle): Sind Schild und ein Drittel der Sätze verbraucht, setzt er sich mit dem Reiseantrieb ab und kommt aufgeladen zurück (`draws_back`).
 
@@ -498,7 +508,7 @@ Belegt, geflogen (Autopilot, `Voyage::begin_mission(name, nullptr)` ohne Kette, 
 
 **The ship: the Anubis**, as for M10. Guides recommend exactly this ship after M10 ([loesungsweg.md](loesungsweg.md)). The test hands it over with full stocks before the mission begins and uses repair kits below 85 % hull. With the starting ship one dies in all three missions: the nomads have 4000 hull each and hit for 232.
 
-Flights won with it (2026-12-22, Mac, the first order in space delayed by 0 to 0.5 s with `FREELANCER_LATE`, so that the fights differ; some variants still ended alike): M10 6 of 6, M11 6 of 6, M12 6 of 6, M13 6 of 6.
+Flights won with it (2026-12-22, Mac, the first order in space delayed by 0 to 0.5 s with `FREELANCER_LATE`, so that the fights differ; some variants still ended alike): M10 6 of 6, M11 6 of 6, M12 6 of 6, M13 6 of 6. Repeated on 2026-12-23 with `FREELANCER_HESITATE` 0 to 5: M11, M12 and M13 6 of 6 each.
 
 What kept M12 and M13 from being won before, and where the fault was:
 

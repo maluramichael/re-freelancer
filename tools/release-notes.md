@@ -12,7 +12,7 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 4. Start "re-freelancer" from the Start menu and click "Play" in the launcher. Leave "Game folder" in the launcher empty to use the folder you chose in the setup.
 
 **What you can do**
-- Start a new game: it begins with the first story mission, with its radio talk and objectives. The story goes on mission by mission up to the thirteenth. A test autopilot gets through each of the missions 1 to 13: 1 to 8 with the starting ship, 10 to 13 with the Anubis (sold on the Osiris from level 16), 9 only with a much better ship than you would have by then.
+- Start a new game: it begins with the first story mission, with its radio talk and objectives. The story goes on mission by mission up to the thirteenth. A test autopilot gets through each of the missions 1 to 13: 1 to 8 with the starting ship, 9 and 10 with the Hawk (sold on Kyushu from level 13, with six guns and a thruster from the same base, about 121,000 credits), 11 to 13 with the Anubis (sold on the Osiris from level 16).
 - Load a save made in the middle of a mission: you start again from the base where that mission began.
 - Walk through the rooms of a base, with the people in them.
 - Listen to what people in the bar have to tell, and buy and sell goods at the trader.
@@ -28,7 +28,7 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 - Land or launch to save. A save also remembers the mission you are in and where it stands, and you load it from the main menu.
 
 **Not there yet**
-- The fights of missions 3, 4 and 9 to 13 are hard, expect to lose your ship and go on from the last save point. Buy the Anubis before missions 11 to 13. We have only seen mission 9 won reliably with the strongest civilian ship.
+- The fights of missions 3, 4 and 9 to 13 are hard, expect to lose your ship and go on from the last save point. Buy the Hawk with a thruster before mission 9 and the Anubis before missions 11 to 13. Mission 9 is the hardest: the test autopilot wins it, but often loses the ship several times on the way.
 - Some mission details are missing, for example the cloaking effect (ships appear at once), camera cuts and mission music.
 - Free play between and after the missions.
 - The job board.

@@ -296,10 +296,19 @@ void Autopilot::step() {
         delayed = true;
         for (int i = (late ? std::atoi(late) : 0) + (keeps_up ? losses_seen % 20 : 0); i > 0; --i) voyage.advance(0.1);
     }
+    // The same start later is the same flight later when a jump or a trigger puts everybody in place again (M09). With
+    // FREELANCER_HESITATE=<n> the pilot also gives no order for n tenths of a second at each new objective in space.
+    const char* hesitate = std::getenv("FREELANCER_HESITATE");
+    if (hesitate && !story().paused() && !voyage.visit() && story().objective() != hesitated_at) {
+        hesitated_at = story().objective();
+        hesitates = std::atoi(hesitate);
+    }
     if (story().paused())
         voyage.press(kEnter);
     else if (voyage.visit())
         on_base();
+    else if (hesitates > 0)
+        --hesitates;
     else if (time >= aside_until) {
         if (aside_until > 0) hands_off();
         aside_until = 0;

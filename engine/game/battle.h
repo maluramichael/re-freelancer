@@ -2,6 +2,7 @@
 // damage and destroy, and orders for the ships a computer flies. Time comes in the ticks of the flight model, so a
 // fight runs the same every time. Needs no game data: the ships are given as data (data/combat_data.h).
 #pragma once
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -124,6 +125,8 @@ public:
 
     const Fighter* find(int id) const;  // nullptr if there is none
     const std::map<int, Fighter>& fighters() const { return fighters_; }
+    // Has `shape` give every ship its hulls again: io() reads them without.
+    void shape_all(const std::function<void(ShipSpec&)>& shape);
     const std::vector<Shot>& shots() const { return shots_; }
     int nearest_enemy(int id) const;  // 0 if there is none
     // Whom a computer pilot goes for: the nearest, but see its preferences for a transport. 0 if there is none.

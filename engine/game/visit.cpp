@@ -44,20 +44,33 @@ Visit::Visit(const Install& install, const std::string& base, bool german)
     enter(*start);
 }
 
-void Visit::enter(const Room& room) {
-    view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname));
+void Visit::enter(const Room& room, const std::string& counter) {
+    if (!view_ || !same_name(room.nickname, room_))
+        view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname));
     room_ = room.nickname;
+    counter_ = counter;
     buttons_ = {{"", german_ ? "Start" : "Launch", ""}};
     for (const Hotspot& hotspot : room.hotspots) {
-        if (!same_name(hotspot.behavior, "ExitDoor") || same_name(hotspot.room, room_)) continue;
+        const bool here = same_name(hotspot.behavior, "VirtualRoom");
+        if (!here && !same_name(hotspot.behavior, "ExitDoor")) continue;
         const Room* target = rooms_.room(hotspot.room);
-        const bool listed = std::any_of(buttons_.begin(), buttons_.end(),
-                                        [&](const Button& b) { return same_name(b.room, hotspot.room); });
-        if (target && !listed) buttons_.push_back({target->nickname, room_label(target->nickname, german_), ""});
+        std::string place = here ? hotspot.room : hotspot.counter;
+        if (place.empty() && target) place = target->nickname;
+        const bool listed =
+            std::any_of(buttons_.begin(), buttons_.end(), [&](const Button& b) { return same_name(b.place, place); });
+        if (place.empty() || listed || same_name(place, this->place()) || (!here && !target)) continue;
+        buttons_.push_back({place, room_label(place, german_), ""});
     }
     chosen_ = 0;
     fixed_ = buttons_.size();
     people_.clear();
+}
+
+const Room* Visit::room_with(const std::string& counter) const {
+    for (const Room& room : rooms_.rooms)
+        for (const Hotspot& hotspot : room.hotspots)
+            if (same_name(hotspot.behavior, "VirtualRoom") && same_name(hotspot.room, counter)) return &room;
+    return nullptr;
 }
 
 void Visit::set_people(const std::vector<std::string>& names) {
@@ -72,11 +85,13 @@ void Visit::set_people(const std::vector<std::string>& names) {
     chosen_ = std::min(chosen_, buttons_.size() - 1);
 }
 
-bool Visit::go(const std::string& room) {
-    const Room* target = rooms_.room(room);
+bool Visit::go(const std::string& place) {
+    const Room* target = rooms_.room(place);
+    const std::string counter = target ? "" : place;
+    if (!target) target = room_with(place);
     if (!target) return false;
     try {
-        enter(*target);
+        enter(*target, counter);
     } catch (const std::exception& error) {
         // A room that cannot be built leaves the player where they are.
         std::printf("room %s: %s\n", target->nickname.c_str(), error.what());
@@ -88,7 +103,7 @@ bool Visit::go(const std::string& room) {
 std::vector<std::string> Visit::buttons() const {
     std::vector<std::string> out;
     out.reserve(buttons_.size());
-    for (const Button& button : buttons_) out.push_back(button.person.empty() ? button.room : "@" + button.person);
+    for (const Button& button : buttons_) out.push_back(button.person.empty() ? button.place : "@" + button.person);
     return out;
 }
 
@@ -98,8 +113,8 @@ Visit::Step Visit::take(size_t index) {
         person_ = buttons_[index].person;
         return Step::Person;
     }
-    if (buttons_[index].room.empty()) return Step::Launch;
-    const std::string target = buttons_[index].room;  // entering builds new buttons
+    if (buttons_[index].place.empty()) return Step::Launch;
+    const std::string target = buttons_[index].place;  // entering builds new buttons
     return go(target) ? Step::Room : Step::Stay;
 }
 
@@ -112,7 +127,7 @@ Visit::Step Visit::press(int code) {
     return Step::Stay;
 }
 
-Box Visit::place(size_t index) const {
+Box Visit::box_of(size_t index) const {
     const float count = static_cast<float>(buttons_.size());
     const float wide = std::min(kWide, (1.0f - kGap * count) / count);
     const float left = 0.5f - (count * wide + (count - 1) * kGap) / 2;
@@ -121,7 +136,7 @@ Box Visit::place(size_t index) const {
 
 int Visit::button_at(Point share) const {
     for (size_t i = 0; i < buttons_.size(); ++i) {
-        const Box box = place(i);
+        const Box box = box_of(i);
         if (share.x >= box.x && share.x < box.x + box.w && share.y >= box.y && share.y < box.y + box.h)
             return static_cast<int>(i);
     }
@@ -142,7 +157,7 @@ void Visit::draw(Painter& painter) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const int size = static_cast<int>(0.032f * h);
     for (size_t i = 0; i < buttons_.size(); ++i) {
-        const Box box = place(i);
+        const Box box = box_of(i);
         const bool chosen = i == chosen_;
         painter.fill({box.x * w, box.y * h, box.w * w, box.h * h}, chosen ? 0xD0204878u : 0xA0101828u);
         const std::string& label = buttons_[i].label;

@@ -2,6 +2,7 @@
 // Voyage::begin_mission or loaded at a save point. The plans of the autopilot are here: they only use the keys, the
 // mouse and what the screen offers. Both missions are flown from their first order to success; shorter tests start at
 // the save points they have.
+#include <cmath>
 #include <cstdio>
 #include <map>
 #include <set>
@@ -141,7 +142,7 @@ bool takes_lane_or_dock(const std::string& target) {
 bool m04_flees(const Autopilot& pilot) {
     // Three pursuers at once are more than the starting ship takes: with Juni to the friends who are on their way.
     const std::string& now = pilot.story().objective();
-    if (now == "nn_defend_yourselves" || now == "nn_survive") return true;
+    if (now == "nn_defend_yourselves" || now == "nn_survive" || now == "nn_defend_station") return true;
     if (waits(pilot,
               "blow_up_station")) {  // the objective is archived at once: the cruisers of the story are left alone
         const fl::Battle& battle = pilot.voyage.skirmish().battle();
@@ -207,10 +208,22 @@ void survive(Autopilot& pilot) {
     pilot.fly_to_point(best, 100);
 }
 
+// The station falls whatever the player does, and sixteen fighters are too many for the ships one has by then. What
+// counts is to be alive when it is over: round Juni on the cruise engine, inside the 6000 m the story allows.
+void circle_juni(Autopilot& pilot) {
+    const fl::Fighter* juni = pilot.story().fleet().fighter("juni");
+    if (!juni) return;
+    constexpr float kRadius = 3800, kAhead = 0.9f;
+    const fl::Vec3 off = pilot.voyage.space().ship().position - juni->ship.position;
+    const float angle = std::atan2(off.z, off.x) + kAhead;
+    pilot.fly_to_point(juni->ship.position + fl::Vec3{std::cos(angle) * kRadius, 0, std::sin(angle) * kRadius}, 100);
+}
+
 void m04_fly(Autopilot& pilot) {
     const fl::Story& story = pilot.story();
     const fl::MissionObjective* data = story.objective_data();
     fl::Vec3 place;
+    if (story.objective() == "nn_defend_station") return circle_juni(pilot);
     if (story.objective() == "nn_survive" || story.objective() == "nn_defend_yourselves" ||
         (story.objective() == "nn_tl_to_west_point" && warship_near(pilot, 1500)))
         survive(pilot);
@@ -250,6 +263,14 @@ std::string listed(const std::set<std::string>& names) {
 }
 
 }  // namespace
+
+fltest::Autopilot fltest::pilot_m03(fl::Voyage& voyage) {
+    return m03_pilot(voyage);
+}
+
+fltest::Autopilot fltest::pilot_m04(fl::Voyage& voyage) {
+    return m04_pilot(voyage);
+}
 
 // The three conditions that M04 needs: a ship in a trade lane, the ship that is too far from the player for too long,
 // the feeling that a ship has for the player. A text mission of our own, no game data.

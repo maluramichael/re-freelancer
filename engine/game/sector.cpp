@@ -1,10 +1,8 @@
 #include "game/sector.h"
 
 #include <algorithm>
-#include <cstdio>
 
 #include "assets/mesh.h"
-#include "assets/sur.h"
 #include "core/files.h"
 #include "core/text.h"
 
@@ -14,39 +12,6 @@ namespace {
 // A trade lane ring has no docking sphere in the data, yet ships dock there.
 constexpr float kLaneRadius = 150;
 
-Solid make_solid(const SurHull& hull, const Mat4& to_model) {
-    Solid solid;
-    std::vector<Vec3> points;
-    points.reserve(hull.points.size());
-    for (const Vec3 point : hull.points) points.push_back(transform_point(to_model, point));
-    for (const Vec3 point : points) solid.center = solid.center + point * (1.0f / static_cast<float>(points.size()));
-    for (const Vec3 point : points) solid.radius = std::max(solid.radius, length(point - solid.center));
-    for (const auto& triangle : hull.triangles) {
-        const Vec3 a = points[triangle[0]];
-        const Vec3 normal = normalize(cross(points[triangle[1]] - a, points[triangle[2]] - a));
-        if (length(normal) > 0.5f) solid.planes.push_back({normal, dot(normal, a)});
-    }
-    return solid;
-}
-
-// The hulls of the .sur beside a model, each part placed as its model part is.
-std::unique_ptr<std::vector<Solid>> load_solids(const std::string& sur_path, const Model& model) {
-    auto solids = std::make_unique<std::vector<Solid>>();
-    try {
-        const Bytes bytes = read_file(sur_path);
-        for (const SurPart& part : parse_sur({bytes.data(), bytes.size()})) {
-            Mat4 to_model;
-            for (const ModelPart& named : model.parts)
-                if (part.id != 0 && name_crc(named.name) == part.id) to_model = named.transform;
-            for (const SurHull& hull : part.hulls)
-                if (hull.points.size() > 2) solids->push_back(make_solid(hull, to_model));
-        }
-    } catch (const std::exception& error) {
-        std::printf("no collision shape %s: %s\n", sur_path.c_str(), error.what());
-    }
-    return solids;
-}
-
 // The .sur has the name of the model.
 const std::vector<Solid>* solids_of(const Install& install, const std::string& model_name, Sector& sector,
                                     const std::string& archetype) {
@@ -55,8 +20,9 @@ const std::vector<Solid>* solids_of(const Install& install, const std::string& m
         const std::string name = model_name.substr(0, model_name.find_last_of('.')) + ".sur";
         const std::string path = resolve(install.data_dir, name);
         const auto asset = sector.scenery.assets.find(archetype);
-        solids = path.empty() || asset == sector.scenery.assets.end() ? std::make_unique<std::vector<Solid>>()
-                                                                      : load_solids(path, asset->second->model);
+        solids = path.empty() || asset == sector.scenery.assets.end()
+                     ? std::make_unique<std::vector<Solid>>()
+                     : std::make_unique<std::vector<Solid>>(load_solids(path, asset->second->model));
     }
     return solids->empty() ? nullptr : solids.get();
 }

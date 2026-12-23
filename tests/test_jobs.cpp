@@ -175,7 +175,7 @@ std::vector<std::string> whole_story() {
 // In the bar of Manhattan after the story, in a ship that wins.
 void go_to_bar(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage,
                const std::string& base = "Li01_01_Base") {
-    fltest::buy_ship(install, texts, voyage, fltest::kBestShip);
+    fltest::buy_ship(install, texts, voyage, fltest::kHawkShip);
     fl::PlayerState player = voyage.player();
     player.done = whole_story();
     voyage.set_player(player);

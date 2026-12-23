@@ -440,7 +440,10 @@ int Battle::struck(const Shot& shot, Vec3 to) const {
         if (entry.first == shot.owner || !target.alive || target.cloaked) continue;
         // Seen from the target, which has moved in this tick too.
         const Vec3 from = shot.position - target.ship.position + target.ship.velocity * kTick;
-        const float at = enters(from, to - target.ship.position, target.spec.radius);
+        const Vec3 there = to - target.ship.position;
+        const float at = target.spec.solids ? enters(*target.spec.solids, unturn_direction(target.ship.rotation, from),
+                                                     unturn_direction(target.ship.rotation, there))
+                                            : enters(from, there, target.spec.radius);
         if (at < 0 || at >= first) continue;
         first = at;
         hit = entry.first;
@@ -507,6 +510,10 @@ void Battle::step() {
     for (auto& entry : fighters_)
         if (entry.second.alive) shoot(entry.first, entry.second);
     move_shots();
+}
+
+void Battle::shape_all(const std::function<void(ShipSpec&)>& shape) {
+    for (auto& entry : fighters_) shape(entry.second.spec);
 }
 
 void Battle::io(Archive& a) {

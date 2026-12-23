@@ -2,10 +2,12 @@
 // and guns from its loadout, the places of the guns from its model, and the few rules of damage (docs/formate.md).
 #pragma once
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
 
+#include "assets/solid.h"
 #include "data/arsenal.h"
 #include "data/flight_stats.h"
 #include "data/install.h"
@@ -44,6 +46,9 @@ struct ShipSpec {
     FlightStats flight;
     float hull = 0;
     float radius = 10;  // the ball shots hit
+    // The hulls shots hit instead of the ball, in the ship's own space: of warships and solars, whose ball would
+    // swallow what flies or stands beside them. nullptr: the ball.
+    std::shared_ptr<const std::vector<Solid>> solids;
     ShieldStats shield;
     PowerStats power;
     std::vector<GunMount> guns;
@@ -92,10 +97,12 @@ public:
     const DamageRules& rules() const { return rules_; }
     // Of a [Pilot] nickname, following `inherit`; empty for an unknown one.
     Preferences preferences(const std::string& pilot) const;
-    // What a solar (base, platform) takes in a fight: its hull and a ball for the shots. It has no guns and no flight.
-    // ponytail: the platforms' guns come with the loadouts when somebody needs them. false for one that cannot be shot.
-    // Of the loadout (may be empty) only the cloaking device counts.
+    // What a solar (base, platform) takes in a fight: its hull and the shape for the shots. It has no guns and no
+    // flight. ponytail: the platforms' guns come with the loadouts when somebody needs them. false for one that cannot
+    // be shot. Of the loadout (may be empty) only the cloaking device counts.
     bool solar_spec(const std::string& arch, const std::string& loadout, ShipSpec& out) const;
+    // Gives it the hulls its arch has (see ShipSpec::solids); a saved state comes without them.
+    void shape(ShipSpec& spec) const;
 
 private:
     struct Fitting {
@@ -107,6 +114,10 @@ private:
         std::string explosion;  // nickname of the [explosion]
         std::string type;       // lower case
     };
+    struct SolarData {
+        float hull = 0, radius = 0;
+        std::string model;  // as written, relative to DATA
+    };
     void read_equipment();
     void read_loadouts();
     void read_ships();
@@ -114,6 +125,7 @@ private:
     void read_pilots();
     void fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const;
     void carry(ShipSpec& spec, const Fitting& fitting) const;
+    std::shared_ptr<const std::vector<Solid>> hulls_beside(const std::string& model_path) const;
 
     Install install_;
     std::map<std::string, GunArch> guns_;
@@ -127,9 +139,10 @@ private:
     std::set<std::string> ammo_names_;                      // what any gun or dropper uses up
     std::map<std::string, std::vector<Fitting>> loadouts_;
     std::map<std::string, ArchData> ships_;
-    std::map<std::string, std::pair<float, float>> solars_;              // hull, radius
-    std::map<std::string, std::string> explosions_;                      // nickname to [Effect] name
-    std::map<std::string, ShipSpec> specs_;                              // by "arch/loadout"
+    std::map<std::string, SolarData> solars_;
+    mutable std::map<std::string, std::shared_ptr<const std::vector<Solid>>> hulls_;  // by the path of the model
+    std::map<std::string, std::string> explosions_;                                   // nickname to [Effect] name
+    std::map<std::string, ShipSpec> specs_;                                           // by "arch/loadout"
     std::map<std::string, std::pair<std::string, std::string>> pilots_;  // job and inherit of a [Pilot], lower case
     std::map<std::string, Preferences> jobs_;                            // of a [JobBlock]
     DamageRules rules_;

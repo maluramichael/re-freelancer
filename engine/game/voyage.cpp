@@ -125,6 +125,7 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     close_counter();
     ++pictures_;
     story_ = std::move(story);
+    raise_rank(name);
     if (!base.empty()) land(base);
     if (!room.empty()) enter_room(room);
 }
@@ -188,8 +189,18 @@ void Voyage::resume_mission(const std::string& name, const std::string& trigger,
     enter_save_system(trigger);
 }
 
+void Voyage::load(const PlayerState& player, Mixer* mixer) {
+    set_player(player);
+    if (!player.mission.empty()) resume_mission(player.mission, player.resume, mixer, player.state);
+    if (!player.resume.empty() || player.base.empty() || same_name(docked_, player.base)) return;
+    // A mission that shows no way to where it begins would wait for the player in vain on any other base.
+    if (story_ && !docked_.empty() && story_->offer_system().empty()) return;
+    if (player.mission.empty()) launch(player.base);
+    land(player.base);
+}
+
 void Voyage::io(Archive& a) {
-    std::string room = visit_ ? visit_->room() : std::string();
+    std::string room = visit_ ? visit_->place() : std::string();
     std::string docked = docked_;
     PlayerState player = player_;
     a(room, docked, player);
@@ -222,6 +233,10 @@ void Voyage::enter_save_system(const std::string& trigger) {
     space_.enter(system);
     skirmish_.enter(space_.sector().system);
     skirmish_.join(space_);
+    docked_.clear();  // begun on the base of the offer, saved in the space of another system
+    visit_.reset();
+    close_counter();
+    ++pictures_;
 }
 
 void Voyage::land(const std::string& base) {
@@ -268,11 +283,18 @@ void Voyage::save() const {
     save_(state);
 }
 
+// ponytail: the original asks for more worth before some missions begin and gives a part of the ranks for that; here
+// the next mission begins at once and the rank comes with it.
+void Voyage::raise_rank(const std::string& mission) {
+    player_.rank = std::max(player_.rank, rank_in_mission(mission));
+}
+
 void Voyage::note_outcome() {
     if (!story_ || story_->runner().outcome() != MissionOutcome::Succeeded) return;
     for (const std::string& done : player_.done)
         if (same_name(done, story_->name())) return;
     player_.done.push_back(story_->name());
+    raise_rank(next_mission(story_->name()));
     pay(story_->runner().mission().reward);  // the original pays it on success, on top of what the triggers pay
     save();
 }
@@ -286,13 +308,13 @@ void Voyage::close_counter() {
 
 void Voyage::open_counter() {
     close_counter();
-    if (visit_ && same_name(visit_->room(), "Bar")) {
+    if (visit_ && same_name(visit_->place(), "Bar")) {
         talk_ = std::make_unique<Talk>(load_patrons(install_, docked_), texts_);
         open_board();
     }
-    if (visit_ && same_name(visit_->room(), "Equipment")) open_dealer(Dealer::Kind::Equipment);
-    if (visit_ && same_name(visit_->room(), "ShipDealer")) open_dealer(Dealer::Kind::Ships);
-    if (!visit_ || !same_name(visit_->room(), "Trader")) return;
+    if (visit_ && same_name(visit_->place(), "Equipment")) open_dealer(Dealer::Kind::Equipment);
+    if (visit_ && same_name(visit_->place(), "ShipDealer")) open_dealer(Dealer::Kind::Ships);
+    if (!visit_ || !same_name(visit_->place(), "Trader")) return;
     try {
         const int hold = load_flight_stats(install_, player_.ship, "msn_playerloadout").hold;
         trade_ = std::make_unique<Trade>(load_market(install_, texts_, docked_), hold, german_);

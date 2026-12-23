@@ -31,6 +31,7 @@ public:
     bool click(Point share, PlayerState& player);
     void draw(Painter& painter, const PlayerState& player) const;
     int chosen() const { return chosen_; }
+    std::string item(const PlayerState& player) const;  // the ware of the chosen line, "" if there is none
 
 private:
     std::vector<const Ware*> rows(const PlayerState& player) const;

@@ -299,14 +299,8 @@ void FrontEnd::load_game() {
     try {
         const PlayerState player = parse_player(read_file(save_file_));
         auto voyage = std::make_unique<Voyage>(install_, names_, german_);
-        voyage->set_player(player);
-        if (!player.resume.empty()) {
-            voyage->resume_mission(player.mission, player.resume, &mixer_, player.state);
-            voyage->story()->set_volume(static_cast<float>(settings_.sound_volume) / 100.0f);
-        } else {
-            voyage->launch(player.base);
-            voyage->land(player.base);
-        }
+        voyage->load(player, &mixer_);
+        if (voyage->story()) voyage->story()->set_volume(static_cast<float>(settings_.sound_volume) / 100.0f);
         start(std::move(voyage));
     } catch (const std::exception& error) {
         std::printf("cannot load %s: %s\n", save_file_.c_str(), error.what());

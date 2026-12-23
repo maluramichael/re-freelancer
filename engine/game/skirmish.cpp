@@ -171,6 +171,7 @@ void Skirmish::io(Archive& a) {
         battle();    // the rules and the pictures, for one that had no fight yet
         factions();  // before the standing is read: the first call sets the one of a new game
         battle_->io(a);
+        if (a.loading()) battle_->shape_all([this](ShipSpec& spec) { armory_->shape(spec); });
     }
     a(carried_, events_, player_, target_, groups_, reputation_, field_, picked_, reached_, grab_, launches_);
     if (!a.loading()) return;

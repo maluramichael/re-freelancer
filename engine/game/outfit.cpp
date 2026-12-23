@@ -46,7 +46,7 @@ std::vector<Mounted>::iterator at(PlayerState& player, const std::string& hardpo
 }  // namespace
 
 int player_level(const PlayerState& player) {
-    return player.rank + 1;
+    return player.rank;
 }
 
 std::string refusal_text(Refusal refusal, bool german) {

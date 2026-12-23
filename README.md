@@ -9,7 +9,7 @@ An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++ f
 ## Status
 
 <!-- status:start -->
-**Features: 61 of 66 (92 %).** Data 14/14, Graphics 8/9, Front end 6/6, Story 9/10, Space 11/11, Bases 6/7, Combat 5/5, Extras 2/4. As of 2026-12-23 00:46, details in [docs/progress.md](docs/progress.md).
+**Features: 62 of 66 (94 %).** Data 14/14, Graphics 8/9, Front end 6/6, Story 9/10, Space 11/11, Bases 6/7, Combat 5/5, Extras 3/4. As of 2026-12-23 00:46, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
@@ -26,7 +26,7 @@ The pictures are drawn by this engine from the original game data. The art in th
 
 ## What works
 
-- **The story, missions 1 to 13.** A test autopilot that only gives the orders a player has flies each of them to success, the first three in a row, the others each started on its own: 1 to 8 with the starting ship, 10 to 13 with the Anubis (sold from level 16). Mission 9 still needs the best civilian ship, far better than a player would own by then. The flight of mission 10 is not stable yet: it passes on one of our test machines and runs out of time on another.
+- **The story, missions 1 to 13, in one run.** A test autopilot that only gives the orders a player has starts a new game and flies the whole campaign to its end, with the money, the ship and the saved games of that one game, and without any help (0 cheats, 0 skipped parts). On the way it buys a Defender, earns a Hawk by trading and takes the Anubis for the last three missions. The route, the results of several variants and what is still simpler than in the original: [docs/durchspielen.md](docs/durchspielen.md).
 - **Flight and combat.** Mouse and keyboard, chase camera or cockpit, guns, beams, missiles, mines and countermeasures, computer pilots, loot and a tractor beam, standing with the factions.
 - **Space.** All star systems with their planets and stations, docking, trade lanes, jump gates and jump holes, asteroid fields and nebulae, a map of the system, the game's sounds.
 - **Bases.** Rooms with their people, rumors in the bar, the job board with its random missions once the story is over, commodity trade, the dealers for equipment and ships.

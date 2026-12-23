@@ -93,6 +93,12 @@ bool Trade::press(int code, PlayerState& player) {
     return true;
 }
 
+std::string Trade::item(const PlayerState& player) const {
+    const std::vector<const Ware*> shown = rows(player);
+    const auto row = static_cast<size_t>(chosen_);
+    return row < shown.size() ? shown[row]->nickname : "";
+}
+
 bool Trade::click(Point share, PlayerState& player) {
     const std::vector<const Ware*> shown = rows(player);
     const int count = static_cast<int>(shown.size());

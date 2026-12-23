@@ -66,7 +66,7 @@ Combat | Reputation with the factions | reputation_kill_moves_the_group_and_thos
 Story | New game up to the first launch | data_front_end_trades_and_loads
 Story | First three missions flown by the autopilot | data_story_first_mission_flown,data_story_second_and_third_mission_flown
 Story | Missions M05 to M08 flown by the autopilot | data_story_m05_flown,data_story_m06_flown,data_story_m07_flown,data_story_m08_flown
-Story | Missions M09 (with the best civilian ship) and M10 (with the Anubis) flown by the autopilot | data_story_m09_flown,data_story_m10_flown
+Story | Missions M09 and M10 flown by the autopilot with a ship a player can afford | data_story_m09_flown,data_story_m10_flown
 Story | M03 flown by the autopilot | data_story_m03_flown,data_story_m03_escort_opens_fire
 Story | M04 flown by the autopilot | data_story_m04_flown_from_the_start
 Story | M11 to M13 flown to their end with the Anubis | data_story_m11_flown,data_story_m12_flown,data_story_m13_flown
@@ -74,5 +74,5 @@ Story | Free play after the campaign | data_free_play_after_the_story
 
 Extras | Launcher | launcher_covers_every_switch_and_setting,launcher_arguments_survive_the_command_line
 Extras | Installer | setup_refuses_a_folder_without_the_game,data_setup_accepts_the_installation,data_program_takes_the_folder_from_its_ini
-Extras | Autopilot from start to credits | -
+Extras | Autopilot from start to credits | data_playthrough
 Extras | Native macOS build | -

@@ -11,8 +11,9 @@ namespace fl {
 
 struct Hotspot {
     std::string label;     // the IDS_ name of the button
-    std::string behavior;  // "ExitDoor", "Repair", "NewsVendor" ...
-    std::string room;      // where an ExitDoor leads
+    std::string behavior;  // "ExitDoor", "VirtualRoom", "Repair", "NewsVendor" ...
+    std::string room;      // where an ExitDoor leads; of a VirtualRoom the counter ("Trader") that stands in this room
+    std::string counter;   // set_virtual_room: the counter in that room to which an ExitDoor leads at once
 };
 
 struct Room {

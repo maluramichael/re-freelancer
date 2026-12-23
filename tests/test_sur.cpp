@@ -4,8 +4,10 @@
 #include <cstring>
 #include <fstream>
 #include <string>
+#include <vector>
 
 #include "assets/model.h"
+#include "assets/solid.h"
 #include "assets/sur.h"
 #include "core/files.h"
 #include "core/text.h"
@@ -72,4 +74,38 @@ RE_TEST_DATA(data_all_collision_files_parse) {
                 files, headerless, parts, hulls, matched, named);
     check(files > 300 && bad == 0 && headerless < 20 && hulls > 8000, "all collision files");
     check(named > 0 && matched * 20 > named * 19, "parts belong to model parts");
+}
+
+namespace {
+
+// An upright box around the origin.
+fl::Solid box(fl::Vec3 half) {
+    fl::Solid solid;
+    solid.planes = {{{1, 0, 0}, half.x},  {{-1, 0, 0}, half.x}, {{0, 1, 0}, half.y},
+                    {{0, -1, 0}, half.y}, {{0, 0, 1}, half.z},  {{0, 0, -1}, half.z}};
+    solid.radius = fl::length(half);
+    return solid;
+}
+
+bool near(float a, float b) {
+    return a > b - 0.001f && a < b + 0.001f;
+}
+
+}  // namespace
+
+RE_TEST(solid_tells_where_a_shot_enters) {
+    const std::vector<fl::Solid> hull = {box({10, 10, 100})};
+    check(near(fl::enters(hull, {-30, 0, 0}, {10, 0, 0}), 0.5f), "from the side, halfway");
+    check(near(fl::enters(hull, {0, 0, 0}, {50, 0, 0}), 0), "from inside at once");
+    check(fl::enters(hull, {-30, 20, 0}, {30, 20, 0}) < 0, "past it, though within its radius");
+    check(fl::enters(hull, {-30, 0, 0}, {-20, 0, 0}) < 0, "not that far");
+}
+
+// A single triangle is a hull with two planes and no sides: without a limit it would catch every shot of the system.
+RE_TEST(solid_flat_hull_ends_at_its_radius) {
+    fl::Solid flat;
+    flat.planes = {{{0, 0, 1}, 0}, {{0, 0, -1}, 0}};
+    flat.radius = 20;
+    check(fl::enters({flat}, {0, 0, -10}, {0, 0, 10}) >= 0, "through the middle");
+    check(fl::enters({flat}, {500, 0, -10}, {500, 0, 10}) < 0, "far beside it");
 }

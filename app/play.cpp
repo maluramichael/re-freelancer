@@ -30,6 +30,7 @@ Image text_picture(const std::string& utf8, int height) {
 void show(Display& display, FrontEnd& front, int& generation, double seconds) {
     int width = 0, height = 0;
     if (!display.drawing_area(width, height)) return;
+    if (front.voyage()) front.voyage()->play_passages(true);  // somebody watches: a jump takes its time
     const Scene scene = front.frame(seconds, width, height);
     if (front.generation() != generation) display.forget_textures();
     generation = front.generation();
@@ -144,7 +145,6 @@ int run(const PlayOptions& options, const Install& install) {
     while (display.window().pump() && front.screen() != Screen::Quit && !time_is_up(options, start)) {
         for (const Event& event : display.window().take_events()) hand_over(front, event);
         const std::uint32_t now = ticks();
-        if (front.voyage()) front.voyage()->play_passages(true);  // somebody watches: a jump takes its time
         show(display, front, generation, (now - last) / 1000.0);
         last = now;
         const Settings& settings = front.settings();

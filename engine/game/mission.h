@@ -32,6 +32,9 @@ public:
     void step(double seconds);
     // For a loaded game: only this trigger waits (the one a Save act named). false if there is none.
     bool resume(const std::string& trigger);
+    // After a save point is read back with io(): a countdown (a timer that ends in the mission's failure) that the
+    // save point's trigger arms starts anew, every other one stops.
+    void reset_countdowns(const std::string& trigger);
     // How far the mission is, written or read back. Read throws std::runtime_error if it does not fit this mission.
     void io(Archive& a);
 
@@ -84,6 +87,8 @@ private:
     void add_to_group(const std::string& group, const std::string& ship);
     int trigger_index(const std::string& name) const;
     void arm(size_t at);
+    std::vector<size_t> armed_by(size_t at) const;  // what its ActTrig acts name
+    std::vector<bool> countdowns() const;
     void settle();
     bool ready(size_t at);
     void fire(size_t at);

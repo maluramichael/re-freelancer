@@ -1,4 +1,5 @@
 // M11 to M13, the end of the story: first through the stand-in (tests/mission_player.h), then flown by the autopilot.
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -7,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "core/archive.h"
 #include "core/text.h"
 #include "data/install.h"
 #include "data/mission.h"
@@ -57,6 +59,28 @@ void stand_in(const fl::Install& install, const std::string& name, const std::st
     check(runner.not_done().empty(), name + " not done:" + listed(runner.not_done()));
 }
 
+// The waiting triggers without M12's countdown, which a load of the save at the core stops.
+std::set<std::string> without_countdown(const std::set<std::string>& waiting) {
+    std::set<std::string> out;
+    for (const std::string& name : waiting)
+        if (name.rfind("countdown_to_jump_hole", 0) != 0) out.insert(name);
+    return out;
+}
+
+bool waits(const fl::MissionRunner& runner, const std::string& name) {
+    const std::vector<const fl::MissionTrigger*> waiting = runner.waiting();
+    return std::any_of(waiting.begin(), waiting.end(),
+                       [&](const fl::MissionTrigger* each) { return each->nickname == name; });
+}
+
+// What `from` keeps at a save, read back into `to`.
+void copy_state(fl::MissionRunner& from, fl::MissionRunner& to) {
+    fl::Archive out;
+    from.io(out);
+    fl::Archive in(fl::ByteView{out.bytes().data(), out.bytes().size()});
+    to.io(in);
+}
+
 // The starter ship dies in these fights: the pilot first buys the Anubis, as the guides advise a player to do after M10
 // (docs/loesungsweg.md), and uses its kits early.
 void fly_mission(const std::string& game_dir, const char* name) {
@@ -74,8 +98,35 @@ void fly_mission(const std::string& game_dir, const char* name) {
 
 }  // namespace
 
-// Lost after M12's save point, the game is back where it saved: the same triggers wait and the same ships are there,
-// not only the trigger the save names. From there the mission is still flown to its success.
+// Saved at the core with 60 s of the countdown left, too little for the way out: loaded at that save point the
+// countdown is gone, as in the original, and the mission can be won.
+RE_TEST_DATA(data_story_m12_save_with_a_minute_left_can_be_won) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Mission mission = fl::load_mission(install, "M12");
+    fltest::MissionPlayer player(things_of(install, {"Li01", "St01", "St02", "St02c"}), "");
+    fl::MissionRunner runner(mission, player);
+    check(runner.resume("spe_St02_01"), "into the lair");  // arms the countdown
+    runner.post({fl::MissionEvent::Type::SpaceEnter, "", "", ""});
+    runner.step(0.1);
+    const std::string last_minute = "countdown_to_jump_hole_1_min_left";
+    for (int i = 0; i < 20 && !waits(runner, last_minute); ++i) runner.step(60);
+    check(waits(runner, last_minute), "30 and 30 s left");
+
+    fl::MissionRunner as_before(mission, player), loaded(mission, player);
+    copy_state(runner, as_before);
+    for (int i = 0; i < 4; ++i) as_before.step(30);
+    check(as_before.outcome() == fl::MissionOutcome::Failed, "with the countdown the lair collapses");
+
+    copy_state(runner, loaded);
+    loaded.reset_countdowns("key_to_core");
+    for (int i = 0; i < 40; ++i) loaded.step(30);
+    check(loaded.outcome() == fl::MissionOutcome::Running && !waits(loaded, last_minute), "no countdown");
+    player.play(loaded);
+    check(loaded.outcome() == fl::MissionOutcome::Succeeded, "won from there");
+}
+
+// Lost after M12's save point, the game is back where it saved: the same triggers wait, but for the countdown, and the
+// same ships are there, not only the trigger the save names. From there the mission is still flown to its success.
 FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
@@ -94,7 +145,9 @@ FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
            voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
         pilot.step();
     check(voyage.story()->kept(), "M12 saves");
-    const std::set<std::string> waiting = waiting_triggers(*voyage.story());
+    const std::set<std::string> at_save = waiting_triggers(*voyage.story());
+    const std::set<std::string> waiting = without_countdown(at_save);
+    check(waiting != at_save, "the countdown runs when it saves");
     const std::set<std::string> ships = ships_of(*voyage.story());
     const std::string system = voyage.space().sector().system, docked = voyage.docked();
     const double saved_at = pilot.time;
@@ -111,8 +164,8 @@ FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
         check(again.space().sector().system == system && again.docked() == docked, "loaded where it saved");
     }
     voyage.on_save({});
-    while (pilot.time - saved_at < 120 && waiting_triggers(*voyage.story()) == waiting) pilot.step();
-    check(waiting_triggers(*voyage.story()) != waiting, "the mission goes on after the save");
+    while (pilot.time - saved_at < 120 && without_countdown(waiting_triggers(*voyage.story())) == waiting) pilot.step();
+    check(without_countdown(waiting_triggers(*voyage.story())) != waiting, "the mission goes on after the save");
     while (voyage.story()->paused()) voyage.press(fltest::kEnter);
     check(voyage.docked().empty(), "in space when lost");
     lose_ship(voyage);

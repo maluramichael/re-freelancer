@@ -452,6 +452,7 @@ bool Story::load(const Bytes& state, const std::string& trigger) {
     if (&state != &back_) back_ = state;  // before io(): the save written there holds it; `a` reads back_ on a loss
     io(a);
     if (!a.at_end()) throw std::runtime_error("state: more data than this version reads");
+    if (!trigger.empty()) runner_.reset_countdowns(trigger);  // the state of the mission's beginning has no save point
     return true;
 }
 

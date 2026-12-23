@@ -121,6 +121,23 @@ bool fields_fit(const MissionCall& condition, const MissionEvent& event) {
     return true;
 }
 
+bool all_of_kind(const MissionTrigger& trigger, const char* condition) {
+    return std::all_of(trigger.conditions.begin(), trigger.conditions.end(),
+                       [&](const MissionCall& call) { return same_name(call.name, condition); });
+}
+
+bool waits_for_time(const MissionTrigger& trigger) {
+    return std::all_of(trigger.conditions.begin(), trigger.conditions.end(), [](const MissionCall& call) {
+        return same_name(call.name, "Timer") || same_name(call.name, "True");
+    });
+}
+
+bool fails(const MissionTrigger& trigger) {
+    return std::any_of(trigger.actions.begin(), trigger.actions.end(), [](const MissionCall& action) {
+        return same_name(action.name, "ChangeState") && same_name(word(action, 0), "FAIL");
+    });
+}
+
 }  // namespace
 
 std::set<std::string> mission_unhandled(const Mission& mission) {
@@ -207,6 +224,56 @@ bool MissionRunner::resume(const std::string& trigger) {
     ships_.clear();  // gone with the world; the save builds them anew
     arm(static_cast<size_t>(at));
     return true;
+}
+
+std::vector<size_t> MissionRunner::armed_by(size_t at) const {
+    std::vector<size_t> out;
+    for (const MissionCall& action : mission_.triggers[at].actions) {
+        if (!same_name(action.name, "ActTrig") || action.args.empty()) continue;
+        const int next = trigger_index(action.args[0].text);
+        if (next >= 0) out.push_back(static_cast<size_t>(next));
+    }
+    return out;
+}
+
+// Triggers that wait for nothing but time, and fail the mission themselves or arm one of these.
+std::vector<bool> MissionRunner::countdowns() const {
+    std::vector<bool> counting(triggers_.size(), false);
+    for (bool grown = true; grown;) {
+        grown = false;
+        for (size_t i = 0; i < triggers_.size(); ++i) {
+            const MissionTrigger& each = mission_.triggers[i];
+            if (counting[i] || !waits_for_time(each)) continue;
+            const std::vector<size_t> next = armed_by(i);
+            if (!fails(each) && std::none_of(next.begin(), next.end(), [&](size_t at) { return counting[at]; }))
+                continue;
+            counting[i] = grown = true;
+        }
+    }
+    return counting;
+}
+
+// At a Save act the original writes only the trigger the act names, none of the armed ones (content.dll 0x06ebabb0),
+// so no countdown outlives a load there.
+void MissionRunner::reset_countdowns(const std::string& trigger) {
+    const int saved = trigger_index(trigger);
+    if (saved < 0) return;
+    std::vector<bool> anew(triggers_.size(), false);
+    std::vector<size_t> todo{static_cast<size_t>(saved)};
+    for (size_t k = 0; k < todo.size(); ++k)
+        for (const size_t next : armed_by(todo[k])) {
+            if (anew[next]) continue;
+            anew[next] = true;
+            if (all_of_kind(mission_.triggers[next], "True")) todo.push_back(next);  // fires at once
+        }
+    const std::vector<bool> counting = countdowns();
+    for (size_t i = 0; i < triggers_.size(); ++i) {
+        if (!counting[i] || triggers_[i].state != State::Waiting) continue;
+        if (anew[i])
+            arm(i);
+        else
+            triggers_[i].state = State::Idle;
+    }
 }
 
 void MissionRunner::Watch::io(Archive& a) {

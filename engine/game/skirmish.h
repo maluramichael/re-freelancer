@@ -12,6 +12,7 @@
 #include "data/install.h"
 #include "data/loadout.h"
 #include "data/reputation.h"
+#include "data/texts.h"
 #include "game/battle.h"
 #include "game/battle_view.h"
 #include "game/flight_view.h"
@@ -29,6 +30,16 @@ constexpr int kPlayerSide = 0, kEnemySide = 1;
 struct GunSounds {
     std::vector<std::string> fired, empty;
 };
+
+// Another ship as the player's scanner has it.
+struct Contact {
+    int ship = 0;
+    float distance = 0;  // metres
+    Attitude attitude = Attitude::Neutral;
+};
+
+// "850 m", "2.4 km".
+std::string distance_text(float metres);
 
 class Skirmish {
 public:
@@ -106,7 +117,9 @@ public:
 
     // `hull`: of the player's ship if it is in the picture, so that its guns are too; they turn towards `aim`.
     void draw(Scene& scene, const Mat4* hull = nullptr, Vec3 aim = {});
-    void draw_hud(Painter& painter, const FlightView& view, const Space& space) const;
+    // Every living ship within the scanner's reach that is not wholly cloaked, enemies first, then the nearest.
+    std::vector<Contact> contacts() const;
+    void draw_hud(Painter& painter, const FlightView& view, const Space& space, const Texts& texts) const;
     const std::shared_ptr<EffectLibrary>& library() const { return library_; }
     const Battle* fight() const { return battle_.get(); }  // nullptr before there is one
     size_t effects_alive() const { return view_ ? view_->effects_alive() : 0; }
@@ -119,6 +132,8 @@ private:
     void hear(const std::vector<BattleEvent>& events);
     void draw_marks(Painter& painter, const FlightView& view, const Space& space) const;
     void draw_own(Painter& painter) const;
+    void draw_contacts(Painter& painter, const FlightView& view, const std::vector<Contact>& list) const;
+    void draw_list(Painter& painter, const Texts& texts, const std::vector<Contact>& list) const;
     void leave_loot(const std::vector<BattleEvent>& events);
     void judge_kills(const std::vector<BattleEvent>& events);
     void pull_loot();

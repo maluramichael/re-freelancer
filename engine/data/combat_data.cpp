@@ -160,12 +160,26 @@ Gunnery Armory::gunnery(const std::string& pilot) const {
     return gun != guns_of_pilots_.end() ? gun->second : Gunnery();
 }
 
+float Armory::scanner_range(const ShipSpec& spec) const {
+    for (const Mounted& mounted : spec.fitted) {
+        const auto scanner = scanners_.find(mounted.item);
+        if (scanner != scanners_.end()) return scanner->second;
+    }
+    return 0;
+}
+
+std::uint32_t Armory::name_ids(const std::string& arch) const {
+    const auto ship = ships_.find(arch);
+    return ship != ships_.end() ? ship->second.name : 0;
+}
+
 void Armory::read_equipment() {
     listed_sections(install_, "equipment", [this](const IniSection& section) {
         if (same_name(section.name, "ShieldGenerator")) shields_[nickname_of(section)] = read_shield(section);
         if (same_name(section.name, "Power"))
             powers_[nickname_of(section)] = {read_number(section, "capacity"), read_number(section, "charge_rate")};
         if (same_name(section.name, "Tractor")) tractors_[nickname_of(section)] = read_number(section, "max_length");
+        if (same_name(section.name, "Scanner")) scanners_[nickname_of(section)] = read_number(section, "range");
         if (same_name(section.name, "CloakingDevice")) cloaks_[nickname_of(section)] = read_cloak(section);
         if (same_name(section.name, "Armor")) armors_[nickname_of(section)] = read_number(section, "hit_pts_scale");
         if (same_name(section.name, "RepairKit")) repair_kits_[nickname_of(section)] = read_number(section, "hit_pts");
@@ -194,7 +208,8 @@ void Armory::read_ships() {
     listed_sections(install_, "ships", [this](const IniSection& section) {
         if (!same_name(section.name, "Ship")) return;
         ships_[nickname_of(section)] = {read_number(section, "hit_pts"), lower(text_value(section, "explosion_arch")),
-                                        lower(text_value(section, "type"))};
+                                        lower(text_value(section, "type")),
+                                        static_cast<std::uint32_t>(read_number(section, "ids_name"))};
     });
     listed_sections(install_, "solar", [this](const IniSection& section) {
         if (same_name(section.name, "Solar") && read_number(section, "hit_pts") > 0)

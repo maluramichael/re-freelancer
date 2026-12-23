@@ -129,6 +129,9 @@ public:
     bool solar_spec(const std::string& arch, const std::string& loadout, ShipSpec& out);
     // Gives it the hulls its arch has (see ShipSpec::solids); a saved state comes without them.
     void shape(ShipSpec& spec) const;
+    // How far the fitted [Scanner] sees, 0 without one. The id of a ship's name, 0 if there is none.
+    float scanner_range(const ShipSpec& spec) const;
+    std::uint32_t name_ids(const std::string& arch) const;
 
 private:
     struct Fitting {
@@ -137,8 +140,9 @@ private:
     };
     struct ArchData {
         float hull = 0;
-        std::string explosion;  // nickname of the [explosion]
-        std::string type;       // lower case
+        std::string explosion;   // nickname of the [explosion]
+        std::string type;        // lower case
+        std::uint32_t name = 0;  // ids_name
     };
     struct SolarData {
         float hull = 0, radius = 0;
@@ -167,6 +171,7 @@ private:
     std::map<std::string, float> lift_lows_;                // by weapon
     std::map<std::string, float> repair_kits_, batteries_;  // what one gives back
     std::map<std::string, float> tractors_;                 // reach of the beam
+    std::map<std::string, float> scanners_;                 // range
     std::map<std::string, CloakStats> cloaks_;
     std::map<std::string, float> armors_;  // what the hull is multiplied by
     std::map<std::string, int> levels_;    // of the pilots, by loadout

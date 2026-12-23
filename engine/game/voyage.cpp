@@ -25,15 +25,6 @@ float deflection(float from_middle, float reach) {
     return std::max(-1.0f, std::min(1.0f, from_middle / reach));
 }
 
-std::string distance_text(float metres) {
-    char text[32];
-    if (metres < 1000)
-        std::snprintf(text, sizeof(text), "%.0f m", metres);
-    else
-        std::snprintf(text, sizeof(text), "%.1f km", metres / 1000);
-    return text;
-}
-
 std::string clock_text(double seconds) {
     char text[32];
     const int whole = static_cast<int>(seconds);
@@ -755,7 +746,7 @@ void Voyage::draw_hud(Painter& painter) const {
         return;
     }
     draw_target(painter);
-    skirmish_.draw_hud(painter, view_, space_);
+    skirmish_.draw_hud(painter, view_, space_, texts_);
     draw_status(painter);
     if (story_) story_->draw(painter, view_);
     if (job_) job_->draw(painter, view_);

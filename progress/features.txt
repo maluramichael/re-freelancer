@@ -48,6 +48,7 @@ Space | Docking | data_autopilot_flies_from_base_to_base
 Space | Trade lanes and jump gates | data_autopilot_flies_from_base_to_base
 Space | Jump holes | data_jump_hole_leads_to_its_system
 Space | Navigation map | data_nav_map_sets_the_target,data_nav_map_docks,data_d3d9_matches_software_in_the_cockpit
+Space | Marks, edge pointers and a contact list for the ships around | data_hud_marks_ships_beyond_their_draw_distance
 Space | Sounds of engine, cruise, docking, lanes, targets and base buttons | data_engine_and_weapons_name_sounds_that_decode,data_flight_sounds_are_heard_when_they_happen,data_flight_engine_loops_follow_the_ship,data_voyage_is_heard,data_front_end_flies
 
 Bases | Rooms and the way between them | data_rooms_of_every_base_load,data_front_end_trades_and_loads

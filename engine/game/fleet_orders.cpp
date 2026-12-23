@@ -226,7 +226,7 @@ bool Fleet::carry_out(Member& own, const MissionOrder& order, std::vector<Missio
 // The way is from the second point to the third, the outer two only bend it: in all mission files an order begins where
 // the one before it ends. Assumed: a Catmull-Rom curve. The ship heads for the point on it that is kAhead away.
 bool Fleet::follow_spline(Member& own, const MissionOrder& order) {
-    constexpr size_t kSteps = 16;
+    static constexpr size_t kSteps = 16;  // static: MSVC wants a capture for it otherwise
     constexpr float kAhead = 600;
     if (order.points.size() < 4) return true;
     const Vec3 at = skirmish_.battle().find(own.id)->ship.position;

@@ -27,7 +27,7 @@ void glow_for(fl::EngineGlow& glow, const fl::ShipState& ship, const fl::FlightS
     for (int i = 0; i < static_cast<int>(std::lround(seconds / fl::kTick)); ++i) glow.step(ship, stats);
 }
 
-bool near(float a, float b) {
+bool nearby(float a, float b) {
     return std::abs(a - b) < 0.01f;
 }
 
@@ -63,19 +63,19 @@ RE_TEST(engine_glow_follows_the_throttle) {
     fl::EngineGlow glow;
     ship.throttle = 1;
     glow_for(glow, ship, stats, 2);
-    check(near(glow.throttle(), 0.5f) && near(glow.power(), 0.45f), "half way up after two seconds");
+    check(nearby(glow.throttle(), 0.5f) && nearby(glow.power(), 0.45f), "half way up after two seconds");
     glow_for(glow, ship, stats, 3);
-    check(near(glow.power(), 0.9f), "full throttle is 0.9: " + std::to_string(glow.power()));
+    check(nearby(glow.power(), 0.9f), "full throttle is 0.9: " + std::to_string(glow.power()));
     ship.cruise = 2.5;
     glow_for(glow, ship, stats, 0.1);
-    check(near(glow.power(), 0.95f), "half charged");
+    check(nearby(glow.power(), 0.95f), "half charged");
     ship.cruise = 8;
     glow_for(glow, ship, stats, 0.1);
-    check(near(glow.power(), 1), "cruise");
+    check(nearby(glow.power(), 1), "cruise");
     ship.cruise = -1;
     ship.drifting = true;
     glow_for(glow, ship, stats, 5);
-    check(near(glow.power(), 0), "engine off");
+    check(nearby(glow.power(), 0), "engine off");
 }
 
 RE_TEST_DATA(data_effects_of_the_equipment_find_their_place) {
@@ -113,7 +113,7 @@ RE_TEST_DATA(data_effects_follow_the_flight) {
 
     const auto cruising = [&] { return voyage.space().ship().cruise > voyage.space().stats().cruise_charge; };
     check(fly_until(voyage, 60, cruising), "the autopilot cruises");
-    check(near(effects.engine().power(), 1), "the flame of the cruise");
+    check(nearby(effects.engine().power(), 1), "the flame of the cruise");
     picture(voyage, "effects-cruise");
     check(effects.particles() > 20, "engine and contrails: " + std::to_string(effects.particles()));
 

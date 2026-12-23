@@ -261,8 +261,8 @@ void fly_m09(Autopilot& pilot) {
         fight_m09(pilot);
         return;
     }
-    const bool near = pilot.objective_place(place) && fl::length(place - pilot.voyage.space().ship().position) < 800;
-    if (through && (near || objective == "path"))  // the story allows the dock order only close up
+    const bool nearby = pilot.objective_place(place) && fl::length(place - pilot.voyage.space().ship().position) < 800;
+    if (through && (nearby || objective == "path"))  // the story allows the dock order only close up
         pilot.order_to(data->target, kF3);
     else if (through && pilot.objective_place(place))
         pilot.fly_to_point(place, 500.0f);
@@ -285,9 +285,9 @@ void fly_m10(Autopilot& pilot) {
     }
     if (const fl::Fighter* ship = new_ship(pilot)) {
         // near enough it brakes and only turns the nose: a point within reach would let the steering rest
-        const bool near = fl::length(ship->ship.position - pilot.voyage.space().ship().position) < 700;
-        pilot.fly_to_point(ship->ship.position, near ? 0.0f : 600.0f);
-        if (near) {
+        const bool nearby = fl::length(ship->ship.position - pilot.voyage.space().ship().position) < 700;
+        pilot.fly_to_point(ship->ship.position, nearby ? 0.0f : 600.0f);
+        if (nearby) {
             pilot.voyage.press('S');
             pilot.voyage.press(kRightButton);
         }
@@ -300,8 +300,8 @@ void fly_m10(Autopilot& pilot) {
         return;
     }
     if (!data || !pilot.objective_place(place)) return;
-    const bool near = fl::length(place - pilot.voyage.space().ship().position) < 800;
-    if (data->kind == "rep_inst" && near)
+    const bool nearby = fl::length(place - pilot.voyage.space().ship().position) < 800;
+    if (data->kind == "rep_inst" && nearby)
         pilot.order_to(data->target, kF3);
     else
         pilot.fly_to_point(place, data->kind == "rep_inst" ? 500.0f : 100.0f);  // a marker may sit at a trigger's edge

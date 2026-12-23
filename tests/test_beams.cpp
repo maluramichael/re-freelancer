@@ -48,14 +48,14 @@ RE_TEST(beam_ribbons_run_back_from_the_head_and_face_the_eye) {
     const std::vector<fl::Vertex> quads = fl::beam_vertices(bolt, {0, 0, 0}, {0, 0, -1}, {20, 0, 0});
     check(quads.size() % 4 == 0 && quads.size() / 4 <= fl::kBeamQuads, "quads of four, not more than the index list");
     check(quads.size() / 4 == 13, "three ribbons of four parts and the head: " + std::to_string(quads.size() / 4));
-    float far = 0, wide = 0, across = 0;
+    float distant = 0, wide = 0, across = 0;
     for (const fl::Vertex& v : quads) {
-        far = std::max(far, v.position.z);
+        distant = std::max(distant, v.position.z);
         wide = std::max(wide, std::fabs(v.position.y));
         across = std::max(across, std::fabs(v.position.x));
     }
     // The shot flies along -Z, so the beam trails towards +Z, as long as tip, core and tail together.
-    check(std::fabs(far - fl::beam_length(bolt)) < 1e-3f && fl::beam_length(bolt) == 80, "as long as its parts");
+    check(std::fabs(distant - fl::beam_length(bolt)) < 1e-3f && fl::beam_length(bolt) == 80, "as long as its parts");
     // Seen from +X the ribbon spreads along Y, the head a bit more than half its width to each side, and not at all
     // towards the eye.
     check(across < 1e-4f && std::fabs(wide - 2.25f) < 1e-4f, "wide across the line of sight: " + std::to_string(wide));

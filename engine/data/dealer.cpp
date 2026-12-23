@@ -121,7 +121,7 @@ void read_slots(const IniSection& section, Hull& hull) {
 
 int rounded(int price, const IniEntry& entry) {
     const float factor = entry.values.size() > 6 ? number(entry.values[6]) : 1.0f;
-    return static_cast<int>(std::lround(price * factor));
+    return static_cast<int>(std::lround(static_cast<float>(price) * factor));
 }
 
 // The MarketGood lines of the base in every market file, with what each good is.

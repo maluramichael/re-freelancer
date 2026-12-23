@@ -50,7 +50,8 @@ std::vector<Ware> load_market(const Install& install, const Texts& texts, const 
             if (ware == wares.end()) continue;
             ware->second.sold = number(entry.values[5]) == 0;
             // Assumption: how the original rounds the product is not known to us.
-            ware->second.price = static_cast<int>(std::lround(ware->second.price * number(entry.values[6])));
+            ware->second.price =
+                static_cast<int>(std::lround(static_cast<float>(ware->second.price) * number(entry.values[6])));
         }
     });
     std::vector<Ware> market;

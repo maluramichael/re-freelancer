@@ -137,11 +137,11 @@ RE_TEST(tractor_pulls_the_nearest_crate_and_the_hold_decides) {
     check(got.size() == 1 && got[0].item == "gun", "the crate arrives and is picked up");
     check(second.crates().size() == 2, "the others stay");
     // A crate beyond the reach is let go again.
-    fl::LootField far;
-    far.spawn("gun", 1, {0, 0, -1400}, {});
-    far.tractor(table, {{}, 1500, 10}, fl::Grab::All);
-    far.step({0, 0, 5000}, 25, 1500);
-    check(!far.crates()[0].pulled, "the beam loses a crate that is out of its reach");
+    fl::LootField distant;
+    distant.spawn("gun", 1, {0, 0, -1400}, {});
+    distant.tractor(table, {{}, 1500, 10}, fl::Grab::All);
+    distant.step({0, 0, 5000}, 25, 1500);
+    check(!distant.crates()[0].pulled, "the beam loses a crate that is out of its reach");
     // Free crates come to rest.
     fl::LootField drift;
     drift.spawn("gun", 1, {}, {10, 0, 0});
@@ -288,8 +288,8 @@ RE_TEST_DATA(data_voyage_wrecks_leave_loot_that_the_tractor_collects) {
     int left = 0;
     for (const fl::Crate& crate : fight.loot().crates()) {
         left += crate.count;
-        const bool far = fl::length(crate.position - voyage.space().ship().position) > 1500;
-        check(far || fight.loot_table().volume(crate.item) * static_cast<float>(crate.count) > 30,
+        const bool distant = fl::length(crate.position - voyage.space().ship().position) > 1500;
+        check(distant || fight.loot_table().volume(crate.item) * static_cast<float>(crate.count) > 30,
               "only a crate out of reach or too big for the hold stays");
     }
     check(held + left == pieces, "everything else is in the hold, nothing is lost");

@@ -33,7 +33,7 @@ fl::Vec3 place(const fl::Mat4& m) {
     return fl::transform_point(m, {});
 }
 
-bool near(fl::Vec3 a, fl::Vec3 b) {
+bool nearby(fl::Vec3 a, fl::Vec3 b) {
     return fl::length(a - b) < 0.001f;
 }
 
@@ -136,11 +136,12 @@ RE_TEST(a_joint_moves_its_part_and_all_that_hangs_on_it) {
     fl::ModelPose pose;
     pose.angles["arm"] = 3;
     const std::vector<fl::Mat4> slid = fl::pose_parts(arm(Kind::Slide), pose);
-    check(near(place(slid[0]), {0, 0, 0}) && near(place(slid[1]), {10, 0, 3}) && near(place(slid[2]), {10, 2, 3}),
+    check(nearby(place(slid[0]), {0, 0, 0}) && nearby(place(slid[1]), {10, 0, 3}) && nearby(place(slid[2]), {10, 2, 3}),
           "three metres along the parent's z");
     pose.angles["arm"] = kHalfTurn / 2;
     const std::vector<fl::Mat4> turned = fl::pose_parts(arm(Kind::Turn), pose);
-    check(near(place(turned[1]), {10, 0, 0}) && near(place(turned[2]), {8, 0, 0}), "a quarter around the parent's z");
+    check(nearby(place(turned[1]), {10, 0, 0}) && nearby(place(turned[2]), {8, 0, 0}),
+          "a quarter around the parent's z");
 }
 
 // A wheel that goes on jumps from half a turn to minus half a turn: it must not whirl back in between.
@@ -161,11 +162,11 @@ RE_TEST(a_ball_joint_turns_from_its_rest) {
     fl::ModelPose pose;
     pose.motions.push_back({&motion, 0});
     const std::vector<fl::Mat4> rest = fl::pose_parts(arm(Kind::Ball), pose);
-    check(near(fl::transform_point(rest[1], {0, 0, 1}), {11, 0, 0}), "no turn is the rest");
+    check(nearby(fl::transform_point(rest[1], {0, 0, 1}), {11, 0, 0}), "no turn is the rest");
     const float half = std::sqrt(0.5f);
     motion.bones["arm"][0].turn = {half, 0, half, 0};
     const std::vector<fl::Mat4> turned = fl::pose_parts(arm(Kind::Ball), pose);
-    check(near(fl::transform_point(turned[1], {0, 0, 1}), {10, 0, -1}), "a quarter further");
+    check(nearby(fl::transform_point(turned[1], {0, 0, 1}), {10, 0, -1}), "a quarter further");
 }
 
 RE_TEST(a_door_turns_round_on_its_way) {

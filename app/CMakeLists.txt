@@ -6,3 +6,4 @@ if(WIN32)
   # Console program for now, subsystem version 5.01 for XP.
   set_target_properties(freelancer PROPERTIES LINK_FLAGS "/SUBSYSTEM:CONSOLE,5.01")
 endif()
+re_reserve_windows_names(freelancer)

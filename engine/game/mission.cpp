@@ -316,7 +316,7 @@ bool MissionRunner::met(const MissionCall& condition, size_t at, Watch& watch) {
         case Test::HealthDec:
             return health_met(condition);
         case Test::ProjHit:
-            return watch.count >= amount(condition, 1);
+            return static_cast<float>(watch.count) >= amount(condition, 1);
         case Test::InSpace: {  // "true|false": is the player out there
             Vec3 spot;
             return world_.position("Player", spot) == (word(condition, 0).empty() || yes(condition, 0));

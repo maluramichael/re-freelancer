@@ -364,7 +364,9 @@ void Job::draw(Painter& painter, const FlightView& view) const {
     const std::string words = objective();
     if (!words.empty()) {
         const std::vector<std::string> lines = wrapped(painter, words, size, 0.26f * w);
-        painter.fill({0.72f * w, 0.05f * h, 0.27f * w, static_cast<float>(lines.size()) * size * 1.25f + 8}, kBack);
+        painter.fill(
+            {0.72f * w, 0.05f * h, 0.27f * w, static_cast<float>(lines.size()) * static_cast<float>(size) * 1.25f + 8},
+            kBack);
         for (size_t i = 0; i < lines.size(); ++i)
             painter.text({0.725f * w, 0.05f * h + 4 + static_cast<float>(i) * size * 1.25f}, lines[i], size, kText);
     }

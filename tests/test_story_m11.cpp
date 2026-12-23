@@ -111,8 +111,8 @@ void back_away(Autopilot& pilot) {
     const fl::Fighter* enemy = battle.find(battle.nearest_enemy(pilot.voyage.skirmish().player()));
     constexpr fl::Vec3 kSides[] = {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}, {1, 0, 0}, {0, -1, 0}, {0, 0, -1}};
     const fl::Vec3 side = kSides[static_cast<int>(pilot.time / 30) % 6];
-    const bool near = enemy && pilot.nearest_enemy() < fltest::kDanger;
-    pilot.fly_to_point((near ? enemy->ship.position : pilot.voyage.space().ship().position) + side * 900, 100);
+    const bool nearby = enemy && pilot.nearest_enemy() < fltest::kDanger;
+    pilot.fly_to_point((nearby ? enemy->ship.position : pilot.voyage.space().ship().position) + side * 900, 100);
 }
 
 // The ships of the Walkers lead to the gate of Li01 and then through the escape of Li05: the wing flies with them.
@@ -150,11 +150,11 @@ bool escaping(const Autopilot& pilot) {
 
 // The straight line from one side of the lair (M12) to the other runs into its walls: first outwards and up, then over
 // the top until the ship is above the place. Returns false when it is.
-bool over_the_lair(Autopilot& pilot, const fl::Vec3& place, float near) {
+bool over_the_lair(Autopilot& pilot, const fl::Vec3& place, float nearby) {
     constexpr fl::Vec3 kMiddle{-1377, 0, -1234};
     constexpr float kRoof = 400;
     const fl::Vec3 at = pilot.voyage.space().ship().position;
-    if (std::hypot(at.x - place.x, at.z - place.z) < near) return false;
+    if (std::hypot(at.x - place.x, at.z - place.z) < nearby) return false;
     const fl::Vec3 aside{at.x - kMiddle.x, 0, at.z - kMiddle.z};
     const fl::Vec3 up = fl::length(aside) > 1 ? kMiddle + fl::normalize(aside) * 1900 : at;
     pilot.fly_to_point(at.y < kRoof ? fl::Vec3{up.x, kRoof + 200, up.z} : fl::Vec3{place.x, kRoof + 200, place.z}, 100);
@@ -186,12 +186,12 @@ void attack(Autopilot& pilot, const fl::Fighter& ship) {
 // Under fire (M12, the hole out of St02 among sixteen nomads and the ring of Toledo behind it) the order to dock is
 // deadly from afar: it slows down to 80 m/s 900 m before the place. So the ship goes in on the cruise engine, aimed
 // past it, and gives the order when it is there. Returns false when it is.
-bool rush(Autopilot& pilot, const std::string& place, float near) {
+bool rush(Autopilot& pilot, const std::string& place, float nearby) {
     const fl::Sector& sector = pilot.voyage.space().sector();
     const int thing = sector.find(place);
     if (thing < 0) return false;
     const fl::Vec3 at = pilot.voyage.space().ship().position, there = sector.things[thing].object.position;
-    if (fl::length(there - at) < near) return false;
+    if (fl::length(there - at) < nearby) return false;
     pilot.fly_to_point(there + fl::normalize(there - at) * 4000, 100);
     return true;
 }

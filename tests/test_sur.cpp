@@ -87,7 +87,7 @@ fl::Solid box(fl::Vec3 half) {
     return solid;
 }
 
-bool near(float a, float b) {
+bool nearby(float a, float b) {
     return a > b - 0.001f && a < b + 0.001f;
 }
 
@@ -95,8 +95,8 @@ bool near(float a, float b) {
 
 RE_TEST(solid_tells_where_a_shot_enters) {
     const std::vector<fl::Solid> hull = {box({10, 10, 100})};
-    check(near(fl::enters(hull, {-30, 0, 0}, {10, 0, 0}), 0.5f), "from the side, halfway");
-    check(near(fl::enters(hull, {0, 0, 0}, {50, 0, 0}), 0), "from inside at once");
+    check(nearby(fl::enters(hull, {-30, 0, 0}, {10, 0, 0}), 0.5f), "from the side, halfway");
+    check(nearby(fl::enters(hull, {0, 0, 0}, {50, 0, 0}), 0), "from inside at once");
     check(fl::enters(hull, {-30, 20, 0}, {30, 20, 0}) < 0, "past it, though within its radius");
     check(fl::enters(hull, {-30, 0, 0}, {-20, 0, 0}) < 0, "not that far");
 }

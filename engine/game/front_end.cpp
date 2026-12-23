@@ -480,7 +480,8 @@ void FrontEnd::move(int x, int y) {
     const float scale = static_cast<float>(height_) / kOptionsHeight;
     const re::menu::Style style{{0, 0, static_cast<int>(static_cast<float>(width_) / scale), 360}, 420, 20, 12, 0};
     const re::menu::Hit hit =
-        re::menu::hit(options_->layout(canvas_, style), static_cast<int>(x / scale), static_cast<int>(y / scale));
+        re::menu::hit(options_->layout(canvas_, style), static_cast<int>(static_cast<float>(x) / scale),
+                      static_cast<int>(static_cast<float>(y) / scale));
     if (hit.area == re::menu::Hit::Area::Row) options_->select(options_->tab(), hit.index);
 }
 
@@ -506,8 +507,8 @@ void FrontEnd::click_options(int x, int y) {
     const float scale = static_cast<float>(height_) / kOptionsHeight;
     const re::menu::Style style{{0, 0, static_cast<int>(static_cast<float>(width_) / scale), 360}, 420, 20, 12, 0};
     const re::menu::Layout layout = options_->layout(canvas_, style);
-    const int vx = static_cast<int>(x / scale);
-    const re::menu::Hit hit = re::menu::hit(layout, vx, static_cast<int>(y / scale));
+    const int vx = static_cast<int>(static_cast<float>(x) / scale);
+    const re::menu::Hit hit = re::menu::hit(layout, vx, static_cast<int>(static_cast<float>(y) / scale));
     if (hit.area == re::menu::Hit::Area::Tab) options_->select(hit.index, 0);
     if (hit.area == re::menu::Hit::Area::Row && options_->select(options_->tab(), hit.index)) {
         // A key row waits for the key; else the left half of the row is down, the right half up.
@@ -550,7 +551,9 @@ void FrontEnd::draw_options(Painter& painter) {
         return static_cast<int>(static_cast<float>(texts_.get(text, size).width) / scale);
     };
     canvas_.fill = [&painter, scale](int x, int y, int w, int h, std::uint32_t argb) {
-        painter.fill({x * scale, y * scale, w * scale, h * scale}, argb);
+        painter.fill({static_cast<float>(x) * scale, static_cast<float>(y) * scale, static_cast<float>(w) * scale,
+                      static_cast<float>(h) * scale},
+                     argb);
     };
     canvas_.text = [&painter, scale, size](int x, int y, const std::string& text, std::uint32_t argb) {
         painter.text({x * scale, y * scale}, text, size, argb);

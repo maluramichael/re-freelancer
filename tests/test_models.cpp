@@ -207,9 +207,9 @@ RE_TEST_DATA(data_far_station_draws_a_lower_level) {
         return count;
     };
     const float fov = 0.966f;
-    const size_t near = triangles(1000, fov), middle = triangles(5500, fov), far = triangles(20000, fov);
-    std::printf("largestation1: %zu triangles at 1 km, %zu at 5.5 km, %zu at 20 km\n", near, middle, far);
-    check(near > middle && middle > far && far > 0, "a lower level the farther it is");
+    const size_t nearby = triangles(1000, fov), middle = triangles(5500, fov), distant = triangles(20000, fov);
+    std::printf("largestation1: %zu triangles at 1 km, %zu at 5.5 km, %zu at 20 km\n", nearby, middle, distant);
+    check(nearby > middle && middle > distant && distant > 0, "a lower level the farther it is");
     check(triangles(60000, fov) == 0, "not drawn beyond its last range");
-    check(triangles(20000, fov / 10) == near, "a zoom shows the fine level again");
+    check(triangles(20000, fov / 10) == nearby, "a zoom shows the fine level again");
 }

@@ -183,16 +183,16 @@ bool Autopilot::draws_back(const Retreat& how) {
 
 void Autopilot::attack_run(const fl::Fighter& target) {
     const fl::Vec3 at = voyage.space().ship().position;
-    const float far = fl::length(target.ship.position - at);
-    if (!past && far < 180) {
+    const float distant = fl::length(target.ship.position - at);
+    if (!past && distant < 180) {
         past = true;
         beyond = at + fl::transform_direction(voyage.space().ship().rotation, {0.5f, 0.3f, -1}) * 2000;
     }
-    if (far > 700) past = false;
+    if (distant > 700) past = false;
     fly_to_point(past ? beyond : target.ship.position, 0.0f);
     voyage.press('W');
-    if (far < 1500) voyage.press(kTab);
-    if (!past && far < 800) voyage.press(kRightButton);
+    if (distant < 1500) voyage.press(kTab);
+    if (!past && distant < 800) voyage.press(kRightButton);
 }
 
 void Autopilot::in_space() {

@@ -10,10 +10,15 @@
 #define MINIMP3_NO_SIMD  // plain C: also for CPUs without SSE2 and the same result everywhere
 #ifdef _MSC_VER
 #pragma warning(push, 0)  // third party code, not ours to change
+#else
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wconversion"
 #endif
 #include "minimp3.h"
 #ifdef _MSC_VER
 #pragma warning(pop)
+#else
+#pragma GCC diagnostic pop
 #endif
 
 namespace fl {

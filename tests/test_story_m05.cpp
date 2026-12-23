@@ -119,8 +119,8 @@ bool behind_the_escort(Autopilot& pilot) {
     if (!ambushed(pilot)) return false;
     const fl::Vec3 guard = pilot.story().fleet().fighter("q_escort3")->ship.position;
     const int enemy = pilot.voyage.skirmish().battle().nearest_enemy(pilot.voyage.skirmish().player());
-    const fl::Fighter* near = pilot.voyage.skirmish().battle().find(enemy);
-    const fl::Vec3 from = near ? near->ship.position : pilot.voyage.space().ship().position;
+    const fl::Fighter* nearby = pilot.voyage.skirmish().battle().find(enemy);
+    const fl::Vec3 from = nearby ? nearby->ship.position : pilot.voyage.space().ship().position;
     pilot.fly_to_point(guard + fl::normalize(guard - from) * kBehind, 300);
     return true;
 }
@@ -147,8 +147,8 @@ bool stay_with_friend(Autopilot& pilot) {
     if (pilot.story().objective() == "nn_killhostiles" && guard) {
         // they wait until someone comes close (assumed, see waits()): lead the guard up to them, then stay with it
         const fl::Fighter* enemy = pilot.story().fleet().fighter("holeboy1");
-        const bool far = enemy && fl::length(enemy->ship.position - guard->ship.position) > 2300;
-        pilot.fly_to_point(far ? enemy->ship.position : guard->ship.position, far ? 2000.0f : 600.0f);
+        const bool distant = enemy && fl::length(enemy->ship.position - guard->ship.position) > 2300;
+        pilot.fly_to_point(distant ? enemy->ship.position : guard->ship.position, distant ? 2000.0f : 600.0f);
         return true;
     }
     const fl::Fighter* juni = pilot.story().fleet().fighter("juni");
@@ -293,7 +293,7 @@ bool go_to_objective(Autopilot& pilot, const fl::Install& install, Course& cours
     }
     if (objective_with_convoy(pilot)) return true;
     if (data->kind == "ids" && follow_friend(pilot)) return true;
-    if (goal.x || goal.y || goal.z) pilot.fly_to_point(goal, arrive);
+    if (goal.x != 0 || goal.y != 0 || goal.z != 0) pilot.fly_to_point(goal, arrive);
     return true;
 }
 

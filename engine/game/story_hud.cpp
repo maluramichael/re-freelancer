@@ -76,7 +76,9 @@ void Story::draw(Painter& painter, const FlightView& view) const {
     if (docked_.empty()) draw_ships(painter, view);
     if (!objective_text_.empty()) {
         const std::vector<std::string> text = wrapped(painter, objective_text_, size, 0.26f * w);
-        painter.fill({0.72f * w, 0.05f * h, 0.27f * w, static_cast<float>(text.size()) * size * 1.25f + 8}, kBack);
+        painter.fill(
+            {0.72f * w, 0.05f * h, 0.27f * w, static_cast<float>(text.size()) * static_cast<float>(size) * 1.25f + 8},
+            kBack);
         lines(painter, text, {0.725f * w, 0.05f * h + 4}, size);
     }
     comm_.draw(painter);

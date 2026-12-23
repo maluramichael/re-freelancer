@@ -17,7 +17,7 @@ using re::test::check;
 namespace {
 constexpr bool kEnglish = false;
 
-bool near(float a, float b) {
+bool nearby(float a, float b) {
     return std::fabs(a - b) < 1e-4f;
 }
 
@@ -40,19 +40,19 @@ fl::FactionBook made_up() {
 RE_TEST(reputation_kill_moves_the_group_and_those_who_feel_with_it) {
     const fl::FactionBook book = made_up();
     fl::Reputation rep = fl::start_reputation(book, "A_GRP");
-    check(near(rep.of("a_grp"), 0.9f) && near(rep.of("c_grp"), -0.65f) && rep.of("b_grp") == 0,
+    check(nearby(rep.of("a_grp"), 0.9f) && nearby(rep.of("c_grp"), -0.65f) && rep.of("b_grp") == 0,
           "the start is a group's row");
     check(rep.attitude("a_grp") == fl::Attitude::Friendly && rep.attitude("c_grp") == fl::Attitude::Hostile &&
               rep.attitude("b_grp") == fl::Attitude::Neutral,
           "friendly, hostile and neutral");
     check(fl::happen(book, rep, "a_grp", fl::kKill), "a kill of a known group counts");
-    check(near(rep.of("a_grp"), 0.8f) && near(rep.of("b_grp"), -0.05f) && near(rep.of("c_grp"), -0.6f),
+    check(nearby(rep.of("a_grp"), 0.8f) && nearby(rep.of("b_grp"), -0.05f) && nearby(rep.of("c_grp"), -0.6f),
           "A loses 0.1, B 0.05, and C gains 0.05");
     check(rep.attitude("c_grp") == fl::Attitude::Hostile, "-0.6 is still hostile");
     fl::happen(book, rep, "a_grp", fl::kMissionDone);
-    check(near(rep.of("a_grp"), 1.0f), "a done mission raises it, at most to 1");
+    check(nearby(rep.of("a_grp"), 1.0f), "a done mission raises it, at most to 1");
     for (int i = 0; i < 40; ++i) fl::happen(book, rep, "a_grp", fl::kKill);
-    check(near(rep.of("a_grp"), -1.0f) && rep.of("b_grp") >= -1 && rep.of("c_grp") <= 1,
+    check(nearby(rep.of("a_grp"), -1.0f) && rep.of("b_grp") >= -1 && rep.of("c_grp") <= 1,
           "standings stay within -1 and 1");
     const std::map<std::string, float> before = rep.standing;
     check(!fl::happen(book, rep, "nobody", fl::kKill) && !fl::happen(book, rep, "a_grp", "no_such_event") &&
@@ -98,12 +98,12 @@ RE_TEST_DATA(data_factions_of_the_files) {
           "friends with Liberty's police, enemies of the pirates");
     const float own = rep.of("fc_lr_grp"), kill = book.groups.at("fc_lr_grp").events.at(fl::kKill);
     fl::happen(book, rep, "fc_lr_grp", fl::kKill);
-    check(near(rep.of("fc_lr_grp"), own + kill), "the pirates' own standing moves by the file's number");
+    check(nearby(rep.of("fc_lr_grp"), own + kill), "the pirates' own standing moves by the file's number");
     int moved = 0;
     for (const auto& rate : book.groups.at("fc_lr_grp").empathy) {
         const float expect =
             std::max(-1.0f, std::min(1.0f, book.groups.at("li_n_grp").toward.at(rate.first) + kill * rate.second));
-        moved += near(rep.of(rate.first), expect) || rate.first == "fc_lr_grp";
+        moved += nearby(rep.of(rate.first), expect) || rate.first == "fc_lr_grp";
     }
     check(moved == 54, "and every other group's by its empathy rate");
 }
@@ -148,7 +148,7 @@ RE_TEST_DATA(data_voyage_kill_turns_the_group_hostile) {
     const float standing = fight.reputation().of("fc_lr_grp");
     const float cost = fight.factions().find("fc_lr_grp")->events.at(fl::kKill);
     std::printf("     pirate standing %.4f (kill costs %.4f)\n", standing, -cost);
-    check(near(standing, -0.59f + cost), "the standing fell by the file's number");
+    check(nearby(standing, -0.59f + cost), "the standing fell by the file's number");
     check(fight.attitude(witness) == fl::Attitude::Hostile, "so the pirates are hostile again");
     check(fight.battle().hostile(witness, fight.player()) && fight.battle().hostile(fight.player(), witness),
           "and the colleague counts the player as an enemy, and the player it");

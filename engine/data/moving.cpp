@@ -21,6 +21,21 @@ bool shoots(const IniSection& section) {
            same_name(section.name, "CounterMeasureDropper");
 }
 
+GunLook gun_look(const Install& install, const IniSection& section) {
+    GunLook look;
+    look.lod_ranges[""] = numbers(section, "LODranges");
+    for (const IniEntry& entry : section.entries) {
+        if (entry.values.empty()) continue;
+        const std::string& text = entry.values[0].text;
+        if (same_name(entry.name, "DA_archetype")) look.model = resolve(install.data_dir, text);
+        if (same_name(entry.name, "material_library")) look.materials.push_back(resolve(install.data_dir, text));
+        if (same_name(entry.name, "HP_child")) look.connects = lower(text);
+        if (same_name(entry.name, "use_animation")) look.fires = lower(text);
+        if (same_name(entry.name, "turn_rate")) look.turn_rate = number(entry.values[0]) * 3.14159265f / 180;
+    }
+    return look;
+}
+
 }  // namespace
 
 std::map<std::string, std::string> load_lasting_motions(const Install& install) {
@@ -55,19 +70,7 @@ std::map<std::string, GunLook> load_gun_looks(const Install& install) {
             return;
         }
         last = nullptr;
-        if (!shoots(section)) return;
-        GunLook look;
-        look.lod_ranges[""] = numbers(section, "LODranges");
-        for (const IniEntry& entry : section.entries) {
-            if (entry.values.empty()) continue;
-            const std::string& text = entry.values[0].text;
-            if (same_name(entry.name, "DA_archetype")) look.model = resolve(install.data_dir, text);
-            if (same_name(entry.name, "material_library")) look.materials.push_back(resolve(install.data_dir, text));
-            if (same_name(entry.name, "HP_child")) look.connects = lower(text);
-            if (same_name(entry.name, "use_animation")) look.fires = lower(text);
-            if (same_name(entry.name, "turn_rate")) look.turn_rate = number(entry.values[0]) * 3.14159265f / 180;
-        }
-        last = &(looks[lower(text_value(section, "nickname"))] = std::move(look));
+        if (shoots(section)) last = &(looks[lower(text_value(section, "nickname"))] = gun_look(install, section));
     });
     return looks;
 }

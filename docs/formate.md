@@ -332,7 +332,7 @@ Code: `engine/game/story*.cpp` (Ablauf, Welt, Basis, Anzeige) und `engine/game/f
 - Wer einem Schiff folgt, steigt im selben Augenblick wie dieses in die Handelsroute, egal wie weit er weg ist.
 - Formationen nach `DATA/MISSIONS/formations.ini`; der Spieler fliegt an einem festen Platz neben dem Führer.
 - Die Ausrichtung eines Schiffs steht als Quaternion in der Reihenfolge w, x, y, z.
-- Kamerafahrten (`CallThorn`) und Raumskripte (`AddRTC`) gelten sofort als gespielt.
+- Raumskripte (`AddRTC`) gelten ohne Zuschauer sofort als gespielt. Die Kamerafahrten im All (`CallThorn`, `StaticCam`, `RevertCam`) laufen immer mit, auch ohne Zuschauer.
 
 Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet; Musik, Klänge, Ermahnungen (`Nag*`) und Zufallsverkehr; der Spielstand merkt nur den letzten Haltepunkt, nicht den ganzen Zustand der Mission.
 
@@ -360,7 +360,7 @@ Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet;
 - Befehl `Idle` hält ein Schiff an; für `Player` hält er das Schiff des Spielers an.
 - `[MetaBehavior]` wird gelesen und nicht ausgeführt; kein Trigger nennt es.
 
-Übergangen als erledigt: `CallThorn`, `RevertCam`, `StaticCam` und die `AddRTC`-Raumskripte (`M01_space_enter.thn`, `m01b_king_01.thn`, `m01b_11.thn`, die `.thn` von M02).
+Übergangen als erledigt: die `AddRTC`-Raumskripte (`M01_space_enter.thn`, `m01b_king_01.thn`, `m01b_11.thn`, die `.thn` von M02).
 
 Nicht getan, aber nie vorgetäuscht: `CargoScanned` kommt im Spiel nicht vor, weil es keinen Frachtscan gibt. M02 hat dafür einen Zeitgeber (`convoy_timer`, 40 s), auf den der Lauf wartet. Darstellung ohne Wirkung: `SetTitle`, `SetOffer`, `NagDist*`, Musik.
 

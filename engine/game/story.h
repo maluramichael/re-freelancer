@@ -102,7 +102,11 @@ public:
     // The scene that plays in the room right now, nullptr for none. While it plays the mission stands still, and any
     // key or click skips it.
     SceneView* film() const { return film_.get(); }
-    bool skip_film();                                            // false if none plays
+    bool skip_film();  // false if none plays
+    // What the mission looks through in place of the flight's own camera (Act_CallThorn, Act_StaticCam); false:
+    // nothing. It runs whether anybody watches or not, and the player cannot be hurt meanwhile.
+    bool camera(StageCamera& out) const;
+    bool skip_camera();                                          // false if the flight's own camera looks already
     const std::string& picked() const { return picked_; }        // the ship chosen
     const std::string& formation() const { return formation_; }  // the ship the player flies with
     std::vector<std::string> characters() const;                 // to talk to in this room
@@ -142,6 +146,11 @@ private:
     bool maneuver_act(const MissionAct& act);
     bool path_act(const MissionAct& act);
     bool loot_act(const MissionAct& act);
+    bool camera_act(const MissionAct& act);
+    void play_camera(const MissionAct& act);
+    bool anchor_of(const std::string& name, Mat4& out) const;  // where the object a camera script hangs on is
+    void step_camera();
+    void end_camera();
     void take_loot();
     int open_offer(const std::string& person) const;  // index of the offer the person stands for, -1 for none
     void add_scene(const std::string& file);
@@ -191,6 +200,10 @@ private:
     std::unique_ptr<SceneView> film_;  // not in io(): read back, the scene begins again
     std::unique_ptr<SceneSound> film_sound_;
     size_t filmed_ = 0;  // the scene it belongs to
+    // The camera of the mission in flight, a script or one that stands; not in io(): a loss or a load ends it.
+    std::unique_ptr<SceneRun> shot_;
+    std::string shot_on_;  // whom the script hangs on
+    std::unique_ptr<StageCamera> still_;
     std::deque<StoryPopup> popups_;
     int offering_ = -1;  // index of the scene whose offer is open
     std::string objective_, objective_text_;

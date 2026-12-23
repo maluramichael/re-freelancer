@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "data/scenery.h"
+#include "data/script_values.h"
 #include "data/ships.h"
 #include "game/cockpit.h"
 #include "game/moving.h"
@@ -26,7 +27,8 @@ public:
 
     // The scene must not outlive this view or the space it was made from.
     // `bay_door`: how far the cargo bay of the ship is open, in seconds of its motion.
-    Scene show(const Space& space, float aspect, double bay_door = 0);
+    // `camera`: one of the mission that looks instead of the ship's own, nullptr for none.
+    Scene show(const Space& space, float aspect, double bay_door = 0, const StageCamera* camera = nullptr);
     Scene ship_alone(const Space& space, float aspect);  // in the tunnel between two systems
     const Bay& bay() const { return bay_; }              // of the ship
 
@@ -40,7 +42,7 @@ public:
 private:
     Vec3 eye_of(const Space& space) const;
     void load_sky(const std::string& system);
-    void add_sun(Scene& scene, const Space& space) const;
+    void add_sun(Scene& scene, const Space& space, Vec3 eye) const;
 
     Install install_;
     std::unique_ptr<Asset> ship_;

@@ -12,7 +12,7 @@ namespace fl {
 namespace {
 
 // Virtual key codes, so that the logic also builds without windows.h. The keys are those of the original.
-constexpr int kEnter = 0x0D, kDelete = 0x2E, kF5 = 0x74, kF9 = 0x78;
+constexpr int kEnter = 0x0D, kEscape = 0x1B, kDelete = 0x2E, kF5 = 0x74, kF9 = 0x78;
 // The mouse turns the ship at full rate this far from the middle at the original's default sensitivity (50).
 constexpr float kMouseReach = 0.6f;
 constexpr int kDefaultSensitivity = 50;
@@ -410,6 +410,7 @@ void Voyage::press(int code) {
     // Story and Skirmish know their keys by the defaults; they are told the one that belongs to what was pressed.
     const int relayed = keys_.relay(code, KeyBindings::modifiers(held_));
     if (story_ && relayed && story_->press(relayed & kKeyCode)) return;
+    if ((code == kEnter || code == kEscape) && films_ && story_ && story_->skip_camera()) return;
     if (visit_ && code != kF5 && code != kF9) {
         base_key(code);
         return;
@@ -494,6 +495,7 @@ void Voyage::button(bool down) {
 bool Voyage::cancel() {
     if (story_ && story_->skip_film()) return true;
     if (story_ && story_->cancel()) return true;
+    if (films_ && story_ && story_->skip_camera()) return true;
     if (window_open()) {
         map_.close();
         hold_list_.show(false);
@@ -643,9 +645,12 @@ Scene Voyage::show(float aspect) {
         effects_.draw_passage(scene, passage_effect_, hull, passage_time_);
         return scene;
     }
-    Scene scene = view_.show(space_, aspect, bay_.door());
-    skirmish_.draw(scene, view_.inside() ? nullptr : &hull, trigger().aim);
-    effects_.draw(scene, space_, view_.inside());
+    StageCamera away;  // a camera of the mission looks instead of the ship's own
+    const bool scripted = films_ && story_ && story_->camera(away);
+    const bool inside = view_.inside() && !scripted;
+    Scene scene = view_.show(space_, aspect, bay_.door(), scripted ? &away : nullptr);
+    skirmish_.draw(scene, inside ? nullptr : &hull, trigger().aim);
+    effects_.draw(scene, space_, inside);
     return scene;
 }
 
@@ -749,6 +754,12 @@ void Voyage::draw_hud(Painter& painter) const {
     const int size = static_cast<int>(0.028f * h);
     if (visit_) {
         draw_room_hud(painter);
+        return;
+    }
+    StageCamera away;
+    if (films_ && story_ && story_->camera(away)) {
+        draw_bars(painter, away.aspect);
+        story_->draw(painter, view_);
         return;
     }
     if (map_.open()) {

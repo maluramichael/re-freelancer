@@ -101,6 +101,31 @@ RE_TEST(scene_run_moves_cameras_and_people) {
     check(run.over(), "over");
 }
 
+// A space script hangs on an object of the mission: what is tied to the entity marked "main_object" goes where it is.
+RE_TEST(scene_run_hangs_on_the_object_of_the_mission) {
+    const std::string source =
+        "duration = 4\n"
+        "entities = { { entity_name = \"Screen\", type = MONITOR }, { entity_name = \"Chase\", type = CAMERA },\n"
+        "  { entity_name = \"Spot\", type = MARKER },\n"
+        "  { entity_name = \"Object\", type = MARKER, userprops = { main_object = \"\" } } }\n"
+        "events = { { 0, SET_CAMERA, { \"Screen\", \"Chase\" } },\n"
+        "  { 0, ATTACH_ENTITY, { \"Chase\", \"Spot\" }, { duration = 4, flags = POSITION, target_type = ROOT } },\n"
+        "  { 0, ATTACH_ENTITY, { \"Spot\", \"Object\" }, { duration = 0, offset = { 0, 0, 5 },\n"
+        "    flags = POSITION + ENTITY_RELATIVE, target_type = ROOT } } }\n";
+    const std::map<std::string, fl::Motion> motions;
+    const fl::Mat4 start = fl::translation({100, 0, 0}) * fl::rotation_y(1.5707963f);
+    fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), motions, {}, {},
+                     &start);
+    run.step();
+    check(near_to(place(run.lens().world), {105, 0, 0}),
+          "beside it, as it is turned: " + text(place(run.lens().world)));
+    run.step();
+    run.anchor(fl::translation({0, 50, 0}));
+    check(near_to(place(run.world("Object")), {0, 50, 0}), "the object: " + text(place(run.world("Object"))));
+    // The marker was tied for a moment only and stays; a camera tied to it stays with it.
+    check(near_to(place(run.lens().world), {105, 0, 0}), "left behind: " + text(place(run.lens().world)));
+}
+
 namespace {
 
 // One tick of somebody who closes every window and walks from the landing pad into the bar, a second after it is free.
@@ -348,4 +373,56 @@ RE_TEST_DATA(data_scene_without_its_sounds_still_ends) {
     check(film_to(voyage, 20) && mixer.voices() == 0, "nothing to hear");
     check(film_to(voyage, length - 0.1), "plays on");
     check(!film_to(voyage, length + 0.1), "and ends in time");
+}
+
+namespace {
+
+// A new game of M01a up to its first camera in space, which begins at once.
+bool to_the_camera(fl::Voyage& voyage) {
+    voyage.begin_mission("M01a", nullptr);
+    fl::StageCamera camera;
+    for (int i = 0; i < 60 * 60 && !voyage.story()->camera(camera); ++i) voyage.advance(1.0 / 60);
+    return voyage.story()->camera(camera);
+}
+
+fl::StageCamera fly_on(fl::Voyage& voyage, double seconds) {
+    for (int i = 0; i < std::lround(seconds * 60); ++i) voyage.advance(1.0 / 60);
+    fl::StageCamera camera;
+    check(voyage.story()->camera(camera), "still on the camera");
+    return camera;
+}
+
+}  // namespace
+
+// The first camera M01a calls in space: over Freeport 7, on a path, looking at a marker of its script.
+RE_TEST_DATA(data_scene_camera_of_the_first_mission) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, false);
+    voyage.show_films(true);
+    check(to_the_camera(voyage), "a camera of the mission");
+    fl::StageCamera camera = fly_on(voyage, 0);
+    const fl::Vec3 marker{3581.2f, 1025.0f, -21047.9f};
+    const fl::Vec3 look = fl::transform_direction(camera.world, {0, 0, -1});
+    check(fl::length(look - fl::normalize(marker - place(camera.world))) < 0.001f,
+          "looks at its marker: " + text(look));
+    camera = fly_on(voyage, 5);
+    check(fl::length(place(camera.world) - fl::Vec3{2917.5f, 1286.9f, -21787.4f}) < 1,
+          "5 s: " + text(place(camera.world)));
+    camera = fly_on(voyage, 15);
+    check(fl::length(place(camera.world) - fl::Vec3{3496.7f, 1146.8f, -21618.9f}) < 1,
+          "20 s: " + text(place(camera.world)));
+    const fl::Scene seen = voyage.show(16.0f / 9);
+    check(near_to(place(fl::inverse_rigid(seen.view)), place(camera.world)), "the picture is taken from there");
+
+    voyage.press(0x0D);
+    check(!voyage.story()->camera(camera), "Enter gives the flight view back");
+    const fl::Scene after = voyage.show(16.0f / 9);
+    const fl::Vec3 back = place(fl::inverse_rigid(after.view));
+    check(fl::length(back - voyage.space().ship().position) < 100, "behind the ship again: " + text(back));
+
+    fl::Voyage unseen(install, texts, false);
+    check(to_the_camera(unseen), "the camera runs without anybody watching");
+    unseen.press(0x0D);
+    check(unseen.story()->camera(camera), "and takes no key then");
 }

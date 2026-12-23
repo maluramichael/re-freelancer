@@ -86,6 +86,8 @@ SceneEntity read_entity(const ScriptValue& value) {
     entity.floor = number_in(value.find("compoundprops"), "floor_height", 0);
     entity.hidden = text_in(&value, "flags").find("HIDDEN") != std::string::npos;
     entity.still = lower(text_in(value.find("userprops"), "Priority")).find("monitor_static") == 0;
+    const ScriptValue* user = value.find("userprops");
+    entity.anchor = user && user->find("main_object");
     entity.path = read_path(text_in(value.find("pathprops"), "path_data"));
     if (entity.kind == SceneEntityKind::Sound) {
         const ScriptValue* audio = value.find("audioprops");

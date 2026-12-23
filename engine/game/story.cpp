@@ -79,6 +79,7 @@ int rank_in_mission(const std::string& name) {
 }
 
 void Story::finish() {
+    end_camera();
     formation_.clear();
     picked_.clear();
     popups_.clear();
@@ -379,6 +380,7 @@ void Story::tick() {
         fleet_.step(events);
         for (MissionEvent& event : events) runner_.post(std::move(event));
     }
+    step_camera();
     comm_.update(kTick, volume_);
     for (const std::string& line : comm_.take_finished()) post(MissionEvent::Type::CommDone, line);
     runner_.step(kTick);
@@ -401,7 +403,10 @@ void Story::RoomScene::io(Archive& a) {
 }
 
 void Story::io(Archive& a) {
-    if (a.loading()) film_.reset();
+    if (a.loading()) {
+        film_.reset();
+        end_camera();
+    }
     a(solars_, docks_, loot_, cargo_, wrecks_, scenes_, popups_, offering_, objective_, objective_text_, picked_,
       formation_, brought_, leader_rode_, path_, reputation_, saved_, docked_, room_, started_);
     runner_.io(a);

@@ -106,10 +106,9 @@ bool FlightView::project(Vec3 point, float& x, float& y) const {
 }
 
 // ponytail: the glow lies over the cockpit too, like a glare on the canopy.
-void FlightView::add_sun(Scene& scene, const Space& space) const {
+void FlightView::add_sun(Scene& scene, const Space& space, Vec3 eye) const {
     for (const Thing& thing : space.sector().things) {
         if (!same_name(thing.type, "SUN")) continue;
-        const Vec3 eye = space.ship().position;
         float x = 0, y = 0;
         if (!project(thing.object.position, x, y) || hidden(space, eye, thing.object.position)) continue;
         const float far = std::max(1.0f, length(thing.object.position - eye));
@@ -134,7 +133,7 @@ Vec3 FlightView::aim_point(const Space& space, Point pointer, float distance) co
     return eye + transform_direction(space.ship().rotation, ray) * (distance + length(eye - space.ship().position));
 }
 
-Scene FlightView::show(const Space& space, float aspect, double bay_door) {
+Scene FlightView::show(const Space& space, float aspect, double bay_door, const StageCamera* camera) {
     if (!same_name(sky_of_, space.sector().system)) load_sky(space.sector().system);
     const ShipState& ship = space.ship();
     aspect_ = aspect;
@@ -143,9 +142,14 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door) {
     const Vec3 up = transform_direction(ship.rotation, {0, 1, 0});
     const Vec3 nose = forward_of(ship);
     const Mat4 hull = translation(ship.position) * ship.rotation;
-    const Vec3 eye = eye_of(space);
-    scene.view = look_at(eye, eye + nose, up);
-    scene.projection = perspective(kFov, aspect, kNear, kFar);
+    const Vec3 eye = camera ? transform_point(camera->world, {}) : eye_of(space);
+    scene.view = camera ? inverse_rigid(camera->world) : look_at(eye, eye + nose, up);
+    float fov = kFov;
+    if (camera) {  // as in the rooms: all of the film's width, bars above and below in a taller picture
+        const float shape = std::min(aspect, camera->aspect);
+        fov = 2 * std::atan(std::tan(camera->half_width_degrees * 3.14159265f / 180) / shape);
+    }
+    scene.projection = perspective(fov, aspect, kNear, kFar);
     scene.to_light = length(ship.position) > 1 ? normalize(ship.position * -1.0f) : Vec3{0, 1, 0};
     scene.ambient = 0.3f;
     scene.background = 0xFF02030Au;
@@ -172,12 +176,12 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door) {
     ModelPose pose;
     const auto door = ship_->model.motions.find(bay_.motion);
     if (bay_door > 0 && door != ship_->model.motions.end()) pose.motions.push_back({&door->second, bay_door});
-    if (inside_)
+    if (inside_ && !camera)
         cockpit_->add(scene, hull);
     else
         add_model(scene, ship_->model, ship_->materials, {hull, pose});
     scene.fog = fog_at(space.sector().fields, eye);
-    if (scene.fog.sky < 0.5f) add_sun(scene, space);
+    if (scene.fog.sky < 0.5f) add_sun(scene, space, camera ? eye : ship.position);
     if (scene.fog.sky > 0) scene.background = scene.fog.color;
     return scene;
 }

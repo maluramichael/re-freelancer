@@ -42,6 +42,8 @@ struct Fighter {
     std::map<std::string, int> ammo;  // missiles, mines and countermeasures left, by the nickname of the ammunition
     // The bay is open and the shield lets everything through. Not in the save: who flies the ship says it every tick.
     bool shield_lowered = false;
+    // Its pilot watches a camera of the mission: the hull takes no damage. Not in the save: said every tick.
+    bool spared = false;
     bool external = false;  // the caller flies it and pulls its trigger
     bool player = false;    // the pilot data of who shoots at it applies
     Orders orders;
@@ -117,6 +119,7 @@ public:
     void set_trigger(int id, const Trigger& trigger);
     void lower_shield(int id, bool lowered);                        // it keeps its strength
     void protect(int id, float floor, bool player_passes = false);  // see Fighter; floor 1: no hull damage
+    void spare(int id, bool spared);                                // see Fighter
     // While more than `most` computer pilots go for `id`, the others turn to somebody else in reach. They look once a
     // second; without anybody else they stay, and all of them fire.
     void clamp_attackers(int id, int most);

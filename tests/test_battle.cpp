@@ -604,6 +604,17 @@ RE_TEST(battle_protected_hull_keeps_its_floor) {
     check(target->alive && std::fabs(target->hull - 50) < 0.01f, "the hull stops at its floor");
 }
 
+RE_TEST(battle_a_spared_ship_keeps_its_hull) {
+    Range range;
+    range.battle.spare(range.target, true);
+    range.pull({0, 0, -300});
+    run(range.battle, 8);
+    check(std::fabs(range.battle.find(range.target)->hull - 100) < 0.01f, "nothing gets through");
+    range.battle.spare(range.target, false);
+    run(range.battle, 8);
+    check(range.battle.find(range.target)->hull < 100, "hit again once the camera is back");
+}
+
 // A long ship has room beside it: a shot that passes the hull inside the ball around it does no harm.
 RE_TEST(battle_shots_hit_the_hull_of_a_big_ship) {
     const auto hull_after = [](float beside) {

@@ -386,6 +386,106 @@ bool Story::player_act(const MissionAct& act) {
     }
 }
 
+bool Story::camera(StageCamera& out) const {
+    if (still_) {
+        out = *still_;
+        return true;
+    }
+    if (!shot_ || !shot_->camera()) return false;
+    out = shot_->lens();
+    return true;
+}
+
+// Who a camera script hangs on: the player, a ship or a solar of the mission, or a thing of the system.
+bool Story::anchor_of(const std::string& name, Mat4& out) const {
+    const ShipState* ship = nullptr;
+    if (same_name(name, "Player"))
+        ship = &voyage_.space().ship();
+    else if (const Fighter* own = fleet_.fighter(name))
+        ship = &own->ship;
+    if (ship) {
+        out = translation(ship->position) * ship->rotation;
+        return true;
+    }
+    Vec3 at;
+    if (!position(name, at)) return false;
+    out = translation(at);
+    if (const MissionSolar* solar = find_named(runner_.mission().solars, lower(name))) {
+        const MissionTurn& turn = solar->place.turn;
+        if (solar->place.turned) out = out * from_quaternion(turn.w, turn.x, turn.y, turn.z);
+    }
+    return true;
+}
+
+// Act_CallThorn (content.dll 0x06ec52e0): the script, then whom it hangs on (the player if nothing is said) or a place
+// of three numbers. Act_StaticCam (0x06ece9b0): a place and a turn (w, x, y, z).
+bool Story::camera_act(const MissionAct& act) {
+    if (act.kind == MissionActKind::Scene) {
+        play_camera(act);
+        return true;
+    }
+    end_camera();
+    if (act.kind == MissionActKind::StaticCamera && act.args.size() >= 7) {
+        still_ = std::make_unique<StageCamera>();
+        still_->world = translation({number_arg(act, 0), number_arg(act, 1), number_arg(act, 2)}) *
+                        from_quaternion(number_arg(act, 3), number_arg(act, 4), number_arg(act, 5), number_arg(act, 6));
+    }
+    return true;
+}
+
+void Story::play_camera(const MissionAct& act) {
+    static const std::map<std::string, Motion> none;  // no script of a mission moves a person in space
+    const std::string file = text_arg(act, 0);
+    Mat4 at;
+    std::string on;
+    if (act.args.size() >= 4) {
+        at = translation({number_arg(act, 1), number_arg(act, 2), number_arg(act, 3)});
+    } else {
+        on = text_arg(act, 1);
+        if (on.empty()) on = "Player";
+        if (!anchor_of(on, at)) return;  // nothing there to hang it on: the original plays nothing
+    }
+    try {
+        const std::string path = resolve(install_.data_dir, file);
+        if (path.empty()) return;
+        SceneScript script = read_scene_script(parse_script(read_file(path)));
+        end_camera();
+        shot_on_ = on;
+        // ponytail: only its cameras are used; the models in these scripts are not drawn (the mission has its own
+        // ships)
+        shot_ =
+            std::make_unique<SceneRun>(std::move(script), none, std::map<std::string, Mat4>(), SceneRun::Finder(), &at);
+    } catch (const std::exception& error) {
+        std::printf("camera %s: %s\n", file.c_str(), error.what());
+    }
+}
+
+void Story::step_camera() {
+    if (!shot_ && !still_) return;
+    if (!voyage_.docked().empty()) return end_camera();
+    if (shot_) {
+        shot_->step();
+        Mat4 at;
+        if (!shot_on_.empty() && anchor_of(shot_on_, at)) shot_->anchor(at);
+        if (shot_->over()) return end_camera();
+    }
+    // The original makes the player invincible as long as it looks elsewhere (content.dll 0x06ec54b0, 0x06eb8d10).
+    voyage_.skirmish().battle().spare(voyage_.skirmish().player(), true);
+}
+
+void Story::end_camera() {
+    if (!shot_ && !still_) return;
+    shot_.reset();
+    still_.reset();
+    voyage_.skirmish().battle().spare(voyage_.skirmish().player(), false);
+}
+
+bool Story::skip_camera() {
+    if (!shot_ && !still_) return false;
+    end_camera();
+    return true;
+}
+
 bool Story::act(const MissionAct& act) {
     switch (act.kind) {
         case MissionActKind::Invulnerable:
@@ -405,9 +505,10 @@ bool Story::act(const MissionAct& act) {
         case MissionActKind::DisableTradelane:
         case MissionActKind::DockRequest:
             return maneuver_act(act);
-        case MissionActKind::Scene:  // films and scripted cameras are passed over
+        case MissionActKind::Scene:
         case MissionActKind::RevertCamera:
         case MissionActKind::StaticCamera:
+            return camera_act(act);
         case MissionActKind::EncounterOff:  // there are no random encounters to switch off
         case MissionActKind::LaneRaids:
         case MissionActKind::Debug:

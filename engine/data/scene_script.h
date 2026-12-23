@@ -44,6 +44,8 @@ struct SceneEntity {
     StageCamera camera;  // where the entity is at the start; the rest only counts for a camera
     float floor = 0;     // of a person: the height they stand on
     bool hidden = false;
+    // Stands for the object the mission hangs the script on: it is wherever that one is.
+    bool anchor = false;
     // A monitor whose cuts are for slow computers: the same scene from cameras that stand still.
     bool still = false;
     std::vector<ScenePathPoint> path;

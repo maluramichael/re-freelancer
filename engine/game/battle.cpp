@@ -262,6 +262,10 @@ void Battle::set_preferences(int id, const Preferences& prefers) {
     if (Fighter* own = fighter(id)) own->prefers = prefers;
 }
 
+void Battle::spare(int id, bool spared) {
+    if (Fighter* own = fighter(id)) own->spared = spared;
+}
+
 void Battle::protect(int id, float floor, bool player_passes) {
     if (Fighter* own = fighter(id)) {
         own->floor = std::max(0.0f, std::min(1.0f, floor));
@@ -637,7 +641,7 @@ void Battle::damage(int id, const Shot& shot, Vec3 at) {
     }
     const auto shooter = fighters_.find(shot.owner);
     const bool passes = target.player_passes && shooter != fighters_.end() && shooter->second.player;
-    const float floor = passes ? 0 : target.floor * target.spec.hull;
+    const float floor = target.spared ? target.hull : passes ? 0 : target.floor * target.spec.hull;
     // A ship already below its floor stays where it is.
     target.hull = std::max(target.hull - shot.hull_damage, std::min(target.hull, floor));
     if (target.hull > 0) return;

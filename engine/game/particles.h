@@ -133,6 +133,7 @@ struct EffectAsset {
     EffectFile file;
     SpriteBook sprites;
     const EffectDef* effect = nullptr;  // in `file`
+    EffectType type;
 };
 
 // The effect behind an [Effect] name; nullptr if that has no particles or their file is missing.

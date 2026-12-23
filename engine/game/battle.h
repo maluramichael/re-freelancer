@@ -34,7 +34,8 @@ struct Fighter {
     float hull = 0, shield = 0, energy = 0;
     double shield_down = 0;  // how long the collapsed shield stays off
     bool alive = true;
-    bool cloaked = false;             // nobody sees it and it sees no enemy, see Battle::set_cloaked
+    bool cloaking = false;            // what its cloaking device was told last, see Battle::set_cloaked
+    float cloak = 0;                  // how far it has vanished, 0..1
     float floor = 0;                  // share of the full hull that damage does not take it below
     bool player_passes = false;       // the floor does not hold the player's shots back
     int repairs = 0, batteries = 0;   // left of the repair kits and shield batteries
@@ -47,6 +48,8 @@ struct Fighter {
     Helm helm;                  // of the last tick, or what the caller set
     bool breaking = false;      // of the attack run
     std::vector<double> ready;  // per gun, when it can fire again
+
+    bool cloaked() const { return cloak >= 1; }  // nobody sees it and it sees no enemy
 };
 
 struct Shot {
@@ -65,13 +68,13 @@ struct Shot {
 };
 
 struct BattleEvent {
-    enum class Type { Fired, Empty, Hit, Destroyed };
+    enum class Type { Fired, Empty, Hit, Destroyed, Appearing, Vanishing };
     Type type = Type::Fired;
     int ship = 0;  // who fired, who was hit, who is gone
     int by = 0;    // the attacker of a hit or of a destroyed ship
     Vec3 position;
     std::string weapon;     // Fired and Empty
-    std::string effect;     // an [Effect] name: muzzle flash, impact or explosion
+    std::string effect;     // an [Effect] name: muzzle flash, impact, explosion or cloak
     bool shielded = false;  // a hit the shield took
 };
 
@@ -116,9 +119,10 @@ public:
     void clamp_attackers(int id, int most);
     // How `of` sees `toward`, whatever their sides say.
     void set_hostile(int of, int toward, bool hostile);
-    // A cloaked ship is nobody's enemy, has none, is not drawn and cannot be hit. One with a cloaking device starts so:
-    // the constructor of the device in the original switches it on (docs/original.md).
-    // ponytail: at once, without the four to ten seconds of fading and their effect.
+    // Has the cloaking device of a ship hide or show it, over the seconds of its CloakStats; without one nothing
+    // happens. Only while it is wholly cloaked a ship is nobody's enemy, has none, is not drawn and cannot be hit:
+    // half cloaked it fights like any other. A ship with a device starts cloaked. All as in the original
+    // (docs/original.md).
     void set_cloaked(int id, bool cloaked);
     void set_hull(int id, float hull);  // a full hull of this strength
     void heal(int id, float share);     // of the full hull, may be negative; never below a sliver
@@ -152,6 +156,7 @@ private:
     void open_fire(Trigger& trigger, const Fighter& own, const Fighter& target, int id) const;
     void spread(Trigger& trigger, const Fighter& own, const Fighter& target, int id) const;
     int choose_again(int id, const Fighter& own) const;  // clamp_attackers: whom it goes for from now on
+    static void fade(Fighter& own);                      // the cloak, one tick
     void shoot(int id, Fighter& own);
     void launch(int id, Fighter& own, size_t mount);
     void move_shots();

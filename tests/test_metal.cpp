@@ -140,6 +140,16 @@ RE_TEST(metal_and_software_are_equal_where_they_can_be) {
     mixed.draws.back().front = true;  // over everything, though it lies behind
     equal("backdrops and the layer in front", mixed);
 
+    fl::Scene faded = flat;
+    faded.background = 0xFF204060u;
+    for (const float opacity : {0.0f, 0.3f, 0.75f}) {
+        faded.draws.push_back(tiled.draw(0xFFC0E0FFu, &checker));
+        faded.draws.back().opacity = opacity;
+        faded.draws.push_back(front.draw(0xFF80C040u));
+        faded.draws.back().opacity = opacity;
+    }
+    equal("half cloaked", faded);
+
     fl::Scene overlay = mixed;
     overlay.overlay = {{0.1f, 0.05f, 0.83f, 0.61f, &checker, 0xC0FFD0A0u},
                        {0.3f, 0.4f, 1.2f, 0.9f, nullptr, 0x55203090u}};

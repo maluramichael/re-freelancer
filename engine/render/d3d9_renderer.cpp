@@ -190,18 +190,23 @@ void D3d9Renderer::draw_one(const Draw& item) {
     device_->SetRenderState(D3DRS_LIGHTING, unlit ? FALSE : TRUE);
     // Without light the card ignores the material: its colour comes in as a second stage.
     const bool coloured = unlit && (item.color & 0x00FFFFFFu) != 0x00FFFFFFu;
-    device_->SetRenderState(D3DRS_TEXTUREFACTOR, item.color);
+    // A faded draw takes its alpha from there too; its colours are of use only without light.
+    const std::uint32_t opacity = item.backdrop ? 255u : opacity_level(item.opacity);
+    const bool faded = opacity < 255;
+    device_->SetRenderState(D3DRS_TEXTUREFACTOR, faded ? (item.color & 0x00FFFFFFu) | opacity << 24 : item.color);
     device_->SetTextureStageState(1, D3DTSS_COLOROP, coloured ? D3DTOP_MODULATE : D3DTOP_DISABLE);
     device_->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_CURRENT);
     device_->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
     device_->SetTextureStageState(1, D3DTSS_ALPHAOP, coloured ? D3DTOP_SELECTARG1 : D3DTOP_DISABLE);
     device_->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
     device_->SetRenderState(D3DRS_ZWRITEENABLE, item.backdrop ? FALSE : TRUE);
-    device_->SetRenderState(D3DRS_ALPHABLENDENABLE, item.backdrop && item.blend != Blend::None ? TRUE : FALSE);
-    device_->SetRenderState(D3DRS_SRCBLEND, item.blend == Blend::Add ? D3DBLEND_ONE : D3DBLEND_SRCALPHA);
-    device_->SetRenderState(D3DRS_DESTBLEND, item.blend == Blend::Add ? D3DBLEND_ONE : D3DBLEND_INVSRCALPHA);
+    device_->SetRenderState(D3DRS_ALPHABLENDENABLE,
+                            faded || (item.backdrop && item.blend != Blend::None) ? TRUE : FALSE);
+    const bool adds = item.backdrop && item.blend == Blend::Add;
+    device_->SetRenderState(D3DRS_SRCBLEND, adds ? D3DBLEND_ONE : D3DBLEND_SRCALPHA);
+    device_->SetRenderState(D3DRS_DESTBLEND, adds ? D3DBLEND_ONE : D3DBLEND_INVSRCALPHA);
     device_->SetTextureStageState(0, D3DTSS_ALPHAOP, item.backdrop ? D3DTOP_MODULATE : D3DTOP_SELECTARG1);
-    device_->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    device_->SetTextureStageState(0, D3DTSS_ALPHAARG1, faded ? D3DTA_TFACTOR : D3DTA_TEXTURE);
     device_->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
     const D3DMATRIX world = to_d3d(item.world);
     // The macro of the SDK casts 256 to the enum.

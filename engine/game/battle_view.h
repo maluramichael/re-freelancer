@@ -54,12 +54,15 @@ private:
         double left = 0;  // of a burst, at most
         int ship = 0;     // a muzzle flash stays on this ship, at `local`
         Vec3 local;
+        Vec3 velocity;    // of one that flies on by itself
+        float range = 0;  // not drawn from further away, 0: always drawn
     };
     const Asset* model(const std::string& arch, bool solar);  // of a ship, or of a solar that can be shot at
     ModelPose pose_of(const Fighter& ship, const Model& model);
     Playing start(const std::string& name, const Mat4& at);
     void burst(const Battle& battle, const BattleEvent& event);
     void age_bursts(const Battle& battle);
+    void add_ship(Scene& scene, int id, const Fighter& ship);
     void add_beam(Scene& scene, const Shot& shot, const BeamStyle& style);
     void add_bolt(Scene& scene, const Shot& shot);
     const Asset* crate_model(const LootCrate& crate);

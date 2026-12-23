@@ -24,7 +24,7 @@ struct DrawParams {
     float4 color;     // 0..255
     float4 fog_color; // 0..255
     float4 size;      // of the target; z: ambient light; w: share of the fog on the backdrop
-    float4 fog;       // from, to
+    float4 fog;       // from, to; z: opacity, 0..255
     uint4 flags;      // textured, prelit or backdrop, fog, Blend
 };
 struct Varying {
@@ -103,6 +103,15 @@ fragment float4 solid_fragment(Varying in [[stage_in]], constant DrawParams& p [
     // position.w holds 1/w: the distance along the view
     const float share = p.flags.z ? (1.0f / in.position.w - p.fog.x) / (p.fog.y - p.fog.x) : 0.0f;
     return float4(floor(shaded(in, colour.rgb, p.fog_color.rgb, share, p) + 0.5f) / 255.0f, 1.0f);
+}
+
+// A solid draw that is mixed over what is there.
+fragment float4 faded_fragment(Varying in [[stage_in]], float4 target [[color(0)]],
+                               constant DrawParams& p [[buffer(1)]], texture2d<float> tex [[texture(0)]]) {
+    const uint3 top = uint3(solid_fragment(in, p, tex).rgb * 255.0f + 0.5f);
+    const uint3 below = uint3(target.rgb * 255.0f + 0.5f);
+    const uint alpha = uint(p.fog.z);
+    return float4(float3((top * alpha + below * (255 - alpha) + 127) / 255) / 255.0f, 1.0f);
 }
 
 fragment float4 backdrop_fragment(Varying in [[stage_in]], float4 target [[color(0)]],

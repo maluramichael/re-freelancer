@@ -152,7 +152,7 @@ void Battle::blast(const Shot& shot, Vec3 at, int victim) {
     bool any = false;
     for (auto& entry : fighters_) {
         const Fighter& ship = entry.second;
-        if (!ship.alive || ship.cloaked || (entry.first == shot.owner && !armed)) continue;
+        if (!ship.alive || ship.cloaked() || (entry.first == shot.owner && !armed)) continue;
         if (entry.first != victim && length(ship.ship.position - at) > shot.gun.blast_radius + ship.spec.radius)
             continue;
         damage(entry.first, shot, at);

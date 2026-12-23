@@ -1,5 +1,7 @@
 // What a renderer gets per frame. All renderers (software, Direct3D 9, Metal) draw the same scene.
 #pragma once
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -25,8 +27,14 @@ struct Draw {
     bool prelit = false;        // the vertex colours already hold the light (rooms)
     bool front = false;         // a cockpit: over all draws before it (the depth is cleared), and without fog
     Blend blend = Blend::None;  // only used for a backdrop
+    float opacity = 1;          // of anything but a backdrop: below 1 it is mixed over what is there, and leaves depth
     Mat4 world;
 };
+
+// The opacity as the cards take it, 0..255.
+inline std::uint32_t opacity_level(float opacity) {
+    return static_cast<std::uint32_t>(std::lround(std::clamp(opacity, 0.0f, 1.0f) * 255.0f));
+}
 
 // A flat rectangle over the scene: menus, text and films. Positions are shares of the picture, 0..1 from the top left.
 struct Quad {

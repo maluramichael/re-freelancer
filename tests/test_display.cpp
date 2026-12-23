@@ -114,6 +114,14 @@ RE_TEST(d3d9_and_software_are_equal_where_they_can_be) {
     fl::Scene textured;
     textured.draws = {exact.draw(0xFFFFFFFFu, &checker), tiled.draw(0xFFFFFFFFu, &checker)};
     compare("textures one texel to one pixel", textured);
+
+    fl::Scene faded = flat;
+    faded.draws.push_back(tiled.draw(0xFFC0E0FFu, &checker));
+    faded.draws.back().opacity = 0.3f;
+    fl::Image card;
+    check(renderer->draw(faded, 256, 256, &card), "half cloaked: drawn and read back");
+    // How a card rounds when it mixes is its own business.
+    check(share_off(card, fl::render_software(faded, 256, 256), 1) == 0, "half cloaked: at most one level off");
 }
 
 // Direct3D 9 draws nearly the same picture as the software renderer. Without a device there is nothing to compare.

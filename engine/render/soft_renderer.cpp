@@ -113,7 +113,8 @@ void paint(Target& target, const Draw& draw, const Spot& spot, size_t index) {
     if (!draw.backdrop) {
         target.depth[index] = z;
         colour[3] = 255;
-        pixel = packed(colour);
+        const std::uint32_t seen = packed(colour), alpha = opacity_level(draw.opacity);
+        pixel = alpha < 255 ? 0xFF000000u | mixed(pixel, seen, alpha, Blend::Alpha) : seen;
         return;
     }
     colour[3] *= part(&Corner::alpha);

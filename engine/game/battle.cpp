@@ -140,7 +140,8 @@ int Battle::add(const ShipSpec& spec, int side, const ShipState& state) {
     own.side = side;
     own.ship = state;
     own.ready.assign(spec.guns.size(), 0);
-    own.cloaked = spec.cloak;
+    own.cloaking = spec.cloak.fitted;
+    own.cloak = own.cloaking ? 1.0f : 0.0f;
     restore(id);
     return id;
 }
@@ -281,7 +282,19 @@ void Battle::set_hostile(int of, int toward, bool hostile) {
 }
 
 void Battle::set_cloaked(int id, bool cloaked) {
-    if (Fighter* own = fighter(id)) own->cloaked = cloaked;
+    Fighter* own = fighter(id);
+    if (!own || !own->spec.cloak.fitted || own->cloaking == cloaked) return;
+    own->cloaking = cloaked;
+    const CloakStats& device = own->spec.cloak;
+    events_.push_back({cloaked ? BattleEvent::Type::Vanishing : BattleEvent::Type::Appearing, id, 0, own->ship.position,
+                       "", cloaked ? device.vanish_effect : device.appear_effect, false});
+}
+
+void Battle::fade(Fighter& own) {
+    const float goal = own.cloaking ? 1.0f : 0.0f;
+    const double seconds = own.cloaking ? own.spec.cloak.vanish_time : own.spec.cloak.appear_time;
+    const float most = seconds > 0 ? static_cast<float>(kTick / seconds) : 1.0f;
+    own.cloak += std::clamp(goal - own.cloak, -most, most);
 }
 
 void Battle::set_hull(int id, float hull) {
@@ -311,7 +324,7 @@ bool Battle::use_batteries(int id) {
 bool Battle::hostile(int a, int b) const {
     const Fighter* one = find(a);
     const Fighter* other = find(b);
-    if (!one || !other || one->cloaked || other->cloaked) return false;
+    if (!one || !other || one->cloaked() || other->cloaked()) return false;
     const auto view = views_.find({a, b});
     if (view != views_.end()) return view->second;
     return one->side != other->side && one->side != kNeutral && other->side != kNeutral;
@@ -386,7 +399,7 @@ void Battle::spread(Trigger& trigger, const Fighter& own, const Fighter& target,
 
 Helm Battle::fight(int id, Fighter& own) const {
     const Fighter* target = find(own.orders.other);
-    if (!target || !target->alive || target->cloaked || own.cloaked) {
+    if (!target || !target->alive || target->cloaked() || own.cloaked()) {
         own.orders.other = pick_enemy(id);
         own.breaking = false;
         target = find(own.orders.other);
@@ -525,7 +538,7 @@ int Battle::struck(const Shot& shot, Vec3 to) const {
     float first = 2;
     for (const auto& entry : fighters_) {
         const Fighter& target = entry.second;
-        if (entry.first == shot.owner || !target.alive || target.cloaked) continue;
+        if (entry.first == shot.owner || !target.alive || target.cloaked()) continue;
         // Seen from the target, which has moved in this tick too.
         const Vec3 from = shot.position - target.ship.position + target.ship.velocity * kTick;
         const Vec3 there = to - target.ship.position;
@@ -581,6 +594,7 @@ void Battle::move_shots() {
 
 void Battle::step() {
     ++ticks_;
+    for (auto& entry : fighters_) fade(entry.second);
     // All pilots look before anybody moves, so the order of the ships does not matter.
     for (auto& entry : fighters_) {
         Fighter& own = entry.second;

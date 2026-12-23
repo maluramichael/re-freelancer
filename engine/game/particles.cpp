@@ -512,10 +512,11 @@ std::unique_ptr<EffectAsset> load_effect(const EffectCatalogue& catalogue, const
                                          SpriteBook* shapes) {
     const VisEffect* visual = catalogue.visual(name);
     if (!visual || visual->alchemy.empty()) return nullptr;
-    std::unique_ptr<EffectAsset> asset(new EffectAsset);
+    auto asset = std::make_unique<EffectAsset>();
     asset->file = parse_effects(Utf::parse(read_file(visual->alchemy)));
     asset->effect = asset->file.effect(visual->crc);
     if (!asset->effect) return nullptr;
+    if (const EffectType* type = catalogue.type(name)) asset->type = *type;
     for (const std::string& path : visual->textures) asset->sprites.add(Utf::parse(read_file(path)));
     asset->sprites.share(shapes);
     if (!shapes)

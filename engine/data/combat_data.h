@@ -40,6 +40,14 @@ struct GunMount {
     float turn_low = 0, turn_high = 0;  // how far it can turn there, radians
 };
 
+// [CloakingDevice]. The original means the ship by "in" and "out", not the cloak: cloakin_* belongs to appearing,
+// cloakout_* to vanishing (docs/original.md).
+struct CloakStats {
+    bool fitted = false;
+    double appear_time = 0, vanish_time = 0;   // seconds
+    std::string appear_effect, vanish_effect;  // [Effect] names, "" for none
+};
+
 struct ShipSpec {
     std::string arch;  // shiparch nickname
     std::string type;  // of shiparch: fighter, freighter, transport, gunboat, cruiser, capital; lower case
@@ -64,7 +72,7 @@ struct ShipSpec {
     std::map<std::string, int> cargo;
     int level = 1;
     float tractor_range = 0;  // a tractor beam reaches this far (0: the ship has none)
-    bool cloak = false;       // has a cloaking device
+    CloakStats cloak;
 };
 
 // The first gun that shoots without ammunition: what a pilot plans with. nullptr if there is none.
@@ -147,10 +155,10 @@ private:
     std::map<std::string, PowerStats> powers_;
     std::map<std::string, float> repair_kits_, batteries_;  // what one gives back
     std::map<std::string, float> tractors_;                 // reach of the beam
-    std::set<std::string> cloaks_;                          // the cloaking devices
-    std::map<std::string, float> armors_;                   // what the hull is multiplied by
-    std::map<std::string, int> levels_;                     // of the pilots, by loadout
-    std::set<std::string> ammo_names_;                      // what any gun or dropper uses up
+    std::map<std::string, CloakStats> cloaks_;
+    std::map<std::string, float> armors_;  // what the hull is multiplied by
+    std::map<std::string, int> levels_;    // of the pilots, by loadout
+    std::set<std::string> ammo_names_;     // what any gun or dropper uses up
     std::map<std::string, std::vector<Fitting>> loadouts_;
     std::map<std::string, ArchData> ships_;
     std::map<std::string, SolarData> solars_;

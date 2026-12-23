@@ -149,18 +149,52 @@ RE_TEST(battle_a_cloaked_ship_is_nobodys_enemy) {
     range.pull({0, 0, -300});
     constexpr bool kCloaked = true;
     range.battle.set_cloaked(range.target, kCloaked);
+    range.battle.step();
+    check(range.battle.find(range.target)->cloak == 0, "without a device nothing happens");
+
+    fl::ShipSpec spec = duelist();
+    spec.cloak = {true, 2, 4, "appear", "vanish"};
+    range.battle.remove(range.target);
+    range.target = range.battle.add(spec, 1, at({0, 0, -300}));
+    range.battle.fly_outside(range.target);
+    check(range.battle.find(range.target)->cloaked(), "with the device it starts cloaked");
     const std::vector<fl::BattleEvent> hidden = run(range.battle, 1);
     const fl::Fighter* target = range.battle.find(range.target);
     check(count(hidden, fl::BattleEvent::Type::Hit) == 0 && target->shield == 50, "shots go through");
     check(range.battle.nearest_enemy(range.shooter) == 0 && range.battle.nearest_enemy(range.target) == 0,
           "neither sees the other");
     range.battle.set_cloaked(range.target, !kCloaked);
-    check(range.battle.nearest_enemy(range.shooter) == range.target, "seen again");
-    check(count(run(range.battle, 1), fl::BattleEvent::Type::Hit) > 0, "and hit");
+    range.battle.set_cloaked(range.target, !kCloaked);
+    const std::vector<fl::BattleEvent> seen_again = run(range.battle, 1);
+    check(count(seen_again, fl::BattleEvent::Type::Appearing) == 1 && seen_again.front().effect == "appear",
+          "it appears once, with its effect");
+    check(std::fabs(range.battle.find(range.target)->cloak - 0.5f) < 0.02f, "half of it after half the time");
+    check(range.battle.nearest_enemy(range.shooter) == range.target, "seen while it still fades");
+    check(count(seen_again, fl::BattleEvent::Type::Hit) > 0, "and hit");
+}
 
+RE_TEST(battle_a_ship_vanishes_over_the_time_of_its_device) {
+    Range range;
     fl::ShipSpec spec = duelist();
-    spec.cloak = true;
-    check(range.battle.find(range.battle.add(spec, 1, at({0, 0, -500})))->cloaked, "with the device it starts cloaked");
+    spec.cloak = {true, 2, 4, "appear", "vanish"};
+    const int ship = range.battle.add(spec, 1, at({0, 0, -200}));
+    range.battle.fly_outside(ship);
+    constexpr bool kCloaked = true;
+    range.battle.set_cloaked(ship, !kCloaked);
+    run(range.battle, 2.1);
+    check(range.battle.find(ship)->cloak == 0, "all there");
+    range.battle.set_cloaked(ship, kCloaked);
+    const std::vector<fl::BattleEvent> events = run(range.battle, 2);
+    check(count(events, fl::BattleEvent::Type::Vanishing) == 1 && events.front().effect == "vanish", "its effect");
+    check(range.battle.hostile(range.shooter, ship), "an enemy until it is gone");
+    range.battle.set_cloaked(ship, !kCloaked);
+    const float turned = range.battle.find(ship)->cloak;
+    range.battle.step();
+    const float next = range.battle.find(ship)->cloak;
+    check(turned > 0.45f && next < turned && next > turned - 0.02f, "turned round half way without a jump");
+    range.battle.set_cloaked(ship, kCloaked);
+    run(range.battle, 2.2);
+    check(range.battle.find(ship)->cloaked() && !range.battle.hostile(range.shooter, ship), "gone");
 }
 
 RE_TEST(battle_shield_comes_back_and_weapons_differ) {

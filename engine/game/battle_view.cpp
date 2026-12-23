@@ -73,6 +73,13 @@ void BattleView::burst(const Battle& battle, const BattleEvent& event) {
         playing.ship = event.ship;
         playing.local = unturn_direction(turn, event.position - ship->ship.position);
     }
+    // As in the original: around a ship that appears it flies on by itself, on one that vanishes it is fixed.
+    if (event.type == BattleEvent::Type::Appearing && ship) playing.velocity = ship->ship.velocity;
+    if (event.type == BattleEvent::Type::Vanishing) playing.ship = event.ship;
+    if (event.type == BattleEvent::Type::Appearing || event.type == BattleEvent::Type::Vanishing) {
+        playing.left = playing.asset->type.run_time;
+        playing.range = playing.asset->type.range;
+    }
     if (bursts_.size() >= kBursts) bursts_.erase(bursts_.begin());
     bursts_.push_back(std::move(playing));
 }
@@ -82,6 +89,8 @@ void BattleView::age_bursts(const Battle& battle) {
         if (const Fighter* ship = battle.find(playing.ship))
             playing.at = translation(ship->ship.position + transform_direction(ship->ship.rotation, playing.local)) *
                          ship->ship.rotation;
+        else
+            playing.at = translation(playing.velocity * kTick) * playing.at;
         playing.system->update(kTick, playing.at, 1);
         playing.left -= kTick;
     }
@@ -169,18 +178,26 @@ void BattleView::add_bolt(Scene& scene, const Shot& shot) {
     scene.draws.push_back(draw);
 }
 
+void BattleView::add_ship(Scene& scene, int id, const Fighter& ship) {
+    const Asset* asset = model(ship.spec.arch, ship.spec.type == "solar");
+    if (!asset) return;
+    const size_t first = scene.draws.size();
+    const Mat4 hull = translation(ship.ship.position) * ship.ship.rotation;
+    add_model(scene, asset->model, asset->materials, {hull, pose_of(ship, asset->model)});
+    const Vec3& aim = ship.helm.trigger.aim;  // the middle of the system: it aims at nothing
+    guns_.add(scene, {id, ship.spec, hull, length(aim) > 0 ? &aim : nullptr});
+    for (size_t i = first; i < scene.draws.size(); ++i) scene.draws[i].opacity = 1 - ship.cloak;
+}
+
 void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     const size_t before = scene.draws.size();
-    for (const auto& entry : battle.fighters()) {
-        const Fighter& ship = entry.second;
-        if (entry.first == own || !ship.alive || ship.cloaked) continue;
-        const Asset* asset = model(ship.spec.arch, ship.spec.type == "solar");
-        if (!asset) continue;
-        const Mat4 hull = translation(ship.ship.position) * ship.ship.rotation;
-        add_model(scene, asset->model, asset->materials, {hull, pose_of(ship, asset->model)});
-        const Vec3& aim = ship.helm.trigger.aim;  // the middle of the system: it aims at nothing
-        guns_.add(scene, {entry.first, ship.spec, hull, length(aim) > 0 ? &aim : nullptr});
-    }
+    // The half cloaked last: what lies behind them shines through.
+    for (const bool faded : {false, true})
+        for (const auto& entry : battle.fighters()) {
+            const Fighter& ship = entry.second;
+            if (entry.first != own && ship.alive && !ship.cloaked() && (ship.cloak > 0) == faded)
+                add_ship(scene, entry.first, ship);
+        }
     bolts_.clear();
     bolts_.reserve(battle.shots().size());
     for (const Shot& shot : battle.shots()) {
@@ -195,7 +212,10 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     // Particles last: they test the depth of what is solid and leave none.
     for (auto& entry : shots_)
         if (entry.second.system) entry.second.system->draw(scene, entry.second.asset->sprites);
-    for (const Playing& playing : bursts_) playing.system->draw(scene, playing.asset->sprites);
+    const Vec3 eye = transform_point(inverse_rigid(scene.view), {});
+    for (const Playing& playing : bursts_)
+        if (playing.range <= 0 || length(transform_point(playing.at, {}) - eye) < playing.range)
+            playing.system->draw(scene, playing.asset->sprites);
     behind_cockpit(scene, before);
 }
 

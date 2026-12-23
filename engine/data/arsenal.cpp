@@ -151,6 +151,13 @@ const VisEffect* EffectCatalogue::visual(const std::string& effect) const {
     return visual == visuals.end() ? nullptr : &visual->second;
 }
 
+const EffectType* EffectCatalogue::type(const std::string& effect) const {
+    const auto found = effects.find(lower(effect));
+    if (found == effects.end()) return nullptr;
+    const auto type = types.find(found->second.type);
+    return type == types.end() ? nullptr : &type->second;
+}
+
 const BeamStyle* EffectCatalogue::beam(const std::string& effect) const {
     const auto found = effects.find(lower(effect));
     if (found == effects.end() || found->second.beam.empty()) return nullptr;
@@ -167,7 +174,10 @@ EffectCatalogue load_effect_catalogue(const Install& install) {
             catalogue.beams[nickname] = read_beam(section);
         if (same_name(section.name, "Effect"))
             catalogue.effects[nickname] = {lower(text_value(section, "vis_effect")),
-                                           lower(text_value(section, "vis_beam"))};
+                                           lower(text_value(section, "vis_beam")),
+                                           lower(text_value(section, "effect_type"))};
+        if (same_name(section.name, "EffectType"))
+            catalogue.types[nickname] = {value_of(section, "run_time"), value_of(section, "pbubble")};
     });
     for_sections(install, "effect_shapes", [&](const IniSection& section) {
         const IniEntry* file = find_entry(section, "file");

@@ -21,6 +21,14 @@ struct VisEffect {
 struct NamedEffect {
     std::string visual;  // a VisEffect, lower case; "" for none
     std::string beam;    // a beam of beam_effects.ini; "" for none
+    std::string type;    // an EffectType, lower case
+};
+
+// [EffectType] of effect_types.ini. `pbubble` names two distances; the original goes from the far one to the near one
+// with a level of detail that starts, and here stays, at the near one (docs/original.md).
+struct EffectType {
+    double run_time = 0;  // seconds, below 0: until it ends by itself
+    float range = 0;      // metres, not drawn from further away
 };
 
 // [BeamSpear] and [BeamBolt] of beam_effects.ini: the streak a laser shot is drawn as. Lengths are metres, colours
@@ -38,11 +46,14 @@ struct BeamStyle {
 struct EffectCatalogue {
     std::map<std::string, VisEffect> visuals;    // by lower-case nickname
     std::map<std::string, NamedEffect> effects;  // by lower-case nickname
+    std::map<std::string, EffectType> types;     // by lower-case nickname
     std::map<std::string, BeamStyle> beams;      // by lower-case nickname
     std::vector<std::string> shape_libraries;    // effect_shapes.ini: textures any effect may use
 
     // The particles behind an [Effect] name; nullptr if it has none.
     const VisEffect* visual(const std::string& effect) const;
+    // Its type; nullptr if it has none.
+    const EffectType* type(const std::string& effect) const;
     // The beam behind an [Effect] name; nullptr if it has none.
     const BeamStyle* beam(const std::string& effect) const;
 };

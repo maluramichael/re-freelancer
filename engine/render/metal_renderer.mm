@@ -123,6 +123,7 @@ DrawParams params_of(const Draw& draw, const Scene& scene, const Mat4& eye, int 
     p.size[3] = scene.fog.sky;
     p.fog[0] = scene.fog.from;
     p.fog[1] = scene.fog.to;
+    p.fog[2] = static_cast<float>(opacity_level(draw.opacity));
     p.flags[0] = textured;
     p.flags[1] = draw.backdrop || draw.prelit;
     p.flags[2] = !draw.backdrop && !draw.front && scene.fog.to > scene.fog.from;
@@ -158,7 +159,7 @@ struct MetalRenderer::Device {
     CAMetalLayer* layer = nil;  // nil: nothing is shown
     id<MTLDevice> device = nil;
     id<MTLCommandQueue> queue = nil;
-    id<MTLRenderPipelineState> solid = nil, backdrop = nil, flat = nil;
+    id<MTLRenderPipelineState> solid = nil, faded = nil, backdrop = nil, flat = nil;
     id<MTLDepthStencilState> depth_write = nil, depth_test = nil, depth_off = nil;
     id<MTLTexture> target = nil, depth = nil, white = nil;
     std::map<const Image*, Texture> textures;
@@ -195,10 +196,11 @@ std::string MetalRenderer::Device::start() {
     id<MTLLibrary> library = [device newLibraryWithSource:@(kMetalShader) options:options error:&why];
     if (library) {
         solid = pipeline(library, @"scene_vertex", @"solid_fragment", &why);
+        faded = pipeline(library, @"scene_vertex", @"faded_fragment", &why);
         backdrop = pipeline(library, @"scene_vertex", @"backdrop_fragment", &why);
         flat = pipeline(library, @"quad_vertex", @"quad_fragment", &why);
     }
-    if (!queue || !solid || !backdrop || !flat)
+    if (!queue || !solid || !faded || !backdrop || !flat)
         return std::string("shader: ") + (why ? why.localizedDescription.UTF8String : "unknown error");
     depth_write = depth_state(MTLCompareFunctionLess, true);
     depth_test = depth_state(MTLCompareFunctionLess, false);
@@ -336,7 +338,8 @@ id<MTLRenderCommandEncoder> MetalRenderer::Device::draw_world(id<MTLCommandBuffe
         id<MTLTexture> picture = texture(draw.texture);
         const DrawParams p = params_of(draw, scene, eye, static_cast<int>(target.width),
                                        static_cast<int>(target.height), picture != nil);
-        [encoder setRenderPipelineState:draw.backdrop ? backdrop : solid];
+        const bool mixed = opacity_level(draw.opacity) < 255;
+        [encoder setRenderPipelineState:draw.backdrop ? backdrop : mixed ? faded : solid];
         [encoder setDepthStencilState:draw.backdrop ? depth_test : depth_write];
         [encoder setCullMode:draw.two_sided ? MTLCullModeNone : MTLCullModeBack];
         [encoder setVertexBuffer:data offset:vertices.offset_of(draw.vertices) atIndex:0];

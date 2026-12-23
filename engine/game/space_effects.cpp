@@ -97,7 +97,7 @@ void SpaceEffects::tick(const Space& space, const Traffic& traffic) {
     if (traffic.battle)
         for (const auto& entry : traffic.battle->fighters()) {
             const Fighter& fighter = entry.second;
-            if (entry.first == traffic.player || !fighter.alive || fighter.cloaked || fighter.spec.type == "solar")
+            if (entry.first == traffic.player || !fighter.alive || fighter.cloaked() || fighter.spec.type == "solar")
                 continue;
             const auto known = others_.find(entry.first);
             Ship ship;

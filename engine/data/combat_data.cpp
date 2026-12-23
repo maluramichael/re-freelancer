@@ -62,6 +62,16 @@ GunMount mounted_at(const Model& model, const std::string& name, const std::stri
     return mount;
 }
 
+CloakStats read_cloak(const IniSection& section) {
+    CloakStats cloak;
+    cloak.fitted = true;
+    cloak.appear_time = read_number(section, "cloakin_time");
+    cloak.vanish_time = read_number(section, "cloakout_time");
+    cloak.appear_effect = text_value(section, "cloakin_fx");
+    cloak.vanish_effect = text_value(section, "cloakout_fx");
+    return cloak;
+}
+
 }  // namespace
 
 const GunArch* main_gun(const ShipSpec& spec) {
@@ -138,7 +148,7 @@ void Armory::read_equipment() {
         if (same_name(section.name, "Power"))
             powers_[nickname_of(section)] = {read_number(section, "capacity"), read_number(section, "charge_rate")};
         if (same_name(section.name, "Tractor")) tractors_[nickname_of(section)] = read_number(section, "max_length");
-        if (same_name(section.name, "CloakingDevice")) cloaks_.insert(nickname_of(section));
+        if (same_name(section.name, "CloakingDevice")) cloaks_[nickname_of(section)] = read_cloak(section);
         if (same_name(section.name, "Armor")) armors_[nickname_of(section)] = read_number(section, "hit_pts_scale");
         if (same_name(section.name, "RepairKit")) repair_kits_[nickname_of(section)] = read_number(section, "hit_pts");
         if (same_name(section.name, "ShieldBattery"))
@@ -212,7 +222,8 @@ void Armory::fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const {
         spec.fitted.push_back({fitting.equipment, fitting.hardpoint});
         const auto tractor = tractors_.find(fitting.equipment);
         if (tractor != tractors_.end()) spec.tractor_range = tractor->second;
-        spec.cloak = spec.cloak || cloaks_.count(fitting.equipment) != 0;
+        const auto cloak = cloaks_.find(fitting.equipment);
+        if (cloak != cloaks_.end()) spec.cloak = cloak->second;
         const auto armor = armors_.find(fitting.equipment);
         if (armor != armors_.end() && armor->second > 0) spec.hull *= armor->second;
         const auto shield = shields_.find(fitting.equipment);
@@ -299,8 +310,10 @@ bool Armory::solar_spec(const std::string& arch, const std::string& loadout, Shi
     out.radius = std::max(10.0f, found->second.radius * 0.5f);
     const auto fittings = loadouts_.find(lower(loadout));
     if (fittings != loadouts_.end())
-        for (const Fitting& fitting : fittings->second)
-            out.cloak = out.cloak || (!fitting.cargo && cloaks_.count(fitting.equipment) != 0);
+        for (const Fitting& fitting : fittings->second) {
+            const auto cloak = cloaks_.find(fitting.equipment);
+            if (!fitting.cargo && cloak != cloaks_.end()) out.cloak = cloak->second;
+        }
     return true;
 }
 

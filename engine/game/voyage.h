@@ -173,14 +173,14 @@ private:
     void tick_job();
     void settle_job();  // a finished one is paid, a lost one costs standing
     void load_job(const Bytes& saved);
-    void leave_story();  // the mission under way is over: how it left the groups stays
+    void leave_story();                            // the mission under way is over: how it left the groups stays
     void start_story(const std::string& mission);  // where the player is
     void go_on_with_story();  // the mission that waits, once the player is worth enough and has no job
     void notify(const std::string& text);
     void draw_room_hud(Painter& painter) const;
     void draw_notice(Painter& painter) const;
     void draw_waiting(Painter& painter, float top) const;  // what the story waits for
-    void note_outcome();                          // a finished mission pays its reward and goes into the save, once
+    void note_outcome();  // a finished mission pays its reward and goes into the save, once
     std::string place_name(const std::string& base) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
     void draw_target(Painter& painter) const;
@@ -221,10 +221,10 @@ private:
     std::unique_ptr<Story> story_;          // the mission under way
     Mixer* mixer_ = nullptr;                // and what the next one is heard with
     float volume_ = 1, music_volume_ = 1;
-    int to_go_ = 0;  // of the worth the next mission waits for
-    std::unique_ptr<JobBook> job_book_;     // read with the first board
-    std::unique_ptr<JobBoard> board_;       // while in the bar
-    std::vector<JobOffer> offers_;          // of the base one is on
+    int to_go_ = 0;                      // of the worth the next mission waits for
+    std::unique_ptr<JobBook> job_book_;  // read with the first board
+    std::unique_ptr<JobBoard> board_;    // while in the bar
+    std::vector<JobOffer> offers_;       // of the base one is on
     bool offers_made_ = false;
     std::unique_ptr<Job> job_;
     std::string notice_;

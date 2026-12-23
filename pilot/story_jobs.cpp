@@ -83,7 +83,8 @@ bool earn_the_next(Autopilot& pilot, const fl::Install& install) {
     plans.flees = nullptr;
     plans.flight = [&install](Autopilot& self) { go_home(self, install); };
     pilot.take_plans(plans);
-    while (voyage.story() && !home.empty() && voyage.docked().empty() && pilot.time - start < kLongestWork) pilot.step();
+    while (voyage.story() && !home.empty() && voyage.docked().empty() && pilot.time - start < kLongestWork)
+        pilot.step();
     std::printf("== jobs done in %.0f s, %d taken, worth %d\n", pilot.time - start, taken, voyage.worth());
     pilot.take_plans(before);
     pilot.hands_off();

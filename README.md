@@ -29,15 +29,14 @@ The pictures are drawn by this engine from the original game data. The art in th
 - **The story, missions 1 to 13, in one run.** A test autopilot that only gives the orders a player has starts a new game and flies the whole campaign to its end, with the money, the ship and the saved games of that one game, and without any help (0 cheats, 0 skipped parts). On the way it buys a Defender, earns a Hawk by trading and takes the Anubis for the last three missions. Mission 9, the hardest one, is won with that Hawk, a ship and guns sold at level 13 and below (the player is at 16 by then): 12 of 12 flights, though most of them lose the ship several times and go on from the save point. The route, the results of several variants and what is still simpler than in the original: [docs/durchspielen.md](docs/durchspielen.md).
 - **Flight and combat.** Mouse and keyboard, chase camera or cockpit, guns, beams, missiles, mines and countermeasures, computer pilots, loot and a tractor beam, standing with the factions.
 - **Space.** All star systems with their planets and stations, docking, trade lanes, jump gates and jump holes, asteroid fields and nebulae, a map of the system, the game's sounds.
-- **Bases.** Rooms with their people, rumors in the bar, the job board with its random missions once the story is over, commodity trade, the dealers for equipment and ships.
+- **Bases.** Rooms with their people, rumors in the bar, the job board with its random missions between and after the story missions, commodity trade, the dealers for equipment and ships.
 - **Front end.** Intro films, main menu, options, music, save and load.
 - **Launcher and setup**, and drawing with Direct3D 9, Metal or in software.
 
 ## What is missing
 
 - It is not a finished game. A flight by the test autopilot does not show that a mission is comfortable for a person.
-- Cut scenes on bases play without sound and without their light changes; none in space, no end credits.
-- No jobs between the story missions: the next mission starts as soon as one is done.
+- Cut scenes play without their light changes; no end credits.
 - Weapon platforms do not shoot yet.
 - The particle effects of stations and jumps are open.
 - No joystick. The trade lane speed is an estimate.

@@ -9,7 +9,14 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 1. Download `re-freelancer-setup.exe` and start it. It is not signed, so Windows SmartScreen warns you: choose "More info", then "Run anyway".
 2. The setup looks for your game. If the folder field is empty or wrong, click "Browse..." and pick the folder that contains `EXE` and `DATA`.
 3. Click "Install". No administrator rights are needed.
-4. Start "re-freelancer" from the Start menu and click "Play" in the launcher. Leave "Game folder" in the launcher empty to use the folder you chose in the setup.
+4. Start "re-freelancer" from the Start menu and press "Play" in the launcher. It shows the game folder you chose in the setup.
+
+**New in this version**
+- A new launcher, shared with our other rebuilds: large Play button, pages for game, picture, sound, controls and tests, keys set by pressing them (also with Shift or Ctrl), keyboard and controller use. Your settings file stays as it is.
+- Story scenes on bases play with voices, music and sound; any key or click skips them. Missions show their camera scenes in space.
+- Between story missions the story waits until you are worth enough; earn it with jobs from the board in the bar.
+- Stations and weapon platforms shoot back, cloaked ships fade in and out, stations and jump holes have their effects.
+- Throw cargo out of your hold.
 
 **What you can do**
 - Start a new game: it begins with the first story mission, with its radio talk and objectives. The story goes on mission by mission up to the thirteenth. A test autopilot gets through each of the missions 1 to 13: 1 to 8 with the starting ship, 9 and 10 with the Hawk (sold on Kyushu from level 13, with six guns and a thruster from the same base, about 121,000 credits), 11 to 13 with the Anubis (sold on the Osiris from level 16).
@@ -29,15 +36,14 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 
 **Not there yet**
 - The fights of missions 3, 4 and 9 to 13 are hard, expect to lose your ship and go on from the last save point. Buy the Hawk with a thruster before mission 9 and the Anubis before missions 11 to 13. Mission 9 is the hardest: the test autopilot wins it, but often loses the ship several times on the way.
-- Some mission details are missing, for example the cloaking effect (ships appear at once), camera cuts and mission music.
-- Free play between and after the missions.
-- The job board.
-- Your standing with the factions and the crates you picked up are not kept in a save yet.
+- Some mission details are still missing.
+- Scenes play without their light changes; there are no end credits.
+- Patrols and traffic that pay, outside the job board.
 - No joystick support.
 - Cruise and trade lane speeds are estimates.
 
 **Good to know**
 - A console window flashes for a moment when the game starts.
-- To change the game folder, run the setup again.
+- To change the game folder, choose another one in the launcher and press "Save".
 - Your save (`autosave.fl`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
 - Folder names with characters outside your Windows code page are not supported.

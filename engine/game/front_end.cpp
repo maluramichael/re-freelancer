@@ -188,7 +188,6 @@ void FrontEnd::sound(const std::shared_ptr<const Clip>& clip) {
 
 // The next film that can be played; without one the menu.
 void FrontEnd::start_film() {
-#ifdef _WIN32
     while (!films_.empty()) {
         std::string why;
         movie_ = Movie::open(films_.front(), why);
@@ -206,17 +205,14 @@ void FrontEnd::start_film() {
                                              static_cast<float>(settings_.sound_volume) / 100.0f);
         return;
     }
-#endif
     enter(Screen::Menu);
 }
 
 void FrontEnd::end_film() {
-#ifdef _WIN32
     movie_.reset();
     // For logs and the start test: whether the film could be heard.
     std::printf("film sound: %.2f s handed over, %.2f s mixed\n", film_sound_, mixer_.played(film_voice_));
     std::fflush(stdout);
-#endif
     mixer_.stop(film_voice_);
     start_film();
 }
@@ -579,7 +575,6 @@ Scene FrontEnd::flight(double seconds, float aspect) {
     return scene;
 }
 
-#ifdef _WIN32
 void FrontEnd::advance_film(double seconds) {
     film_time_ += seconds;
     std::vector<std::int16_t> samples;
@@ -589,7 +584,6 @@ void FrontEnd::advance_film(double seconds) {
         film_sound_ += static_cast<double>(samples.size()) / movie_->sound_channels() / movie_->sound_rate();
     if (!more) end_film();
 }
-#endif
 
 Scene FrontEnd::frame(double seconds, int width, int height) {
     if (height != height_) {
@@ -601,9 +595,7 @@ Scene FrontEnd::frame(double seconds, int width, int height) {
     const float aspect = static_cast<float>(width_) / static_cast<float>(height_);
     time_ += seconds;
 
-#ifdef _WIN32
     if (screen_ == Screen::Film && movie_) advance_film(seconds);
-#endif
     if (screen_ == Screen::Space) return flight(seconds, aspect);
     Scene scene;
     Painter painter(scene, texts_, width_, height_);

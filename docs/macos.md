@@ -5,7 +5,7 @@ The engine, the game and the tests build natively on Apple Silicon with clang an
 ## Build, run, test
 
 ```
-brew install cmake sdl2
+brew install cmake sdl2 ffmpeg pkgconf
 sh tools/build-mac.sh                # builds into .local/bin-mac
 sh tools/build-mac.sh -t             # and runs all tests, several processes at once (about 2 minutes on 18 cores)
 sh tools/build-mac.sh -t story_m03   # only the cases with this in their name
@@ -27,7 +27,7 @@ CMake picks one implementation per platform (`engine/CMakeLists.txt`).
 | Sound | `audio/output.cpp` (waveOut) | `audio/output_sdl.cpp`, on `re::sdl::AudioOutput` of anvil |
 | Drawing | `render/d3d9_renderer.cpp`, else software | `render/metal_renderer.mm`, else software |
 | Clock | `core/clock.h` | the same file |
-| Films | `video/movie.cpp` (Windows Media Format) | none |
+| Films | `video/movie.cpp` (Windows Media Format) | `video/movie_libav.cpp` (FFmpeg libraries of the system), without them `video/movie_none.cpp` |
 
 `app/display.cpp` joins window and renderer, so that `play.cpp` and `viewer.cpp` are the same on both. With Metal, sizes and mouse positions are real pixels (`Window::use_pixels`); in software they are points, so on a Retina screen that picture is drawn at half the pixels and enlarged. Alt+Enter, Option+Enter and Cmd+Enter switch to the full screen.
 
@@ -50,6 +50,17 @@ Frame times on an M5 Max with 18 cores, 2026-12-23, middle one of several frames
 
 In a visible window of 2000x1200 pixels the flight keeps the 120 Hz of the screen (8.3 ms per frame with everything).
 
+## Films
+
+The three films of the start are WMV2 with WMA 2 sound. macOS decodes neither, so `video/movie_libav.cpp` uses the FFmpeg libraries installed on the system. The idea comes from re-sacredgold (`engine/video/movie_player_libav.cpp`).
+
+- **Build:** `engine/CMakeLists.txt` finds them with `pkg-config`, FFmpeg 5.1 or later. Without them `movie_none.cpp` is built, CMake says so and the game skips the films.
+- **Run:** they are linked weakly. If FFmpeg was removed or got a new major version the game still starts, skips the films and prints the reason. After a new major version, build again.
+- **License:** nothing of FFmpeg is in this repository or in the program. Homebrew's FFmpeg is under the GPL 3 or later: whoever passes on a Mac program together with these libraries has to follow that license.
+- **Sound:** goes to the mixer without the time stamps of its pieces. In these files it begins 93 ms after the picture by its stamps; this silence is left out.
+
+Checked on 2026-12-23 with FFmpeg 9.0.2: 302, 450 and 6608 pictures, 10.08, 16.25 and 227.23 seconds of sound, as many as `ffmpeg` decodes (`data_films_decode`). `data_program_start_plays_the_film_sound` starts the real program and reads how much film sound the mixer has played.
+
 ## Checks before a push
 
 On a Mac `.githooks/pre-push` runs `tools/check.sh` in place of `tools/check.ps1`: format of all files, the build and the tests with AddressSanitizer, without game data as on Windows. After that `tools/sauber.py --gate` runs in full. clang-format and clang-tidy come from PyPI through `uvx` in fixed versions. The strict lint, the leak check, the gallery and the 32-bit build run in the CI.
@@ -66,8 +77,7 @@ All flown story cases pass here. `known` in `tools/build-mac.sh` is the place fo
 
 ## Known gaps
 
-- **Films:** skipped, the game starts in the menu. macOS has no decoder for WMV.
 - **Intel Macs:** no Metal renderer, they draw in software. Not tried.
 - **Font:** without "Agency FB" on the Mac the texts use "Avenir Next Condensed".
 - **Files:** `freelancer.ini` and the save lie next to the program. There is no app bundle and no signature.
-- **Not tried by hand:** the full screen and audible sound. The tests cover the hidden window and its events; the visible window was compared once with the software picture (2026-12-23).
+- **Not tried by hand:** the full screen and audible sound, of the films too. The tests cover the hidden window and its events; the visible window was compared once with the software picture (2026-12-23).

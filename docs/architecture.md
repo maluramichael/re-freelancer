@@ -13,7 +13,7 @@ engine/   library without any dependency upwards
   render/   a scene (list of draws, built from a model or a star system) and the renderers for it: software, Direct3D 9 and Metal (macOS)
   platform/ the window and text drawn by the system (Win32; SDL2 and Core Text on macOS, docs/macos.md)
   audio/    software mixer and the sound card (waveOut; SDL2 on macOS)
-  video/    films through the Windows Media Format SDK (Windows only)
+  video/    films through the Windows Media Format SDK (macOS: the FFmpeg libraries of the system)
   config/   freelancer.ini next to the program, the key bindings, the table of the launcher
   ui/       flat pictures and text over a scene
   game/     the front end (films, main menu, options) and the flight: sector, flight model, autopilot, HUD

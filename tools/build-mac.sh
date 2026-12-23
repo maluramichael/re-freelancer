@@ -4,7 +4,7 @@
 #                                          of its own, several at once. With a filter only the cases whose name has it.
 # Game data: FREELANCER_GAME_DIR, else .local/game, else ~/Games/freelancer. Without any those cases are skipped.
 # JOBS=<n> sets how many compile or test at once. ANVIL_DIR=<path> takes a local checkout of anvil.
-# Needs: brew install cmake sdl2
+# Needs: brew install cmake sdl2 ffmpeg pkgconf (without the last two the game skips its films)
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 build="$root/.local/build-mac"

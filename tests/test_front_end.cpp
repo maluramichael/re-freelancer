@@ -22,18 +22,16 @@
 #include "platform/text.h"
 #include "re/test.h"
 #include "render/soft_renderer.h"
-#ifdef _WIN32
 #include "video/movie.h"
-#endif
 
 namespace {
 
 using re::test::check;
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(FREELANCER_LIBAV)
 constexpr int kStartFilms = 3;
 #else
-constexpr int kStartFilms = 0;  // no film can be played there yet
+constexpr int kStartFilms = 0;  // built without a decoder (engine/video/movie_none.cpp)
 #endif
 constexpr int kEnter = 0x0D, kEscape = 0x1B, kUp = 0x26, kRight = 0x27, kDown = 0x28, kF10 = 0x79;
 
@@ -155,7 +153,6 @@ RE_TEST_DATA(data_all_sounds_decode) {
     check(rollover.rate == 22050 && rollover.channels == 1 && rollover.frames() == 4337, "cut to the length of fact");
 }
 
-#ifdef _WIN32
 // The three films of the start, read to their end.
 RE_TEST_DATA(data_films_decode) {
     const fl::Install install = fl::open_install(game_dir);
@@ -174,14 +171,17 @@ RE_TEST_DATA(data_films_decode) {
         const auto movie = fl::Movie::open(fl::resolve(install.data_dir, film.name), why);
         if (!movie) {
             std::printf("     no film: %s\n", why.c_str());
-            return;  // a Windows without the Media Player
+#ifdef FREELANCER_LIBAV
+            check(false, "the FFmpeg libraries open the film");
+#endif
+            return;  // a Windows without the Media Player, or a build without a decoder
         }
         fl::Image picture;
         std::vector<std::int16_t> sound;
         size_t samples = 0;
         movie->advance(0, picture, sound);
         // Without this lead a slow frame leaves the device without sound, and picture and sound drift apart.
-        check(sound.size() >= static_cast<size_t>(movie->sound_rate() * movie->sound_channels()),
+        check(sound.size() >= static_cast<size_t>(movie->sound_rate()) * static_cast<size_t>(movie->sound_channels()),
               "a second of sound is ahead of the picture");
         samples = sound.size();
         double at = 0.5;
@@ -197,31 +197,39 @@ RE_TEST_DATA(data_films_decode) {
         check(std::abs(heard - film.seconds) < 1.0, "all of the sound");
     }
 }
-#endif
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(FREELANCER_LIBAV)
 // The program on its real start path (app/play.cpp): films on, no window, the sound device muted by the background
 // mode of the tests. Three seconds into the first film its sound must have gone through the mixer. Only half a second
 // is asked for: on a busy machine the audio thread gets its turns late.
 RE_TEST_DATA(data_program_start_plays_the_film_sound) {
-    const std::string command =
-        std::string("\"\"") + FREELANCER_EXE + "\" -data \"" + game_dir + "\" -skipintro 0 -after 3\"";
-    std::FILE* program = _popen(command.c_str(), "r");
+    const std::string call = std::string("\"") + FREELANCER_EXE + "\" -data \"" + game_dir + "\" -skipintro 0 -after 3";
+#ifdef _WIN32
+    std::FILE* program = _popen(("\"" + call + "\"").c_str(), "r");
+    const auto close = _pclose;
+#else
+    std::FILE* program = popen(call.c_str(), "r");
+    const auto close = pclose;
+#endif
     check(program != nullptr, "the program starts");
     if (!program) return;
     double handed = 0, mixed = 0;
     char line[512];
     while (std::fgets(line, sizeof line, program)) {
         std::printf("     %s", line);
-        static_cast<void>(sscanf_s(line, "film sound: %lf s handed over, %lf s mixed", &handed, &mixed));
+        const std::string text = line;
+        const std::string before = "film sound: ", between = " s handed over, ";
+        const size_t middle = text.find(between);
+        if (text.rfind(before, 0) != 0 || middle == std::string::npos) continue;
+        handed = std::atof(text.c_str() + before.size());
+        mixed = std::atof(text.c_str() + middle + between.size());
     }
-    check(_pclose(program) == 0, "and ends by itself");
+    check(close(program) == 0, "and ends by itself");
     check(handed > 2.0 && mixed > 0.5, "the sound of the film is mixed");
 }
 #endif
 
-// Films, menu, options, the game and back, only with keys and clicks. Off Windows no film can be played yet
-// (docs/macos.md): the start leads into the menu.
+// Films, menu, options, the game and back, only with keys and clicks.
 RE_TEST_DATA(data_front_end_leads_through_the_menu) {
     fl::IniFile ini("[game]\nskip_intro = 0\n");
     fl::Mixer mixer;

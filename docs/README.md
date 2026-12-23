@@ -33,6 +33,6 @@ Quer dazu, ab Welle 2: Setup, CI, Icon, `progress/features.txt` mit Fortschritts
 
 - **Original als Orakel:** Die Disc bringt einen Kopierschutztreiber mit (`SECDRV.SYS`, `DRVMGT.DLL`). Nach allgemeinem Kenntnisstand lädt Windows 10 und 11 ihn nicht mehr; hier nicht geprüft. Ein Vergleich mit dem Original braucht dann einen XP-Testrechner.
 - **Schriften:** Zielordner des Original-Installers ungeprüft ([spieldaten.md](spieldaten.md)).
-- **macOS:** Baut und testet nativ. Zeichnet mit Metal. Filme fehlen ([macos.md](macos.md)).
+- **macOS:** Baut und testet nativ. Zeichnet mit Metal, spielt die Filme über die FFmpeg-Bibliotheken des Systems ([macos.md](macos.md)).
 - **XP:** Die Exe ist statisch geprüft (`tools/xp_check.py`), auf einem XP-Testrechner gelaufen ist sie nicht.
 - **Flug:** Reise- und Routengeschwindigkeit sind Annahmen. Wolken der Nebel und Asteroiden-Billboards fehlen. In der Cockpitsicht kann man sich nicht umsehen, die Karte kennt nur das System, in dem man ist ([formate.md](formate.md)).

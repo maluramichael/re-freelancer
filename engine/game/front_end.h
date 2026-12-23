@@ -16,9 +16,7 @@
 #include "game/voyage.h"
 #include "re/menu.h"
 #include "ui/painter.h"
-#ifdef _WIN32
 #include "video/movie.h"
-#endif
 
 namespace fl {
 
@@ -82,9 +80,7 @@ private:
     void load_game();
     void start(std::unique_ptr<Voyage> voyage);  // takes the screen with a flight
     void end_film();
-#ifdef _WIN32
     void advance_film(double seconds);
-#endif
     void enter(Screen screen);
     void activate();
     void open_options();
@@ -120,11 +116,9 @@ private:
     Screen screen_ = Screen::Menu;
     Screen behind_options_ = Screen::Menu;
     std::vector<std::string> films_;  // full paths
-#ifdef _WIN32
     std::unique_ptr<Movie> movie_;
     double film_time_ = 0;
     double film_sound_ = 0;  // seconds of it handed to the mixer
-#endif
     Image film_picture_;
     int film_voice_ = 0;
 

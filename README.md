@@ -51,8 +51,8 @@ Download it from the [releases](https://github.com/maluramichael/re-freelancer/r
 ## Requirements
 
 - To run: your own installation of Freelancer and Windows XP SP3 or later. The executable is checked statically for XP and has not run on a real XP machine yet.
-- macOS (Apple Silicon): you build it yourself. It draws with Metal and has no films, see [docs/macos.md](docs/macos.md).
-- To build: Visual Studio 2022 with "MSVC v141 x86/x64" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later. On macOS: `brew install cmake sdl2`, then `sh tools/build-mac.sh -t`.
+- macOS (Apple Silicon): you build it yourself. It draws with Metal and plays the films through the FFmpeg libraries of the system, see [docs/macos.md](docs/macos.md).
+- To build: Visual Studio 2022 with "MSVC v141 x86/x64" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later. On macOS: `brew install cmake sdl2 ffmpeg pkgconf`, then `sh tools/build-mac.sh -t`.
 
 ## Build and run
 

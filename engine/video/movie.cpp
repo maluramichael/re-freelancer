@@ -1,4 +1,3 @@
-#ifdef _WIN32
 #include "video/movie.h"
 
 #include <windows.h>
@@ -175,4 +174,3 @@ bool Movie::advance(double seconds, Image& picture, std::vector<std::int16_t>& s
 }
 
 }  // namespace fl
-#endif

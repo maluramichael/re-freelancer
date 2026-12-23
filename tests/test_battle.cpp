@@ -606,11 +606,12 @@ RE_TEST(battle_protected_hull_keeps_its_floor) {
 
 RE_TEST(battle_a_spared_ship_keeps_its_hull) {
     Range range;
-    range.battle.spare(range.target, true);
+    const bool watching = true, back = false;
+    range.battle.spare(range.target, watching);
     range.pull({0, 0, -300});
     run(range.battle, 8);
     check(std::fabs(range.battle.find(range.target)->hull - 100) < 0.01f, "nothing gets through");
-    range.battle.spare(range.target, false);
+    range.battle.spare(range.target, back);
     run(range.battle, 8);
     check(range.battle.find(range.target)->hull < 100, "hit again once the camera is back");
 }

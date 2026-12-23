@@ -116,7 +116,7 @@ Mat4 on_path(const std::vector<ScenePathPoint>& path, float share) {
 }  // namespace
 
 SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& motions,
-                   const std::map<std::string, Mat4>& markers, Finder finder, const Mat4* anchor)
+                   const std::map<std::string, Mat4>& markers, Finder finder)
     : script_(std::move(script)), motions_(motions), finder_(std::move(finder)) {
     for (const auto& marker : markers) {
         Thing thing;
@@ -133,17 +133,12 @@ SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& moti
         index_[lower(entity.name)] = static_cast<int>(things_.size());
         things_.push_back(thing);
     }
-    if (anchor) place_anchor(*anchor);  // before the first events: some act at once and never again
     update();
 }
 
-void SceneRun::place_anchor(const Mat4& world) {
+void SceneRun::anchor(const Mat4& world) {
     for (Thing& thing : things_)
         if (thing.entity && thing.entity->anchor) thing.camera.world = world;
-}
-
-void SceneRun::anchor(const Mat4& world) {
-    place_anchor(world);
     // ponytail: three rounds settle a camera on a path tied to the object, whatever the order of the events
     for (int round = 0; round < 3; ++round)
         for (Running& run : running_) apply(run);

@@ -25,7 +25,7 @@ public:
     // `markers`: the places of the set, by lower-case name, for what the script does not hold itself. The motions, by
     // lower-case name, must outlive the run; one that is missing is not made.
     SceneRun(SceneScript script, const std::map<std::string, Motion>& motions,
-             const std::map<std::string, Mat4>& markers = {}, Finder finder = {}, const Mat4* anchor = nullptr);
+             const std::map<std::string, Mat4>& markers = {}, Finder finder = {});
     ~SceneRun() = default;
     SceneRun(const SceneRun&) = delete;
     SceneRun(SceneRun&&) = delete;
@@ -97,7 +97,6 @@ private:
     void follow_path(const Running& run, float share);
     void connect(const Running& run);
     void update();
-    void place_anchor(const Mat4& world);
 
     SceneScript script_;
     const std::map<std::string, Motion>& motions_;

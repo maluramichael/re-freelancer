@@ -449,12 +449,14 @@ void Story::play_camera(const MissionAct& act) {
         const std::string path = resolve(install_.data_dir, file);
         if (path.empty()) return;
         SceneScript script = read_scene_script(parse_script(read_file(path)));
+        // Before the first events: some act at once and never again.
+        for (SceneEntity& entity : script.entities)
+            if (entity.anchor) entity.camera.world = at;
         end_camera();
         shot_on_ = on;
         // ponytail: only its cameras are used; the models in these scripts are not drawn (the mission has its own
         // ships)
-        shot_ =
-            std::make_unique<SceneRun>(std::move(script), none, std::map<std::string, Mat4>(), SceneRun::Finder(), &at);
+        shot_ = std::make_unique<SceneRun>(std::move(script), none);
     } catch (const std::exception& error) {
         std::printf("camera %s: %s\n", file.c_str(), error.what());
     }

@@ -114,8 +114,10 @@ RE_TEST(scene_run_hangs_on_the_object_of_the_mission) {
         "    flags = POSITION + ENTITY_RELATIVE, target_type = ROOT } } }\n";
     const std::map<std::string, fl::Motion> motions;
     const fl::Mat4 start = fl::translation({100, 0, 0}) * fl::rotation_y(1.5707963f);
-    fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), motions, {}, {},
-                     &start);
+    fl::SceneScript script = fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end())));
+    for (fl::SceneEntity& entity : script.entities)
+        if (entity.anchor) entity.camera.world = start;
+    fl::SceneRun run(std::move(script), motions);
     run.step();
     check(near_to(place(run.lens().world), {105, 0, 0}),
           "beside it, as it is turned: " + text(place(run.lens().world)));
@@ -398,7 +400,8 @@ fl::StageCamera fly_on(fl::Voyage& voyage, double seconds) {
 RE_TEST_DATA(data_scene_camera_of_the_first_mission) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    const bool german = false;
+    fl::Voyage voyage(install, texts, german);
     voyage.show_films(true);
     check(to_the_camera(voyage), "a camera of the mission");
     fl::StageCamera camera = fly_on(voyage, 0);
@@ -421,7 +424,7 @@ RE_TEST_DATA(data_scene_camera_of_the_first_mission) {
     const fl::Vec3 back = place(fl::inverse_rigid(after.view));
     check(fl::length(back - voyage.space().ship().position) < 100, "behind the ship again: " + text(back));
 
-    fl::Voyage unseen(install, texts, false);
+    fl::Voyage unseen(install, texts, german);
     check(to_the_camera(unseen), "the camera runs without anybody watching");
     unseen.press(0x0D);
     check(unseen.story()->camera(camera), "and takes no key then");

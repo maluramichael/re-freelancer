@@ -97,7 +97,7 @@ std::string Story::offer_system() const {
 }
 
 std::string Story::start_system() const {
-    const std::string offer = offer_system();
+    std::string offer = offer_system();
     if (!offer.empty()) return offer;
     for (const MissionTrigger& trigger : runner_.mission().triggers)
         for (const MissionCall& condition : trigger.conditions)

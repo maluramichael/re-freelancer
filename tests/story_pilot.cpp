@@ -243,7 +243,7 @@ void Autopilot::trace() const {
         was = now;
         return;
     }
-    if (static_cast<long long>(time * 10 + 0.5) % pause != 0) return;
+    if (std::llround(time * 10) % pause != 0) return;
     const fl::Vec3 at = voyage.space().ship().position;
     const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
     std::printf("   t=%.1f player %.0f+%.0f kits %d/%d (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |",

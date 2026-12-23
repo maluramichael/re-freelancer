@@ -233,7 +233,7 @@ void fight_m09(Autopilot& pilot) {
     if (from_ozu < 2400) home = false;
     if (from_ozu < 2900) left = pilot.time;
     if (pilot.time - left > 25) home = true;
-    if (home) return pilot.fly_to_point(ozu->ship.position, 300.0f);
+    if (home && ozu) return pilot.fly_to_point(ozu->ship.position, 300.0f);
     // on the way to the arch the story fails a player who comes near it before the patrol is gone
     const fl::Fighter* arch = story.fleet().fighter("generator_1");
     if (pilot.draws_back({patrol ? 40.0 : 60.0, 5000, patrol ? arch : nullptr})) return;

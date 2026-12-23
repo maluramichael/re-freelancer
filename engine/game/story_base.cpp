@@ -60,13 +60,17 @@ void Story::add_scene(const std::string& file) {
 }
 
 void Story::remove_scene(const std::string& file) {
-    for (size_t i = scenes_.size(); i-- > 0;)
-        if (same_name(plain_path(scenes_[i].file), plain_path(file))) scenes_.erase(scenes_.begin() + i);
+    for (size_t i = scenes_.size(); i-- > 0;) {
+        if (!same_name(plain_path(scenes_[i].file), plain_path(file))) continue;
+        scenes_.erase(scenes_.begin() + i);
+        if (film_ && i == filmed_) end_film();  // its film goes with it
+        if (i < filmed_) --filmed_;
+    }
     offering_ = -1;
 }
 
 // A script that plays by itself begins once the player stands in its room. Where nobody watches (Voyage::show_films)
-// the film is passed over.
+// the films are passed over.
 void Story::play_scenes() {
     for (size_t i = 0; i < scenes_.size(); ++i) {
         const RoomScene& scene = scenes_[i];
@@ -79,16 +83,18 @@ void Story::play_scenes() {
             return;
         }
         if (!scene.autoplay || !same_name(scene.base, docked_) || !same_name(scene.room, room_)) continue;
-        if (scene.offer) {
-            offering_ = static_cast<int>(i);
-            return;
-        }
-        if (!voyage_.shows_films() || !start_film(i)) finish_scene(i);
+        if (scene.offer)
+            make_offer(i);
+        else if (!voyage_.shows_films() || !start_film(i, "action"))
+            finish_scene(i);
         return;  // one a tick
     }
 }
 
-bool Story::start_film(size_t at) {
+// A room script names "decline" or "reject" for the same.
+bool Story::start_film(size_t at, const std::string& part) {
+    if (!voyage_.shows_films() || !voyage_.visit()) return false;
+    end_film();
     std::string script;
     std::set<std::string> taken;  // [Reserve] spot and [Char] spot: the scene needs them for itself
     try {
@@ -96,7 +102,9 @@ bool Story::start_film(size_t at) {
              parse_ini(read_file(resolve(install_.data_dir, plain_path(scenes_[at].file))))) {
             for (const IniEntry& entry : section.entries) {
                 if (entry.values.empty()) continue;
-                if (same_name(entry.name, "action") && script.empty()) script = entry.values[0].text;
+                const bool named =
+                    same_name(entry.name, part) || (part == "reject" && same_name(entry.name, "decline"));
+                if (named && script.empty()) script = entry.values[0].text;
                 if (same_name(entry.name, "spot")) taken.insert(lower(entry.values[0].text));
             }
         }
@@ -112,6 +120,7 @@ bool Story::start_film(size_t at) {
         return false;
     }
     filmed_ = at;
+    part_ = part;
     if (mixer_) {
         try {
             film_sound_ = std::make_unique<SceneSound>(install_, film_->run(), voyage_.visit()->room_data(), *mixer_);
@@ -123,22 +132,54 @@ bool Story::start_film(size_t at) {
     return true;
 }
 
+void Story::end_film() {
+    if (!film_) return;
+    film_sound_.reset();
+    film_.reset();
+    voyage_.pictures_changed();
+}
+
 // The first moments take no key: the one that led into the room may still be held and repeat.
 bool Story::skip_film() {
-    if (!film_) return false;
-    if (film_->run().time() >= kNoSkip) finish_scene(filmed_);
+    if (!film_ || offering_ >= 0) return false;
+    if (film_->run().time() >= kNoSkip) film_over();
     return true;
+}
+
+// An offer: its scene (offer), the window over the scene of the waiting (decision), then what the answer says (accept,
+// decline). The order is that of the keys of the room script; content.dll 0x06ea9640 hands all of them to the person
+// (docs/original.md).
+void Story::make_offer(size_t at) {
+    if (!start_film(at, "offer")) open_window(at);
+}
+
+void Story::open_window(size_t at) {
+    offering_ = static_cast<int>(at);
+    start_film(at, "decision");
+}
+
+// ponytail: the decision script starts again when it is over, loaded anew each time (they run 10 to 120 s)
+void Story::film_over() {
+    if (part_ == "action")
+        finish_scene(filmed_);
+    else if (part_ == "offer") {
+        end_film();
+        open_window(filmed_);
+    } else if (part_ == "decision") {
+        start_film(filmed_, "decision");
+    } else
+        conclude(filmed_, accepted_);
+}
+
+bool Story::window_waits() const {
+    return film_ && film_->run().time() < kNoSkip;
 }
 
 // A script that plays by itself ends with the player in the room (and on the base) it names (ponytail: also for a room
 // the player cannot walk into, a place of the films: then the scene plays at once and the room is left in the same
 // tick; that "relocate_player" is meant like this for all scripts, not only those with a room to start in, is assumed).
 void Story::finish_scene(size_t at) {
-    if (film_) {
-        film_sound_.reset();
-        film_.reset();
-        voyage_.pictures_changed();
-    }
+    end_film();
     const RoomScene scene = scenes_[at];
     scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(at));
     post(MissionEvent::Type::SceneDone, scene.file);
@@ -154,9 +195,17 @@ void Story::relocate_player(const RoomScene& scene) {
 }
 
 void Story::answer(bool accept) {
-    const RoomScene scene = scenes_[static_cast<size_t>(offering_)];
-    scenes_.erase(scenes_.begin() + offering_);
+    const auto at = static_cast<size_t>(offering_);
     offering_ = -1;
+    end_film();
+    accepted_ = accept;
+    if (!start_film(at, accept ? "accept" : "reject")) conclude(at, accept);
+}
+
+void Story::conclude(size_t at, bool accept) {
+    end_film();
+    const RoomScene scene = scenes_[at];
+    scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(at));
     post(MissionEvent::Type::OfferAnswered, accept ? "accept" : "reject");
     post(MissionEvent::Type::SceneDone, scene.file);
     Visit* visit = voyage_.visit();
@@ -188,18 +237,17 @@ std::vector<std::string> Story::characters() const {
         }
     }
     for (const RoomScene& scene : scenes_)
-        if (scene.offer && !scene.autoplay && same_name(scene.base, docked_) && same_name(scene.room, room_))
+        if (!scene.autoplay && same_name(scene.base, docked_) && same_name(scene.room, room_))
             for (const std::string& who : scene.people)
                 if (std::none_of(out.begin(), out.end(), [&](const std::string& s) { return same_name(s, who); }))
                     out.push_back(who);
     return out;
 }
 
-int Story::open_offer(const std::string& person) const {
+int Story::scene_of(const std::string& person) const {
     for (size_t i = 0; i < scenes_.size(); ++i) {
         const RoomScene& scene = scenes_[i];
-        if (!scene.offer || scene.autoplay || !same_name(scene.base, docked_) || !same_name(scene.room, room_))
-            continue;
+        if (scene.autoplay || !same_name(scene.base, docked_) || !same_name(scene.room, room_)) continue;
         if (std::any_of(scene.people.begin(), scene.people.end(),
                         [&](const std::string& s) { return same_name(s, person); }))
             return static_cast<int>(i);
@@ -207,10 +255,25 @@ int Story::open_offer(const std::string& person) const {
     return -1;
 }
 
-// An offer a character makes is a conversation: it is open from the moment the player talks to one of them.
+bool Story::waited_for(const std::string& person) const {
+    for (const MissionTrigger* trigger : runner_.waiting())
+        for (const MissionCall& condition : trigger->conditions)
+            if (same_name(condition.name, "CharSelect") && condition.args.size() >= 3 &&
+                same_name(condition.args[0].text, person) && same_name(condition.args[1].text, room_) &&
+                same_name(condition.args[2].text, docked_))
+                return true;
+    return false;
+}
+
+// A room script without autoplay waits for the player to talk to one of its people: an offer at once, another scene
+// only if the mission itself does not wait for that talk (assumed order).
 void Story::choose(const std::string& person) {
-    offering_ = open_offer(person);
-    if (offering_ >= 0) return;
+    const int at = scene_of(person);
+    if (at >= 0 && scenes_[static_cast<size_t>(at)].offer) return make_offer(static_cast<size_t>(at));
+    if (at >= 0 && !waited_for(person)) {
+        if (!start_film(static_cast<size_t>(at), "action")) finish_scene(static_cast<size_t>(at));
+        return;
+    }
     post(MissionEvent::Type::CharacterSelected, person, room_, docked_);
 }
 
@@ -224,6 +287,7 @@ void Story::pick_next() {
 
 bool Story::press(int code) {
     if (offering_ >= 0) {
+        if (window_waits()) return true;
         if (code == kEnter) answer(true);
         if (code == kBackspace || code == kEscape) answer(false);
         return true;
@@ -240,6 +304,7 @@ bool Story::press(int code) {
 
 bool Story::click(Point share) {
     if (offering_ >= 0) {
+        if (window_waits()) return true;
         if (on_button(share, kAccept))
             answer(true);
         else if (on_button(share, kReject))

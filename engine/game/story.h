@@ -87,6 +87,8 @@ public:
     bool kept() const { return !back_.empty(); }
 
     bool paused() const { return !popups_.empty() || offering_ >= 0; }
+    // paused, and nothing plays behind the window that could go on
+    bool halted() const { return paused() && (offering_ < 0 || !film_); }
     bool press(int code);                    // true if the mission took the key
     bool click(Point share);                 // true if it took the click
     bool cancel();                           // Escape: closes a window
@@ -103,9 +105,13 @@ public:
         return objective_ == path_.nickname ? &path_ : find_named(runner_.mission().objectives, objective_);
     }
     // The scene that plays in the room right now, nullptr for none. While it plays the mission stands still, and any
-    // key or click skips it.
+    // key or click skips it, except behind the window of an offer: there the keys answer the offer.
     SceneView* film() const { return film_.get(); }
     bool skip_film();  // false if none plays
+    // The room script whose scene plays and under which of its names (action, offer, decision, accept, reject); only
+    // while film() is one.
+    const std::string& film_file() const { return scenes_[filmed_].file; }
+    const std::string& film_part() const { return part_; }
     // What the mission looks through in place of the flight's own camera (Act_CallThorn, Act_StaticCam); false:
     // nothing. It runs whether anybody watches or not, and the player cannot be hurt meanwhile.
     bool camera(StageCamera& out) const;
@@ -155,14 +161,24 @@ private:
     void step_camera();
     void end_camera();
     void take_loot();
-    int open_offer(const std::string& person) const;  // index of the offer the person stands for, -1 for none
+    // Index of the room script the person stands for that waits to be asked (no autoplay), -1 for none.
+    int scene_of(const std::string& person) const;
+    bool waited_for(const std::string& person) const;  // a trigger waits for a talk with them here
     void add_scene(const std::string& file);
     void remove_scene(const std::string& file);
     void open_popup(int title, int body);
     void close_popup();
     void answer(bool accept);
     void play_scenes();
-    bool start_film(size_t at);  // false if it cannot be played
+    // Plays the script the room script names under `part` (action, offer, decision, accept, reject); false if it names
+    // none or it cannot be played.
+    bool start_film(size_t at, const std::string& part);
+    void end_film();
+    void film_over();                       // it has run out or was skipped
+    void make_offer(size_t at);             // the film of the offer, then the window
+    void open_window(size_t at);            // Accept or Decline, the film of the decision behind it
+    void conclude(size_t at, bool accept);  // the offer is answered
+    bool window_waits() const;              // the window of an offer has only just opened and takes no answer yet
     void finish_scene(size_t at);
     void relocate_player(const RoomScene& scene);
     void watch_place();  // bases and rooms entered and left
@@ -202,7 +218,9 @@ private:
     std::vector<RoomScene> scenes_;
     std::unique_ptr<SceneView> film_;  // not in io(): read back, the scene begins again
     std::unique_ptr<SceneSound> film_sound_;
-    size_t filmed_ = 0;  // the scene it belongs to
+    size_t filmed_ = 0;      // the scene it belongs to
+    std::string part_;       // which of its scripts plays
+    bool accepted_ = false;  // the answer whose film plays
     // The camera of the mission in flight, a script or one that stands; not in io(): a loss or a load ends it.
     std::unique_ptr<SceneRun> shot_;
     std::string shot_on_;  // whom the script hangs on

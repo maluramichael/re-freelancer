@@ -370,11 +370,11 @@ void Story::place_docks() {
 }
 
 void Story::tick() {
-    if (paused()) return;
+    if (halted()) return;
     if (film_) {
         film_->step();
         if (film_sound_) film_sound_->update(film_->run(), volume_, music_volume_);
-        if (film_->run().over()) finish_scene(filmed_);
+        if (film_->run().over()) film_over();
         return;
     }
     if (!started_ && saved_.empty()) keep();  // a loss before the first save point begins the mission again
@@ -412,6 +412,7 @@ void Story::RoomScene::io(Archive& a) {
 
 void Story::io(Archive& a) {
     if (a.loading()) {
+        film_sound_.reset();
         film_.reset();
         end_camera();
     }

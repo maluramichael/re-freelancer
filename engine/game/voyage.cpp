@@ -643,7 +643,7 @@ void Voyage::advance(double seconds) {
     pending_ += std::min(seconds, 0.1) * factor_;
     while (pending_ >= kTick) {
         pending_ -= kTick;
-        if (story_ && story_->paused()) break;
+        if (story_ && story_->halted()) break;
         if (docked_.empty()) tick();
         if (story_) story_->tick();
         note_outcome();
@@ -711,6 +711,7 @@ std::string Voyage::key_hint() const {
 void Voyage::draw_room_hud(Painter& painter) const {
     if (story_ && story_->film()) {
         draw_bars(painter, story_->film()->run().lens().aspect);
+        if (story_->paused()) story_->draw(painter, view_);  // the window of an offer over its scene
         return;
     }
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());

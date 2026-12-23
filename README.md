@@ -31,7 +31,7 @@ The pictures are drawn by this engine from the original game data. The art in th
 - **Space.** All star systems with their planets and stations, docking, trade lanes, jump gates and jump holes, asteroid fields and nebulae, a map of the system, the game's sounds.
 - **Bases.** Rooms with their people, rumors in the bar, the job board with its random missions once the story is over, commodity trade, the dealers for equipment and ships.
 - **Front end.** Intro films, main menu, options, music, save and load.
-- **Launcher and setup**, and drawing with Direct3D 9 or in software.
+- **Launcher and setup**, and drawing with Direct3D 9, Metal or in software.
 
 ## What is missing
 
@@ -51,7 +51,7 @@ Download it from the [releases](https://github.com/maluramichael/re-freelancer/r
 ## Requirements
 
 - To run: your own installation of Freelancer and Windows XP SP3 or later. The executable is checked statically for XP and has not run on a real XP machine yet.
-- macOS (Apple Silicon): you build it yourself. It has no films and draws in software only, see [docs/macos.md](docs/macos.md).
+- macOS (Apple Silicon): you build it yourself. It draws with Metal and has no films, see [docs/macos.md](docs/macos.md).
 - To build: Visual Studio 2022 with "MSVC v141 x86/x64" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later. On macOS: `brew install cmake sdl2`, then `sh tools/build-mac.sh -t`.
 
 ## Build and run
@@ -99,7 +99,7 @@ Without `-data` the program looks for the game in its own folder. `re-freelancer
 | `-timefactor <n>` | run the flight n times as fast |
 | `-after <seconds>` | with `-shot`: the picture after that much flight; without `-shot`: end after that time |
 | `-ship <nickname>` | show one ship from `DATA/SHIPS/shiparch.ini` instead |
-| `-renderer d3d9` or `gdi` | force a renderer |
+| `-renderer gdi` | draw in software, without Direct3D 9 or Metal |
 | `-shot <file.bmp>` | write one picture in 1920x1080 without a window |
 | `-check` | read every data file and report what fails |
 

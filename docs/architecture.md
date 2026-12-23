@@ -10,7 +10,7 @@ engine/   library without any dependency upwards
   core/     files, path lookup, bounds-checked byte views, vector math, BMP output
   assets/   one reader per file format (UTF, INI, mesh, model, sphere, material, texture, resource DLL)
   data/     what the game is made of, built from assets (installation, ships, texts, universe, scenery, fields)
-  render/   a scene (list of draws, built from a model or a star system) and two renderers for it: software and Direct3D 9
+  render/   a scene (list of draws, built from a model or a star system) and the renderers for it: software, Direct3D 9 and Metal (macOS)
   platform/ the window and text drawn by the system (Win32; SDL2 and Core Text on macOS, docs/macos.md)
   audio/    software mixer and the sound card (waveOut; SDL2 on macOS)
   video/    films through the Windows Media Format SDK (Windows only)
@@ -30,11 +30,11 @@ Dependencies point downwards only: `render` and `data` use `assets`, `assets` us
 
 ## Drawing
 
-`model_scene` turns a model and its materials into a `Scene`: vertices, indices, texture, colour and world matrix per draw, one view, one projection, one light. `system_scene` puts all bodies of a `Scenery` into one scene, placed in the world, with the sun at the origin as the light. A planet is built by `load_sphere` as an ordinary model, so nothing downstream knows about planets. Both renderers take the same scene, so a test compares their pictures pixel by pixel ("Two renderers" below). The software renderer is the fallback with GDI output and the reference that runs everywhere. `d3d9.dll` is loaded at run time.
+`model_scene` turns a model and its materials into a `Scene`: vertices, indices, texture, colour and world matrix per draw, one view, one projection, one light. `system_scene` puts all bodies of a `Scenery` into one scene, placed in the world, with the sun at the origin as the light. A planet is built by `load_sphere` as an ordinary model, so nothing downstream knows about planets. All renderers take the same scene, so a test compares their pictures pixel by pixel ("Two renderers" below). The software renderer is the fallback with GDI output and the reference that runs everywhere. `d3d9.dll` is loaded at run time.
 
 The window stays hidden when `FREELANCER_BACKGROUND` is set. Tests drive it with window messages, on macOS with SDL events.
 
-A draw marked `front` (the cockpit) comes after the world: both renderers clear the depth once before it and leave the fog off. So the cockpit can be grown around the eye, clear of the near plane, without anything outside cutting into it.
+A draw marked `front` (the cockpit) comes after the world: every renderer clears the depth once before it and leave the fog off. So the cockpit can be grown around the eye, clear of the near plane, without anything outside cutting into it.
 
 ## Two renderers
 
@@ -48,6 +48,8 @@ The software renderer does what the card does, so that the pictures are as close
 - on the Direct3D side: the material colour of an unlit draw comes in through a second texture stage, because the card ignores the material without light
 
 `tests/test_display.cpp` asks for exact equality (no pixel off) for flat triangles and textures shown one texel to one pixel. Scenes from the game data may differ: by one level in up to 15 % of the pixels (measured: 0.7 to 10.7 %, most in flight where sky layers are blended over each other), by more than one level in up to 0.2 % (measured 0.07 %), by more than 12 levels in up to 0.01 % (measured 0.001 %). Measured on one NVIDIA card; other drivers may round differently.
+
+The Metal renderer computes a pixel in its own shader with the steps above and so comes much closer ([macos.md](macos.md)).
 
 Exact equality in those scenes is not reachable with the fixed function pipeline, a perspective correct picture and bilinear filtering: the card interpolates, filters and converts to 8 bit with its own arithmetic (inferred from what is left after the steps above). The five points of the playbook for exact equality, measured here:
 

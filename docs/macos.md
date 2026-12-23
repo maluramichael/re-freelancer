@@ -25,11 +25,30 @@ CMake picks one implementation per platform (`engine/CMakeLists.txt`).
 | Window, keys, mouse | `platform/window.cpp` (Win32) | `platform/window_sdl.cpp`, on `re::sdl::Window` of anvil |
 | Text | `platform/text.cpp` (GDI) | `platform/text_mac.cpp` (Core Text) |
 | Sound | `audio/output.cpp` (waveOut) | `audio/output_sdl.cpp`, on `re::sdl::AudioOutput` of anvil |
-| Drawing | `render/d3d9_renderer.cpp`, else software | `render/soft_renderer.cpp` |
+| Drawing | `render/d3d9_renderer.cpp`, else software | `render/metal_renderer.mm`, else software |
 | Clock | `core/clock.h` | the same file |
 | Films | `video/movie.cpp` (Windows Media Format) | none |
 
-`app/display.cpp` joins window and renderer, so that `play.cpp` and `viewer.cpp` are the same on both. Sizes and mouse positions are points: on a Retina screen the picture is drawn at half the pixels and enlarged. Alt+Enter, Option+Enter and Cmd+Enter switch to the full screen.
+`app/display.cpp` joins window and renderer, so that `play.cpp` and `viewer.cpp` are the same on both. With Metal, sizes and mouse positions are real pixels (`Window::use_pixels`); in software they are points, so on a Retina screen that picture is drawn at half the pixels and enlarged. Alt+Enter, Option+Enter and Cmd+Enter switch to the full screen.
+
+## Metal renderer
+
+`render/metal_renderer.mm` draws the same `Scene` as the other two. `app/display.cpp` takes it if there is an Apple GPU; `-renderer gdi` or `renderer=gdi` in `freelancer.ini` forces software. The idea comes from re-sacredgold (`engine/gfx/metal_renderer.mm`).
+
+- **Same arithmetic as in software:** the shader (`render/metal_shader.h`) repeats the steps of `soft_renderer.cpp`, with fast math off: corners on 1/256 pixel, bilinear weights in 1/256, one rounding at the end. It blends by reading the target pixel, which every Apple GPU can do.
+- **Difference** (`tests/test_metal.cpp`): none for flat triangles, textures one to one, backdrops and the flat layer. Scenes from the game data differ in at most 0.06 % of the pixels, by more than one level in at most 0.008 %. The interpolation between the corners is the card's own.
+- **Data per frame:** vertices and indices are copied every frame, each mesh once however many draws point into it. Textures only when they are new or their `revision` changed.
+- **Window:** the picture is drawn into a texture and copied into the Metal layer that SDL's renderer already has. A hidden window has no layer, there the picture can only be read back.
+
+Frame times on an M5 Max with 18 cores, 2026-12-23, middle one of several frames, including the way back into memory (`data_metal_is_faster_than_software` prints them):
+
+| Picture | Menu, Metal | Menu, software | Flight, Metal | Flight, software |
+|---|---|---|---|---|
+| 1280x720 | 1.2 ms | 16 ms | 1.4 ms | 73 ms |
+| 1920x1080 | 1.8 ms | 33 ms | 2.2 ms | 144 ms |
+| 3840x2160 | 5.8 ms | 149 ms | 4.8 ms | 495 ms |
+
+In a visible window of 2000x1200 pixels the flight keeps the 120 Hz of the screen (8.3 ms per frame with everything).
 
 ## Checks before a push
 
@@ -48,7 +67,7 @@ All flown story cases pass here. `known` in `tools/build-mac.sh` is the place fo
 ## Known gaps
 
 - **Films:** skipped, the game starts in the menu. macOS has no decoder for WMV.
-- **Speed:** software drawing only. On an 18-core Mac a frame of the flight takes 34 ms at 1280x720 and 64 ms at 1920x1080, the menu 11 and 20 ms.
+- **Intel Macs:** no Metal renderer, they draw in software. Not tried.
 - **Font:** without "Agency FB" on the Mac the texts use "Avenir Next Condensed".
 - **Files:** `freelancer.ini` and the save lie next to the program. There is no app bundle and no signature.
-- **Not tried by hand:** the visible window, the full screen and audible sound. The tests cover the hidden window and its events.
+- **Not tried by hand:** the full screen and audible sound. The tests cover the hidden window and its events; the visible window was compared once with the software picture (2026-12-23).

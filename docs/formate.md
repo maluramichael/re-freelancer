@@ -466,13 +466,20 @@ Measured 2026-12-23 on macOS with `FREELANCER_HESITATE=<n>` (no new order for n 
 |---|---|---|---|---|
 | M09 | Hawk with thruster | 12 of 12 (n = 0 to 11) | 780 to 3201 s | 0 to 9, none in two flights |
 | M09 | Hawk without thruster | 0 of 6 (n = 0 to 5) | not won within 6000 s | not counted |
-| M10 | Hawk with thruster | 6 of 6 (n = 0 to 5) | 1840 to 2289 s | not counted |
+| M10, enemies shooting by their data (FRL-5840) | Hawk with thruster | 12 of 12 (n = 0 to 11) | 1814 to 2648 s | not counted |
 
 `FREELANCER_LATE` says nothing about M09 flown alone: with 0 to 11 all twelve flights were the same one, each leg equally long, only shifted by the delay. The run of the whole story does vary with it.
 
 **M09 (Ku06, Ku07): bis zum Erfolg geflogen.** `data_story_m09_flown` (belegt). Rund 670 s Spielzeit, wenige Sekunden Rechenzeit. Der Autopilot umkreist Ozu, fliegt die vier Generatoren mit offenen Waffen und seitlichem Ausweichen an, dockt am Bogen an, geht dort in Bar und Deck, fliegt nach Ku06 zurück und verlässt am Ende die `Cityscape` der Drachenbasis. Reparatursätze nimmt er früh (ab 85 % Hülle): Sind Schild und ein Drittel der Sätze verbraucht, setzt er sich mit dem Reiseantrieb ab und kommt aufgeladen zurück (`draws_back`).
 
-**M10 (Ku06, Bw05, Rh01, Rh02, Rh04): flown to success.** `data_story_m10_flown` (verified). About 2250 to 3350 s of game time. The yards in Rh04 take about 80 s of it: one of the experimental ships has to be shot down to a tenth of its hull, and its floor under `Invulnerable(..., 0.99)` is a hundredth. Before the floor replaced the damage factor (see `Invulnerable` above) this part alone took about 3200 s.
+**M10 (Ku06, Bw05, Rh01, Rh02, Rh04): flown to success.** `data_story_m10_flown` (verified on macOS). About 1810 to 2650 s of game time. The yards in Rh04 take about 80 s of it: one of the experimental ships has to be shot down to a tenth of its hull, and its floor under `Invulnerable(..., 0.99)` is a hundredth. Before the floor replaced the damage factor (see `Invulnerable` above) this part alone took about 3200 s.
+
+**Why the flight of M10 ran out of time (FRL-5866).** On 2026-12-22 it failed at the limit of 6000 s on a Windows machine and passed on the Mac, from the same commit. It was flown with the Anubis, which has no thruster. The same commit flown in 16 variants on the Mac (`FREELANCER_LATE` 0 to 15) shows that it was a matter of luck:
+
+- **The yards in Rh04:** the ship died there in 8 of 14 flights that got so far, up to four times in one flight. Each loss goes back to the save point behind Bruchsal and costs 400 to 600 s; the slowest win took 4470 s. That the Windows flight failed here is assumed from its log, which ends after Bruchsal.
+- **Kyoto:** 2 of 16 flights lost the ship in the first battle and then docked and launched for ever. The pilot remembered the bar as visited, the story waited for it again. Fixed in d611d5a.
+
+Two more dead ends of the pilot came up on later commits, both rare: circling one fighter in the battle at the start (fixed in FRL-5840), and docking for ever on New Berlin. There a scene moves the player into the bar; if that falls into the last tick before the pilot's next order, he launched before the story had seen him there (`room_m10`). The engine was not at fault.
 
 Was das Spiel dabei in den Dateien liest und nicht tut (`not_done`), in M08 bis M10 zusammen: `AdjHealth`, `LightFuse`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `RpopAttClamp`, `SetLifetime`, `SetNNState`, `SetOffer`, `SetPriority`, `SetTitle`.
 

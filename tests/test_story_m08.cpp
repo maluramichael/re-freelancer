@@ -74,15 +74,17 @@ std::string room_m09(const Autopilot& pilot) {
     return "";
 }
 
-// M10: the bar of each base, once (the scenes of the story are in the bars), then out again. In Kyoto the story waits
-// for the player to come into the bar: who stands there already since the mission before goes out and in again.
+// M10: the bar of each base, once (the scenes of the story are in the bars), then out again. In Kyoto and on New Berlin
+// the story waits for the player to come into the bar. Who stands there and is still waited for goes out and in again:
+// he is there since the mission before, or a scene put him there in the last tick and the story has not seen it yet.
 std::string room_m10(const Autopilot& pilot) {
     static std::set<std::string> seen;
     // The end: M11 is offered in the room behind the dock of the Osiris, and no door leads back to it.
     if (fl::same_name(pilot.voyage.docked(), "Li04_06_base")) return "~";
     const std::string room = pilot.voyage.visit() ? pilot.voyage.visit()->room() : "";
-    if (fltest::waiting_triggers(pilot.story()).count("lce_barKu06_01") != 0 &&
-        fl::same_name(pilot.voyage.docked(), "Ku06_01_Base"))
+    const std::set<std::string> waiting = fltest::waiting_triggers(pilot.story());
+    if ((waiting.count("lce_barKu06_01") != 0 && fl::same_name(pilot.voyage.docked(), "Ku06_01_Base")) ||
+        (waiting.count("lce_Rh0101_bar") != 0 && fl::same_name(pilot.voyage.docked(), "Rh01_01_Base")))
         return fl::same_name(room, "Bar") ? "Cityscape" : "Bar";
     if (fl::same_name(room, "Bar")) seen.insert(pilot.voyage.docked());
     return seen.count(pilot.voyage.docked()) ? "" : "Bar";

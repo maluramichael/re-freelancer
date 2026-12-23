@@ -115,6 +115,9 @@ Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigen
 | `ATTACH_ENTITY` | `flags`: 1 loop, 2 place, 4 turn, 8 look at, 0x20 offset in the space of the target, 0x40 child of the target, 0x80 keep the turn relative to it; `target_part` = hardpoint or bone | belegt |
 | `START_MOTION` | `animation`, `start_time`, `trans_time` (blend in), `time_scale`, `weight`, `event_flags` 2 = loop. The way of the root bone moves the person for good; they stand at `floor_height` plus the `Root height` of the motion | belegt |
 | `START_PATH_ANIMATION` | first entity along the `MOTION_PATH` in the second one, `start_percent` to `stop_percent` | Punkte belegt; that the path between them is a uniform Catmull-Rom curve is assumed |
+| `START_SOUND` | plays the `SOUND` entity of that name, whose `template_name` is a nickname of the lists of sounds (spoken lines too: `story_sounds.ini`); `duration`, `start_time` in ms, `flags` 8 = `LOOP` | belegt, [original.md](original.md) |
+| `START_AUDIO_PROP_ANIM` | `audioprops`: `attenuation` in decibels, `pan` in decibels off the other side | belegt |
+| `[Room_Sound]` of a room | `music`, `ambient`: what the templates `backgroundmusic` and `backgroundambient` stand for | belegt |
 | Two monitors | a story scene cuts twice: `userprops.Priority = Monitor_Moving_1` is the film, `Monitor_Static_1` the same with cameras that stand still, for slow computers | belegt |
 
 ### Handel und Spielstand

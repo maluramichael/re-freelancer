@@ -5,6 +5,7 @@
 #include <string>
 
 #include "assets/figure.h"
+#include "audio/mixer.h"
 #include "core/bmp.h"
 #include "core/files.h"
 #include "core/text.h"
@@ -112,9 +113,9 @@ void play(fl::Voyage& voyage, int& idle) {
 
 // A new game up to the start of the film in the bar. The one before it, on the landing pad, is skipped; about a minute
 // in space comes first.
-void to_the_bar(fl::Voyage& voyage) {
+void to_the_bar(fl::Voyage& voyage, fl::Mixer* mixer = nullptr) {
     voyage.show_films(true);
-    voyage.begin_mission("M01a", nullptr);
+    voyage.begin_mission("M01a", mixer);
     int idle = 0;
     for (int i = 0; i < 60 * 200; ++i) {
         play(voyage, idle);
@@ -240,4 +241,109 @@ RE_TEST_DATA(data_joints_of_heads_and_hands_rest_as_made) {
         }
         check(joints >= 20 && off == 0, std::to_string(off) + " of " + std::to_string(joints) + " joints differ");
     }
+}
+
+RE_TEST(scene_run_tells_what_sounds_and_how_loud) {
+    const std::string source =
+        "duration = 5\n"
+        "entities = { { entity_name = \"Line\", type = SOUND, template_name = \"hello\", audioprops = { attenuation = "
+        "-3 } },\n"
+        "  { entity_name = \"Wind\", type = 6, template_name = \"wind\", flags = 2 },\n"
+        "  { entity_name = \"Named\", type = SOUND, template_name = \"wind\", flags = REFERENCE + SPATIAL } }\n"
+        "events = { { 0, START_SOUND, { \"Wind\" }, { duration = 9, flags = LOOP } },\n"
+        "  { 0, START_SOUND, { \"Named\" }, { duration = 9 } },\n"
+        "  { 1, START_SOUND, { \"Line\" }, { duration = 1, start_time = 500 } },\n"
+        "  { 1, START_AUDIO_PROP_ANIM, { \"Wind\" }, { duration = 2, audioprops = { attenuation = -20, pan = 10 } } "
+        "},\n"
+        "  { 3, START_SOUND, { \"Line\" }, { duration = 1 } }, { 3.5, START_SOUND, { \"Line\" }, { duration = 1 } } "
+        "}\n";
+    const std::map<std::string, fl::Motion> none;
+    fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), none);
+    const auto names = [&run] {
+        std::string all;
+        for (const fl::SceneSounding& sound : run.sounds()) all += sound.entity->name + " ";
+        return all;
+    };
+    check(names() == "Wind ", "at the start, without the one that is only named: " + names());
+    check(run.sounds()[0].event->loops && run.sounds()[0].entity->spatial, "its flags");
+    run_to(run, 1.5);
+    check(names() == "Wind Line ", "the line: " + names());
+    check(!run.sounds()[1].event->loops && run.level("line").attenuation == -3, "the level of the entity");
+    run_to(run, 2);
+    const fl::SceneLevel half = run.level("Wind");
+    check(names() == "Wind ", "over after its duration: " + names());
+    check(std::fabs(half.attenuation + 10) < 0.01f && std::fabs(half.pan - 5) < 0.01f, "half way down");
+    run_to(run, 3.2);
+    check(run.level("Wind").attenuation == -20, "stays there");
+    const fl::SceneEvent* first = run.sounds()[1].event;
+    run_to(run, 3.6);
+    check(names() == "Wind Line " && run.sounds()[1].event != first, "started again, once: " + names());
+    run_to(run, 5);
+    check(run.over() && run.sounds().empty(), "the end of the scene ends every sound: " + names());
+}
+
+namespace {
+
+double loudness(fl::Mixer& mixer, size_t frames) {
+    std::vector<std::int16_t> out(frames * 2);
+    mixer.mix(out.data(), frames);
+    double sum = 0;
+    for (const std::int16_t sample : out) sum += static_cast<double>(sample) * sample;
+    return std::sqrt(sum / static_cast<double>(out.size()));
+}
+
+}  // namespace
+
+// The times are those of the script.
+RE_TEST_DATA(data_scene_in_the_bar_is_heard) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Mixer mixer;
+    fl::Voyage voyage(install, texts, false);
+    to_the_bar(voyage, &mixer);
+    if (!voyage.story()->film()) return;
+    std::map<const fl::SceneEvent*, double> begun;
+    std::string spoken;
+    double loudest = 0;
+    while (voyage.story()->film() && voyage.story()->film()->run().time() < 30) {
+        voyage.advance(1.0 / 60);
+        const fl::SceneRun& run = voyage.story()->film()->run();
+        for (const fl::SceneSounding& sound : run.sounds()) {
+            if (!begun.emplace(sound.event, run.time()).second) continue;
+            check(run.time() - sound.event->time < 0.02, sound.entity->name + " starts late");
+            const std::string name = fl::lower(sound.entity->template_name);
+            if (name.compare(0, 3, "dx_") == 0)
+                spoken += name + "@" + std::to_string(std::lround(run.time() * 10)) + " ";
+        }
+        const double now = loudness(mixer, fl::Mixer::kRate / 60);
+        if (run.time() > 19.4 && run.time() < 20.3) loudest = std::max(loudest, now);
+    }
+    check(spoken ==
+              "dx_s003x_0101_trent@193 dx_s003x_0201_manhtn_bar@212 dx_s003x_0301_trent@237 "
+              "dx_s003x_0401_manhtn_bar@279 ",
+          "who speaks when, in tenths of a second: " + spoken);
+    check(begun.size() > 40, "steps and glasses too: " + std::to_string(begun.size()));
+    check(loudest > 300, "the first line is heard: " + std::to_string(loudest));
+    check(mixer.voices() >= 2, "music and ambience of the room under it: " + std::to_string(mixer.voices()));
+    voyage.press(' ');
+    check(!voyage.story()->film(), "skipped");
+    check(mixer.voices() == 0 && loudness(mixer, 4410) == 0, "and silent: " + std::to_string(mixer.voices()));
+}
+
+// No sound is ever waited for: with none of the files, the scene is as long as with all.
+RE_TEST_DATA(data_scene_without_its_sounds_still_ends) {
+    const fl::Install install = fl::open_install(game_dir);
+    fl::Install deaf = install;
+    deaf.data_files.erase(std::remove_if(deaf.data_files.begin(), deaf.data_files.end(),
+                                         [](const fl::DataFile& file) { return file.key == "sounds"; }),
+                          deaf.data_files.end());
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Mixer mixer;
+    fl::Voyage voyage(deaf, texts, false);
+    to_the_bar(voyage, &mixer);
+    if (!voyage.story()->film()) return;
+    const double length = voyage.story()->film()->run().script().length;
+    check(film_to(voyage, 20) && mixer.voices() == 0, "nothing to hear");
+    check(film_to(voyage, length - 0.1), "plays on");
+    check(!film_to(voyage, length + 0.1), "and ends in time");
 }

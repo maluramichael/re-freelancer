@@ -49,6 +49,14 @@ Kind kind_of(const ScriptValue* value, const Constant<Kind> (&table)[N]) {
     return Kind::Other;
 }
 
+// "flags" are names joined by +, or a number.
+bool has_flag(const ScriptValue& table, const char* name, unsigned bit) {
+    const ScriptValue* flags = table.find("flags");
+    if (!flags) return false;
+    if (flags->text.empty()) return (static_cast<unsigned>(flags->number) & bit) != 0;
+    return ("+" + flags->text + "+").find("+" + std::string(name) + "+") != std::string::npos;
+}
+
 // "OPEN, {x,y,z}, {w,x,y,z}, {x,y,z}, ...": a place and a turn for each point.
 std::vector<ScenePathPoint> read_path(const std::string& text) {
     std::vector<float> numbers;
@@ -79,6 +87,14 @@ SceneEntity read_entity(const ScriptValue& value) {
     entity.hidden = text_in(&value, "flags").find("HIDDEN") != std::string::npos;
     entity.still = lower(text_in(value.find("userprops"), "Priority")).find("monitor_static") == 0;
     entity.path = read_path(text_in(value.find("pathprops"), "path_data"));
+    if (entity.kind == SceneEntityKind::Sound) {
+        const ScriptValue* audio = value.find("audioprops");
+        entity.level = {number_in(audio, "attenuation", 0), number_in(audio, "pan", 0)};
+        entity.near_by = number_in(audio, "dmin", 50);
+        entity.far_off = number_in(audio, "dmax", 1000);
+        entity.reference = has_flag(value, "REFERENCE", 1);
+        entity.spatial = has_flag(value, "SPATIAL", 2);
+    }
     return entity;
 }
 
@@ -90,6 +106,7 @@ SceneEvent read_event(const ScriptValue& value) {
     for (const ScriptValue& target : value.items[2].items) event.targets.push_back(target.text);
     if (value.items.size() > 3) event.props = value.items[3];
     event.duration = number_in(&event.props, "duration", 0);
+    event.loops = event.kind == SceneEventKind::Sound && has_flag(event.props, "LOOP", 8);
     return event;
 }
 

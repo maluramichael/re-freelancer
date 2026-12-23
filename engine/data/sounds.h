@@ -13,6 +13,7 @@ namespace fl {
 struct SoundDef {
     std::string file;       // below DATA, as written
     float attenuation = 0;  // decibel (assumed unit), 0 or below
+    bool music = false;     // "type = music": follows the setting for music
 };
 
 class SoundBank {

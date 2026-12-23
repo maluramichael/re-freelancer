@@ -76,6 +76,11 @@ How the original does something is looked up in a private Ghidra repository, `re
 | `ATTACH_ENTITY` and its flags | `thorn.dll` `0x06f47660`, start `0x06f478f0`, run `0x06f47c30` | read from the code |
 | `START_MOTION` | `thorn.dll` `0x06f439b0`, start `0x06f43cd0`; `freelancer.exe` start `0x00452240`, stop `0x004523a0` | read from the code |
 | `START_PATH_ANIMATION` | `thorn.dll` `0x06f48050`, start `0x06f48320` | read from the code; the curve between the points of a path is an assumption (uniform Catmull-Rom) |
+| `START_SOUND` starts its sound at `start_time` ms and stops it when its duration is over; `LOOP` (8) repeats the file until then. A sound entity marked `REFERENCE` (1) is not played | `thorn.dll` `0x06f44910`, start `0x06f44a20`, stop `0x06f44ad0`; `freelancer.exe` start `0x004574d0`, stop `0x004575e0`, `0x0044f270` | read from the code; that `REFERENCE` also silences sounds with a place is an assumption |
+| `START_AUDIO_PROP_ANIM` goes from the level at its start to the new one by its curve, for each value it names; the end value stays | `thorn.dll` `0x06f471a0`, start `0x06f47320`, run `0x06f473a0` | read from the code |
+| The attenuation of a scene and that of the sound itself add up in decibels; `pan` times 100 goes to DirectSound, so it is the decibels taken off the other side | `freelancer.exe` `0x00457630`, `0x00429450`, `0x0042a620` | read from the code |
+| A sound marked `SPATIAL` (2) is heard from its place: full up to `dmin`, then `dmin / distance`, no quieter beyond `dmax` | | the law of DirectSound3D; how much the far ear loses is an assumption |
+| `BackgroundMusic` and `BackgroundAmbient` are the sounds of the room that are playing already; a scene sets their level and never stops them. One that does not name the ambience fades it out | `freelancer.exe` `0x00456ff0`, `0x00428ba0`, `0x00428bc0`, `0x00455290` | read from the code |
 | `START_IK` (a head or hand reaches for something), not built yet | `freelancer.exe` `0x00452460` | found, not read to the end |
 
 The formats behind these are described in [formate.md](formate.md).

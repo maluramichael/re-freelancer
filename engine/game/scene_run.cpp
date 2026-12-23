@@ -129,6 +129,7 @@ SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& moti
         thing.entity = &entity;
         thing.camera = entity.camera;
         thing.floor = entity.floor;
+        thing.level = entity.level;
         index_[lower(entity.name)] = static_cast<int>(things_.size());
         things_.push_back(thing);
     }
@@ -160,6 +161,11 @@ const std::vector<Layer>& SceneRun::layers(const std::string& name) const {
     return index < 0 ? none : things_[static_cast<size_t>(index)].layers;
 }
 
+SceneLevel SceneRun::level(const std::string& name) const {
+    const int index = index_of(name);
+    return index < 0 ? SceneLevel() : things_[static_cast<size_t>(index)].level;
+}
+
 void SceneRun::step() {
     ++ticks_;
     update();
@@ -172,6 +178,11 @@ void SceneRun::update() {
     running_.erase(std::remove_if(running_.begin(), running_.end(),
                                   [&](const Running& run) { return time() >= run.event->time + run.event->duration; }),
                    running_.end());
+    sounding_.erase(std::remove_if(sounding_.begin(), sounding_.end(),
+                                   [&](const SceneSounding& sound) {
+                                       return over() || time() >= sound.event->time + sound.event->duration;
+                                   }),
+                    sounding_.end());
     // The height of a person is that of the floor; what a marker says about it does not count.
     for (Thing& thing : things_)
         if (thing.entity && thing.entity->kind == SceneEntityKind::Person) thing.camera.world.m[1][3] = thing.floor;
@@ -181,9 +192,11 @@ void SceneRun::begin(const SceneEvent& event) {
     const int who = event.targets.empty() ? -1 : index_of(event.targets[0]);
     if (who < 0) return;
     if (event.kind == SceneEventKind::Motion) begin_motion(event, who);
+    if (event.kind == SceneEventKind::Sound) begin_sound(event, who);
     if (event.kind != SceneEventKind::Move && event.kind != SceneEventKind::Attach &&
         event.kind != SceneEventKind::Path && event.kind != SceneEventKind::Connect &&
-        event.kind != SceneEventKind::Lens && event.kind != SceneEventKind::Floor)
+        event.kind != SceneEventKind::Lens && event.kind != SceneEventKind::Floor &&
+        event.kind != SceneEventKind::AudioChange)
         return;
     Running run;
     run.event = &event;
@@ -210,7 +223,20 @@ void SceneRun::begin(const SceneEvent& event) {
     run.lens = thing.camera;
     take_lens(run.lens, event.props.find("cameraprops"));
     run.floor = number_in(&event.props, "floor_height", thing.floor);
+    const ScriptValue* audio = event.props.find("audioprops");
+    run.from = thing.level;
+    run.to = {number_in(audio, "attenuation", run.from.attenuation), number_in(audio, "pan", run.from.pan)};
     running_.push_back(std::move(run));
+}
+
+// An entity is one sound: started again, it begins anew.
+void SceneRun::begin_sound(const SceneEvent& event, int who) {
+    const SceneEntity* entity = things_[static_cast<size_t>(who)].entity;
+    if (!entity || entity->kind != SceneEntityKind::Sound || entity->reference) return;
+    sounding_.erase(std::remove_if(sounding_.begin(), sounding_.end(),
+                                   [entity](const SceneSounding& sound) { return sound.entity == entity; }),
+                    sounding_.end());
+    sounding_.push_back({&event, entity});
 }
 
 void SceneRun::begin_motion(const SceneEvent& event, int who) {
@@ -336,6 +362,11 @@ void SceneRun::apply(Running& run) {
             break;
         case SceneEventKind::Floor:
             thing.floor += (run.floor - thing.floor) * left;
+            break;
+        case SceneEventKind::AudioChange:  // from what it was at the start, whatever else happens to it
+            if (run.to.attenuation != run.from.attenuation)
+                thing.level.attenuation = run.from.attenuation + (run.to.attenuation - run.from.attenuation) * share;
+            if (run.to.pan != run.from.pan) thing.level.pan = run.from.pan + (run.to.pan - run.from.pan) * share;
             break;
         case SceneEventKind::Lens:
             thing.camera.half_width_degrees += (run.lens.half_width_degrees - thing.camera.half_width_degrees) * left;

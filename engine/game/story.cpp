@@ -364,6 +364,7 @@ void Story::tick() {
     if (paused()) return;
     if (film_) {
         film_->step();
+        if (film_sound_) film_sound_->update(film_->run(), volume_, music_volume_);
         if (film_->run().over()) finish_scene(filmed_);
         return;
     }

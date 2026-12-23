@@ -1,6 +1,7 @@
 #include "audio/mixer.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace fl {
 
@@ -11,11 +12,17 @@ int Mixer::add(Voice voice) {
     return last_;
 }
 
-int Mixer::play(std::shared_ptr<const Clip> clip, float volume, bool loop) {
+int Mixer::play(std::shared_ptr<const Clip> clip, float volume, bool loop, double from) {
     if (!clip || !clip->frames()) return 0;
     Voice voice;
+    const auto length = static_cast<double>(clip->frames());
+    voice.at = std::max(0.0, from) * clip->rate;
+    if (voice.at >= length) {
+        if (!loop) return 0;
+        voice.at = std::fmod(voice.at, length);
+    }
     voice.clip = std::move(clip);
-    voice.volume = volume;
+    voice.sides = {volume, volume};
     voice.loop = loop;
     return add(std::move(voice));
 }
@@ -24,7 +31,7 @@ int Mixer::open_stream(int rate, int channels, float volume) {
     Voice voice;
     voice.stream.rate = rate;
     voice.stream.channels = channels;
-    voice.volume = volume;
+    voice.sides = {volume, volume};
     return add(std::move(voice));
 }
 
@@ -48,9 +55,14 @@ void Mixer::stop(int voice) {
                   voices_.end());
 }
 
-void Mixer::set_volume(int voice, float volume) {
+void Mixer::set_sides(int voice, float left, float right) {
     const std::lock_guard<std::mutex> guard(lock_);
-    if (Voice* found = find(voice)) found->volume = volume;
+    if (Voice* found = find(voice)) found->sides = {left, right};
+}
+
+size_t Mixer::voices() const {
+    const std::lock_guard<std::mutex> guard(lock_);
+    return voices_.size();
 }
 
 bool Mixer::playing(int voice) const {
@@ -82,7 +94,7 @@ bool Mixer::add_voice(Voice& voice, std::vector<float>& sum) {
             const size_t channel = std::min(side, channels - 1);
             const float a = source.samples[index * channels + channel];
             const float b = source.samples[next * channels + channel];
-            sum[i + side] += (a + (b - a) * part) * voice.volume;
+            sum[i + side] += (a + (b - a) * part) * voice.sides[side];
         }
         voice.at += step;
     }

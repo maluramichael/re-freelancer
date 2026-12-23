@@ -30,6 +30,7 @@ FlightState observe(Voyage& voyage) {
     state.boosting = voyage.thrusting();
     state.guns = voyage.skirmish().take_sounds();
     state.bay = voyage.take_bay_sounds();
+    state.film = voyage.story() && voyage.story()->film();
     state.pictures = voyage.generation();
     state.money = voyage.player().money;
     state.choice = voyage.choice();
@@ -119,6 +120,7 @@ void FlightSound::flight_events(const FlightState& now) {
 }
 
 void FlightSound::base_events(const FlightState& now) {
+    if (now.film || before_.film) return;  // its pictures are no button of the room
     if (now.money < before_.money) play("ui_execute_transaction");
     if (now.money > before_.money) play("ui_receive_money");
     // Another room starts with its own choice.

@@ -27,6 +27,7 @@ public:
     void point(Point share);  // of the picture, 0..1 from the top left
     Step click(Point share);
     const std::string& room() const { return room_; }  // its nickname
+    const Room* room_data() const { return rooms_.room(room_); }
     // Where one stands: a counter in the room ("Trader" on a deck, the original's virtual rooms), or the room itself.
     const std::string& place() const { return counter_.empty() ? room_ : counter_; }
     int chosen() const { return static_cast<int>(chosen_); }

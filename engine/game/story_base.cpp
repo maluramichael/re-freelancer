@@ -112,6 +112,13 @@ bool Story::start_film(size_t at) {
         return false;
     }
     filmed_ = at;
+    if (mixer_) {
+        try {
+            film_sound_ = std::make_unique<SceneSound>(install_, film_->run(), voyage_.visit()->room_data(), *mixer_);
+        } catch (const std::exception& error) {  // a silent scene is still a scene
+            std::printf("scene %s without sound: %s\n", script.c_str(), error.what());
+        }
+    }
     voyage_.pictures_changed();
     return true;
 }
@@ -128,6 +135,7 @@ bool Story::skip_film() {
 // tick; that "relocate_player" is meant like this for all scripts, not only those with a room to start in, is assumed).
 void Story::finish_scene(size_t at) {
     if (film_) {
+        film_sound_.reset();
         film_.reset();
         voyage_.pictures_changed();
     }

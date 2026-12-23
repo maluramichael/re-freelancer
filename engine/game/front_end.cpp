@@ -258,12 +258,18 @@ void FrontEnd::activate() {
         enter(item.leads_to);
 }
 
+void FrontEnd::use_volumes(Voyage& voyage) const {
+    if (voyage.story())
+        voyage.story()->set_volume(static_cast<float>(settings_.sound_volume) / 100.0f,
+                                   static_cast<float>(settings_.music_volume) / 100.0f);
+}
+
 // A new game begins where the story does.
 void FrontEnd::new_game() {
     auto voyage = std::make_unique<Voyage>(install_, names_, german_);
     try {
         voyage->begin_mission("M01a", &mixer_);
-        voyage->story()->set_volume(static_cast<float>(settings_.sound_volume) / 100.0f);
+        use_volumes(*voyage);
     } catch (const std::exception& error) {
         std::printf("no story: %s\n", error.what());
         fly({});
@@ -296,7 +302,7 @@ void FrontEnd::load_game() {
         const PlayerState player = parse_player(read_file(save_file_));
         auto voyage = std::make_unique<Voyage>(install_, names_, german_);
         voyage->load(player, &mixer_);
-        if (voyage->story()) voyage->story()->set_volume(static_cast<float>(settings_.sound_volume) / 100.0f);
+        use_volumes(*voyage);
         start(std::move(voyage));
     } catch (const std::exception& error) {
         std::printf("cannot load %s: %s\n", save_file_.c_str(), error.what());

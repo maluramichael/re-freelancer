@@ -11,6 +11,12 @@
 
 namespace fl {
 
+// A sound that plays now. `event` stays the same as long as it is the same playing.
+struct SceneSounding {
+    const SceneEvent* event = nullptr;
+    const SceneEntity* entity = nullptr;
+};
+
 class SceneRun {
 public:
     // Where a hardpoint or a bone of an entity is, in the entity's own space. false if it has none of that name.
@@ -37,6 +43,9 @@ public:
     // A name the scene does not have gives the origin, and no motions.
     Mat4 world(const std::string& name) const;
     const std::vector<Layer>& layers(const std::string& name) const;  // the motions a person makes now
+    // What sounds now, whether anybody plays it or not: the scene never waits for its sound.
+    const std::vector<SceneSounding>& sounds() const { return sounding_; }
+    SceneLevel level(const std::string& name) const;
 
 private:
     struct Thing {
@@ -44,6 +53,7 @@ private:
         StageCamera camera;                   // its place, and its lens if it is one
         float floor = 0;
         std::vector<Layer> layers;
+        SceneLevel level;
     };
     struct CurvePoint {
         float at, value, in, out;  // the share of the duration, the value and its slopes
@@ -59,6 +69,7 @@ private:
         Mat4 relative;     // who against whom at the start
         StageCamera lens;
         float floor = 0;
+        SceneLevel from, to;
     };
     struct Playing {
         int who = -1;
@@ -72,6 +83,7 @@ private:
     int index_of(const std::string& name) const;  // -1 for none
     Mat4 target(const Running& run) const;
     void begin(const SceneEvent& event);
+    void begin_sound(const SceneEvent& event, int who);
     void begin_motion(const SceneEvent& event, int who);
     double at(const Playing& playing) const;
     void play_motions();
@@ -90,6 +102,7 @@ private:
     std::map<std::string, int> index_;  // lower-case name to things_
     std::vector<Running> running_;
     std::vector<Playing> playing_;
+    std::vector<SceneSounding> sounding_;
     size_t next_ = 0;  // the event that comes next
     long ticks_ = 0;
 };

@@ -22,7 +22,8 @@ struct Room {
     std::vector<std::string> ambient;  // scripts with light and fog
     std::string camera;                // name of a camera in the set
     std::vector<Hotspot> hotspots;
-    std::string animation;  // the motion of the set that runs all the time, lower case
+    std::string music, ambience;  // nicknames of the sounds of the room, "" for none
+    std::string animation;        // the motion of the set that runs all the time, lower case
 };
 
 struct BaseRooms {

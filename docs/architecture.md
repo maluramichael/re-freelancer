@@ -119,6 +119,7 @@ The fleet adds ships with `Skirmish::add`, orders them through `Skirmish::battle
 | `data/room`, `data/stage` | the rooms of a base and the set scene of one: models, lights, camera, markers |
 | `data/people`, `game/cast` | who stands where, put together from body, head and hands, moving as the scripts say |
 | `data/scene_script`, `game/scene_run` | a scene script as a list of events, and playing it: where everything is, which motions run, what the camera sees, tick by tick; knows no pictures |
+| `game/scene_sound` | puts what `scene_run` says is heard into the mixer: voices, effects, music, the sounds of the room |
 | `game/puppet`, `game/scene_view` | one person of body, head and hands in a pose; the people and things of a running scene in the pictures of the room |
 | `game/room_view`, `game/visit` | the picture of a room with its baked light, and the buttons to the other rooms |
 | `data/market`, `game/trade` | what a base buys and sells, and the trader's list |
@@ -136,7 +137,9 @@ The autopilot calls nothing a player cannot: it selects targets and orders goto 
 
 A mission scene that plays by itself runs as a film (`Story::film`): the story steps only the `SceneView`, the room is drawn through the camera of the scene (`RoomView::scene`), with bars above and below to keep the 1.85:1 of the script, and the people of the room whose marker the scene names stay away. The end and a skip (any key, click or cancel after half a second, our choice, so that a held key does not end it) go through the same `finish_scene`, so the mission cannot tell them apart. Films are off unless `Voyage::show_films(true)` is called, which `FrontEnd` does: tests that fly the story pass them over as before. A film is not in the saved state, read back it begins again.
 
-Not there yet: sound, light changes and the scene's own lights (a scene in a room without any other light is passed over), looks (`START_IK`), effects and fades.
+`SceneRun` also keeps which sounds are heard and how loud each one is, by the clock of the scene; `SceneSound` only copies that into the mixer once a tick. So a sound that is missing or does not play never holds a scene up, and skipping stops all voices at once by destroying the `SceneSound`. The music and the ambience of the room are heard only while a scene plays that names them; a room without a scene is still silent.
+
+Not there yet: light changes and the scene's own lights (a scene in a room without any other light is passed over), looks (`START_IK`), effects and fades.
 
 ## Choices
 

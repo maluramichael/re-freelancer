@@ -40,6 +40,9 @@ void take_section(Room& room, const IniSection& section) {
         for (const IniEntry& entry : section.entries) {
             if (same_name(entry.name, "scene")) take_scene(room, entry);
         }
+    } else if (same_name(section.name, "Room_Sound")) {
+        room.music = text_value(section, "music");
+        room.ambience = text_value(section, "ambient");
     } else if (same_name(section.name, "Camera")) {
         room.camera = text_value(section, "name");
     } else if (same_name(section.name, "Hotspot")) {

@@ -31,6 +31,12 @@ struct ScenePathPoint {
     Quat turn;
 };
 
+// How loud a sound is: decibels, 0 or below, and the side. A pan of 20 takes 20 decibels off the left side, one of -20
+// off the right side.
+struct SceneLevel {
+    float attenuation = 0, pan = 0;
+};
+
 struct SceneEntity {
     std::string name;
     std::string template_name;
@@ -41,6 +47,11 @@ struct SceneEntity {
     // A monitor whose cuts are for slow computers: the same scene from cameras that stand still.
     bool still = false;
     std::vector<ScenePathPoint> path;
+    // Of a sound; the template is its nickname.
+    SceneLevel level;
+    bool spatial = false;            // heard from where it is, full up to `near_by`, no quieter beyond `far_off`
+    bool reference = false;          // only named, never heard
+    float near_by = 0, far_off = 0;  // metres
 };
 
 struct SceneEvent {
@@ -48,6 +59,7 @@ struct SceneEvent {
     double duration = 0;
     SceneEventKind kind = SceneEventKind::Other;
     std::vector<std::string> targets;  // entity names
+    bool loops = false;                // of a sound: the file starts over until the duration is up
     ScriptValue props;
 };
 

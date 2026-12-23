@@ -16,6 +16,7 @@
 #include "game/fleet.h"
 #include "game/flight_view.h"
 #include "game/mission.h"
+#include "game/scene_sound.h"
 #include "game/scene_view.h"
 #include "ui/painter.h"
 
@@ -66,7 +67,12 @@ public:
     // How the groups shall feel about the player, as far as the mission said it.
     const std::map<std::string, float>& reputation() const { return reputation_; }
     void set_german(bool german) { german_ = german; }
-    void set_volume(float volume) { volume_ = volume; }  // of the radio, 0..1
+    float music_volume() const { return music_volume_; }
+    // 0..1: of the radio and the scenes, and of the music in the scenes.
+    void set_volume(float sound, float music) {
+        volume_ = sound;
+        music_volume_ = music;
+    }
 
     void take_over(Helm& helm);          // before the flight's tick: the player's formation
     void hear(const SpaceEvent& event);  // after it
@@ -163,7 +169,7 @@ private:
     Install install_;
     const Texts& texts_;
     bool german_ = false;
-    float volume_ = 1;
+    float volume_ = 1, music_volume_ = 1;
     Mixer* mixer_;
     Voices voices_;
     Comm comm_;
@@ -183,7 +189,8 @@ private:
     std::map<std::string, Vec3> wrecks_;  // where ships blew up, by name in lower case
     std::vector<RoomScene> scenes_;
     std::unique_ptr<SceneView> film_;  // not in io(): read back, the scene begins again
-    size_t filmed_ = 0;                // the scene it belongs to
+    std::unique_ptr<SceneSound> film_sound_;
+    size_t filmed_ = 0;  // the scene it belongs to
     std::deque<StoryPopup> popups_;
     int offering_ = -1;  // index of the scene whose offer is open
     std::string objective_, objective_text_;

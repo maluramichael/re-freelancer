@@ -78,6 +78,7 @@ private:
     Scene flight(double seconds, float aspect);
     void new_game();
     void load_game();
+    void use_volumes(Voyage& voyage) const;      // those of the settings, for its story
     void start(std::unique_ptr<Voyage> voyage);  // takes the screen with a flight
     void end_film();
     void advance_film(double seconds);

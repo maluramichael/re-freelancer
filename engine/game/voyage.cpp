@@ -151,7 +151,7 @@ void Voyage::follow_on() {
     }
     auto story = std::make_unique<Story>(*this, install_, texts_, next, story_->mixer());
     story->set_german(german_);
-    story->set_volume(story_->volume());
+    story->set_volume(story_->volume(), story_->music_volume());
     story_->finish();
     story_ = std::move(story);
 }

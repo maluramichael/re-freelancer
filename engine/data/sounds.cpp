@@ -51,7 +51,8 @@ SoundBank::SoundBank(const Install& install) : data_dir_(install.data_dir) {
         const std::string file = text_value(section, "file");
         if (nickname.empty() || file.empty()) return;
         const IniEntry* attenuation = find_entry(section, "attenuation");
-        sounds_.emplace(nickname, SoundDef{file, attenuation ? value_at(*attenuation, 0) : 0.0f});
+        sounds_.emplace(nickname, SoundDef{file, attenuation ? value_at(*attenuation, 0) : 0.0f,
+                                           same_name(text_value(section, "type"), "music")});
     });
 }
 

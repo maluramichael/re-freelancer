@@ -26,7 +26,8 @@ struct FlightState {
     bool cruise_runs = false;  // charged
     bool drifting = false;
     bool boosting = false;
-    int pictures = 0;  // counts up with another room
+    bool film = false;  // a scene plays
+    int pictures = 0;   // counts up with another room
     int money = 0;
     std::array<int, 3> choice{};   // on a base: button, person of the bar, ware of the trader
     std::vector<std::string> bay;  // what the cargo bay made heard since the last look

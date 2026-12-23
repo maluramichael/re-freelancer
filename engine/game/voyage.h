@@ -150,7 +150,7 @@ public:
 private:
     Controls controls() const;
     Trigger trigger() const;
-    void destroyed();  // the player's ship is gone
+    void destroyed();       // the player's ship is gone
     void autosave_point();  // what a loss goes back to
     // The keys of the fight; the repair kits and shield batteries they use leave the hold.
     void fight_key(int code, bool shift);
@@ -237,8 +237,8 @@ private:
     bool offers_made_ = false;
     std::unique_ptr<Job> job_;
     std::string notice_;
-    double notice_until_ = 0, clock_ = 0;  // seconds, on a base as well
-    PlayerState player_;                   // reputation and job stay empty here, see save()
+    double notice_until_ = 0, clock_ = 0;     // seconds, on a base as well
+    PlayerState player_;                      // reputation and job stay empty here, see save()
     std::unique_ptr<PlayerState> autosaved_;  // the player of the last launch or jump
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;

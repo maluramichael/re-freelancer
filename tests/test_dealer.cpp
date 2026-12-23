@@ -119,8 +119,9 @@ RE_TEST(dealer_selling_gives_three_tenths_for_what_was_owned) {
           "a base that does not list it takes it at the plain price");
     player.cargo["gun_a"] = 2;
     constexpr int kFresh = 1;
-    check(fl::sell_gear(player, catalog, gear_offers, {"gun_a", 2}, kFresh) == fl::Refusal::None && player.money == 2280,
-          "the one just bought at the full price, the other at three tenths");
+    check(
+        fl::sell_gear(player, catalog, gear_offers, {"gun_a", 2}, kFresh) == fl::Refusal::None && player.money == 2280,
+        "the one just bought at the full price, the other at three tenths");
 }
 
 RE_TEST(dealer_takes_back_what_was_just_bought) {

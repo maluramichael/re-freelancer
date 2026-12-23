@@ -299,7 +299,8 @@ RE_TEST_DATA(data_scene_in_the_bar_is_heard) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     fl::Mixer mixer;
-    fl::Voyage voyage(install, texts, false);
+    const bool german = false;
+    fl::Voyage voyage(install, texts, german);
     to_the_bar(voyage, &mixer);
     if (!voyage.story()->film()) return;
     std::map<const fl::SceneEvent*, double> begun;
@@ -339,7 +340,8 @@ RE_TEST_DATA(data_scene_without_its_sounds_still_ends) {
                           deaf.data_files.end());
     const fl::Texts texts = fl::load_texts(install);
     fl::Mixer mixer;
-    fl::Voyage voyage(deaf, texts, false);
+    const bool german = false;
+    fl::Voyage voyage(deaf, texts, german);
     to_the_bar(voyage, &mixer);
     if (!voyage.story()->film()) return;
     const double length = voyage.story()->film()->run().script().length;

@@ -95,7 +95,13 @@ void Armory::read_pilots() {
         for (const IniSection& section : parse_ini(read_file(path))) {
             if (same_name(section.name, "Pilot"))
                 pilots_[nickname_of(section)] = {lower(text_value(section, "job_id")),
+                                                 lower(text_value(section, "gun_id")),
                                                  lower(text_value(section, "inherit"))};
+            if (same_name(section.name, "GunBlock"))
+                guns_of_pilots_[nickname_of(section)] = {read_number(section, "gun_fire_burst_interval_time"),
+                                                         read_number(section, "gun_fire_no_burst_interval_time"),
+                                                         read_number(section, "gun_fire_interval_time"),
+                                                         read_number(section, "gun_fire_accuracy_cone_angle")};
             if (!same_name(section.name, "JobBlock")) continue;
             Preferences& prefers = jobs_[nickname_of(section)];
             for (const IniEntry& entry : section.entries)
@@ -105,18 +111,25 @@ void Armory::read_pilots() {
     }
 }
 
-Preferences Armory::preferences(const std::string& pilot) const {
+std::string Armory::pilot_value(const std::string& pilot, std::string PilotData::* field) const {
     std::string at = lower(pilot);
     for (int depth = 0; depth < 8; ++depth) {  // a file that inherits in a circle ends here
         const auto found = pilots_.find(at);
         if (found == pilots_.end()) break;
-        if (!found->second.first.empty()) {
-            const auto job = jobs_.find(found->second.first);
-            return job != jobs_.end() ? job->second : Preferences();
-        }
-        at = found->second.second;
+        if (!(found->second.*field).empty()) return found->second.*field;
+        at = found->second.inherit;
     }
-    return {};
+    return "";
+}
+
+Preferences Armory::preferences(const std::string& pilot) const {
+    const auto job = jobs_.find(pilot_value(pilot, &PilotData::job));
+    return job != jobs_.end() ? job->second : Preferences();
+}
+
+Gunnery Armory::gunnery(const std::string& pilot) const {
+    const auto gun = guns_of_pilots_.find(pilot_value(pilot, &PilotData::gun));
+    return gun != guns_of_pilots_.end() ? gun->second : Gunnery();
 }
 
 void Armory::read_equipment() {

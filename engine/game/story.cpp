@@ -16,7 +16,7 @@ namespace {
 constexpr Vec3 kWingPlace{60, 30, 150};
 constexpr float kPickUp = 150;  // how close the ship has to come to loot to take it
 // Of the saved state; a new one whenever an io() list changes, older saves then go on from their trigger alone.
-constexpr std::uint32_t kStateVersion = 3;
+constexpr std::uint32_t kStateVersion = 4;
 
 // The fuses Freelancer.ini lists that end with the ship blowing up, and after how long.
 std::map<std::string, double> load_death_fuses(const Install& install) {

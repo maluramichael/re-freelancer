@@ -81,6 +81,7 @@ int Skirmish::add(const std::string& arch, const std::string& loadout, int side,
 
 void Skirmish::set_pilot(int id, const std::string& pilot) {
     battle().set_preferences(id, armory_->preferences(pilot));
+    battle().set_gunnery(id, armory_->gunnery(pilot));
 }
 
 void Skirmish::refit(const std::string& arch, std::vector<Mounted> mounted, std::map<std::string, int> hold) {
@@ -108,6 +109,7 @@ void Skirmish::ensure(const Space& space) {
     player_ = fitted_ ? battle_->add(armory_->fitted(ship_, mounted_, hold_), kPlayerSide, space.ship())
                       : add(ship_, loadout_, kPlayerSide, space.ship());
     battle_->fly_outside(player_);
+    battle_->set_player(player_);
 }
 
 void Skirmish::join(const Space& space) {
@@ -338,8 +340,8 @@ void Skirmish::press(int code, bool shift) {
     if (code == 'B') grab_ = shift ? 1 : 2;
     if (code == 'E') launches_.mine = true;
     if (code == 'C') launches_.counter = true;
-    if (code == 'G' && battle_) battle_->use_repair_kit(player_);
-    if (code == 'F' && battle_) battle_->use_battery(player_);
+    if (code == 'G' && battle_) battle_->use_repair_kits(player_);
+    if (code == 'F' && battle_) battle_->use_batteries(player_);
 }
 
 void Skirmish::draw(Scene& scene, const Mat4* hull, Vec3 aim) {

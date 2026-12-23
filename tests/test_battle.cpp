@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -184,19 +185,26 @@ RE_TEST(battle_shield_comes_back_and_weapons_differ) {
     check(std::fabs(soft.find(other)->shield - 45) < 0.5f, "the modifier of weapon against shield");
 }
 
+// One press fills up, as in the original: as many as are needed, none for less than a twentieth of one.
 RE_TEST(battle_repair_kits_and_shield_batteries) {
     fl::ShipSpec spec = duelist();
-    spec.repairs = spec.batteries = 1;
-    spec.repair_hull = 60;
+    spec.repairs = 3;
+    spec.batteries = 1;
+    spec.repair_hull = 30;
     spec.battery_shield = 30;
     fl::Battle battle;
     const int own = battle.add(spec, 0, at({0, 0, 0}));
-    check(!battle.use_repair_kit(own) && !battle.use_battery(own), "a whole ship keeps its kits");
-    battle.heal(own, -0.8f);
-    check(battle.use_repair_kit(own) && battle.find(own)->hull == 80, "a kit mends the hull");
-    check(!battle.use_repair_kit(own), "and is then gone");
+    const auto hull = [&] { return battle.find(own)->hull; };
+    check(!battle.use_repair_kits(own) && !battle.use_batteries(own), "a whole ship keeps its kits");
+    battle.heal(own, -0.5f);
+    check(battle.use_repair_kits(own) && hull() == 100 && battle.find(own)->repairs == 1, "two kits for half the hull");
+    battle.heal(own, -0.01f);
+    check(!battle.use_repair_kits(own) && battle.find(own)->repairs == 1, "none for a scratch");
+    battle.heal(own, -0.79f);
+    check(battle.use_repair_kits(own) && std::fabs(hull() - 50) < 0.01f, "the last one is not enough");
+    check(!battle.use_repair_kits(own), "and is then gone");
     battle.restore(own);
-    check(battle.find(own)->repairs == 1 && battle.find(own)->batteries == 1, "a ship made whole has them again");
+    check(battle.find(own)->repairs == 3 && battle.find(own)->batteries == 1, "a ship made whole has them again");
 }
 
 RE_TEST(battle_guns_need_energy_and_aim_within_their_cone) {
@@ -277,26 +285,60 @@ RE_TEST(pilots_fight_to_the_end_the_same_every_time) {
     check(ends[0] == ends[1] && lasted[0] == lasted[1], "a fight runs the same every time");
 }
 
-// PlayerEnemyClamp of the missions: of those who go for a ship only the nearest ones fire.
-RE_TEST(battle_limits_how_many_fire_at_one_ship) {
+// A [GunBlock] decides how often a computer pilot hits: its burst, its shot interval and its accuracy cone.
+RE_TEST(battle_pilots_shoot_by_their_gunnery) {
+    enum class Against { Player, Ship };
+    const auto hits = [](const fl::Gunnery& gunnery, int& fired, Against against = Against::Player) {
+        fl::ShipSpec sturdy = duelist();
+        sturdy.hull = 1000000;
+        fl::Battle battle;
+        const int shooter = battle.add(sturdy, 0, at({0, 0, 0}));
+        const int target = battle.add(sturdy, 1, at({0, 0, -400}));
+        battle.fly_outside(target);
+        if (against == Against::Player) battle.set_player(target);
+        battle.set_gunnery(shooter, gunnery);
+        battle.attack(shooter, target);
+        const std::vector<fl::BattleEvent> events = run(battle, 8);
+        fired = count(events, fl::BattleEvent::Type::Fired);
+        return count(events, fl::BattleEvent::Type::Hit);
+    };
+    int fired = 0, fired_wide = 0, fired_slow = 0;
+    const int exact = hits({8, 0, 0, 0}, fired);
+    const int wide = hits({8, 0, 0, 20}, fired_wide);
+    const int slow = hits({8, 0, 1, 0}, fired_slow);
+    check(exact > 20 && wide * 3 < exact, "a wide cone misses most shots");
+    check(fired_slow <= 9 && fired > 2 * fired_slow && slow > 0, "a shot interval slows the gun down");
+    int fired_npc = 0;
+    check(hits({8, 0, 0, 20}, fired_npc, Against::Ship) > wide, "a ship that is not the player is shot at as before");
+}
+
+// PlayerEnemyClamp of the missions: how many go for the player while there is somebody else to go for.
+RE_TEST(battle_clamps_how_many_go_for_the_player) {
+    fl::ShipSpec sturdy = duelist();
+    sturdy.hull = 1000000;
     fl::Battle battle;
-    const int target = battle.add(duelist(), 0, at({0, 0, 0}));
-    battle.fly_outside(target);
-    const int nearby = battle.add(duelist(), 1, at({0, 0, 250}));
-    const int distant = battle.add(duelist(), 1, at({0, 0, 350}));
-    battle.attack(nearby, target);
-    battle.attack(distant, target);
-    battle.limit_attackers(target, 0);
-    check(count(run(battle, 2), fl::BattleEvent::Type::Fired) == 0, "none may fire");
-    battle.limit_attackers(target, 1);
-    int by_near = 0, by_far = 0;
-    for (const fl::BattleEvent& event : run(battle, 2)) {
-        if (event.type != fl::BattleEvent::Type::Fired) continue;
-        (event.ship == nearby ? by_near : by_far) += 1;
-    }
-    check(by_near + by_far > 0, "one fires");
-    check(by_near == 0 || by_far == 0 || battle.find(distant)->ship.position.z < battle.find(nearby)->ship.position.z,
-          "only the nearer one fires");
+    const int player = battle.add(sturdy, 0, at({0, 0, 0}));
+    battle.fly_outside(player);
+    battle.set_player(player);
+    const int hunters[] = {battle.add(sturdy, 1, at({-60, 0, 400})), battle.add(sturdy, 1, at({0, 0, 400})),
+                           battle.add(sturdy, 1, at({60, 0, 400})), battle.add(sturdy, 1, at({120, 0, 400}))};
+    const auto after_player = [&] {
+        int count = 0;
+        for (const int id : hunters) count += battle.find(id)->orders.other == player;
+        return count;
+    };
+    for (const int id : hunters) battle.attack(id, player);
+    std::set<int> fired;
+    for (const fl::BattleEvent& event : run(battle, 6))
+        if (event.type == fl::BattleEvent::Type::Fired) fired.insert(event.ship);
+    check(after_player() == 4 && fired.size() == 4, "all of them fire when there is nobody else");
+    const int friendly = battle.add(sturdy, 0, at({0, 0, 900}));
+    battle.fly_outside(friendly);
+    run(battle, 1.5);
+    check(after_player() == fl::kUsualAttackers, "two stay when there is a friend, the others go for that one");
+    battle.clamp_attackers(player, 0);
+    run(battle, 1.5);
+    check(after_player() == 0, "with 0 nobody goes for the player");
 }
 
 RE_TEST_DATA(data_ships_of_a_fight) {

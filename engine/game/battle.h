@@ -40,8 +40,10 @@ struct Fighter {
     int repairs = 0, batteries = 0;   // left of the repair kits and shield batteries
     std::map<std::string, int> ammo;  // missiles, mines and countermeasures left, by the nickname of the ammunition
     bool external = false;            // the caller flies it and pulls its trigger
+    bool player = false;              // the pilot data of who shoots at it applies
     Orders orders;
     Preferences prefers;        // of a computer pilot the data names
+    Gunnery gunnery;            // how a computer pilot shoots
     Helm helm;                  // of the last tick, or what the caller set
     bool breaking = false;      // of the attack run
     std::vector<double> ready;  // per gun, when it can fire again
@@ -79,6 +81,9 @@ int ammo_left(const Fighter& ship, Weapon kind);
 // What a pilot sees when `own` attacks `target`.
 Engagement engagement_of(const Fighter& own, const Fighter& target);
 
+// The clamp until a mission sets another, as in the original.
+constexpr int kUsualAttackers = 2;
+
 class Battle {
 public:
     explicit Battle(DamageRules rules = {}) : rules_(std::move(rules)) {}
@@ -97,16 +102,18 @@ public:
     void idle(int id);
 
     void set_preferences(int id, const Preferences& prefers);
+    void set_gunnery(int id, const Gunnery& gunnery);
 
     // For a ship somebody else flies: the battle then only shoots for it and takes its damage.
     void fly_outside(int id);
+    void set_player(int id);  // the pilots' gunnery counts against it, and the clamp of attackers
     void fly_inside(int id);  // the battle flies it again
     void set_state(int id, const ShipState& state);
     void set_trigger(int id, const Trigger& trigger);
     void protect(int id, float floor, bool player_passes = false);  // see Fighter; floor 1: no hull damage
-    // At most `most` computer pilots fire at `id` at once, the nearest ones; the others that go for it hold their
-    // fire. Below 0: no limit.
-    void limit_attackers(int id, int most);
+    // While more than `most` computer pilots go for `id`, the others turn to somebody else in reach. They look once a
+    // second; without anybody else they stay, and all of them fire.
+    void clamp_attackers(int id, int most);
     // How `of` sees `toward`, whatever their sides say.
     void set_hostile(int of, int toward, bool hostile);
     // A cloaked ship is nobody's enemy, has none, is not drawn and cannot be hit. One with a cloaking device starts so:
@@ -115,10 +122,10 @@ public:
     void set_cloaked(int id, bool cloaked);
     void set_hull(int id, float hull);  // a full hull of this strength
     void heal(int id, float share);     // of the full hull, may be negative; never below a sliver
-    // What a player does with a key. false if there is nothing left or nothing to mend.
-    bool use_repair_kit(int id);
-    bool use_battery(int id);  // also brings a fallen shield back (assumed)
-    void restore(int id);      // hull, shield and energy full, kits refilled, alive again
+    // What a player does with a key: uses as many as it takes to fill up. false if none is left or needed.
+    bool use_repair_kits(int id);
+    bool use_batteries(int id);  // also brings a fallen shield back
+    void restore(int id);        // hull, shield and energy full, kits refilled, alive again
 
     void step();          // one tick of kTick
     void io(Archive& a);  // all but the rules, written or read back
@@ -142,7 +149,9 @@ private:
     // The nearest enemy of this type ("" or "anything": any) within `reach`.
     int nearest_of(int id, const std::string& type, float reach) const;
     Helm fight(int id, Fighter& own) const;
-    bool crowded_out(int id, const Fighter& own) const;  // enough nearer ones are after its target already
+    void open_fire(Trigger& trigger, const Fighter& own, const Fighter& target, int id) const;
+    void spread(Trigger& trigger, const Fighter& own, const Fighter& target, int id) const;
+    int choose_again(int id, const Fighter& own) const;  // clamp_attackers: whom it goes for from now on
     void shoot(int id, Fighter& own);
     void launch(int id, Fighter& own, size_t mount);
     void move_shots();
@@ -167,7 +176,7 @@ private:
     std::vector<Shot> shots_;
     std::vector<BattleEvent> events_;
     int next_id_ = 1, next_shot_ = 1;
-    int limited_ = 0, most_ = -1;  // limit_attackers
+    int clamped_ = 0, most_ = kUsualAttackers;  // clamp_attackers
     long long ticks_ = 0;
 };
 

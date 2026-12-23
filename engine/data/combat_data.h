@@ -74,6 +74,14 @@ const GunArch* main_gun(const ShipSpec& spec);
 // (DATA/MISSIONS/pilots_*.ini), in the order of the file: ship type (lower case) and how far it may be.
 using Preferences = std::vector<std::pair<std::string, float>>;
 
+// How a computer pilot shoots at the player, from the [GunBlock] its [Pilot] names (gun_id, same files). The defaults
+// are for a ship without one.
+struct Gunnery {
+    double burst = 1.2, pause = 1.2;  // seconds: fire this long, then hold
+    float interval = 0;               // seconds between two shots of a gun, 0: as fast as the gun can
+    float cone = -1;                  // degrees a shot may miss the aim point by, below 0: not given
+};
+
 // What is the same for every fight.
 struct DamageRules {
     float hull_to_shield = 0.5f;  // share of the hull damage a shield takes from a gun without energy damage
@@ -97,6 +105,7 @@ public:
     const DamageRules& rules() const { return rules_; }
     // Of a [Pilot] nickname, following `inherit`; empty for an unknown one.
     Preferences preferences(const std::string& pilot) const;
+    Gunnery gunnery(const std::string& pilot) const;  // the defaults for an unknown one
     // What a solar (base, platform) takes in a fight: its hull and the shape for the shots. It has no guns and no
     // flight. ponytail: the platforms' guns come with the loadouts when somebody needs them. false for one that cannot
     // be shot. Of the loadout (may be empty) only the cloaking device counts.
@@ -123,6 +132,11 @@ private:
     void read_ships();
     void read_rules();
     void read_pilots();
+    struct PilotData {
+        std::string job, gun, inherit;  // lower case
+    };
+    // The value of this [Pilot] or of the one it inherits from, "" for none.
+    std::string pilot_value(const std::string& pilot, std::string PilotData::* field) const;
     void fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const;
     void carry(ShipSpec& spec, const Fitting& fitting) const;
     std::shared_ptr<const std::vector<Solid>> hulls_beside(const std::string& model_path) const;
@@ -143,8 +157,9 @@ private:
     mutable std::map<std::string, std::shared_ptr<const std::vector<Solid>>> hulls_;  // by the path of the model
     std::map<std::string, std::string> explosions_;                                   // nickname to [Effect] name
     std::map<std::string, ShipSpec> specs_;                                           // by "arch/loadout"
-    std::map<std::string, std::pair<std::string, std::string>> pilots_;  // job and inherit of a [Pilot], lower case
-    std::map<std::string, Preferences> jobs_;                            // of a [JobBlock]
+    std::map<std::string, PilotData> pilots_;        // of a [Pilot], by its lower case nickname
+    std::map<std::string, Preferences> jobs_;        // of a [JobBlock]
+    std::map<std::string, Gunnery> guns_of_pilots_;  // of a [GunBlock]
     DamageRules rules_;
 };
 

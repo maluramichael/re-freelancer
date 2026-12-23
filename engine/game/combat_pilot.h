@@ -14,7 +14,8 @@ struct Trigger {
     // One launch per press, each from every mount of its kind that is ready: missiles, torpedoes, mines,
     // countermeasures.
     bool missile = false, torpedo = false, mine = false, counter = false;
-    int target = 0;  // the ship a missile is locked on, 0: the nearest enemy in front
+    int target = 0;      // the ship a missile is locked on, 0: the nearest enemy in front
+    float interval = 0;  // of a computer pilot: seconds between two shots of a gun, 0: as fast as the gun can
 };
 
 struct Helm {

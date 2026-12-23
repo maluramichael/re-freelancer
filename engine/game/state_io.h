@@ -80,9 +80,13 @@ inline void io(Archive& a, ShipSpec& v) {
     a(v.repairs, v.batteries, v.repair_hull, v.battery_shield, v.ammo, v.fitted, v.cargo, v.level, v.tractor_range);
     a(v.cloak);
 }
+inline void io(Archive& a, Gunnery& v) {
+    a(v.burst, v.pause, v.interval, v.cone);
+}
 inline void io(Archive& a, Fighter& v) {
     a(v.spec, v.side, v.ship, v.hull, v.shield, v.energy, v.shield_down, v.alive, v.cloaked, v.floor, v.player_passes);
-    a(v.repairs, v.batteries, v.ammo, v.external, v.orders, v.prefers, v.helm, v.breaking, v.ready);
+    a(v.repairs, v.batteries, v.ammo, v.external, v.orders, v.prefers, v.helm, v.breaking, v.ready, v.player,
+      v.gunnery);
 }
 inline void io(Archive& a, Shot& v) {
     a(v.id, v.owner, v.mount, v.kind, v.gun, v.target, v.decoy, v.position, v.velocity, v.age, v.lifetime);

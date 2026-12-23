@@ -412,8 +412,8 @@ bool Story::act(const MissionAct& act) {
         case MissionActKind::LaneRaids:
         case MissionActKind::Debug:
             return true;
-        case MissionActKind::EnemyClamp:  // two numbers, the second taken as the most at once (assumed)
-            fleet_.limit_attackers(static_cast<int>(number_arg(act, 1)));
+        case MissionActKind::EnemyClamp:  // the first of the two numbers is not used, see Battle::choose_again
+            fleet_.clamp_attackers(static_cast<int>(number_arg(act, 1)));
             return true;
         default:
             return player_act(act);

@@ -56,5 +56,9 @@ How the original does something is looked up in a private Ghidra repository, `re
 | `LODranges` of a ship, solar or piece of equipment replaces the switch distances of the model, level by level; `[lod]` sections after a gun name single parts | `freelancer.exe` `0x00402310`, `0x004023f0`, `0x00401ed0` | read from the code |
 | A level is drawn up to its distance, in view depth times the tangent of half the horizontal field of view; past the last one the part is not drawn | `rendcomp.dll` `0x06c32a80`, `0x06c32040`; `freelancer.exe` `0x00401ed0` (factor tan 35 degrees) | read from the code |
 | The depth is taken at the middle of the part's surface; a zoom keeps the finer levels longer, a wider picture changes nothing | | assumption |
+| One press of the repair key fills the hull: the client asks for the whole stack, the server uses `missing hull / hull of one kit`, one more if the rest is above 0.05 of a kit, at most what is there | `freelancer.exe` `0x004dc775`; `server.dll` `0x06ce7210`, `0x06ce7350` | read from the code |
+| The battery key does the same for the shield, and a fallen shield is back at once (its rebuild time is cleared) | `freelancer.exe` `0x004dc7e4`; `server.dll` `0x06ce7630`; `common.dll` `0x0629caa0` | read from the code |
+| Who attacks the player: a pilot chooses its target anew every second (`0x063a0348`), among the enemies of the first kind on its list that has any in reach; the player counts as fighter and freighter | `common.dll` `0x062d2b10`, `0x062ed780`, `0x062ee600` | read from the code |
+| `Act_PlayerEnemyClamp = a, b`: with fewer than `a` pilots after the player the choice falls on the player, with more than `b` on somebody else if there is anybody; both are 2 until a mission sets them. Nobody holds fire because of it | `common.dll` `0x062ee5e0`, `0x062ee600`, values at `0x063ec754`, `0x063ec758` | read from the code |
 
 The formats behind these are described in [formate.md](formate.md).

@@ -8,10 +8,37 @@
 namespace fl {
 namespace {
 
-// What keeps a computer pilot from never missing. ponytail: one skill for all; the [GunBlock] of the pilot files
-// (burst, shot interval, accuracy cone) when ships must differ, tried in FRL-5259: the story fights got too hard.
-constexpr double kBurst = 1.2, kPause = 1.2;  // fire this long, then hold
-constexpr float kWobble = 1.0f;               // aim error in radii of the target
+// Aim error of a pilot whose data gives no cone, in radii of the target.
+constexpr float kWobble = 1.0f;
+
+constexpr int kChoicePause = 60;  // ticks: a pilot looks once a second whether to go for somebody else
+
+// Stands for one shooter in one tick, the same on every run, so that a fight stays repeatable.
+std::uint32_t seed_of(long long tick, int id) {
+    return static_cast<std::uint32_t>(tick) * 0x9E3779B1u + static_cast<std::uint32_t>(id) * 0x85EBCA77u;
+}
+
+// The `which`th number in 0..1 of a seed.
+float chance(std::uint32_t seed, int which) {
+    std::uint32_t x = seed + static_cast<std::uint32_t>(which) * 0xC2B2AE3Du;
+    x = (x ^ (x >> 16)) * 0x7FEB352Du;
+    x = (x ^ (x >> 15)) * 0x846CA68Bu;
+    return static_cast<float>((x ^ (x >> 16)) >> 8) / 16777216.0f;
+}
+
+// Turns the aim point away from the gunner's line of sight by up to `cone` degrees, spread evenly over the cone.
+// ponytail: gun_fire_accuracy_power and _npc are not read, what they shape is not known (Librelancer ignores them too).
+Vec3 scattered(Vec3 from, Vec3 aim, float cone, std::uint32_t seed) {
+    const Vec3 way = aim - from;
+    const float distance = length(way);
+    if (distance < 1) return aim;
+    const Vec3 ahead = way * (1 / distance);
+    const Vec3 side = normalize(cross(ahead, std::fabs(ahead.y) < 0.9f ? Vec3{0, 1, 0} : Vec3{1, 0, 0}));
+    const Vec3 up = cross(side, ahead);
+    const float off = distance * std::tan(cone * 0.0174533f) * std::sqrt(chance(seed, 0));
+    const float turn = 6.2831853f * chance(seed, 1);
+    return aim + (side * std::cos(turn) + up * std::sin(turn)) * off;
+}
 
 Vec3 muzzle_of(const Fighter& own, size_t mount) {
     return own.ship.position + transform_direction(own.ship.rotation, own.spec.guns[mount].muzzle);
@@ -60,6 +87,20 @@ bool wants(const Trigger& trigger, Weapon kind) {
             return trigger.counter;
     }
     return false;
+}
+
+// Uses as many of `stock` as it takes to bring `value` to `full`, each worth `each`. For a rest of less than a
+// twentieth of one no further one is used, as in the original (docs/original.md).
+bool fill_up(float& value, float full, float each, int& stock) {
+    if (each <= 0 || value >= full) return false;
+    const float missing = (full - value) / each;
+    int used = static_cast<int>(missing);
+    if (missing - static_cast<float>(used) > 0.05f) ++used;
+    used = std::min(used, stock);
+    if (used <= 0) return false;
+    stock -= used;
+    value = std::min(full, value + static_cast<float>(used) * each);
+    return true;
 }
 
 void recharge(Fighter& own) {
@@ -113,7 +154,8 @@ void Battle::clear() {
     views_.clear();
     shots_.clear();
     events_.clear();
-    most_ = -1;
+    clamped_ = 0;
+    most_ = kUsualAttackers;
 }
 
 void Battle::clear_shots() {
@@ -159,6 +201,13 @@ void Battle::go_to(int id, Vec3 point) {
     order(id, {Task::Goto, 0, point});
 }
 
+void Battle::set_player(int id) {
+    if (Fighter* own = fighter(id)) {
+        own->player = true;
+        clamped_ = id;
+    }
+}
+
 void Battle::fly_inside(int id) {
     if (Fighter* own = fighter(id)) own->external = false;
 }
@@ -194,24 +243,37 @@ void Battle::protect(int id, float floor, bool player_passes) {
     }
 }
 
-void Battle::limit_attackers(int id, int most) {
-    limited_ = id;
+void Battle::set_gunnery(int id, const Gunnery& gunnery) {
+    if (Fighter* own = fighter(id)) own->gunnery = gunnery;
+}
+
+void Battle::clamp_attackers(int id, int most) {
+    clamped_ = id;
     most_ = most;
 }
 
-bool Battle::crowded_out(int id, const Fighter& own) const {
-    if (most_ < 0 || own.orders.other != limited_) return false;
-    const Vec3 at = find(limited_)->ship.position;
-    const float far = length(own.ship.position - at);
-    int closer = 0;
-    for (const auto& entry : fighters_) {
-        const Fighter& other = entry.second;
-        if (entry.first == id || !other.alive || other.external) continue;
-        if (other.orders.task != Task::Attack || other.orders.other != limited_) continue;
-        const float there = length(other.ship.position - at);
-        if (there < far || (there == far && entry.first < id)) ++closer;
+// The second number of the original's clamp (docs/original.md, "Who attacks the player"): one attacker too many goes
+// for anybody else in reach of its list. ponytail: the first number (below it they all turn to the player) and the
+// order of ship kinds are left out: with them M05, M07 and M08 cannot be flown with the starting ship
+// (docs/formate.md).
+int Battle::choose_again(int id, const Fighter& own) const {
+    if (own.orders.other != clamped_ || id == clamped_) return own.orders.other;
+    const auto after_it = std::count_if(fighters_.begin(), fighters_.end(), [this](const auto& entry) {
+        const Fighter& ship = entry.second;
+        return ship.alive && !ship.external && ship.orders.task == Task::Attack && ship.orders.other == clamped_;
+    });
+    if (after_it <= most_) return clamped_;
+    float reach = own.prefers.empty() ? std::numeric_limits<float>::max() : 0;
+    for (const auto& wanted : own.prefers) reach = std::max(reach, wanted.second);
+    std::vector<int> others;
+    for (const auto& [other, ship] : fighters_) {
+        if (other == clamped_ || !ship.alive || !hostile(id, other)) continue;
+        if (big(ship.spec) || ship.spec.type == "transport") continue;
+        if (length(ship.ship.position - own.ship.position) <= reach) others.push_back(other);
     }
-    return closer >= most_;
+    if (others.empty()) return clamped_;
+    const float any = chance(seed_of(ticks_, id), 2) * static_cast<float>(others.size());
+    return others[std::min(others.size() - 1, static_cast<size_t>(any))];
 }
 
 void Battle::set_hostile(int of, int toward, bool hostile) {
@@ -232,19 +294,16 @@ void Battle::heal(int id, float share) {
     own->hull = std::max(own->spec.hull * 0.01f, std::min(own->spec.hull, own->hull + share * own->spec.hull));
 }
 
-bool Battle::use_repair_kit(int id) {
+bool Battle::use_repair_kits(int id) {
     Fighter* own = fighter(id);
-    if (!own || !own->alive || own->repairs <= 0 || own->hull >= own->spec.hull) return false;
-    --own->repairs;
-    own->hull = std::min(own->spec.hull, own->hull + own->spec.repair_hull);
-    return true;
+    if (!own || !own->alive) return false;
+    return fill_up(own->hull, own->spec.hull, own->spec.repair_hull, own->repairs);
 }
 
-bool Battle::use_battery(int id) {
+bool Battle::use_batteries(int id) {
     Fighter* own = fighter(id);
-    if (!own || !own->alive || own->batteries <= 0 || own->shield >= own->spec.shield.capacity) return false;
-    --own->batteries;
-    own->shield = std::min(own->spec.shield.capacity, own->shield + own->spec.battery_shield);
+    if (!own || !own->alive) return false;
+    if (!fill_up(own->shield, own->spec.shield.capacity, own->spec.battery_shield, own->batteries)) return false;
     own->shield_down = 0;
     return true;
 }
@@ -296,6 +355,35 @@ std::vector<BattleEvent> Battle::take_events() {
     return events;
 }
 
+// The pilot data counts against the player only: computer ships among themselves shoot as before, else the allies of
+// M05, M06 and M08 no longer win their part. How the original tells them apart (accuracy_power_npc) is not known.
+static Gunnery gunnery_against(const Fighter& own, const Fighter& target) {
+    return target.player ? own.gunnery : Gunnery();
+}
+
+// Holds the trigger to the bursts of the pilot.
+// ponytail: the *_variance_percent values are not read, the phase offset keeps the ships out of step.
+void Battle::open_fire(Trigger& trigger, const Fighter& own, const Fighter& target, int id) const {
+    const Gunnery gunnery = gunnery_against(own, target);
+    const double cycle = gunnery.burst + gunnery.pause;
+    trigger.interval = gunnery.interval;
+    trigger.fire = trigger.fire && (cycle <= 0 || std::fmod(time() + id * 0.7, cycle) < gunnery.burst);
+}
+
+// Makes the aim as bad as the pilot's.
+void Battle::spread(Trigger& trigger, const Fighter& own, const Fighter& target, int id) const {
+    const float cone = gunnery_against(own, target).cone;
+    if (cone >= 0) {
+        trigger.aim = scattered(own.ship.position, trigger.aim, cone, seed_of(ticks_, id));
+        return;
+    }
+    const double phase = time() + id * 0.7;
+    trigger.aim =
+        trigger.aim + Vec3{static_cast<float>(std::sin(phase * 2.3)), static_cast<float>(std::sin(phase * 3.1)),
+                           static_cast<float>(std::cos(phase * 1.7))} *
+                          (target.spec.radius * kWobble);
+}
+
 Helm Battle::fight(int id, Fighter& own) const {
     const Fighter* target = find(own.orders.other);
     if (!target || !target->alive || target->cloaked || own.cloaked) {
@@ -307,21 +395,20 @@ Helm Battle::fight(int id, Fighter& own) const {
         own.orders = {};
         return {};
     }
+    if ((ticks_ + id) % kChoicePause == 0) {
+        const int next = choose_again(id, own);
+        if (next != own.orders.other && find(next)) {
+            own.orders.other = next;
+            own.breaking = false;
+            target = find(next);
+        }
+    }
     AttackRun run = attack_run(engagement_of(own, *target));
     own.breaking = run.breaking;
 
-    const double phase = time() + id * 0.7;
-    run.helm.trigger.fire = run.helm.trigger.fire && std::fmod(phase, kBurst + kPause) < kBurst;
-    const float reach = target->spec.radius * kWobble;
+    open_fire(run.helm.trigger, own, *target, id);
     order_launches(id, own, run.helm.trigger);
-    if (crowded_out(id, own)) {
-        run.helm.trigger.fire = run.helm.trigger.missile = run.helm.trigger.torpedo = false;
-        run.helm.trigger.mine = false;  // countermeasures stay: they only defend
-    }
-    run.helm.trigger.aim = run.helm.trigger.aim + Vec3{static_cast<float>(std::sin(phase * 2.3)),
-                                                       static_cast<float>(std::sin(phase * 3.1)),
-                                                       static_cast<float>(std::cos(phase * 1.7))} *
-                                                      reach;
+    spread(run.helm.trigger, own, *target, id);
     return run.helm;
 }
 
@@ -420,7 +507,8 @@ void Battle::shoot(int id, Fighter& own) {
         const bool launcher = gun.kind != Weapon::Gun;
         if (!wants(own.helm.trigger, gun.kind) || (gun.needs_ammo && !launcher) || now < own.ready[i] - 1e-6) continue;
         // Counted from the last time it was ready, so that the rate holds although shots leave on ticks.
-        own.ready[i] = std::max(own.ready[i], now - kTick) + gun.refire_delay;
+        const double wait = launcher ? gun.refire_delay : std::max<double>(gun.refire_delay, own.helm.trigger.interval);
+        own.ready[i] = std::max(own.ready[i], now - kTick) + wait;
         int* left = launcher ? &own.ammo[gun.ammo] : nullptr;
         if (own.energy < gun.power_usage || (left && *left <= 0)) {
             events_.push_back({BattleEvent::Type::Empty, id, 0, muzzle_of(own, i), own.spec.guns[i].weapon, "", false});
@@ -517,7 +605,7 @@ void Battle::shape_all(const std::function<void(ShipSpec&)>& shape) {
 }
 
 void Battle::io(Archive& a) {
-    a(fighters_, views_, shots_, events_, next_id_, next_shot_, limited_, most_, ticks_);
+    a(fighters_, views_, shots_, events_, next_id_, next_shot_, clamped_, most_, ticks_);
 }
 
 }  // namespace fl

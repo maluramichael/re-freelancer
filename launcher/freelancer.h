@@ -11,7 +11,7 @@
 namespace fl::launcher {
 
 re::launcher::Info info();
-// Colours, our own icon and our own picture: nothing of the game is in it.
+// Colours, our own icon and a screenshot of a trade lane.
 re::launcher::ui::Theme theme();
 
 // The box, storing keys under the names of freelancer.ini.

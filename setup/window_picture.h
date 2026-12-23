@@ -1,4 +1,4 @@
-// The test switch -shot of the launcher and the setup.
+// The test switch -shot of the setup.
 #pragma once
 #include <windows.h>
 

@@ -4,6 +4,10 @@
 
 Fetched at build time, https://github.com/maluramichael/anvil, Apache-2.0.
 
+## Archivo and stb_truetype
+
+Part of anvil, embedded in the launcher. Archivo (https://github.com/Omnibus-Type/Archivo), SIL Open Font License 1.1, text in `NOTICE`. stb_truetype (https://github.com/nothings/stb), public domain.
+
 ## SDL2
 
 Only in the macOS build, as the library installed by Homebrew, https://www.libsdl.org, zlib license. Not part of this repository.

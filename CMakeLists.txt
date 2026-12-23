@@ -34,7 +34,7 @@ endif()
 # Shared code of the rebuilds: anvil (https://github.com/maluramichael/anvil), always on a fixed tag.
 # Raise it with: uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "pwsh -File tools/build.ps1"
 include(FetchContent)
-FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.3.0)
+FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.8.7)
 set(ANVIL_BUILD_TESTS OFF)
 if(NOT WIN32)
   set(ANVIL_SDL ON)

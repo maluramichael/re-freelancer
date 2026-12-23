@@ -1,7 +1,18 @@
-if(WIN32)
-  add_executable(freelancer_launcher WIN32 launcher.cpp window_picture.cpp window_picture.h launcher.rc)
-  set_target_properties(freelancer_launcher PROPERTIES OUTPUT_NAME re-freelancer-launcher)
-  target_link_libraries(freelancer_launcher PRIVATE freelancer_engine user32 gdi32)
-  # Subsystem version 5.01 for XP.
-  set_target_properties(freelancer_launcher PROPERTIES LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01")
+if(NOT WIN32)
+  return()  # no launcher there yet
 endif()
+
+# What the launcher adds to the one of anvil, as a library so that tests have it.
+add_library(freelancer_launcher_model STATIC freelancer.cpp freelancer.h ${CMAKE_SOURCE_DIR}/setup/game_check.cpp)
+target_include_directories(freelancer_launcher_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+  PRIVATE ${CMAKE_SOURCE_DIR}/setup)
+target_compile_definitions(freelancer_launcher_model PRIVATE FREELANCER_VERSION="${FREELANCER_VERSION}")
+target_link_libraries(freelancer_launcher_model PUBLIC anvil::launcher_ui freelancer_engine)
+anvil_embed(freelancer_launcher_model freelancer_title art/title.png)
+anvil_embed(freelancer_launcher_model freelancer_icon art/icon.png)
+
+add_executable(freelancer_launcher WIN32 main.cpp launcher.rc)
+set_target_properties(freelancer_launcher PROPERTIES OUTPUT_NAME re-freelancer-launcher)
+target_link_libraries(freelancer_launcher PRIVATE freelancer_launcher_model)
+# Subsystem version 5.01 for XP.
+set_target_properties(freelancer_launcher PROPERTIES LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01")

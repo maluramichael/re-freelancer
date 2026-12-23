@@ -61,7 +61,9 @@ pwsh -File tools/build.ps1 -Game "<game folder>"
 .local/bin/freelancer.exe -data "<game folder>"
 ```
 
-Without `-data` the program looks for the game in its own folder. `re-freelancer-launcher.exe`, next to it, offers every setting and option as a control and writes `freelancer.ini`.
+Without `-data` the program looks for the game in its own folder. `re-freelancer-launcher.exe`, next to it, offers every setting and option as a control and writes `freelancer.ini`. Its window is the shared launcher of the rebuilds ([anvil](https://github.com/maluramichael/anvil)); the picture on the box is our own drawing.
+
+![The launcher](docs/images/launcher.png)
 
 | Key | Effect |
 |---|---|

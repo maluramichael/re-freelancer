@@ -4,7 +4,7 @@
 
 ```
 app/      freelancer(.exe): command line, the game loop, the viewer window, -check
-launcher/ re-freelancer-launcher(.exe): every setting and switch as a control
+launcher/ re-freelancer-launcher(.exe): the launcher of anvil with a control per setting, key and switch; own art in art/
 setup/    re-freelancer-setup(.exe): installs both for one user, holds no game data (docs/installer.md)
 engine/   library without any dependency upwards
   core/     files, path lookup, bounds-checked byte views, vector math, BMP output
@@ -14,7 +14,7 @@ engine/   library without any dependency upwards
   platform/ the window and text drawn by the system (Win32; SDL2 and Core Text on macOS, docs/macos.md)
   audio/    software mixer and the sound card (waveOut; SDL2 on macOS)
   video/    films through the Windows Media Format SDK (macOS: the FFmpeg libraries of the system)
-  config/   freelancer.ini next to the program, the key bindings, the table of the launcher
+  config/   freelancer.ini next to the program, the key bindings
   ui/       flat pictures and text over a scene
   game/     the front end (films, main menu, options) and the flight: sector, flight model, autopilot, HUD
 third_party/ minimp3

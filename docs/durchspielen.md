@@ -80,7 +80,7 @@ Found by flying the missions one after another. Most of it stays hidden when eac
 
 ## In the game
 
-`freelancer -story <mission>` starts a new game and lets the same pilot (`pilot/`) play it in the window, to the success of that mission (`M13` for the whole story). It prints a line `mission <name>: success` or `FAILED` for each, `story: success` or `story: FAILED` at the end, and exits (code 0 or 1). `-timefactor <n>` is the most it may run faster than real time. In the window nothing typed or clicked is heard, closing it ends the run, and the player's save and ini are left alone. The launcher has it as "Autopilot plays to mission" (tab Developer); `tools/prove.ps1` runs it in the installed game.
+`freelancer -story <mission>` starts a new game and lets the same pilot (`pilot/`) play it in the window, to the success of that mission (`M13` for the whole story). It prints a line `mission <name>: success` or `FAILED` for each, `story: success` or `story: FAILED` at the end, and exits (code 0 or 1). `-timefactor <n>` is the most it may run faster than real time. In the window nothing typed or clicked is heard, closing it ends the run, and the player's save and ini are left alone. The launcher has it as "Story plays itself up to" (page Workshop); `tools/prove.ps1` runs it in the installed game.
 
 ## Running it
 

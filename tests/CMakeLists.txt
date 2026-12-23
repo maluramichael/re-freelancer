@@ -1,11 +1,13 @@
 file(GLOB FREELANCER_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 add_executable(freelancer_test ${FREELANCER_TEST_SOURCES})
 # The parts of the setup and the program that need no window (test_setup.cpp).
-target_sources(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR}/setup/game_check.cpp ${CMAKE_SOURCE_DIR}/app/game_folder.cpp)
+target_sources(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR}/app/game_folder.cpp)
 target_include_directories(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(freelancer_test PRIVATE freelancer_pilot)
-if(WIN32)
-  target_link_libraries(freelancer_test PRIVATE shell32)
+if(WIN32)  # the launcher brings game_check.cpp along
+  target_link_libraries(freelancer_test PRIVATE freelancer_launcher_model)
+else()
+  target_sources(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR}/setup/game_check.cpp)
 endif()
 # The start test runs the real program.
 add_dependencies(freelancer_test freelancer)

@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "config/keys.h"
-#include "config/launcher_model.h"
 #include "data/install.h"
 #include "data/texts.h"
 #include "game/flight_sound.h"
@@ -36,14 +35,9 @@ RE_TEST(key_names_come_back_as_codes) {
     check(fl::key_from_name("Shift+") < 0 && fl::key_from_name("Banana") < 0 && fl::key_from_name("") < 0, "no key");
 }
 
-RE_TEST(the_second_fire_key_has_a_name_and_old_settings_keep_it) {
+RE_TEST(the_second_fire_key_has_a_name) {
     check(fl::key_name(0xDE) == "Quote", "a name instead of the code");
     check(fl::key_from_name("Quote") == 0xDE && fl::key_from_name("Key222") == 0xDE, "both texts are the key");
-    for (const fl::LauncherField& field : fl::launcher_fields())
-        if (field.key && std::string(field.key) == "fire_2")
-            check(fl::field_text(field, "Key222") == "Quote" && fl::field_text(field, "") == "Quote" &&
-                      fl::field_text(field, "Banana") == "Banana",
-                  "the launcher shows the name");
 }
 
 RE_TEST(bindings_default_to_the_keys_the_flight_had) {
@@ -102,16 +96,6 @@ RE_TEST(a_key_with_a_modifier_is_told_with_it) {
     keys.set(row_of("missile"), 'M');
     check(keys.relay('M', 0) == 'Q' && keys.relay('Q', 0) == 0, "a missile on another key");
     check(keys.relay('Q', fl::kKeyShift) == ('Q' | fl::kKeyShift), "the torpedo stays");
-}
-
-RE_TEST(the_launcher_has_a_control_for_every_key) {
-    for (const fl::KeyRow& row : fl::key_rows())
-        check(std::any_of(fl::launcher_fields().begin(), fl::launcher_fields().end(),
-                          [&](const fl::LauncherField& f) {
-                              return f.section && std::string(f.section) == "controls" &&
-                                     std::string(f.key) == row.id && std::string(f.fallback) == row.fallback;
-                          }),
-              std::string("a control for ") + row.id);
 }
 
 // The flight reads the bindings: a key given to the engine switch works, the old one does nothing.

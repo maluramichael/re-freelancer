@@ -18,13 +18,12 @@ string(APPEND payload "2004 RCDATA \"${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY.txt
 file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc" CONTENT "${payload}")
 
 add_executable(freelancer_setup WIN32 setup.cpp installer.cpp installer.h game_check.cpp game_check.h resource.h
-               setup.rc setup.manifest ${CMAKE_SOURCE_DIR}/launcher/window_picture.cpp
+               setup.rc setup.manifest window_picture.cpp window_picture.h
                "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc")
 add_dependencies(freelancer_setup freelancer freelancer_launcher)
 # setup.rc already holds the manifest; Ninja (tools/check.ps1) would embed it twice.
 set_source_files_properties(setup.manifest PROPERTIES HEADER_FILE_ONLY ON)
 set_target_properties(freelancer_setup PROPERTIES OUTPUT_NAME re-freelancer-setup
                       LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO")
-target_include_directories(freelancer_setup PRIVATE ${CMAKE_SOURCE_DIR}/launcher)
 target_compile_definitions(freelancer_setup PRIVATE FREELANCER_VERSION="${FREELANCER_VERSION}")
 target_link_libraries(freelancer_setup PRIVATE freelancer_engine user32 gdi32 shell32 ole32 uuid advapi32 comctl32)

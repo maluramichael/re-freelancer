@@ -194,6 +194,39 @@ void Autopilot::attack_run(const fl::Fighter& target) {
     if (!past && distant < 800) voyage.press(kRightButton);
 }
 
+void Autopilot::strike(const fl::Fighter& target, fl::Vec3 guard, float reach) {
+    const fl::Vec3 at = voyage.space().ship().position, away = fl::normalize(target.ship.position - guard);
+    const float distant = fl::length(target.ship.position - at), out = fl::length(target.ship.position - guard);
+    const fl::Vec3 start = guard + away * (std::max(reach, out) + 600);
+    const fl::Vec3 next = round_the_guard(start, guard, reach);
+    const bool behind = fl::dot(fl::normalize(at - guard), away) < 0.9f;  // not yet on that side
+    if (distant < 200 || fl::length(at - guard) < reach || behind) past = true;
+    if (past && fl::length(start - at) < 200) past = false;
+    fly_to_point(past ? next : target.ship.position, 0.0f);
+    voyage.press('W');
+    if (fl::length(at - guard) < reach + 1000) voyage.press(kTab);
+    if (!past && distant < 800) voyage.press(kRightButton);
+}
+
+fl::Vec3 Autopilot::round_the_guard(fl::Vec3 there, fl::Vec3 guard, float reach) const {
+    const fl::Vec3 at = voyage.space().ship().position, way = there - at;
+    const float along = fl::dot(guard - at, way) / std::max(1.0f, fl::dot(way, way));
+    if (along <= 0 || along >= 1) return there;
+    const fl::Vec3 out = at + way * along - guard;
+    if (fl::length(out) >= reach) return there;
+    return guard + (fl::length(out) > 1 ? fl::normalize(out) : fl::Vec3{0, 1, 0}) * (reach * 1.3f);
+}
+
+void Autopilot::fire_from(fl::Vec3 spot, const fl::Fighter& target) {
+    const fl::Vec3 at = voyage.space().ship().position;
+    if (fl::length(spot - at) > 45) return fly_to_point(spot, 20.0f);
+    fly_to_point(target.ship.position, 0.0f);  // brakes and only turns the nose
+    voyage.release('W');
+    voyage.release(kTab);
+    voyage.press('S');
+    voyage.press(kRightButton);
+}
+
 void Autopilot::in_space() {
     mend();
     const bool fight = !(flees && flees(*this)) && nearest_enemy() < kDanger;

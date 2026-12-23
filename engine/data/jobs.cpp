@@ -137,6 +137,8 @@ void read_solars(const Install& install, JobBook& book) {
             solar.low = number_at(*band, 0);
             solar.high = number_at(*band, 1);
         }
+        if (const IniEntry* pilots = find_entry(section, "pilot_choices"))
+            solar.pilots = static_cast<int>(number_at(*pilots, 0));
         book.solars.push_back(std::move(solar));
     }
 }

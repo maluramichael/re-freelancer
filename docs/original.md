@@ -83,4 +83,19 @@ How the original does something is looked up in a private Ghidra repository, `re
 | `BackgroundMusic` and `BackgroundAmbient` are the sounds of the room that are playing already; a scene sets their level and never stops them. One that does not name the ambience fades it out | `freelancer.exe` `0x00456ff0`, `0x00428ba0`, `0x00428bc0`, `0x00455290` | read from the code; the first scene in the bar of Manhattan against a recording of the original: effects at the same time within 0.01 s, music, steps and effects in the same proportion within about 0.5 dB |
 | `START_IK` (a head or hand reaches for something), not built yet | `freelancer.exe` `0x00452460` | found, not read to the end |
 
+### Turrets of a station
+
+A solar with a loadout runs the same pilot code as a ship, once per frame (`common.dll` `0x062d2b10`). It does not fly, so only its automatic turrets act.
+
+| What | Where | Status |
+|---|---|---|
+| Every turret chooses for itself, once a second at a random moment: the nearest object of a kind on the pilot's attack list with an attitude of -0.6 or less, within 1.2 times the firing range, that it can turn to | `common.dll` `0x062e9c50`, kinds `0x062ee530` with the table `0x063a0848`, values `0x063a07a4`, `0x063a0790`, `0x0639fa60` | read from the code |
+| A solar without a pilot attacks everything up to 5000 m: the default list has the one entry "anything". Its bursts are then 1 s without a pause, its cone is 0 | `common.dll` `0x062da980`, `0x062daa30` | read from the code |
+| It fires when the target is in firing range, nothing else is in the way and the barrel is within 0.0523 rad of the aim | `common.dll` `0x062ea050`, `0x062ea770`, `0x062ea450` | read from the code |
+| Firing range: the longest range of its guns times `gun_range_threshold`, give or take the variance | `common.dll` `0x062eb6c0`, `0x062eb5a0` | read from the code |
+| Bursts: `auto_turret_burst_interval_time` on, `auto_turret_no_burst_interval_time` off, a shot every `auto_turret_interval_time` times 0.75 to 1.25, every gun at its own phase | `common.dll` `0x062e9500`, `0x062ea220` | read from the code |
+| A shot misses the aim by the cone times a random number to the power of `gun_fire_accuracy_power` (at the player) or `_power_npc`. The lead is exact | `common.dll` `0x062ea960`, lead `0x062c0050`, `0x06298b10` | read from the code; which power is for whom is taken from the names |
+| A solar of a mission gets the pilot its `[MsnSolar]` names, or none | `content.dll` `0x06f169a0` | read from the code |
+| A station of a job gets one of `pilot_rm_solar_easiest`, `_easy`, `_hard`, `_hardest`: `pilot_choices` times the share of the difficulty in its band | `content.dll` `0x06f9af40`, table `0x06fbcbf8` | read from the code |
+
 The formats behind these are described in [formate.md](formate.md).

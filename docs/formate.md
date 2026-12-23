@@ -313,6 +313,8 @@ Alle anderen Aktionen von M01a und M01b gehen mit ihren Argumenten an `MissionWo
 
 `[ObjList]`: `GotoVec`, `GotoShip`, `GotoSpline` (Flugart zuerst), `Dock`, `Follow`, `StayInRange` (Schiff oder Punkt, Abstand), `MakeNewFormation`, `BreakFormation`, `Delay`, `Avoidance`, `SetPriority`, `SetLifetime`.
 
+`GotoSpline` has four points. The way goes from the second to the third, the first and the last only bend it: in M01a, M06 and M10 all 24 pairs of orders that follow each other join the third point of one to the second of the next. The curve itself is assumed (Catmull-Rom, `Fleet::follow_spline`). Flying all four points one after another made the rival of M06 zigzag and far too slow (FRL-5957).
+
 ### Anschluss an das Spiel
 
 Code: `engine/game/story*.cpp` (Ablauf, Welt, Basis, Anzeige) und `engine/game/fleet*.cpp` (Schiffe der Mission). M01a läuft damit im Spiel vom Start bis zum Erfolg (`tests/test_story.cpp`). Belegt ist, was aus den Dateien kommt; die Deutungen hier sind **angenommen**:
@@ -344,7 +346,7 @@ Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet;
 - M02 wird in der Bar von Li01_01 angeboten: ein Raumskript ohne `autoplay`, das einen Angebotsdialog hat. Es beginnt, wenn der Spieler eine der Personen des Skripts anspricht (`[Char] npc`). Der Auslöser in der Datei ist `CharacterSelected`.
 - `SetVibeOfferBaseHack` tut nichts: das Angebot bleibt offen, solange das Skript da ist.
 - Wer in einer Datei kein Befehlsfeld bekam oder in `Delay` steht, schießt erst, wenn er getroffen wurde (`Fleet::waits`). Ohne das erschießen die Piraten das Gefängnisschiff in M01b sofort.
-- Plattformen und Basen der Mission (`MsnSolar` mit Trefferpunkten) sind Ziele ohne Waffen und ohne Flug (`Armory::solar_spec`, `Skirmish::add_solar`). `NNObjective ... History` löscht das aktuelle Ziel.
+- Plattformen und Basen der Mission (`MsnSolar` mit Trefferpunkten) sind Ziele ohne Flug (`Armory::solar_spec`, `Skirmish::add_solar`); mit einem `loadout` feuern ihre Türme (`Battle::shoot_turrets`). `NNObjective ... History` löscht das aktuelle Ziel.
 - `PlayerCanTradelane(false, A, B)`: Einsteigen ist nur bei A erlaubt, und die Fahrt muss an B enden, dem folgenden Ring oder dem Ende der Strecke (`Space::ride_ends_at`).
 - Beim Sprung in ein anderes System bleiben die Schiffe, die ein wartender `NPCSystemEnter` nennt, beim Spieler und kommen neben ihm heraus (`Story::leave_system`, `Skirmish::carry`); alle anderen Schiffe der Mission bleiben zurück. Das Original macht es vermutlich anders.
 - `SetOrient`: Quaternion w, x, y, z. `NNPath` zeigt ein Ziel an einem Punkt (`rep_inst`). `SetRep` merkt sich den Wert nur im Speicher.
@@ -455,6 +457,7 @@ Money at the start of M03 in a campaign, from the game files: 500 (`NewPlayer.fl
 Open:
 
 - **`[GunBlock]` of the pilot files** (`gun_id`: burst, pause, shot interval, `gun_fire_accuracy_cone_angle`): applied to shots at the player (`Battle::open_fire`, `Battle::spread`). Among themselves computer ships shoot as before (burst and pause of 1.2 s), else the friends of M05, M06 and M08 lose their part (FRL-5267). `gun_fire_accuracy_power(_npc)` and `*_variance_percent` have no known meaning or were not tried.
+- **Platforms and stations** (FRL-5957): every solar in a fight fires the guns of its `loadout` at enemies in range, each turret at the nearest one it can turn to, as in the original ([original.md](original.md), "Turrets of a station"). `HpTurret` hardpoints limit the turn, the joint of the gun model limits how far the barrel goes down. Simplified: a target is chosen at every shot and not once a second, the variances are left out, nothing checks for ships in between. Turrets that fire missiles stay silent and the armour in the loadout does not count yet.
 - The turrets of transports do not fire. Letting the turrets of every ship that does not turn to fight fire at will was tried and dropped: it made M03 fail in the battle at the station.
 
 Not done (`not_done`, never faked): `Fuse` without a death fuse (`fuse_MSN03_transport_mine`), scene cuts and cameras. A run of the stand-in player (`tests/mission_player`) across several systems is missing, it only knows Li01. No cheating in the test: nothing is set, only keys are pressed.
@@ -582,7 +585,7 @@ Read by `data/jobs`, played by `game/job_offer` and `game/job` (FRL-5752). Addre
 - Places: `[zone]` with `vignette_type` (`open`, `field`, `exclusion`) in the system files, `mission_type` says whether lawful or unlawful enemies may be there.
 - Leaving the fight: 2,500 m from the waypoint, from the official guide (G in [quellen.md](quellen.md)). Its table of pay by level agrees with ours (level 2: about 2,600).
 - Assumed: 60 seconds to come back, enemies appear from 5,000 m, the hostile faction and the zone, and that cargo to be destroyed may also be taken on board. The number of the map square uses 34 km per square divided by `NavMapScale`.
-- Limits: platforms and stations do not shoot, reinforcements come once, jobs lie in the system of their base, and patrons in the bar offer none.
+- The turrets of the stations and platforms fire, with a pilot that suits the difficulty ([original.md](original.md), "Turrets of a station"). Limits: reinforcements come once, jobs lie in the system of their base, and patrons in the bar offer none.
 
 **After M13** the story ends: the `SetRep` lines of its last triggers become the player's standings, the save has no mission any more. `EXE/NewPlayer.FL` has `house` lines too, they are not used yet: a new game starts with the standings of a citizen of Liberty (`house = standing, faction` in `[Player]` holds the standings, `job = hex` the job taken). A job goes on at its way to the waypoint after a load, or on the way back if the cargo was on board.
 

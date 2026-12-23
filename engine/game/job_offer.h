@@ -24,6 +24,7 @@ struct JobTarget {
     float hull = 0;
     Vec3 offset;  // from the middle of the battle
     std::uint32_t name = 0;
+    std::string pilot;  // of its turrets
 };
 
 // Kept in the save: a new member goes into io() too, and kJobVersion (game/job.cpp) up.

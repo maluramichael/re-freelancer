@@ -24,7 +24,7 @@ public:
 
     // Puts the ship into the battle, replacing one of that name. Throws std::runtime_error for an unknown ship.
     void add(const MissionSpawn& spawn, const ShipState& state);
-    // A destructible solar: it stays where it is and has no guns. Does nothing for one that is not.
+    // A destructible solar: it stays where it is and fires its turrets. Does nothing for one that is not.
     void add_solar(const MissionSpawn& spawn, const ShipState& state);
     void remove(const std::string& name);
     void clear();  // all ships and everything said about them
@@ -69,7 +69,7 @@ private:
         bool solar = false;  // does not fly
         std::vector<MissionOrder> orders;
         size_t at = 0;     // the order under way
-        size_t point = 0;  // of a spline
+        size_t point = 0;  // the step on the curve of a spline
         double until = -1;
         std::string leader;  // "" none
         Vec3 offset;         // in the leader's axes
@@ -102,6 +102,7 @@ private:
     void run_orders(Member& own, std::vector<MissionEvent>& events);
     bool carry_out(Member& own, const MissionOrder& order, std::vector<MissionEvent>& events);
     bool head_for(Member& own, Vec3 point, const MissionOrder& order);
+    bool follow_spline(Member& own, const MissionOrder& order);
     bool dock(Member& own, const MissionOrder& order, std::vector<MissionEvent>& events);
     void form(Member& own, const MissionOrder& order);
     void give_to_player(const MissionOrderList& orders);

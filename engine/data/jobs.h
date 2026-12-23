@@ -62,6 +62,7 @@ struct JobSolar {
     std::uint32_t name = 0;  // index into the tables of solar names
     float hull = 0, hull_most = 0;
     float low = 0, high = 0;  // difficulty
+    int pilots = 1;           // how many of the four gunners it may have, from the easiest up
     std::string only_in;      // the kind of field it needs, "" for none
 };
 

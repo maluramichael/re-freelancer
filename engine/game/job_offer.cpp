@@ -225,7 +225,11 @@ const JobSolar* pick_solar(const Draft& draft, SolarKind kind, float difficulty,
 JobTarget placed(const JobSolar& solar, Vec3 offset, float difficulty) {
     const float share = solar.high > solar.low ? (difficulty - solar.low) / (solar.high - solar.low) : 0;
     const float hull = solar.hull + (solar.hull_most - solar.hull) * std::max(0.0f, std::min(1.0f, share));
-    return {solar.archetype, solar.loadout, solar.big, hull, offset, solar.name};
+    // content.dll 0x06f9af40: the harder the offer is for this station, the better its gunner.
+    constexpr const char* kPilots[] = {"pilot_rm_solar_easiest", "pilot_rm_solar_easy", "pilot_rm_solar_hard",
+                                       "pilot_rm_solar_hardest"};
+    const int pilot = static_cast<int>(std::max(0.0f, std::min(0.999f, share)) * static_cast<float>(solar.pilots));
+    return {solar.archetype, solar.loadout, solar.big, hull, offset, solar.name, kPilots[std::min(pilot, 3)]};
 }
 
 // false if the group has no such thing.
@@ -344,7 +348,8 @@ void JobOffer::io(Archive& a) {
     a(kind, base, system, zone, group, hostile, place, difficulty, pay, seed, flags);
     const std::uint32_t n = a.count(solars.size());
     if (a.loading()) solars.resize(n);
-    for (JobTarget& solar : solars) a(solar.archetype, solar.loadout, solar.big, solar.hull, solar.offset, solar.name);
+    for (JobTarget& solar : solars)
+        a(solar.archetype, solar.loadout, solar.big, solar.hull, solar.offset, solar.name, solar.pilot);
     a(loot, target, text, headline, reward, failure, objectives);
 }
 

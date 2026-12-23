@@ -277,8 +277,10 @@ RE_TEST_DATA(data_job_bring_back_the_cargo) {
 }
 
 RE_TEST_DATA(data_job_destroy_a_station) {
-    work(game_dir, "Ku01_01_Base",
-         [](const fl::JobOffer& offer) { return offer.kind == fl::JobKind::Solars && offer.has("pk_big_solar"); });
+    work(game_dir, "Ku01_01_Base", [](const fl::JobOffer& offer) {
+        return offer.kind == fl::JobKind::Solars && offer.has("pk_big_solar") && !offer.solars.empty() &&
+               offer.solars.front().pilot.rfind("pilot_rm_solar_", 0) == 0;  // somebody mans its turrets
+    });
 }
 
 RE_TEST_DATA(data_job_refused_aborted_and_saved) {

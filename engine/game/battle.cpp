@@ -26,18 +26,23 @@ float chance(std::uint32_t seed, int which) {
     return static_cast<float>((x ^ (x >> 16)) >> 8) / 16777216.0f;
 }
 
-// Turns the aim point away from the gunner's line of sight by up to `cone` degrees, spread evenly over the cone.
-// ponytail: gun_fire_accuracy_power and _npc are not read, what they shape is not known (Librelancer ignores them too).
-Vec3 scattered(Vec3 from, Vec3 aim, float cone, std::uint32_t seed) {
+// Turns the aim point away from the gunner's line of sight by `angle` degrees, to a side the seed chooses.
+Vec3 off_by(Vec3 from, Vec3 aim, float angle, std::uint32_t seed) {
     const Vec3 way = aim - from;
     const float distance = length(way);
     if (distance < 1) return aim;
     const Vec3 ahead = way * (1 / distance);
     const Vec3 side = normalize(cross(ahead, std::fabs(ahead.y) < 0.9f ? Vec3{0, 1, 0} : Vec3{1, 0, 0}));
     const Vec3 up = cross(side, ahead);
-    const float off = distance * std::tan(cone * 0.0174533f) * std::sqrt(chance(seed, 0));
+    const float off = distance * std::tan(angle * 0.0174533f);
     const float turn = 6.2831853f * chance(seed, 1);
     return aim + (side * std::cos(turn) + up * std::sin(turn)) * off;
+}
+
+// The same by up to `cone` degrees, spread evenly over the cone.
+// ponytail: of ships gun_fire_accuracy_power and _npc are not used, only the turrets of a station do.
+Vec3 scattered(Vec3 from, Vec3 aim, float cone, std::uint32_t seed) {
+    return off_by(from, aim, cone * std::sqrt(chance(seed, 0)), seed);
 }
 
 Vec3 muzzle_of(const Fighter& own, size_t mount) {
@@ -63,6 +68,22 @@ bool warship(const ShipSpec& spec) {
 
 bool big(const ShipSpec& spec) {  // what turrets fire at
     return warship(spec) || spec.type == "solar";
+}
+
+// Whether the turret can turn and lift its barrel towards the point.
+bool turret_sees(const Fighter& own, const GunMount& mount, Vec3 point) {
+    const Vec3 way = unturn_direction(own.ship.rotation, point - own.ship.position) - mount.muzzle;
+    const Vec3 there = unturn_direction(mount.seat, way);
+    const float yaw = std::atan2(-there.x, -there.z);
+    const float lift = std::atan2(there.y, std::sqrt(there.x * there.x + there.z * there.z));
+    return lift >= mount.lift_low && yaw >= mount.turn_low && yaw <= mount.turn_high;
+}
+
+// Whether a pilot with this list shoots at such a ship at all; without a list at every one.
+bool on_the_list(const Preferences& prefers, const std::string& type) {
+    return prefers.empty() || std::any_of(prefers.begin(), prefers.end(), [&type](const auto& wanted) {
+               return wanted.first == "anything" || wanted.first == type;
+           });
 }
 
 // How far along the segment (0..1) it comes within `radius` of the origin, -1 if it does not.
@@ -498,7 +519,7 @@ void Battle::launch(int id, Fighter& own, size_t mount) {
     shot.position = muzzle;
     // Assumed: mines and countermeasures are dropped backwards, missiles leave along the nose and turn themselves.
     Vec3 way = gun_direction(own, muzzle, rules_.gun_cone);
-    if (gun.kind == Weapon::Gun && warship(own.spec)) way = normalize(own.helm.trigger.aim - muzzle);
+    if (gun.kind == Weapon::Gun && big(own.spec)) way = normalize(own.helm.trigger.aim - muzzle);
     if (gun.kind == Weapon::Missile || gun.kind == Weapon::Torpedo) way = nose;
     if (gun.kind == Weapon::Mine || gun.kind == Weapon::Countermeasure) way = nose * -1.0f;
     shot.velocity = way * gun.muzzle_velocity + own.ship.velocity;
@@ -537,6 +558,50 @@ void Battle::shoot(int id, Fighter& own) {
     }
 }
 
+// As in the original (docs/original.md, "Turrets of a station"): every turret takes the nearest enemy it can turn to
+// and fires in the bursts of the pilot. ponytail: chosen at every shot instead of once a second, the values without
+// their variance, and launchers stay silent. The aim kept for the picture is one for all turrets.
+void Battle::shoot_turrets(int id, Fighter& own) {
+    own.helm.trigger = {};
+    float range = 0;
+    for (const GunMount& mount : own.spec.guns)
+        if (mount.gun.kind == Weapon::Gun) range = std::max(range, mount.gun.range());
+    range *= own.gunnery.reach;
+    std::vector<std::pair<float, const Fighter*>> in_reach;
+    for (const auto& [other, ship] : fighters_) {
+        const float distance = length(ship.ship.position - own.ship.position) - own.spec.radius;
+        if (distance <= range && ship.alive && hostile(id, other) && on_the_list(own.prefers, ship.spec.type))
+            in_reach.emplace_back(distance, &ship);
+    }
+    if (in_reach.empty()) return;
+    std::sort(in_reach.begin(), in_reach.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const double now = time(), cycle = own.gunnery.turret_burst + own.gunnery.turret_pause;
+    for (size_t i = 0; i < own.spec.guns.size(); ++i) {
+        const GunMount& mount = own.spec.guns[i];
+        if (mount.gun.kind != Weapon::Gun || mount.gun.needs_ammo || now < own.ready[i] - 1e-6) continue;
+        const double phase = id * 0.7 + static_cast<double>(i) * 0.37;  // the turrets are out of step
+        if (cycle > 0 && std::fmod(now + phase, cycle) >= own.gunnery.turret_burst) continue;
+        const Vec3 muzzle = muzzle_of(own, i);
+        const auto found = std::find_if(in_reach.begin(), in_reach.end(), [&](const auto& entry) {
+            const Vec3 place = entry.second->ship.position;
+            return length(place - muzzle) <= range && turret_sees(own, mount, place);
+        });
+        if (found == in_reach.end() || own.energy < mount.gun.power_usage) continue;
+        const Fighter& target = *found->second;
+        ShipState barrel = own.ship;
+        barrel.position = muzzle;
+        const std::uint32_t seed = seed_of(ticks_, id * 64 + static_cast<int>(i));
+        const float power = target.player ? own.gunnery.spread : own.gunnery.npc_spread;
+        own.helm.trigger.aim = off_by(muzzle, lead_point(barrel, target.ship, mount.gun.muzzle_velocity),
+                                      std::max(0.0f, own.gunnery.cone) * std::pow(chance(seed, 0), power), seed);
+        own.ready[i] =
+            std::max(own.ready[i], now - kTick) + std::max<double>(mount.gun.refire_delay, own.gunnery.turret_interval);
+        own.energy -= mount.gun.power_usage;
+        launch(id, own, i);
+    }
+    own.helm.trigger.aim = in_reach.front().second->ship.position;
+}
+
 int Battle::struck(const Shot& shot, Vec3 to) const {
     int hit = 0;
     float first = 2;
@@ -571,7 +636,7 @@ void Battle::damage(int id, const Shot& shot, Vec3 at) {
         return;
     }
     const auto shooter = fighters_.find(shot.owner);
-    const bool passes = target.player_passes && shooter != fighters_.end() && shooter->second.external;
+    const bool passes = target.player_passes && shooter != fighters_.end() && shooter->second.player;
     const float floor = passes ? 0 : target.floor * target.spec.hull;
     // A ship already below its floor stays where it is.
     target.hull = std::max(target.hull - shot.hull_damage, std::min(target.hull, floor));
@@ -614,7 +679,12 @@ void Battle::step() {
         recharge(own);
     }
     for (auto& entry : fighters_)
-        if (entry.second.alive) shoot(entry.first, entry.second);
+        if (entry.second.alive) {
+            if (entry.second.spec.type == "solar")
+                shoot_turrets(entry.first, entry.second);
+            else
+                shoot(entry.first, entry.second);
+        }
     move_shots();
 }
 

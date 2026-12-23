@@ -11,7 +11,7 @@
 namespace fl {
 namespace {
 
-constexpr std::uint32_t kJobVersion = 1;
+constexpr std::uint32_t kJobVersion = 2;
 // The official guide (docs/quellen.md, G, chapter 9): stay within 2,500 m of the waypoint, else the fight is left.
 // Assumed: the enemies are there from twice as far.
 constexpr float kArrive = 5000, kLeave = 2500;
@@ -151,6 +151,7 @@ void Job::bring_solars() {
         const int id = skirmish_.add_solar(solar.archetype, solar.loadout, kEnemySide, state);
         if (!id) continue;
         skirmish_.battle().set_hull(id, solar.hull);
+        skirmish_.set_pilot(id, solar.pilot);
         skirmish_.set_group(id, offer_.hostile);
         (solar.big ? stations_ : platforms_).insert(id);
     }

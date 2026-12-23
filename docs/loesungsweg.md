@@ -213,7 +213,7 @@ The video is ["Freelancer: The Storyline (all missions and cutscenes)"](https://
 
 - Start the cruise engine the moment the race starts (all sources). Without it the race is lost.
 - Hovis slows down near the end, pass him there (C, T, F). Taking the inner line at each gate gains ground (F).
-- The platforms and fighters that open fire in the last part are harmless enough to ignore. They stop at the finish (G, C, F).
+- The platforms and fighters that open fire in the last part are harmless enough to ignore. They stop at the finish (G, C, F). In the file they only turn on a player who leads at gate 13 (second race), 15, 16 or 17: stay behind Hovis until gate 17, then nobody fires. That is how our test pilot flies it.
 - Do not shoot, ram Hovis or leave the course (G, C, F).
 - After a lost race: a second one (G, C, E). After that load the save (C). Contradiction: F says the race repeats until it is won.
 - Quintaine must survive (G). Draw the fire away from him.

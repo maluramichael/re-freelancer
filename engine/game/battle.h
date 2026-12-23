@@ -161,6 +161,7 @@ private:
     int choose_again(int id, const Fighter& own) const;  // clamp_attackers: whom it goes for from now on
     static void fade(Fighter& own);                      // the cloak, one tick
     void shoot(int id, Fighter& own);
+    void shoot_turrets(int id, Fighter& own);  // of a solar: each for itself
     void launch(int id, Fighter& own, size_t mount);
     void move_shots();
     int struck(const Shot& shot, Vec3 to) const;  // the ship on the way of the shot, 0 for none

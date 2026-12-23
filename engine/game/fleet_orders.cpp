@@ -179,9 +179,8 @@ bool Fleet::carry_out(Member& own, const MissionOrder& order, std::vector<Missio
             Vec3 at;
             return !position(order.target, at) || head_for(own, at, order);
         }
-        case MissionOrderKind::GotoSpline:  // ponytail: the four points one after another, no curve
-            if (own.point < order.points.size() && head_for(own, order.points[own.point], order)) ++own.point;
-            return own.point >= order.points.size();
+        case MissionOrderKind::GotoSpline:
+            return follow_spline(own, order);
         case MissionOrderKind::Dock:
             return dock(own, order, events);
         case MissionOrderKind::Follow:
@@ -222,6 +221,29 @@ bool Fleet::carry_out(Member& own, const MissionOrder& order, std::vector<Missio
             return false;
     }
     return true;
+}
+
+// The way is from the second point to the third, the outer two only bend it: in all mission files an order begins where
+// the one before it ends. Assumed: a Catmull-Rom curve. The ship heads for the point on it that is kAhead away.
+bool Fleet::follow_spline(Member& own, const MissionOrder& order) {
+    constexpr size_t kSteps = 16;
+    constexpr float kAhead = 600;
+    if (order.points.size() < 4) return true;
+    const Vec3 at = skirmish_.battle().find(own.id)->ship.position;
+    const auto on_curve = [&order](size_t step) {
+        const float t = static_cast<float>(step) / static_cast<float>(kSteps), t2 = t * t, t3 = t2 * t;
+        const std::vector<Vec3>& p = order.points;
+        return p[0] * ((-t3 + 2 * t2 - t) / 2) + p[1] * ((3 * t3 - 5 * t2 + 2) / 2) +
+               p[2] * ((-3 * t3 + 4 * t2 + t) / 2) + p[3] * ((t3 - t2) / 2);
+    };
+    while (own.point < kSteps && length(on_curve(own.point) - at) < kAhead) ++own.point;
+    if (own.point < kSteps) {
+        MissionOrder leg = order;
+        leg.range = 0;
+        head_for(own, on_curve(own.point), leg);
+        return false;
+    }
+    return head_for(own, order.points[2], order);
 }
 
 bool Fleet::head_for(Member& own, Vec3 point, const MissionOrder& order) {

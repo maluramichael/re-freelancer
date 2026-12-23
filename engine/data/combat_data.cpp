@@ -1,6 +1,7 @@
 #include "data/combat_data.h"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <set>
 #include <stdexcept>
@@ -62,6 +63,27 @@ GunMount mounted_at(const Model& model, const std::string& name, const std::stri
     return mount;
 }
 
+// Replaces the default only if the section has the value.
+template <class Number>
+void read_if_there(const IniSection& section, const char* name, Number& value) {
+    if (find_entry(section, name)) value = read_number(section, name);
+}
+
+Gunnery read_gunnery(const IniSection& section) {
+    Gunnery gunnery;
+    gunnery.burst = read_number(section, "gun_fire_burst_interval_time");
+    gunnery.pause = read_number(section, "gun_fire_no_burst_interval_time");
+    gunnery.interval = read_number(section, "gun_fire_interval_time");
+    gunnery.cone = read_number(section, "gun_fire_accuracy_cone_angle");
+    read_if_there(section, "auto_turret_burst_interval_time", gunnery.turret_burst);
+    read_if_there(section, "auto_turret_no_burst_interval_time", gunnery.turret_pause);
+    read_if_there(section, "auto_turret_interval_time", gunnery.turret_interval);
+    read_if_there(section, "gun_range_threshold", gunnery.reach);
+    read_if_there(section, "gun_fire_accuracy_power", gunnery.spread);
+    read_if_there(section, "gun_fire_accuracy_power_npc", gunnery.npc_spread);
+    return gunnery;
+}
+
 CloakStats read_cloak(const IniSection& section) {
     CloakStats cloak;
     cloak.fitted = true;
@@ -107,11 +129,7 @@ void Armory::read_pilots() {
                 pilots_[nickname_of(section)] = {lower(text_value(section, "job_id")),
                                                  lower(text_value(section, "gun_id")),
                                                  lower(text_value(section, "inherit"))};
-            if (same_name(section.name, "GunBlock"))
-                guns_of_pilots_[nickname_of(section)] = {read_number(section, "gun_fire_burst_interval_time"),
-                                                         read_number(section, "gun_fire_no_burst_interval_time"),
-                                                         read_number(section, "gun_fire_interval_time"),
-                                                         read_number(section, "gun_fire_accuracy_cone_angle")};
+            if (same_name(section.name, "GunBlock")) guns_of_pilots_[nickname_of(section)] = read_gunnery(section);
             if (!same_name(section.name, "JobBlock")) continue;
             Preferences& prefers = jobs_[nickname_of(section)];
             for (const IniEntry& entry : section.entries)
@@ -299,9 +317,27 @@ std::shared_ptr<const std::vector<Solid>> Armory::hulls_beside(const std::string
     return kept;
 }
 
-bool Armory::solar_spec(const std::string& arch, const std::string& loadout, ShipSpec& out) const {
+float Armory::lift_low(const std::string& weapon) {
+    const auto known = lift_lows_.find(weapon);
+    if (known != lift_lows_.end()) return known->second;
+    if (looks_.empty()) looks_ = load_gun_looks(install_);
+    float& low = lift_lows_[weapon];
+    const auto look = looks_.find(weapon);
+    if (look == looks_.end() || look->second.model.empty()) return low;
+    for (const auto& [part, joint] : load_model(Utf::parse(read_file(look->second.model))).joints)
+        if (joint.kind == ModelJoint::Kind::Turn && std::fabs(joint.axis.x) > 0.9f) low = joint.low;
+    return low;
+}
+
+bool Armory::solar_spec(const std::string& arch, const std::string& loadout, ShipSpec& out) {
     const auto found = solars_.find(lower(arch));
     if (found == solars_.end()) return false;
+    const std::string key = lower(arch) + "/" + lower(loadout);
+    const auto known = solar_specs_.find(key);
+    if (known != solar_specs_.end()) {
+        out = known->second;
+        return true;
+    }
     out = ShipSpec();
     out.arch = found->first;
     out.hull = found->second.hull;
@@ -309,11 +345,22 @@ bool Armory::solar_spec(const std::string& arch, const std::string& loadout, Shi
     shape(out);
     out.radius = std::max(10.0f, found->second.radius * 0.5f);
     const auto fittings = loadouts_.find(lower(loadout));
-    if (fittings != loadouts_.end())
+    if (fittings != loadouts_.end()) {
+        const std::string path = resolve(install_.data_dir, found->second.model);
+        const Model model = path.empty() ? Model() : load_model(Utf::parse(read_file(path)));
         for (const Fitting& fitting : fittings->second) {
+            if (fitting.cargo) continue;
             const auto cloak = cloaks_.find(fitting.equipment);
-            if (!fitting.cargo && cloak != cloaks_.end()) out.cloak = cloak->second;
+            if (cloak != cloaks_.end()) out.cloak = cloak->second;
+            const auto power = powers_.find(fitting.equipment);
+            if (power != powers_.end()) out.power = power->second;
+            const auto gun = guns_.find(fitting.equipment);
+            if (gun == guns_.end()) continue;
+            out.guns.push_back(mounted_at(model, fitting.hardpoint, gun->first, gun->second));
+            out.guns.back().lift_low = lift_low(gun->first);
         }
+    }
+    solar_specs_[key] = out;
     return true;
 }
 

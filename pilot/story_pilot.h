@@ -96,6 +96,13 @@ struct Autopilot {
     bool past = false;  // beyond the target, on the way to that point
     fl::Vec3 beyond{};
     void attack_run(const fl::Fighter& target);
+    // The same on something with a guard whose guns reach far: in from the side turned away from that and out again
+    // before it can fire.
+    void strike(const fl::Fighter& target, fl::Vec3 guard, float reach);
+    // Fires at it from a place where its turrets or those of its guards do not reach the ship.
+    void fire_from(fl::Vec3 spot, const fl::Fighter& target);
+    // The next point on the way there that leads round the reach of a battleship.
+    fl::Vec3 round_the_guard(fl::Vec3 there, fl::Vec3 guard, float reach) const;
     void break_the_circle();  // for a plan that hunts by itself; in_space() does it for the other fights
     void step();
     // Goes on with the plans of another pilot; what the hands hold and the clock stay.

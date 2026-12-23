@@ -65,7 +65,9 @@ void Fleet::add_solar(const MissionSpawn& spawn, const ShipState& state) {
     own.name = spawn.nickname;
     own.solar = true;
     own.id = skirmish_.add_solar(spawn.solar->archetype, spawn.solar->loadout, kNeutral, state);
-    if (own.id) settle(own, spawn);
+    if (!own.id) return;
+    skirmish_.set_pilot(own.id, spawn.solar->pilot);
+    settle(own, spawn);
 }
 
 void Fleet::settle(Member& own, const MissionSpawn& spawn) {

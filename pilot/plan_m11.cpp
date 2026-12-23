@@ -168,6 +168,19 @@ bool round_the_lair(Autopilot& pilot) {
     return pilot.story().objective() == "mlog_above_the_airlock" && over_the_lair(pilot, {-1377, 0, -1234}, 300);
 }
 
+// The great ship of the nomads has a hollow on its underside that no turret reaches (docs/loesungsweg.md).
+fl::Vec3 hollow_of(const fl::Fighter& ship) {
+    return ship.ship.position + fl::transform_direction(ship.ship.rotation, {20, -80, -20});
+}
+
+// When the first one is gone a second appears, which the guides leave alone: away from it (M13).
+const fl::Fighter* second_ship(const Autopilot& pilot) {
+    if (pilot.story().name() != "M13" || capital(pilot)) return nullptr;
+    const fl::Fighter* ship = pilot.story().fleet().fighter("NomadCap2");
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    return ship && ship->alive && fl::length(ship->ship.position - at) < 2500 ? ship : nullptr;
+}
+
 // At it with the guns open, weaving from side to side so as not to stand still.
 void attack(Autopilot& pilot, const fl::Fighter& ship) {
     pilot.fly_to_point(ship.ship.position, 200.0f);  // within that the steering rests and the nose stays off
@@ -316,7 +329,7 @@ void travel(Autopilot& pilot) {
 }
 
 void fly(Autopilot& pilot, bool stuck, Siege& siege) {
-    for (const int held : {fltest::kRightButton, static_cast<int>('A'), static_cast<int>('D')})
+    for (const int held : {fltest::kRightButton, static_cast<int>('A'), static_cast<int>('D'), static_cast<int>('S')})
         pilot.voyage.release(held);
     if (stuck && on_the_way_to_the_capital(pilot)) return back_away(pilot);
     if (holds_out(pilot)) {
@@ -329,7 +342,12 @@ void fly(Autopilot& pilot, bool stuck, Siege& siege) {
     if (pilot.reload && siege.too_late(pilot) && pilot.reload()) return;
     if (const fl::Fighter* ship = capital(pilot)) {
         if (pilot.story().name() == "M12" && over_the_lair(pilot, ship->ship.position, kGunRange)) return;
+        if (pilot.story().objective() == "Cap1") return pilot.fire_from(hollow_of(*ship), *ship);
         return attack(pilot, *ship);
+    }
+    if (const fl::Fighter* ship = second_ship(pilot)) {
+        const fl::Vec3 at = pilot.voyage.space().ship().position;
+        return pilot.fly_to_point(at + fl::normalize(at - ship->ship.position) * 4000, 100);
     }
     travel(pilot);
 }
@@ -343,7 +361,7 @@ Autopilot m11_pilot(fl::Voyage& voyage) {
     const auto unstick = std::make_shared<Unstick>();
     const auto siege = std::make_shared<Siege>();
     pilot.flees = [unstick](const Autopilot& at) {
-        return (*unstick)(at) || escaping(at) || capital(at) || too_early(at) || holds_out(at);
+        return (*unstick)(at) || escaping(at) || capital(at) || second_ship(at) || too_early(at) || holds_out(at);
     };
     pilot.flight = [unstick, siege](Autopilot& own) { fly(own, own.time < unstick->until, *siege); };
     return pilot;

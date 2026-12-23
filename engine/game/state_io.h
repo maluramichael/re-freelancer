@@ -69,7 +69,7 @@ inline void io(Archive& a, GunArch& v) {
       v.diversion, v.decoy_range, v.weapon_type, v.flash_effect, v.projectile_effect, v.hit_effect);
 }
 inline void io(Archive& a, GunMount& v) {
-    a(v.weapon, v.gun, v.muzzle, v.seat, v.turn_low, v.turn_high);
+    a(v.weapon, v.gun, v.muzzle, v.seat, v.turn_low, v.turn_high, v.lift_low);
 }
 inline void io(Archive& a, Mounted& v) {
     a(v.item, v.hardpoint);
@@ -84,7 +84,8 @@ inline void io(Archive& a, ShipSpec& v) {
     a(v.cloak);
 }
 inline void io(Archive& a, Gunnery& v) {
-    a(v.burst, v.pause, v.interval, v.cone);
+    a(v.burst, v.pause, v.interval, v.cone, v.turret_burst, v.turret_pause, v.turret_interval, v.reach, v.spread,
+      v.npc_spread);
 }
 inline void io(Archive& a, Fighter& v) {
     a(v.spec, v.side, v.ship, v.hull, v.shield, v.energy, v.shield_down, v.alive, v.floor, v.player_passes);

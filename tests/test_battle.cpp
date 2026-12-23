@@ -462,6 +462,35 @@ RE_TEST_DATA(data_voyage_fights) {
     re::test::progress("autopilot_duel_won", fight.battle().find(enemy)->alive ? 0 : 1, 1);
 }
 
+// The weapon platform of a story mission: a hostile one hits the player, a friendly one does not.
+RE_TEST_DATA(data_platform_hits_the_player_only_if_hostile) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const auto hits = [&](int side) {
+        fl::Voyage voyage(install, texts, kGerman);
+        voyage.launch("Li01_01_Base");
+        pass(voyage, 8);
+        fl::Skirmish& fight = voyage.skirmish();
+        fl::ShipState place;
+        place.position = voyage.space().ship().position + fl::Vec3{100, -50, 600};
+        const int platform = fight.add_solar("wplatform", "weapon_platform_m11", side, place);
+        fight.set_pilot(platform, "MSN08_Weapon_Platform");
+        check(platform && !fight.battle().find(platform)->spec.guns.empty(), "the platform has turrets");
+        fight.join(voyage.space());
+        fight.take_events();
+        pass(voyage, 12);
+        int taken = 0;
+        for (const fl::BattleEvent& event : fight.take_events())
+            taken += event.type == fl::BattleEvent::Type::Hit && event.ship == fight.player() && event.by == platform;
+        const std::string name = side == fl::kEnemySide ? "platform-hostile" : "platform-friendly";
+        picture(voyage, name);
+        std::printf("     %s: %d hits in 12 s\n", name.c_str(), taken);
+        return taken;
+    };
+    check(hits(fl::kEnemySide) > 3, "a hostile platform hits the player");
+    check(hits(fl::kPlayerSide) == 0, "a friendly one holds its fire");
+}
+
 // Four against a ship that does not move its guns: it is destroyed and stands on its last base again, the others gone.
 RE_TEST_DATA(data_voyage_ship_destroyed) {
     const fl::Install install = fl::open_install(game_dir);
@@ -517,6 +546,53 @@ RE_TEST(battle_turrets_engage_warships_and_fighters_leave_the_transport) {
     check(battle.pick_enemy(hunter) == freight, "without preferences the nearest");
     battle.set_preferences(hunter, {{"fighter", 5000.0f}, {"transport", 5000.0f}});
     check(battle.pick_enemy(hunter) == small, "a transport waits while there is a fighter");
+}
+
+// A platform with a turret on top and one below, each turning a quarter to both sides.
+RE_TEST(battle_a_platform_fires_its_turrets_at_enemies_in_range) {
+    const auto shots = [](fl::Vec3 place, int side, const fl::Gunnery& gunnery = {}) {
+        fl::ShipSpec platform = duelist();
+        platform.type = "solar";
+        platform.guns[0].turn_low = -1.5f;
+        platform.guns[0].turn_high = 1.5f;
+        platform.guns[0].gun.power_usage = 0;
+        platform.guns.push_back(platform.guns[0]);
+        platform.guns[1].weapon = "lower_gun";
+        platform.guns[1].seat = fl::rotation_z(3.14159265f);
+        fl::Battle battle;
+        const int solar = battle.add(platform, 0, at({0, 0, 0}));
+        battle.fly_outside(solar);
+        battle.set_gunnery(solar, gunnery);
+        const int ship = battle.add(duelist(), side, at(place));
+        battle.fly_outside(ship);
+        battle.set_player(ship);
+        std::map<std::string, int> fired;
+        for (const fl::BattleEvent& event : run(battle, 6)) {
+            if (event.type == fl::BattleEvent::Type::Fired) ++fired[event.weapon];
+            if (event.type == fl::BattleEvent::Type::Hit) ++fired["hits"];
+        }
+        return fired;
+    };
+    auto above = shots({0, 100, -300}, 1);
+    check(above["test_gun"] > 5 && above["lower_gun"] == 0, "the turret that sees the enemy fires");
+    check(above["hits"] > 3, "and hits");
+    check(shots({0, -100, -300}, 1)["lower_gun"] > 5, "the lower one looks down");
+    check(shots({0, 100, 300}, 1).empty(), "nobody behind the turrets");
+    check(shots({0, 100, -300}, 0).empty() && shots({0, 100, -300}, fl::kNeutral).empty(), "no friend, no neutral");
+    check(shots({0, 100, -650}, 1).empty(), "none out of range");
+    fl::Gunnery bold;
+    bold.reach = 1.2f;
+    check(!shots({0, 100, -650}, 1, bold).empty(), "unless the pilot tries");
+
+    fl::Gunnery bursts;
+    bursts.turret_burst = 1;
+    bursts.turret_pause = 2;
+    check(shots({0, 100, -5000}, 1, bursts).empty(), "far away stays far away");
+    const int held = shots({0, 5, -300}, 1, bursts)["test_gun"], steady = shots({0, 5, -300}, 1)["test_gun"];
+    check(held > 0 && held < steady, "bursts have pauses");
+    fl::Gunnery wild;
+    wild.cone = 40;
+    check(shots({0, 100, -300}, 1, wild)["hits"] < above["hits"], "a bad gunner misses");
 }
 
 RE_TEST(battle_protected_hull_keeps_its_floor) {

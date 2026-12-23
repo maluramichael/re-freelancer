@@ -1,5 +1,6 @@
 // The story pilot's plans for M05 to M07.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -35,21 +36,18 @@ struct Course {
         fl::Vec3 point;
         double until = 0;
     } carry;
+    size_t rival = 0;  // how many rings of the race the rival is through
+    std::string ring;  // the one the player flies to, and since when
+    double ring_since = 0;
 };
 
-// The ring race of M06: the objectives mlog_3 to mlog_21 are its rings. Nothing is shot at, the platforms and the
-// rival are friends who must not be hit.
+// The ring race of M06: the objectives mlog_3 to mlog_21 are its rings. Nothing is shot at: the platforms and the
+// rival are friends at first, and whoever stops for them when they open fire near the end loses the race.
 bool racing(const Autopilot& pilot) {
     const std::string& objective = pilot.story().objective();
     if (pilot.story().name() != "M06" || objective.rfind("mlog_", 0) != 0) return false;
     const int number = std::atoi(objective.c_str() + 5);
     return number >= 3 && number <= 21;
-}
-
-// The rival's friends have come and one of them is the nearest enemy. Before that a shot at anybody ends the race.
-bool rivals_attack(const Autopilot& pilot) {
-    const int enemy = pilot.voyage.skirmish().battle().nearest_enemy(pilot.voyage.skirmish().player());
-    return enemy && pilot.nearest_enemy() < 1200 && pilot.story().fleet().name(enemy).rfind("dexboy", 0) == 0;
 }
 
 // The ambush of M06 has begun: its ships drop their cloak and go for whoever is nearest, and that is the player.
@@ -85,7 +83,7 @@ bool fleeing(const Autopilot& pilot) {
            objective == "mlog_meet_up_with_the_others_at_the_tau29_hole" ||
            objective == "mlog_take_the_jumphole_to_tau29" ||
            // the rival cheats once the player leads: then his friends are shot at like anybody else
-           (racing(pilot) && !rivals_attack(pilot));
+           racing(pilot);
 }
 
 // While the friends fight: stay with them. Later the way leads on.
@@ -210,6 +208,48 @@ bool objective_with_convoy(Autopilot& pilot) {
     return true;
 }
 
+// The platforms and the rival's friends open fire on a player who leads in the last third of the race (triggers
+// dst_P1_winning* of the mission), and that is more than the first ship stands. So the rival goes first through every
+// ring up to the last of these and is overtaken after it, as the guides advise (docs/loesungsweg.md).
+bool lets_the_rival_lead(Autopilot& pilot, Course& course, const std::string& target, fl::Vec3 ring) {
+    static const std::vector<int> kRings = {4, 19, 5, 6, 7, 8, 9, 10, 11, 20, 12, 13, 14, 21, 15, 22, 16, 23, 17};
+    constexpr float kWait = 500, kPassed = 250;
+    constexpr double kPatience = 22;  // the mission gives up on a player 30 s after the last ring
+    if (pilot.story().objective() == "mlog_3") course.rival = 0;
+    const fl::Sector& sector = pilot.voyage.space().sector();
+    const fl::Fighter* rival = pilot.story().fleet().fighter("dexter");
+    if (!rival || course.rival >= kRings.size()) return false;
+    for (size_t ring_at = course.rival; ring_at < std::min(course.rival + 2, kRings.size()); ++ring_at) {
+        const int next = sector.find("Br05_track_ring_" + std::to_string(kRings[ring_at]));
+        if (next < 0) continue;
+        const fl::Vec3 place = sector.things[static_cast<size_t>(next)].object.position;
+        if (fl::length(place - rival->ship.position) < kPassed) course.rival = ring_at + 1;
+    }
+    if (course.ring != target) {
+        course.ring = target;
+        course.ring_since = pilot.time;
+    }
+    const auto mine = std::find(kRings.begin(), kRings.end(), std::atoi(target.c_str() + target.rfind('_') + 1));
+    if (mine == kRings.end() || static_cast<size_t>(mine - kRings.begin()) < course.rival) return false;
+    const fl::Vec3 at = pilot.voyage.space().ship().position;
+    if (fl::length(ring - at) > kWait || pilot.time - course.ring_since > kPatience) return false;
+    pilot.fly_to_point(ring, 0.0f);  // turned towards it, but braking
+    pilot.voyage.release('W');
+    pilot.voyage.release(fltest::kTab);
+    pilot.voyage.press('S');
+    return true;
+}
+
+// Where the way is straight the race is flown at full speed: the rival has to be overtaken before the end.
+void race_on(Autopilot& pilot, fl::Vec3 goal) {
+    const fl::ShipState& ship = pilot.voyage.space().ship();
+    const float ahead = fl::dot(fl::normalize(goal - ship.position), fl::forward_of(ship));
+    if (ahead > 0.8f) pilot.voyage.press(fltest::kTab);
+    if (ahead < 0.5f) return;
+    pilot.voyage.release('S');
+    pilot.voyage.press('W');
+}
+
 bool go_to_objective(Autopilot& pilot, const fl::Install& install, Course& course) {
     const fl::Story& story = pilot.story();
     if (stay_with_friend(pilot) || behind_the_escort(pilot)) return true;
@@ -234,6 +274,7 @@ bool go_to_objective(Autopilot& pilot, const fl::Install& install, Course& cours
     if (pilot.objective_place(place)) goal = place;
     bool through = false;
     if (thing_place(pilot, *data, place, through)) {
+        if (racing(pilot) && lets_the_rival_lead(pilot, course, data->target, place)) return true;
         goal = place;
         arrive = kRing;
         if (through) course.carry = {story.objective(), place, pilot.time + kCarry};
@@ -241,6 +282,7 @@ bool go_to_objective(Autopilot& pilot, const fl::Install& install, Course& cours
     if (objective_with_convoy(pilot)) return true;
     if (data->kind == "ids" && follow_friend(pilot)) return true;
     if (goal.x != 0 || goal.y != 0 || goal.z != 0) pilot.fly_to_point(goal, arrive);
+    if (racing(pilot)) race_on(pilot, goal);
     return true;
 }
 

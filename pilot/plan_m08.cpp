@@ -229,12 +229,19 @@ void fight_m09(Autopilot& pilot) {
         return;
     }
     const fl::Fighter* target = nearest_of(pilot, {"generator_1", "generator_2", "generator_3", "generator_4"});
-    if (target) pilot.attack_run(*target);
+    if (!target) return;
+    // The battleship beside them is not to be fought (docs/loesungsweg.md). Its turrets reach 1100 m: each generator
+    // can be shot from the side turned away from it, just beyond that.
+    constexpr float kOutOfReach = 1150;
+    const fl::Fighter* guard = story.fleet().fighter("tekagi_defense_wing_battleship1");
+    if (!guard) return pilot.attack_run(*target);
+    pilot.strike(*target, guard->ship.position, kOutOfReach);
 }
 
 void fly_m09(Autopilot& pilot) {
     // what a fight held is let go: a held key would take the ship out of an order
-    for (const int held : {kRightButton, static_cast<int>('A'), static_cast<int>('D')}) pilot.voyage.release(held);
+    for (const int held : {kRightButton, static_cast<int>('A'), static_cast<int>('D'), static_cast<int>('S')})
+        pilot.voyage.release(held);
     const fl::Story& story = pilot.story();
     const fl::MissionObjective* data = story.objective_data();
     if (!data) return;
@@ -262,7 +269,12 @@ void fly_m10(Autopilot& pilot) {
     if (!pilot.story().formation().empty()) return;  // the mission has the ship follow somebody
     if (in_the_sigma_battle(pilot)) {
         if (pilot.draws_back({60, 5000, nullptr})) return;
-        if (pilot.nearest_enemy() < fltest::kDanger) {
+        // A battleship cannot be won against: on to the jump hole, once the mission has named it.
+        constexpr float kBattleship = 100000;
+        const fl::Battle& battle = pilot.voyage.skirmish().battle();
+        const fl::Fighter* enemy = battle.find(battle.nearest_enemy(pilot.voyage.skirmish().player()));
+        const bool hopeless = enemy && enemy->spec.hull > kBattleship && pilot.story().objective() == "NNObj_23833";
+        if (pilot.nearest_enemy() < fltest::kDanger && !hopeless) {
             pilot.voyage.skirmish().hunt(true);
             return pilot.break_the_circle();
         }

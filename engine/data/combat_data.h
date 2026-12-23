@@ -12,6 +12,7 @@
 #include "data/flight_stats.h"
 #include "data/install.h"
 #include "data/loadout.h"
+#include "data/moving.h"
 
 namespace fl {
 
@@ -38,6 +39,7 @@ struct GunMount {
     Vec3 muzzle;                        // in the ship's own space
     Mat4 seat;                          // the hardpoint it is mounted on, in the ship's own space
     float turn_low = 0, turn_high = 0;  // how far it can turn there, radians
+    float lift_low = 0;  // of a solar's turret: how far down its barrel goes, radians; up it goes all the way
 };
 
 // [CloakingDevice]. The original means the ship by "in" and "out", not the cloak: cloakin_* belongs to appearing,
@@ -88,6 +90,13 @@ struct Gunnery {
     double burst = 1.2, pause = 1.2;  // seconds: fire this long, then hold
     float interval = 0;               // seconds between two shots of a gun, 0: as fast as the gun can
     float cone = -1;                  // degrees a shot may miss the aim point by, below 0: not given
+    // The turrets of a station fire by themselves, by these values (auto_turret_*). The defaults are the original's
+    // for a solar without a pilot (docs/original.md).
+    double turret_burst = 1, turret_pause = 0;
+    float turret_interval = 0;
+    float reach = 1;  // fires from this many times the range of its guns (gun_range_threshold)
+    float spread = 1,
+          npc_spread = 6;  // the miss is the cone times a random 0..1 to this power: at the player, at others
 };
 
 // What is the same for every fight.
@@ -114,10 +123,10 @@ public:
     // Of a [Pilot] nickname, following `inherit`; empty for an unknown one.
     Preferences preferences(const std::string& pilot) const;
     Gunnery gunnery(const std::string& pilot) const;  // the defaults for an unknown one
-    // What a solar (base, platform) takes in a fight: its hull and the shape for the shots. It has no guns and no
-    // flight. ponytail: the platforms' guns come with the loadouts when somebody needs them. false for one that cannot
-    // be shot. Of the loadout (may be empty) only the cloaking device counts.
-    bool solar_spec(const std::string& arch, const std::string& loadout, ShipSpec& out) const;
+    // What a solar (base, platform) brings into a fight: its hull, the shape for the shots, and of the loadout (may be
+    // empty) the guns, the power and the cloaking device. It has no flight. false for one that cannot be shot.
+    // ponytail: its armour is not read, so it is weaker than in the original.
+    bool solar_spec(const std::string& arch, const std::string& loadout, ShipSpec& out);
     // Gives it the hulls its arch has (see ShipSpec::solids); a saved state comes without them.
     void shape(ShipSpec& spec) const;
 
@@ -146,6 +155,7 @@ private:
     // The value of this [Pilot] or of the one it inherits from, "" for none.
     std::string pilot_value(const std::string& pilot, std::string PilotData::* field) const;
     void fit(ShipSpec& spec, const std::vector<Fitting>& fittings) const;
+    float lift_low(const std::string& weapon);  // by the joint of its model
     void carry(ShipSpec& spec, const Fitting& fitting) const;
     std::shared_ptr<const std::vector<Solid>> hulls_beside(const std::string& model_path) const;
 
@@ -153,6 +163,8 @@ private:
     std::map<std::string, GunArch> guns_;
     std::map<std::string, ShieldStats> shields_;
     std::map<std::string, PowerStats> powers_;
+    std::map<std::string, GunLook> looks_;                  // read with the first solar
+    std::map<std::string, float> lift_lows_;                // by weapon
     std::map<std::string, float> repair_kits_, batteries_;  // what one gives back
     std::map<std::string, float> tractors_;                 // reach of the beam
     std::map<std::string, CloakStats> cloaks_;
@@ -164,7 +176,7 @@ private:
     std::map<std::string, SolarData> solars_;
     mutable std::map<std::string, std::shared_ptr<const std::vector<Solid>>> hulls_;  // by the path of the model
     std::map<std::string, std::string> explosions_;                                   // nickname to [Effect] name
-    std::map<std::string, ShipSpec> specs_;                                           // by "arch/loadout"
+    std::map<std::string, ShipSpec> specs_, solar_specs_;                             // by "arch/loadout"
     std::map<std::string, PilotData> pilots_;        // of a [Pilot], by its lower case nickname
     std::map<std::string, Preferences> jobs_;        // of a [JobBlock]
     std::map<std::string, Gunnery> guns_of_pilots_;  // of a [GunBlock]

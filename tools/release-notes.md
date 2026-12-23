@@ -37,7 +37,7 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 **Not there yet**
 - The fights of missions 3, 4 and 9 to 13 are hard, expect to lose your ship and go on from the last save point. Buy the Hawk with a thruster before mission 9 and the Anubis before missions 11 to 13. Mission 9 is the hardest: the test autopilot wins it, but often loses the ship several times on the way.
 - Some mission details are still missing.
-- Scenes play without their light changes; there are no end credits.
+- Scenes play without their light changes.
 - Patrols and traffic that pay, outside the job board.
 - No joystick support.
 - Cruise and trade lane speeds are estimates.

@@ -462,6 +462,9 @@ void FrontEnd::key(int code) {
                 voyage_->press(code);
             }
             break;
+        case Screen::Credits:
+            end_credits();
+            break;
         case Screen::Quit:
             break;
     }
@@ -496,6 +499,8 @@ void FrontEnd::move(int x, int y) {
 void FrontEnd::click(int x, int y) {
     if (screen_ == Screen::Film)
         end_film();
+    else if (screen_ == Screen::Credits)
+        end_credits();
     else if (screen_ == Screen::Space) {
         move(x, y);
         if (voyage_->docked().empty() && !voyage_->window_open())
@@ -573,10 +578,24 @@ void FrontEnd::draw_options(Painter& painter) {
     canvas_.text = {};
 }
 
+void FrontEnd::roll_credits() {
+    credits_ = std::make_unique<Credits>(install_, names_);
+    voyage_->release_all();
+    enter(Screen::Credits);
+    mixer_.stop(music_voice_);
+    music_voice_ = mixer_.play(credits_->music(), static_cast<float>(settings_.music_volume) / 100.0f, true);
+}
+
+void FrontEnd::end_credits() {
+    credits_.reset();
+    enter(Screen::Space);  // stops the music
+}
+
 Scene FrontEnd::flight(double seconds, float aspect) {
     // A picture without time (the story pilot steps the voyage itself) must not move anything: ticks left over from a
     // pause would run at another moment than without a picture.
     if (seconds > 0) voyage_->advance(seconds);
+    if (voyage_->take_credits()) roll_credits();
     flight_sound_->update(observe(*voyage_), static_cast<float>(settings_.sound_volume) / 100.0f);
     // The HUD changes its numbers all the time: their pictures must not pile up.
     if (texts_.size() > 600) {
@@ -619,6 +638,16 @@ Scene FrontEnd::frame(double seconds, int width, int height) {
         if (film_picture_.width > 0)
             scene.overlay.push_back(
                 {(1 - wide) / 2, (1 - high) / 2, (1 + wide) / 2, (1 + high) / 2, &film_picture_, 0xFFFFFFFFu});
+        return scene;
+    }
+    if (screen_ == Screen::Credits) {
+        credits_->advance(seconds);
+        if (credits_->over()) {
+            end_credits();
+            return flight(0, aspect);
+        }
+        scene = show_system(scenery_, focus_, 0, aspect);  // a still picture, as in the original
+        credits_->draw(painter);
         return scene;
     }
     scene = show_system(scenery_, focus_, static_cast<float>(time_ * 0.05), aspect);

@@ -7,6 +7,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 
 #include "config/keys.h"
 #include "data/install.h"
@@ -53,6 +54,8 @@ public:
     int worth();  // money, ship and goods as the story counts them
     // Of the radio, the scenes and their music, for the mission under way and those that follow.
     void set_volume(float sound, float music);
+    // true once after the last mission of the story has been won: the credits are due.
+    bool take_credits() { return std::exchange(credits_due_, {}); }
     Story* story() { return story_.get(); }  // nullptr without a mission
     const Story* story() const { return story_.get(); }
     Visit* visit() { return visit_.get(); }  // while docked
@@ -234,6 +237,7 @@ private:
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;
     bool films_ = false, passages_ = false;
+    bool credits_due_ = false;
     double passage_left_ = 0, passage_time_ = 0;  // in the tunnel
     double room_time_ = 0;                        // seconds of motion of the people in a room
     int losses_ = 0;

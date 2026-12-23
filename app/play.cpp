@@ -48,7 +48,7 @@ void hand_over(FrontEnd& front, const Event& event) {
 
 // For logs and the start test: what the player sees now.
 void report(Screen screen) {
-    static constexpr const char* kNames[] = {"film", "menu", "options", "space", "quit"};
+    static constexpr const char* kNames[] = {"film", "menu", "options", "space", "quit", "credits"};
     std::printf("screen: %s\n", kNames[static_cast<int>(screen)]);
     std::fflush(stdout);
 }

@@ -109,3 +109,15 @@ A solar with a loadout runs the same pilot code as a ship, once per frame (`comm
 | A station of a job gets one of `pilot_rm_solar_easiest`, `_easy`, `_hard`, `_hardest`: `pilot_choices` times the share of the difficulty in its band | `content.dll` `0x06f9af40`, table `0x06fbcbf8` | read from the code |
 
 The formats behind these are described in [formate.md](formate.md).
+
+### End credits
+
+After the last mission the closing scenes are followed by the credits, then by free play.
+
+- **Text:** `freelancer.exe` 0x004a9790 (the options window) puts the infocards 0x6003F to 0x60048, cards 63 to 72 of the seventh resource library (`MiscTextInfo2.dll`), into its text window `CreditsMessageText`. Argument 0 of that function opens the window with the credits showing. No other place in the programs names these numbers, so the credits at the end are taken to be this window (assumption).
+- **Markup:** each card is RDL. `<TRA data mask>` sets bold (bit 0) and, on the title only, bit 3 (assumed: its own font); `<JUST loc>` is `center` or `left`; `<PARA/>` ends a line.
+- **Look, measured on a recording at 480x360:** left edge at 29 pixels, 18 pixels from line to line, scrolling up at 16.5 pixels a second, over a still picture of space.
+- **Music:** `audio/music/music_omicron_space.wav`, from the start of the credits (matched against the recording).
+- Not identified: the picture behind the text.
+
+Our own: `engine/game/credits.cpp`, the lines in `card_lines` (`engine/data/texts.cpp`).

@@ -36,7 +36,7 @@ The pictures are drawn by this engine from the original game data. The art in th
 ## What is missing
 
 - It is not a finished game. A flight by the test autopilot does not show that a mission is comfortable for a person.
-- Cut scenes play without their light changes; no end credits.
+- Cut scenes play without their light changes.
 - Weapon platforms do not shoot yet.
 - The particle effects of stations and jumps are open.
 - No joystick. The trade lane speed is an estimate.

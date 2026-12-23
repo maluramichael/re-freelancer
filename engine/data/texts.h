@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <vector>
 
 #include "data/install.h"
 
@@ -20,6 +21,15 @@ struct Texts {
 
 // What the <TEXT> elements of an infocard hold, a blank between them.
 std::string plain_words(const std::string& xml);
+
+// One line of an infocard, with what its <TRA> and <JUST> say about it.
+struct CardLine {
+    std::string text;  // "" for an empty line
+    bool bold = false, large = false, centered = false;
+};
+
+// The lines of an infocard, one for every <PARA/>.
+std::vector<CardLine> card_lines(const std::string& xml);
 
 // Reads EXE/resources.dll and the DLLs of [Resources]; a number is (position of the DLL << 16) | number inside it.
 Texts load_texts(const Install& install);

@@ -12,6 +12,7 @@
 #include "data/install.h"
 #include "data/scenery.h"
 #include "data/texts.h"
+#include "game/credits.h"
 #include "game/flight_sound.h"
 #include "game/voyage.h"
 #include "re/menu.h"
@@ -20,7 +21,7 @@
 
 namespace fl {
 
-enum class Screen { Film, Menu, Options, Space, Quit };
+enum class Screen { Film, Menu, Options, Space, Quit, Credits };
 
 // Where and how a flight begins when the command line asks for one (launcher tab Developer).
 struct FlightStart {
@@ -69,7 +70,8 @@ public:
     int generation() const { return generation_ + (voyage_ ? voyage_->generation() : 0); }
     const std::vector<MenuItem>& items() const { return items_; }
     int selected() const { return selected_; }
-    Voyage* voyage() { return voyage_.get(); }  // nullptr before the first flight
+    Voyage* voyage() { return voyage_.get(); }                 // nullptr before the first flight
+    const Credits* credits() const { return credits_.get(); }  // only while they roll
     // The films of EXE/Freelancer.ini that are left to play.
     size_t films_left() const { return films_.size(); }
 
@@ -78,6 +80,8 @@ private:
     void load_assets(const Install& install);
     void start_film();
     Scene flight(double seconds, float aspect);
+    void roll_credits();
+    void end_credits();  // back to the game, which has waited
     void new_game();
     void load_game();
     void use_volumes(Voyage& voyage) const;      // those of the settings, for its story
@@ -138,6 +142,7 @@ private:
 
     std::shared_ptr<const Clip> music_, rollover_, confirm_;
     int music_voice_ = 0;
+    std::unique_ptr<Credits> credits_;
     int width_ = 1280, height_ = 720;
 };
 

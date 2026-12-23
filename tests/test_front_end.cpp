@@ -78,6 +78,23 @@ void play_prologue(fl::FrontEnd& front) {
     check(!front.voyage()->docked().empty(), "and lands on the planet");
 }
 
+// The last scene of the story: into the bar of Manhattan, the film, and out of it, until the story is over.
+void win_the_last_mission(fl::FrontEnd& front) {
+    fl::Voyage& voyage = *front.voyage();
+    fl::PlayerState player = voyage.player();
+    player.done = {"M01a", "M01b", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12"};
+    voyage.set_player(player);
+    voyage.resume_mission("M13", "enter_bar", nullptr);
+    voyage.launch("Li01_01_Base");
+    voyage.land("Li01_01_Base");
+    voyage.enter_room("Bar");
+    for (int i = 0; i < 6000 && front.screen() == fl::Screen::Space; ++i) {
+        if (voyage.story() && (voyage.story()->paused() || voyage.story()->film())) front.key(kEnter);
+        if (i % 50 == 49 && voyage.story()) voyage.enter_room(i % 100 == 99 ? "Bar" : "Cityscape");
+        front.frame(0.1, 640, 360);
+    }
+}
+
 }  // namespace
 
 RE_TEST(mixer_resamples_loops_and_ends) {
@@ -451,4 +468,46 @@ RE_TEST_DATA(data_front_end_trades_and_loads) {
     front->key('1');  // the first button of a room launches
     check(front->voyage()->docked().empty(), "not in space after the launch");
     std::remove(save.c_str());
+}
+
+// A card of our own, in the markup of the game's: a centred title, a bold heading, a name and an empty line.
+RE_TEST(credits_take_their_lines_from_infocards) {
+    fl::Texts texts;
+    texts.infocards[fl::Credits::kFirstCard] =
+        "<RDL><PUSH/><TRA data=\"25\" mask=\"25\" def=\"-26\"/><JUST loc=\"center\"/><TEXT>A Title</TEXT><PARA/>"
+        "<TRA data=\"1\" mask=\"25\" def=\"-2\"/><JUST loc=\"left\"/><TEXT>Heading &amp; more</TEXT><PARA/>"
+        "<TRA data=\"0\" mask=\"25\" def=\"-1\"/><TEXT>Somebody</TEXT><PARA/><TEXT></TEXT><PARA/><POP/></RDL>";
+    fl::Credits credits(fl::Install{}, texts);
+    const std::vector<fl::CardLine>& lines = credits.lines();
+    check(lines.size() == 4, "one line for every paragraph: " + std::to_string(lines.size()));
+    check(lines[0].text == "A Title" && lines[0].large && lines[0].bold && lines[0].centered, "the title");
+    check(lines[1].text == "Heading & more" && lines[1].bold && !lines[1].large && !lines[1].centered, "a heading");
+    check(lines[2].text == "Somebody" && !lines[2].bold && lines[3].text.empty(), "a name, then a gap");
+    check(!credits.over(), "they have just begun");
+    credits.advance(credits.seconds() - 0.1);
+    check(!credits.over(), "the last line is still there");
+    credits.advance(0.2);
+    check(credits.over(), "and gone");
+}
+
+RE_TEST_DATA(data_credits_run_after_the_last_mission) {
+    fl::IniFile ini("");
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->skip_films();
+    fl::FlightStart start;
+    start.place = "Li01_01_Base";
+    front->fly(start);
+    win_the_last_mission(*front);
+    check(front->screen() == fl::Screen::Credits && front->credits(), "the credits run after the last mission");
+    check(front->credits()->lines().size() > 100, "with the names of the game");
+    check(front->credits()->music() != nullptr, "and their music");
+    for (int i = 0; i < 100; ++i) front->frame(0.1, 640, 360);
+    check(!front->frame(0.0, 640, 360).overlay.empty(), "there is something to see");
+    keep(*front, "credits");
+    front->key(kEscape);
+    check(front->screen() == fl::Screen::Space && !front->credits(), "a key ends them");
+    check(!front->voyage()->docked().empty() && !front->voyage()->story(), "on the base, in free play");
+    front->frame(0.1, 640, 360);
+    check(front->screen() == fl::Screen::Space, "and they do not come again");
 }

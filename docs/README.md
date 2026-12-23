@@ -25,7 +25,7 @@ Die Wellen folgen der Reihenfolge, in der man das Spiel erlebt. Eine Welle ist f
 | 4 | Weltraum: Flug, Kamera, HUD, Kollision (SUR), Andocken, Handelsrouten, Sprungtore, Sonnen, Nebel, Asteroiden | Autopilot fliegt von einer Basis zur nächsten | fertig |
 | 5 | Basis: Räume, Szenenskripte (Lua 3.2), Figuren und Animationen, Gespräche, Handel, Spielstände | neues Spiel bis zum ersten Start ins All | offen |
 | 6 | Kampf: Waffen, KI, Effekte (ALE), Missionsablauf | erste Story-Mission mit dem Autopiloten ohne Hilfen | offen |
-| 7 und weiter | restliche Kampagne in Reihenfolge, freies Spiel | Autopilot bis zum Ende der letzten Mission in einem Lauf ([durchspielen.md](durchspielen.md)) | Kampagne und freies Spiel fertig, Abspann offen |
+| 7 und weiter | restliche Kampagne in Reihenfolge, freies Spiel | Autopilot bis zum Ende der letzten Mission in einem Lauf ([durchspielen.md](durchspielen.md)) | Kampagne, Abspann und freies Spiel fertig |
 
 Quer dazu, ab Welle 2: Setup, CI, Icon, `progress/features.txt` mit Fortschrittskurve, macOS-Build über `anvil::sdl`. Mehrspieler ist nicht Teil des Plans.
 

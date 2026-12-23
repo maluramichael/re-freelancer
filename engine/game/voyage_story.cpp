@@ -29,6 +29,7 @@ void Voyage::follow_on() {
         return;
     }
     leave_story();
+    credits_due_ = next.empty();
     if (asked > 0) {
         player_.worth_due = worth() + asked;  // content.dll 0x06ea6280: from what the player is worth now
         to_go_ = asked;

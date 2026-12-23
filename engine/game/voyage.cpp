@@ -796,8 +796,8 @@ void Voyage::draw_room_hud(Painter& painter) const {
 
 void Voyage::draw_waiting(Painter& painter, float top) const {
     if (story_ || player_.worth_due <= 0) return;
-    const std::string text =
-        word("Next mission: earn $ ", "Nächste Mission: noch $ ") + std::to_string(to_go_) + word(" more", " verdienen");
+    const std::string text = word("Next mission: earn $ ", "Nächste Mission: noch $ ") + std::to_string(to_go_) +
+                             word(" more", " verdienen");
     painter.text({0.01f * static_cast<float>(painter.width()), top}, text,
                  static_cast<int>(0.024f * static_cast<float>(painter.height())), 0xFFFFD040u);
 }

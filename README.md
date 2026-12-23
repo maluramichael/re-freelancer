@@ -39,7 +39,7 @@ The pictures are drawn by this engine from the original game data. The art in th
 - No scene scripts or cut scenes, no end credits.
 - No jobs between the story missions: the next mission starts as soon as one is done.
 - Weapon platforms do not shoot yet.
-- Levels of detail and the particle effects of stations and jumps are open.
+- The particle effects of stations and jumps are open.
 - No joystick. The trade lane speed is an estimate.
 
 ## Install

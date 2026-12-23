@@ -97,4 +97,4 @@ FREELANCER_LATE=0 FREELANCER_BACKGROUND=1 SDL_AUDIODRIVER=dummy .local/bin-mac/f
 
 A state loaded at the start of a mission does not fly exactly like the whole run, because the ships are numbered anew. A fault found in the whole run is therefore repeated in the whole run.
 
-All variants were flown on macOS. On Windows the run has not been made.
+The table above is from macOS. On Windows (build for XP, v141_xp) the variants 0 to 5 were flown on 2026-12-23 with the code of 8f9f41a: all six reached the success of mission 13, losing 3 to 15 ships each. The flights differ from the ones on macOS.

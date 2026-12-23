@@ -39,6 +39,18 @@ void travel_first(Autopilot& pilot, const fl::Install& install) {
     };
 }
 
+// Stays put until the offer is made and over, with films on the scenes around it too: they begin a tick after the
+// mission calls them and carry the player on only at their end.
+void take_offer(Autopilot& pilot) {
+    pilot.room = [](const Autopilot&) { return std::string("~"); };
+    for (int i = 0, quiet = 0; i < 6000 && quiet < 10; ++i) {
+        const bool busy =
+            waiting_triggers(pilot.story()).count("bse_Osiris") > 0 || pilot.story().film() || pilot.story().paused();
+        quiet = busy ? 0 : quiet + 1;
+        pilot.step();
+    }
+}
+
 // The three ships of the way, each bought at a counter with the money the player has: before mission 3 from its pay,
 // before mission 8 from trade (the original asks for money there too, before it lets the story go on), before mission
 // 11 at the Osiris. "" or what did not work out.
@@ -48,8 +60,7 @@ std::string shop_before(const std::string& mission, Autopilot& pilot, const fl::
     if (mission == "M08" && !earn(pilot, install, catalog, {kHawk, kSidearms, "Ku03_01_base"}))
         return "the ship for the missions 8 to 10 is not earned";
     // The offer of mission 11 is made at once, in a room that is left for good with the first step to the counter.
-    for (int i = 0; mission == "M11" && i < 6000 && waiting_triggers(pilot.story()).count("bse_Osiris"); ++i)
-        pilot.step();
+    if (mission == "M11") take_offer(pilot);
     if (mission == "M11" && !change_ship(pilot, catalog, kAnubisOutfit)) return "the Anubis is not bought";
     return "";
 }

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "assets/ini.h"
+#include "campaign.h"
 #include "core/files.h"
 #include "core/text.h"
 #include "data/install.h"
@@ -297,6 +298,23 @@ RE_TEST_DATA(data_story_scenes_king_on_pittsburgh) {
     for (int i = 0; i < 60 * 10 && !voyage.story()->film(); ++i) voyage.advance(kStep);
     check(voyage.story()->film() && fl::lower(voyage.story()->film_file()).find("s006x") != std::string::npos,
           "King speaks on the landing pad");
+}
+
+// As `freelancer -story` plays it: Juni's offer ends in another room, which the mission has to notice at once, else
+// it waits for that room for good.
+RE_TEST_DATA(data_story_scenes_first_mission_with_films) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.show_films(true);
+    voyage.begin_mission("M01a", nullptr);
+    fltest::Autopilot pilot(voyage);
+    std::string what = "not flown";
+    fltest::play_story(install, pilot, "M01a", [&](const std::string&, const fltest::Verdict& verdict) {
+        what = verdict.ok ? "" : verdict.what;
+    });
+    check(what.empty(), "M01a with its films: " + what);
 }
 
 // Scenes a mission puts into a room to run beside the player (Act_AddAmbient) are not played (yet); they read.

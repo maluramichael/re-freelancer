@@ -192,6 +192,7 @@ void Story::relocate_player(const RoomScene& scene) {
     if (!scene.relocate_base.empty() && !same_name(scene.relocate_base, voyage_.docked()))
         voyage_.land(scene.relocate_base);
     voyage_.enter_room(scene.relocate);
+    watch_place();  // at once: a film's tick ends before it looks, and the player may walk on before the next one
 }
 
 void Story::answer(bool accept) {

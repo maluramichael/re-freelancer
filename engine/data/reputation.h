@@ -49,8 +49,8 @@ struct Reputation {
     Attitude attitude(const std::string& group) const { return attitude_of(of(group)); }
 };
 
-// How the player stands at the start: assumed to feel like a citizen of `home` ("li_n_grp"), so as that group's row
-// of `initialworld.ini` says. The original's start (NewPlayer.FL) is not read.
+// The standings of a citizen of `home` ("li_n_grp"): that group's row of `initialworld.ini`. A new game takes those of
+// EXE/NewPlayer.FL instead (load_new_player), this is what stands without them.
 Reputation start_reputation(const FactionBook& book, const std::string& home);
 
 // The player does `event` to `group`: its own standing changes by the event's value, every other group's by the value

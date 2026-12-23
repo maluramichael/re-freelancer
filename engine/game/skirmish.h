@@ -93,12 +93,14 @@ public:
 
     // Reputation: a ship has a faction group (found from its loadout, or named by the mission); a kill by the player
     // moves the standing with that group and with the ones that feel with it, and the groups that are hostile after it
-    // shoot at the player. A new game starts as a citizen of Liberty (see data/reputation.h).
+    // shoot at the player. A new game has the standings of EXE/NewPlayer.FL.
     const FactionBook& factions();
     Reputation& reputation();
     // For the save: nullptr as long as nobody asked for it, it is the one of a new game then.
     const Reputation* known_reputation() const { return factions_ ? &reputation_ : nullptr; }
     void set_group(int ship, const std::string& group) { groups_[ship] = group; }
+    // A ship of a mission keeps to what its script says about the player: no kill turns it by its faction's standing.
+    void follow_script(int ship) { scripted_.insert(ship); }
     std::string group_of(int ship) const;  // "" if it has none
     Attitude attitude(int ship);           // of its group to the player, Neutral without a group
 
@@ -140,6 +142,7 @@ private:
     std::unique_ptr<FactionBook> factions_;
     Reputation reputation_;
     std::map<int, std::string> groups_;  // of the ships in the battle
+    std::set<int> scripted_;             // see follow_script; the fleet says it again after a load
     std::unique_ptr<LootTable> loot_table_;
     LootField field_;
     std::vector<Pickup> picked_;

@@ -60,6 +60,7 @@ How the original does something is looked up in a private Ghidra repository, `re
 | A crate thrown out plays `cargo_jettison` at `HP_bay_surface` | `freelancer.exe` `0x00543f50`; `common.dll`, `SND_CARGO_JETTISONED` | read from the code |
 | A gun turns around the y axis of its hardpoint and lifts its barrel with its own joint, towards the point its ship aims at | `common.dll` `0x06297120` | read from the code |
 | Offers of a job board are made on landing: a random number between both values of `num_offers`, at most `max(20, 2 * number)` tries, faction by weight | `content.dll` `0x06f047e0`, `0x06f042d0`, `0x06f04450` | read from the code |
+| An NPC of a mission gets a reputation record with the `affiliation` of its `[NPC]` section, not one of its loadout | `content.dll` `0x06f31470`, `0x06f31910` | assumed from the calls (`Reputation::Alloc`, `SetAffiliation`) |
 | A faction offers jobs only if the player's standing with it is above -0.2 | `content.dll` `0x06f35140` | read from the code |
 | Difficulty of an offer: the value of `RankDiff.ini` for the state of the story, divided and multiplied by 1.3689 cubed, cut to the band of the base; a cosine makes the easier part likelier | `content.dll` `0x06f4ad60` | read from the code |
 | One mission at a time, refused with text 1840 | `content.dll` `0x06eb4ba0`, `0x06f487d0` | read from the code |

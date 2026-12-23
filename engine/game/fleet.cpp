@@ -54,6 +54,8 @@ void Fleet::add(const MissionSpawn& spawn, const ShipState& state) {
     own.name = spawn.nickname;
     own.warrior = spawn.npc->fighter;
     own.id = skirmish_.add(spawn.npc->ship, spawn.npc->loadout, kNeutral, state);
+    // The mission names the faction; the one guessed from the loadout is often another.
+    if (!spawn.npc->affiliation.empty()) skirmish_.set_group(own.id, spawn.npc->affiliation);
     skirmish_.set_pilot(own.id, spawn.npc->pilot);
     own.ordered = spawn.orders != nullptr;
     settle(own, spawn);
@@ -66,6 +68,7 @@ void Fleet::add_solar(const MissionSpawn& spawn, const ShipState& state) {
     own.solar = true;
     own.id = skirmish_.add_solar(spawn.solar->archetype, spawn.solar->loadout, kNeutral, state);
     if (!own.id) return;
+    if (!spawn.solar->faction.empty()) skirmish_.set_group(own.id, spawn.solar->faction);
     skirmish_.set_pilot(own.id, spawn.solar->pilot);
     settle(own, spawn);
 }
@@ -73,6 +76,7 @@ void Fleet::add_solar(const MissionSpawn& spawn, const ShipState& state) {
 void Fleet::settle(Member& own, const MissionSpawn& spawn) {
     const std::string key = lower(own.name);
     members_[key] = own;
+    skirmish_.follow_script(own.id);
     if (spawn.formation && spawn.slot > 0) {
         Member& added = members_[key];
         added.leader = spawn.formation->ships.front();
@@ -103,6 +107,8 @@ void Fleet::Member::io(Archive& a) {
 
 void Fleet::io(Archive& a) {
     a(members_, attitudes_, protected_, marked_, docked_, time_, most_attackers_);
+    if (a.loading())
+        for (const auto& entry : members_) skirmish_.follow_script(entry.second.id);
 }
 
 void Fleet::clear() {

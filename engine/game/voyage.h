@@ -91,6 +91,7 @@ public:
     void load(const PlayerState& player, Mixer* mixer);
     // The ship of the player as the flight and the fight have it; call after the equipment or the ship changed.
     void refit();
+    void take_standings();
     // The dealer of this room of the base, nullptr if it has none.
     Dealer* dealer() { return dealer_.get(); }
     Trade* trade() { return trade_.get(); }  // the same for the trader

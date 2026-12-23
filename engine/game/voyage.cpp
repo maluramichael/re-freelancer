@@ -64,6 +64,13 @@ Voyage::Voyage(const Install& install, const Texts& texts, bool german)
     // The first mission flies with this ship; the equipment of a bought one replaces it.
     player_.equipment = load_mounted(install_, kMissionLoadout);
     refit();
+    take_standings();
+}
+
+// The standings that came with the player state move to where the fights read and change them.
+void Voyage::take_standings() {
+    if (!player_.reputation.empty()) skirmish_.reputation().standing.swap(player_.reputation);
+    player_.reputation.clear();
 }
 
 void Voyage::set_player(PlayerState player) {
@@ -71,8 +78,7 @@ void Voyage::set_player(PlayerState player) {
     player_ = std::move(player);
     if (player_.equipment.empty()) player_.equipment = load_mounted(install_, kMissionLoadout);
     refit();
-    if (!player_.reputation.empty()) skirmish_.reputation().standing.swap(player_.reputation);
-    player_.reputation.clear();
+    take_standings();
     Bytes job;
     job.swap(player_.job);
     load_job(job);

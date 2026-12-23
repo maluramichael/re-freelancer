@@ -383,6 +383,7 @@ std::string waiting(const fl::MissionRunner& runner) {
 void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage, const Purchase& purchase) {
     const fl::Catalog catalog = fl::load_catalog(install, texts);
     fl::PlayerState player = fl::load_new_player(install);
+    player.reputation.clear();  // the standings earned so far stay
     const fl::Package& package = catalog.packages.at(purchase.package);
     player.ship = package.ship;
     player.equipment = package.fittings;

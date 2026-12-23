@@ -110,11 +110,7 @@ std::string player_text(const PlayerState& player) {
 PlayerState load_new_player(const Install& install) {
     const std::string path = resolve(install.root, "EXE/NewPlayer.FL");
     if (path.empty()) throw std::runtime_error("EXE/NewPlayer.FL is missing");
-    PlayerState player = parse_player(read_file(path));
-    // ponytail: the file has standings of its own; a new game still starts as a citizen of Liberty (start_reputation),
-    // the flights of the story are proven with that.
-    player.reputation.clear();
-    return player;
+    return parse_player(read_file(path));
 }
 
 bool write_player(const std::string& path, const PlayerState& player) {

@@ -2,12 +2,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <map>
 #include <string>
 
 #include "core/text.h"
 #include "data/install.h"
 #include "data/reputation.h"
+#include "data/save.h"
 #include "data/texts.h"
+#include "game/fleet.h"
 #include "game/skirmish.h"
 #include "game/voyage.h"
 #include "re/test.h"
@@ -106,6 +109,62 @@ RE_TEST_DATA(data_factions_of_the_files) {
         moved += nearby(rep.of(rate.first), expect) || rate.first == "fc_lr_grp";
     }
     check(moved == 54, "and every other group's by its empathy rate");
+}
+
+// EXE/NewPlayer.FL gives its own standings, not those of a citizen of Liberty: they are in place from the first
+// moment and go into the first save.
+RE_TEST_DATA(data_new_game_has_the_standings_of_the_file) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const std::map<std::string, float> file = fl::load_new_player(install).reputation;
+    check(file.size() > 40 && nearby(file.at("li_n_grp"), 0.91f) && nearby(file.at("fc_ou_grp"), -0.65f),
+          std::to_string(file.size()) + " standings, the Navy and the Outcasts among them");
+    fl::Voyage voyage(install, texts, kEnglish);
+    check(voyage.skirmish().reputation().standing == file, "the new game has them");
+    fl::PlayerState saved;
+    voyage.on_save([&](const fl::PlayerState& state) { saved = state; });
+    voyage.launch("Li01_01_Base");
+    voyage.land("Li01_01_Base");
+    check(saved.reputation == file, "and saves them");
+}
+
+// A ship of a mission belongs to the faction its script names, not to the one its loadout suggests: the escort of M11
+// flies a loadout of a gang that shoots at a new player, and turned on the player with the first kill.
+RE_TEST_DATA(data_mission_ship_has_the_faction_of_the_script) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kEnglish);
+    voyage.launch("Li01_01_Base");
+    fl::Skirmish& fight = voyage.skirmish();
+    fight.join(voyage.space());
+    fl::MissionNpc npc;
+    npc.ship = "pi_fighter";
+    npc.loadout = "fc_lr_pi_fighter_loadout01";
+    npc.affiliation = "fc_or_grp";
+    fl::MissionSpawn spawn;
+    spawn.nickname = "escort";
+    spawn.npc = &npc;
+    const fl::FormationShapes shapes;
+    fl::Fleet fleet(voyage.space(), fight, shapes);
+    fleet.add(spawn, voyage.space().ship());
+    check(fight.group_of(fleet.id("escort")) == "fc_or_grp", "the script's faction");
+    check(fight.attitude(fleet.id("escort")) == fl::Attitude::Neutral, "which has nothing against a new player");
+    // Late in the story the standing of an ally's faction is far down from the kills on the way. The ally stays one.
+    fight.reputation().standing["fc_or_grp"] = -1;
+    fl::ShipState ahead = voyage.space().ship();
+    ahead.velocity = voyage.space().ship().velocity = {};
+    ahead.throttle = voyage.space().ship().throttle = 0;
+    ahead.position = ahead.position + fl::forward_of(ahead) * 500;
+    const int pirate = fight.add("pi_fighter", "fc_lr_pi_fighter_loadout01", fl::kNeutral, ahead);
+    fight.battle().heal(pirate, -1);
+    constexpr bool kHostile = true;
+    fight.battle().set_hostile(fight.player(), pirate, kHostile);
+    fight.select_enemy();
+    fight.hunt(true);
+    for (int i = 0; i < 1200 && fight.battle().find(pirate)->alive; ++i) voyage.advance(0.1);
+    fight.hunt(false);
+    check(!fight.battle().find(pirate)->alive, "the pirate is shot down");
+    check(!fight.battle().hostile(fleet.id("escort"), fight.player()), "and the escort does not turn on the player");
 }
 
 // A kill in a flight: a pirate at -0.59 is shot down by the player, which takes the group to -0.62, and its colleague,

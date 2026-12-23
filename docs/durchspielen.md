@@ -16,26 +16,26 @@ Six variants, flown on 2026-12-23 on macOS with one build, all six from the new 
 | `FREELANCER_LATE` | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
 | M01a | 626 | 626 | 626 | 626 | 626 | 626 |
-| M01b | 1057 | 1031 | 997 | 1035 | 1030 | 1228 |
-| M02 | 1828 | 2392 | 1813 | 1792 | 1783 | 1783 |
-| M03 | 2350 (1) | 2134 | 2122 | 2176 | 2288 (1) | 2173 |
-| M04 | 1797 | 1842 | 1843 | 1835 | 1851 | 1848 |
-| M05 | 1983 | 1970 | 2020 | 1996 | 1989 | 1967 |
-| M06 | 1753 | 1757 | 1772 | 1775 | 1805 | 1753 |
-| M07 | 2101 | 2042 | 2055 | 2089 | 2048 | 2074 |
+| M01b | 1057 | 1035 | 997 | 1448 | 1030 | 1228 |
+| M02 | 1829 | 1812 | 1998 | 2001 | 1982 | 1781 |
+| M03 | 2181 | 2154 | 2089 | 2075 | 2140 | 2171 |
+| M04 | 1791 | 1848 | 1839 | 1825 | 1846 | 1850 |
+| M05 | 1972 | 1973 | 2007 | 1985 | 2003 | 1984 |
+| M06 | 1755 | 1815 | 1839 | 2064 | 2057 | 1783 |
+| M07 | 2367 (1) | 2190 | 2196 | 2203 | 2137 | 2112 |
 | trade before M08 | 9324 | 9324 | 9324 | 9324 | 9324 | 9324 |
-| M08 | 1301 | 1431 | 1284 | 1343 | 1384 | 1421 |
-| M09 | 950 (1) | 1790 (4) | 1251 (2) | 3568 (11) | 3980 (12) | 2686 (6) |
-| M10 | 1837 | 1869 | 1851 | 1827 | 1826 | 1881 |
-| M11 | 1637 | 1556 | 1641 | 1573 | 1574 | 1617 |
-| M12 | 626 | 576 | 950 (1) | 573 | 604 | 604 |
-| M13 | 1207 | 1296 | 1369 | 1183 | 1329 | 1191 |
-| **whole way** | 30378 | 31637 | 30917 | 32715 | 33440 | 32176 |
-| ships lost | 2 | 4 | 3 | 11 | 13 | 6 |
-| saves loaded | 0 | 1 | 0 | 0 | 0 | 0 |
+| M08 | 1285 | 1306 | 1307 | 1302 | 1277 | 1482 |
+| M09 | 2812 (8) | 1632 (3) | 1102 (1) | 1516 (3) | 880 | 3112 (10) |
+| M10 | 2469 | 1862 | 1800 | 1814 | 1840 | 1820 |
+| M11 | 1536 | 1612 | 1519 | 1579 | 1611 | 1567 |
+| M12 | 546 | 664 (1) | 556 | 1110 (2) | 603 | 699 (1) |
+| M13 | 1531 | 1426 | 1183 | 1305 | 1207 | 1539 |
+| **whole way** | 33080 | 31280 | 30382 | 32178 | 30561 | 33079 |
+| ships lost | 9 | 4 | 1 | 5 | 0 | 11 |
+| saves loaded | 0 | 0 | 0 | 0 | 0 | 0 |
 | helps | 0 | 0 | 0 | 0 | 0 | 0 |
 
-Mission 9 costs the most ships, up to twelve. The load in variant 1 is a failed mission 2.
+Mission 9 costs the most ships, up to ten. No saved game had to be loaded. The enemy pilots shoot with the values of their data files here (FRL-5840).
 
 A ship lost means that the engine put the player back to the last save point of the mission by itself. `FREELANCER_LATE` delays the first order in space of each mission by that many tenths of a second. All later fights then go differently, which is what makes several variants worth flying.
 

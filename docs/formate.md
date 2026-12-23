@@ -208,7 +208,7 @@ Leser: `engine/data/combat_data.cpp`, Kampfmodell: `engine/game/battle.cpp`, Com
 | Ausstattung | alle `loadouts`-Dateien aus `Freelancer.ini`: `equip = Ausrüstung, Hardpoint`; die Geschütze sitzen am Hardpoint des Schiffsmodells | belegt |
 | Waffe gegen Schild | `equipment/WeaponModDB.ini`: `[WeaponType] nickname, shield_mod = Schildart, Faktor`; die Munition nennt `weapon_type` | Aufbau belegt |
 | Regeln | `constants.ini`: `MUZZLE_CONE_ANGLE` (40), `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` (0,5) | Werte belegt. Die Deutung als Winkel zwischen Nase und Schuss und als Anteil des Rumpfschadens, den der Schild von einem Geschütz ohne Energieschaden nimmt, ist angenommen |
-| Reparaturkits und Schildbatterien | `cargo = Ausrüstung, Anzahl` im Loadout; `[RepairKit]` und `[ShieldBattery]` mit `hit_pts`; Tasten `G` und `F` (`USER_REPAIR_HEALTH`, `USER_REPAIR_SHIELD`) | belegt. Dass `hit_pts` die Menge je Stück ist und eine Batterie auch den ausgefallenen Schild zurückbringt, ist angenommen. Handel damit fehlt, ein wieder ganzes Schiff hat alle Stücke |
+| Reparaturkits und Schildbatterien | `cargo = Ausrüstung, Anzahl` im Loadout; `[RepairKit]` und `[ShieldBattery]` mit `hit_pts`; Tasten `G` und `F` (`USER_REPAIR_HEALTH`, `USER_REPAIR_SHIELD`) | belegt. Ein Druck füllt ganz auf, `hit_pts` ist die Menge je Stück, eine Batterie bringt auch den ausgefallenen Schild zurück ([original.md](original.md)). Handel damit fehlt, ein wieder ganzes Schiff hat alle Stücke |
 | Feuern | rechte Maustaste (`USER_FIRE_WEAPONS`, `key = -2` in `KeyMap.ini`) und die Taste 222 (`USER_FIRE_FORWARD`); `R` wählt den nächsten Gegner (`USER_CLOSEST_ENEMY`) | belegt, dass die Datei sie nennt; dass -2 die rechte Taste meint, ist angenommen |
 | Geschossflug | Geschwindigkeit des Geschützes plus die des Schiffs | angenommen |
 | Raketen und Torpedos | `[Gun]`, dessen `[Munition]` einen `[Motor]` (`accel`, `delay`, `lifetime`) hat: 76 Stück, davon 4 mit `hp_gun_type = hp_torpedo_special_*`. Die Munition nennt `seeker` (`LOCK` bei 71, `DUMB` bei 5), `seeker_range`, `seeker_fov_deg`, `max_angular_velocity`, `detonation_dist`, `explosion_arch` (Schaden und `radius`) | belegt. Angenommen: `seeker_fov_deg` ist die ganze Öffnung (halber Winkel je Seite), `max_angular_velocity` ist rad/s, alle 76 brauchen Munition aus dem Laderaum (nur 19 sagen `requires_ammo = true`), die Rakete verliert die Zielverfolgung jenseits von `seeker_range`, ein gewähltes Ziel in Reichweite wird auch außerhalb des Kegels aufgeschaltet, der Sprengradius trifft alle Schiffe darin mit vollem Schaden (nur den Eigner nicht) |
@@ -510,7 +510,7 @@ Belegt, geflogen (Autopilot, `Voyage::begin_mission(name, nullptr)` ohne Kette, 
 
 **The ship: the Anubis**, as for M10. Guides recommend exactly this ship after M10 ([loesungsweg.md](loesungsweg.md)). The test hands it over with full stocks before the mission begins and uses repair kits below 85 % hull. With the starting ship one dies in all three missions: the nomads have 4000 hull each and hit for 232.
 
-Flights won with it (2026-12-22, Mac, the first order in space delayed by 0 to 0.5 s with `FREELANCER_LATE`, so that the fights differ; some variants still ended alike): M10 6 of 6, M11 6 of 6, M12 6 of 6, M13 6 of 6. Repeated on 2026-12-23 with `FREELANCER_HESITATE` 0 to 5: M11, M12 and M13 6 of 6 each.
+Flights won with it (2026-12-22, Mac, the first order in space delayed by 0 to 0.5 s with `FREELANCER_LATE`, so that the fights differ; some variants still ended alike): M10 6 of 6, M11 6 of 6, M12 6 of 6, M13 6 of 6. Repeated on 2026-12-23 with `FREELANCER_HESITATE` 0 to 5: M11, M12 and M13 6 of 6 each. All of this was before the pilot data counted. With it, full repairs per key press and no limit on who fires (FRL-5840, 2026-12-23, same switch): M09 6 of 6, M10 12 of 12 (0 to 11), M11, M12 and M13 6 of 6 each.
 
 What kept M12 and M13 from being won before, and where the fault was:
 
@@ -522,7 +522,7 @@ What kept M12 and M13 from being won before, and where the fault was:
 - M12, route: the order to dock slows the ship to 80 m/s 900 m before the hole, among sixteen nomads. It now goes in on the cruise engine and gives the order when it is there (`rush`).
 - M13, engine: the cloak was missing, see "Cloaked ships".
 - M13, route: on Manhattan the story ends on leaving the bar, the pilot stayed in it. And it could hang on the sphere on the way to a generator.
-- M10, route: two ships circling each other never hit. After a minute without effect the pilot breaks off (`break_the_circle`).
+- M10, route: two ships circling each other never hit. After a minute without effect the pilot breaks off (`break_the_circle`), since FRL-5840 also in the battle at the start.
 
 All 13 missions in a row, in one game from "New game" on: [durchspielen.md](durchspielen.md).
 

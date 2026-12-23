@@ -277,7 +277,10 @@ void fly_m10(Autopilot& pilot) {
     if (!pilot.story().formation().empty()) return;  // the mission has the ship follow somebody
     if (in_the_sigma_battle(pilot)) {
         if (pilot.draws_back({60, 5000, nullptr})) return;
-        if (pilot.nearest_enemy() < fltest::kDanger) return pilot.voyage.skirmish().hunt(true);
+        if (pilot.nearest_enemy() < fltest::kDanger) {
+            pilot.voyage.skirmish().hunt(true);
+            return pilot.break_the_circle();
+        }
     }
     if (const fl::Fighter* guide = lost_guide(pilot, 800)) {
         pilot.fly_to_point(guide->ship.position, 500.0f);

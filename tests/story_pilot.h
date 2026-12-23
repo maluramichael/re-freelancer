@@ -105,6 +105,7 @@ struct Autopilot {
     bool past = false;  // beyond the target, on the way to that point
     fl::Vec3 beyond{};
     void attack_run(const fl::Fighter& target);
+    void break_the_circle();  // for a plan that hunts by itself; in_space() does it for the other fights
     void step();
     // Goes on with the plans of another pilot; what the hands hold and the clock stay.
     void take_plans(const Autopilot& other);
@@ -112,7 +113,6 @@ struct Autopilot {
 private:
     void on_base();
     void in_space();
-    void break_the_circle();
     void mend();
     void picture(const std::string& name) const;
     void log();

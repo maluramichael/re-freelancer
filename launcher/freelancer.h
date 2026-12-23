@@ -1,5 +1,5 @@
-// What re-freelancer-launcher adds to the launcher of anvil (re::launcher): the controls of this game, its ini file, its
-// game folder, its key names and its box. One control per setting of freelancer.ini, per key binding and per start
+// What re-freelancer-launcher adds to the launcher of anvil (re::launcher): the controls of this game, its ini file,
+// its game folder, its key names and its box. One control per setting of freelancer.ini, per key binding and per start
 // switch of freelancer.exe (tests/test_launcher.cpp holds this).
 #pragma once
 #include <optional>

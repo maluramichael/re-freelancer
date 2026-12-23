@@ -224,9 +224,9 @@ void Launcher::add_workshop() {
     Control& check = model.add("workshop", Kind::Button, "check", "Check installation");
     check.in_group(install).with_help("Reads the whole game folder, a few seconds.");
     check.long_running = true;
-    model.add("workshop", Kind::Message, "report", "Result").in_group(install).shown_when([](const re::launcher::Model& m) {
-        return !m.value("report").empty();
-    });
+    model.add("workshop", Kind::Message, "report", "Result")
+        .in_group(install)
+        .shown_when([](const re::launcher::Model& m) { return !m.value("report").empty(); });
 }
 
 std::vector<std::string> Launcher::folder_candidates() {
@@ -245,7 +245,8 @@ FolderState Launcher::check_folder(const std::string& folder) {
 
 // Shows what the engine would read: an unreadable value counts as the default, a key has its name of today. What the
 // player does not change stays in the file as it is.
-std::optional<std::string> Launcher::read_value(const Control& control, const re::launcher::IniFile& ini, const IniRef& ref) {
+std::optional<std::string> Launcher::read_value(const Control& control, const re::launcher::IniFile& ini,
+                                                const IniRef& ref) {
     if (ref.key == "folder") return ini.get(ref.section, ref.key);
     if (control.kind == Kind::Keys) return bound_keys(control, ini);
     const Settings s = read_settings(fl::IniFile(ini.text()));

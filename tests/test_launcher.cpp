@@ -144,8 +144,7 @@ RE_TEST(launcher_binds_keys_as_the_game_spells_them) {
     mouse.mouse = true;
     check(rig.bind("goto", {mouse}) == "RightMouse", "the mouse: " + rig.value("goto"));
     check(rig.bind("dock", {key("'", 0xDE)}) == "Quote", "by the code, not the letter: " + rig.value("dock"));
-    for (const fl::KeyRow& row : fl::key_rows())
-        check(fl::key_from_name(row.fallback) > 0, row.id);
+    for (const fl::KeyRow& row : fl::key_rows()) check(fl::key_from_name(row.fallback) > 0, row.id);
 }
 
 RE_TEST(launcher_passes_the_switches_of_one_start) {
@@ -183,6 +182,7 @@ RE_TEST_DATA(data_launcher_shows_the_check_of_the_installation) {
     Progress quiet;
     launcher.press("check", quiet);
     launcher.finished("check");
-    check(launcher.model.value("report").find("data files listed") != std::string::npos, launcher.model.value("report"));
+    check(launcher.model.value("report").find("data files listed") != std::string::npos,
+          launcher.model.value("report"));
 }
 #endif

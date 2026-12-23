@@ -76,7 +76,8 @@ Story | M04 flown by the autopilot | data_story_m04_flown_from_the_start
 Story | M11 to M13 flown to their end with the Anubis | data_story_m11_flown,data_story_m12_flown,data_story_m13_flown
 Story | Free play after the campaign | data_free_play_after_the_story
 Story | End credits after the last mission | credits_take_their_lines_from_infocards,data_credits_run_after_the_last_mission
-Story | Jobs between the missions until the player is worth enough | story_worth_counts_ship_equipment_and_wares,data_story_waits_for_money
+Story | Jobs between the missions until the player is worth enough | story_worth_counts_ship_equipment_and_wares,data_story_waits_for_money,data_story_third_mission_waits_for_its_worth
+Story | Rank after the story follows the worth | data_story_rank_in_free_play_follows_the_worth
 
 Extras | Launcher | launcher_every_switch_has_a_control,launcher_every_setting_has_a_control,launcher_keeps_the_ini_of_the_player,launcher_binds_keys_as_the_game_spells_them,launcher_passes_the_switches_of_one_start
 Extras | Installer | setup_refuses_a_folder_without_the_game,data_setup_accepts_the_installation,data_program_takes_the_folder_from_its_ini

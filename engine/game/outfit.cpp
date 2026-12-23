@@ -183,6 +183,15 @@ int player_worth(const PlayerState& player, const Catalog& catalog) {
     return static_cast<int>(worth);
 }
 
+int rank_for_worth(const Catalog& catalog, int worth) {
+    int rank = 0;
+    for (const std::pair<int, int>& step : catalog.ranks) {
+        if (step.first > worth) break;
+        rank = step.second;
+    }
+    return rank;
+}
+
 Refusal buy_ship(PlayerState& player, const Catalog& catalog, const std::vector<ShipOffer>& offers,
                  const std::string& package) {
     const auto offer =

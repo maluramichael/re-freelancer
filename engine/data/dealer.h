@@ -57,6 +57,7 @@ struct Catalog {
     std::map<std::string, Gear> gear;
     std::map<std::string, Hull> hulls;  // by ship nickname
     std::map<std::string, Package> packages;
+    std::vector<std::pair<int, int>> ranks;  // PTough.ini: from this worth on this rank, rising
 
     const Gear* find(const std::string& nickname) const;
     const Hull* hull(const std::string& ship) const;

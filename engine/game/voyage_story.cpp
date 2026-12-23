@@ -62,14 +62,15 @@ int Voyage::worth() {
 
 // content.dll 0x06ea5f90: enough worth and no mission from a board, then the next one of the story begins.
 void Voyage::go_on_with_story() {
-    if (story_ || player_.worth_due <= 0 || player_.done.empty()) return;
-    to_go_ = std::max(0, player_.worth_due - worth());
-    if (to_go_ > 0 || job_) return;
+    if (story_ || player_.done.empty()) return;
     const std::string next = next_mission(player_.done.back());
-    if (next.empty())
-        player_.worth_due = 0;
-    else
-        start_story(next);
+    if (next.empty()) {  // free play: content.dll 0x06f49440, the rank follows the worth, only upwards
+        player_.rank = std::max(player_.rank, rank_for_worth(catalog(), worth()));
+        return;
+    }
+    if (player_.worth_due <= 0) return;
+    to_go_ = std::max(0, player_.worth_due - worth());
+    if (to_go_ == 0 && !job_) start_story(next);
 }
 
 void Voyage::set_volume(float sound, float music) {

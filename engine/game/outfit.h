@@ -50,6 +50,8 @@ int ship_worth(const PlayerState& player, const Catalog& catalog);
 // a piece of equipment, mounted or not, and the full price of what stacks (assumed: that flag of the good is the
 // `combinable` of goods.ini).
 int player_worth(const PlayerState& player, const Catalog& catalog);
+// The rank this worth stands for in free play, 0 below the first step of the table.
+int rank_for_worth(const Catalog& catalog, int worth);
 // The package of the list replaces the player's ship; the old one's worth goes against the price, the hold stays.
 Refusal buy_ship(PlayerState& player, const Catalog& catalog, const std::vector<ShipOffer>& offers,
                  const std::string& package);

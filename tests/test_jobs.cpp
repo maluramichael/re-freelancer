@@ -420,6 +420,49 @@ RE_TEST_DATA(data_story_waits_for_money) {
     check(voyage.player().worth_due == 0 && voyage.player().rank == 3 && file.mission == "M02", "and is saved");
 }
 
+// The third mission as the second: not one credit early.
+RE_TEST_DATA(data_story_third_mission_waits_for_its_worth) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kGerman);
+    fl::PlayerState player = voyage.player();
+    player.done = {"M01a", "M01b", "M02"};
+    voyage.set_player(player);
+    player.worth_due = voyage.worth() + fl::worth_before("M03");
+    voyage.set_player(player);
+    voyage.launch("Li01_01_Base");
+    voyage.land("Li01_01_Base");
+    voyage.pay(fl::worth_before("M03") - 1);
+    voyage.advance(0.1);
+    check(!voyage.story(), "one credit short");
+    voyage.pay(1);
+    voyage.advance(0.1);
+    check(voyage.story() && voyage.story()->name() == "M03", "then M03 begins");
+}
+
+// After the story the rank follows the worth, by the table of the game, and never falls.
+RE_TEST_DATA(data_story_rank_in_free_play_follows_the_worth) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const fl::Catalog catalog = fl::load_catalog(install, texts);
+    check(fl::rank_for_worth(catalog, 125225) == 16 && fl::rank_for_worth(catalog, 149153) == 17 &&
+              fl::rank_for_worth(catalog, 177493) == 19,
+          "the steps of PTough.ini");
+    fl::Voyage voyage(install, texts, kGerman);
+    fl::PlayerState player = voyage.player();
+    player.done = whole_story();
+    player.rank = fl::rank_in_mission("");
+    voyage.set_player(player);
+    voyage.launch("Li01_01_Base");
+    voyage.land("Li01_01_Base");
+    voyage.advance(0.1);
+    check(voyage.player().rank == 18, "a new ship is worth less, the rank stays");
+    voyage.pay(1000000);
+    voyage.advance(0.1);
+    check(voyage.player().rank == fl::rank_for_worth(catalog, voyage.worth()) && voyage.player().rank > 30,
+          "rich, so of a high rank");
+}
+
 // The same way as a jump gate: chosen, F3, and out of the hole that belongs to it.
 RE_TEST_DATA(data_jump_hole_leads_to_its_system) {
     const fl::Install install = fl::open_install(game_dir);

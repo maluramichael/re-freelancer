@@ -194,6 +194,14 @@ Catalog load_catalog(const Install& install, const Texts& texts) {
         const auto good = goods.hulls.find(goods.package_hull[package.first]);
         package.second.ship = good == goods.hulls.end() ? std::string() : good->second.ship;
     }
+    // content.dll 0x06f49c50: [PlayerToughnessScale], one line of worth and rank per step.
+    const std::string scale = resolve(install.data_dir, "MISSIONS/PTough.ini");
+    if (!scale.empty())
+        for (const IniSection& section : parse_ini(read_file(scale)))
+            for (const IniEntry& entry : section.entries)
+                if (same_name(entry.name, "ptough_graph_pt") && entry.values.size() > 1)
+                    catalog.ranks.emplace_back(static_cast<int>(number(entry.values[0])),
+                                               static_cast<int>(number(entry.values[1])));
     return catalog;
 }
 

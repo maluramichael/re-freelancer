@@ -179,7 +179,8 @@ private:
     void load_job(const Bytes& saved);
     void leave_story();                            // the mission under way is over: how it left the groups stays
     void start_story(const std::string& mission);  // where the player is
-    void go_on_with_story();  // the mission that waits, once the player is worth enough and has no job
+    // The mission that waits, once the player is worth enough and has no job; after the story the rank.
+    void go_on_with_story();
     void notify(const std::string& text);
     void draw_room_hud(Painter& painter) const;
     void draw_notice(Painter& painter) const;

@@ -144,12 +144,14 @@ Autopilot pilot_m11_m13(fl::Voyage& voyage);
 std::string gate_towards(const fl::Install& install, const std::string& from, const std::string& to);
 
 // The mission the game is in, "" when the story is over.
-std::string current(fl::Voyage& voyage);
+std::string current(const fl::Voyage& voyage);
 // How a mission went, `what` in words.
 struct Verdict {
     bool ok;
     std::string what;
 };
+// Between two missions (game/story.h, worth_before): flies jobs from the board until the next one begins.
+bool earn_the_next(Autopilot& pilot, const fl::Install& install);  // the install must outlive the pilot
 // Plays until the story has gone on from `mission` (it has succeeded then) or something ends the run.
 Verdict play_mission(fl::Voyage& voyage, Autopilot& pilot, const std::string& mission);
 

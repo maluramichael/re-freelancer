@@ -140,7 +140,7 @@ FL_LONG_FLIGHT(data_story_m03_flown) {
     Autopilot pilot = fltest::pilot_m03(voyage);
     play_through(voyage, pilot, "M03");
     std::printf("M03: ship lost %d times\n", voyage.losses());  // each time back to the save point
-    check(fltest::current(voyage) == "M04", "M04 follows: " + fltest::current(voyage));
+    check(fltest::waits_for(voyage, "M04"), "M04 is next: " + fltest::current(voyage));
 }
 
 // Juni follows the first transport and is told to wait before attacking the pirates. The wait runs out for a ship
@@ -166,7 +166,7 @@ FL_LONG_FLIGHT(data_story_m03_escort_opens_fire) {
 }
 
 // The player loads the last save point of the mission, the one before the battle at the station, and flies on to the
-// end: M04 follows.
+// end: M04 is next.
 RE_TEST_DATA(data_story_m03_goes_on_from_the_last_save) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
@@ -175,7 +175,7 @@ RE_TEST_DATA(data_story_m03_goes_on_from_the_last_save) {
     voyage.resume_mission("M03", "launch_key_save_to_willard_battle", nullptr);
     Autopilot pilot = fltest::pilot_m03(voyage);
     play_through(voyage, pilot, "M03");
-    check(fltest::current(voyage) == "M04", "M04 follows: " + fltest::current(voyage));
+    check(fltest::waits_for(voyage, "M04"), "M04 is next: " + fltest::current(voyage));
 }
 
 // The offer in the bar of the first base, the start, and the chase that follows. The wings that hunt the player

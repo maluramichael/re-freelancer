@@ -5,7 +5,7 @@
 #include "re/test.h"
 #include "story_pilot.h"
 
-// A case that flies one of M03 to M13. The check builds (tools/check.ps1, ASan and debug heap) do not register it:
+// A case that flies one of M03 to M13, or more than two missions. The check builds (tools/check.ps1, ASan and debug heap) do not register it:
 // a single flight takes longer there than the time limit of a case. The stand-in cases run the same missions there.
 // ponytail: all or nothing; give a short flight back to the check builds if one is found that fits the limit.
 // NOLINTBEGIN(cppcoreguidelines-macro-usage): registers a case like RE_TEST_DATA, no function can do that
@@ -22,6 +22,13 @@ namespace fltest {
 inline void play_through(fl::Voyage& voyage, Autopilot& pilot, const std::string& mission) {
     const Verdict verdict = play_mission(voyage, pilot, mission);
     re::test::check(verdict.ok, verdict.what);
+}
+
+// The mission before has succeeded and the story waits for money before `next` (game/story.h, worth_before).
+inline bool waits_for(const fl::Voyage& voyage, const std::string& next) {
+    const std::vector<std::string>& done = voyage.player().done;
+    return current(voyage).empty() && voyage.player().worth_due > 0 && !done.empty() &&
+           fl::next_mission(done.back()) == next;
 }
 
 // No key and no console kills the player: the hull is gone by hand, the game does the rest.

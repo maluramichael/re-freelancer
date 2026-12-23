@@ -49,7 +49,8 @@ RE_TEST_DATA(data_story_first_mission_flown) {
     check(without_bonus(voyage) == 500 + 2000, "pay of M01a: " + std::to_string(voyage.player().money));
 }
 
-RE_TEST_DATA(data_story_second_and_third_mission_flown) {
+// M02 is not offered at once: the pilot earns what it asks for with jobs from the board, and then it begins.
+FL_LONG_FLIGHT(data_story_second_and_third_mission_flown) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
@@ -58,9 +59,16 @@ RE_TEST_DATA(data_story_second_and_third_mission_flown) {
     Autopilot pilot = fltest::pilot_m01_m02(voyage);
     play_through(voyage, pilot, "M01a");
     play_through(voyage, pilot, "M01b");
+    // M01a as above and 3500 from M01b: the reward of M01a is paid once.
+    check(without_bonus(voyage) == 2500 + 3500, "money before M02: " + std::to_string(voyage.player().money));
+    check(fltest::waits_for(voyage, "M02") && voyage.player().rank == 2, "free flight before M02");
+    check(voyage.player().worth_due == voyage.worth() + 3500, "3500 more are asked for");
+    check(fltest::earn_the_next(pilot, install) && current(voyage) == "M02", "jobs, then M02: " + current(voyage));
+    check(voyage.player().worth_due == 0 && voyage.player().rank == 3 && voyage.job() == nullptr, "nothing waits");
+    const int before = voyage.player().money;
     play_through(voyage, pilot, "M02");
-    // M01a as above, 3500 from M01b and 5000 from M02: the reward of M01a is paid once.
-    check(without_bonus(voyage) == 2500 + 3500 + 5000, "money before M03: " + std::to_string(voyage.player().money));
+    check(voyage.player().money == before + 5000, "pay of M02: " + std::to_string(voyage.player().money));
+    check(fltest::waits_for(voyage, "M03"), "free flight before M03");
 }
 
 // Lost before its first save point, a mission begins again: the triggers and ships of the start are back, and its
@@ -178,8 +186,8 @@ RE_TEST_DATA(data_story_goes_on_from_a_save_point) {
     Autopilot pilot = fltest::pilot_m01_m02(voyage);
     play_through(voyage, pilot, "M01a");  // the story goes on at once, so nothing may keep a reference into it
     check(fl::same_name(voyage.docked(), "Li01_02_Base"), "docked at the second base: " + voyage.docked());
-    check(last.done == std::vector<std::string>{"M01a"} && last.mission.empty() && last.resume.empty(),
-          "the save now says the mission is done");
+    check(last.done == std::vector<std::string>{"M01a"} && last.mission == "M01b" && last.resume.empty(),
+          "the save now says the mission is done and the next one under way");
 }
 
 // The ranks the original gives on the way through the story (docs/original.md); they open the dealers' goods.
@@ -191,6 +199,10 @@ RE_TEST(story_rank_follows_the_missions) {
     }
     check(fl::rank_in_mission("M01a") == 0 && fl::rank_in_mission("m03") == 5 && before == 17, "start, M03, end");
     check(fl::rank_in_mission("") == 18, "after the story");
+    // content.dll 0x06ea5e10: what is asked for before a mission.
+    check(fl::worth_before("M01b") == 0 && fl::worth_before("m02") == 3500 && fl::worth_before("M07") == 0 &&
+              fl::worth_before("M09") == 30000 && fl::worth_before("M10") == 0 && fl::worth_before("") == 0,
+          "money between the missions");
 }
 
 // On some bases the dealers have no room of their own: counters on the deck lead to them (virtual rooms).

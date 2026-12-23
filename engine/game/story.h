@@ -30,6 +30,9 @@ std::string next_mission(const std::string& name);
 // The rank a player has while that mission runs, the highest one of the story for "" (it is over). The original raises
 // the rank by one at fixed steps of the story (content.dll 0x06f47a30, docs/original.md).
 int rank_in_mission(const std::string& name);
+// What the player has to gain in worth after the mission before, until the original offers this one; 0: it follows at
+// once (content.dll 0x06ea5e10, docs/original.md).
+int worth_before(const std::string& mission);
 
 // A dialog window over the game; it stands still while one is open.
 struct StoryPopup {

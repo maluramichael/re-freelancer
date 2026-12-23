@@ -38,6 +38,7 @@ void parse_story(const IniSection& section, PlayerState& player) {
         const std::string& first = entry.values[0].text;
         if (same_name(entry.name, "mission")) player.mission = first;
         if (same_name(entry.name, "resume")) player.resume = first;
+        if (same_name(entry.name, "worth_due")) player.worth_due = static_cast<int>(number(entry.values[0]));
         if (same_name(entry.name, "done")) player.done.push_back(first);
         if (same_name(entry.name, "state")) parse_hex(first, player.state);
         if (same_name(entry.name, "job")) parse_hex(first, player.job);
@@ -102,6 +103,7 @@ std::string player_text(const PlayerState& player) {
     for (const std::string& name : player.done) text += "done = " + name + "\n";
     if (!player.mission.empty()) text += "mission = " + player.mission + "\n";
     if (!player.resume.empty()) text += "resume = " + player.resume + "\n";
+    if (player.worth_due) text += "worth_due = " + std::to_string(player.worth_due) + "\n";
     return text + hex_lines("state", player.state) + hex_lines("job", player.job);
 }
 

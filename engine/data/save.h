@@ -22,6 +22,7 @@ struct PlayerState {
     std::vector<std::string> done;            // story missions finished, in the order they were
     std::string mission;                      // the story mission under way, "" between missions
     std::string resume;  // the trigger that mission goes on at (its last Save act), "" before the first
+    int worth_due = 0;   // between two missions: the next one comes when the player is worth this, 0: none waits
     Bytes state;         // the whole mission at that Save act (game/story), empty if the save has none
     Bytes job;           // the job from a board (game/job), empty without one
 

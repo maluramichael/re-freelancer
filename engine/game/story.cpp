@@ -58,10 +58,12 @@ namespace {
 struct Chapter {
     const char* mission;
     int rank;
+    int worth;  // see worth_before()
 };
-constexpr Chapter kStory[] = {{"M01a", 0}, {"M01b", 1}, {"M02", 3},  {"M03", 5},  {"M04", 7},
-                              {"M05", 9},  {"M06", 11}, {"M07", 12}, {"M08", 14}, {"M09", 16},
-                              {"M10", 17}, {"M11", 17}, {"M12", 17}, {"M13", 17}};
+constexpr Chapter kStory[] = {{"M01a", 0, 0},     {"M01b", 1, 0},     {"M02", 3, 3500},   {"M03", 5, 5200},
+                              {"M04", 7, 7000},   {"M05", 9, 10000},  {"M06", 11, 16000}, {"M07", 12, 0},
+                              {"M08", 14, 36000}, {"M09", 16, 30000}, {"M10", 17, 0},     {"M11", 17, 0},
+                              {"M12", 17, 0},     {"M13", 17, 0}};
 constexpr int kRankAfterTheStory = 18;
 
 }  // namespace
@@ -76,6 +78,12 @@ int rank_in_mission(const std::string& name) {
     for (const Chapter& chapter : kStory)
         if (same_name(name, chapter.mission)) return chapter.rank;
     return name.empty() ? kRankAfterTheStory : 0;
+}
+
+int worth_before(const std::string& mission) {
+    for (const Chapter& chapter : kStory)
+        if (same_name(mission, chapter.mission)) return chapter.worth;
+    return 0;
 }
 
 void Story::finish() {

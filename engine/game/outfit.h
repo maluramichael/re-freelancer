@@ -46,6 +46,10 @@ bool place_for(const PlayerState& player, const Catalog& catalog, const std::str
 
 // What the dealer pays for the ship as it is: hull and mounted equipment (assumed: at the price it is sold at).
 int ship_worth(const PlayerState& player, const Catalog& catalog);
+// What the story counts before it goes on (server.dll 0x06d552d0): the money, 0.8 of the hull's price, 0.3 of that of
+// a piece of equipment, mounted or not, and the full price of what stacks (assumed: that flag of the good is the
+// `combinable` of goods.ini).
+int player_worth(const PlayerState& player, const Catalog& catalog);
 // The package of the list replaces the player's ship; the old one's worth goes against the price, the hold stays.
 Refusal buy_ship(PlayerState& player, const Catalog& catalog, const std::vector<ShipOffer>& offers,
                  const std::string& package);

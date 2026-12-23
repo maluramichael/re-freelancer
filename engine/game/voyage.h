@@ -47,9 +47,14 @@ public:
     // mission does not have, it begins from the start.
     // Throws std::runtime_error if the mission or its system cannot be read.
     void resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer, const Bytes& state = {});
-    // When a mission has succeeded the next one begins where the player is, as the original chains them (assumed).
+    // When a mission has succeeded the next one begins where the player is. Before some the player flies free, with
+    // the job board open, until they are worth player().worth_due (worth_before, game/story.h).
     void follow_on();
+    int worth();  // money, ship and goods as the story counts them
+    // Of the radio, the scenes and their music, for the mission under way and those that follow.
+    void set_volume(float sound, float music);
     Story* story() { return story_.get(); }  // nullptr without a mission
+    const Story* story() const { return story_.get(); }
     Visit* visit() { return visit_.get(); }  // while docked
     const FlightView& view() const { return view_; }
     const SpaceEffects& effects() const { return effects_; }
@@ -168,11 +173,13 @@ private:
     void tick_job();
     void settle_job();  // a finished one is paid, a lost one costs standing
     void load_job(const Bytes& saved);
-    void end_story();  // the last mission is over: free play
+    void leave_story();  // the mission under way is over: how it left the groups stays
+    void start_story(const std::string& mission);  // where the player is
+    void go_on_with_story();  // the mission that waits, once the player is worth enough and has no job
     void notify(const std::string& text);
     void draw_room_hud(Painter& painter) const;
     void draw_notice(Painter& painter) const;
-    void raise_rank(const std::string& mission);  // to what that part of the story gives, never down
+    void draw_waiting(Painter& painter, float top) const;  // what the story waits for
     void note_outcome();                          // a finished mission pays its reward and goes into the save, once
     std::string place_name(const std::string& base) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
@@ -212,6 +219,9 @@ private:
     std::string fitted_;                    // the ship as the flight has it now, see refit()
     std::string view_ship_ = "ge_fighter";  // the model the chase camera shows
     std::unique_ptr<Story> story_;          // the mission under way
+    Mixer* mixer_ = nullptr;                // and what the next one is heard with
+    float volume_ = 1, music_volume_ = 1;
+    int to_go_ = 0;  // of the worth the next mission waits for
     std::unique_ptr<JobBook> job_book_;     // read with the first board
     std::unique_ptr<JobBoard> board_;       // while in the bar
     std::vector<JobOffer> offers_;          // of the base one is on

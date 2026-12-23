@@ -23,6 +23,7 @@ struct Gear {
     float volume = 0;       // of one piece in the hold
     std::string free_ammo;  // comes with it for nothing: a launcher's missiles
     int free_count = 0;
+    bool stacks = false;  // the good is `combinable`: wares, ammunition, kits
 
     // A gun, shield, thruster or the like: it can be mounted on this kind of ship at all.
     bool mountable() const { return inside || !fits.empty(); }

@@ -28,7 +28,7 @@ public:
     // `bay_door`: how far the cargo bay of the ship is open, in seconds of its motion.
     Scene show(const Space& space, float aspect, double bay_door = 0);
     Scene ship_alone(const Space& space, float aspect);  // in the tunnel between two systems
-    const Bay& bay() const { return bay_; }  // of the ship
+    const Bay& bay() const { return bay_; }              // of the ship
 
     // The point of the world about `distance` metres from the ship on the ray through the mouse cursor. The cursor is
     // measured from the middle of the picture in halves of its height.

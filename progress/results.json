@@ -93,6 +93,7 @@
   "data_guns_have_speed_range_damage_and_effects",
   "data_guns_turn_to_the_aim_and_kick",
   "data_hardpoints_of_all_ships",
+  "data_hud_marks_ships_beyond_their_draw_distance",
   "data_ini_files_parse",
   "data_job_boards_offer_jobs",
   "data_job_bounty",

@@ -34,6 +34,17 @@ void behind_cockpit(Scene& scene, size_t first) {
     std::rotate(front, middle, scene.draws.end());
 }
 
+// Within the distance of its [EffectType]: from further away it is not drawn.
+bool BattleView::near_enough(const Playing& playing, Vec3 eye) {
+    const float range = playing.asset ? playing.asset->type.range : 0;
+    return range <= 0 || length(transform_point(playing.at, {}) - eye) < range;
+}
+
+BattleView::Heard BattleView::hearing(const std::string& effect) {
+    const EffectAsset* asset = library_->find(effect);
+    return asset ? Heard{asset->sound, asset->type.range} : Heard{};
+}
+
 const Asset* BattleView::model(const std::string& arch, bool solar) {
     const auto found = models_.find(arch);
     if (found != models_.end()) return found->second.get();
@@ -67,19 +78,19 @@ void BattleView::burst(const Battle& battle, const BattleEvent& event) {
     const Mat4 turn = ship ? ship->ship.rotation : Mat4{};
     Playing playing = start(event.effect, translation(event.position) * turn);
     if (!playing.system) return;
-    playing.left = event.type == BattleEvent::Type::Hit ? kHitSeconds : kExplosionSeconds;
+    // As long and as far as the [EffectType] of the effect says; an effect that names no time ends by itself.
+    const EffectType& type = playing.asset->type;
+    playing.left = type.run_time > 0                        ? type.run_time
+                   : event.type == BattleEvent::Type::Hit   ? kHitSeconds
+                   : event.type == BattleEvent::Type::Fired ? kFlashSeconds
+                                                            : kExplosionSeconds;
     if (event.type == BattleEvent::Type::Fired && ship) {
-        playing.left = kFlashSeconds;
         playing.ship = event.ship;
         playing.local = unturn_direction(turn, event.position - ship->ship.position);
     }
     // As in the original: around a ship that appears it flies on by itself, on one that vanishes it is fixed.
     if (event.type == BattleEvent::Type::Appearing && ship) playing.velocity = ship->ship.velocity;
     if (event.type == BattleEvent::Type::Vanishing) playing.ship = event.ship;
-    if (event.type == BattleEvent::Type::Appearing || event.type == BattleEvent::Type::Vanishing) {
-        playing.left = playing.asset->type.run_time;
-        playing.range = playing.asset->type.range;
-    }
     if (bursts_.size() >= kBursts) bursts_.erase(bursts_.begin());
     bursts_.push_back(std::move(playing));
 }
@@ -210,12 +221,12 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     }
     add_loot(scene, battle, own);
     // Particles last: they test the depth of what is solid and leave none.
-    for (auto& entry : shots_)
-        if (entry.second.system) entry.second.system->draw(scene, entry.second.asset->sprites);
     const Vec3 eye = transform_point(inverse_rigid(scene.view), {});
+    for (auto& entry : shots_)
+        if (entry.second.system && near_enough(entry.second, eye))
+            entry.second.system->draw(scene, entry.second.asset->sprites);
     for (const Playing& playing : bursts_)
-        if (playing.range <= 0 || length(transform_point(playing.at, {}) - eye) < playing.range)
-            playing.system->draw(scene, playing.asset->sprites);
+        if (near_enough(playing, eye)) playing.system->draw(scene, playing.asset->sprites);
     behind_cockpit(scene, before);
 }
 

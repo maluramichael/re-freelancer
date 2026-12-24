@@ -158,6 +158,11 @@ const EffectType* EffectCatalogue::type(const std::string& effect) const {
     return type == types.end() ? nullptr : &type->second;
 }
 
+std::string EffectCatalogue::sound(const std::string& effect) const {
+    const auto found = effects.find(lower(effect));
+    return found == effects.end() ? std::string() : found->second.sound;
+}
+
 const BeamStyle* EffectCatalogue::beam(const std::string& effect) const {
     const auto found = effects.find(lower(effect));
     if (found == effects.end() || found->second.beam.empty()) return nullptr;
@@ -173,9 +178,9 @@ EffectCatalogue load_effect_catalogue(const Install& install) {
         if (same_name(section.name, "BeamSpear") || same_name(section.name, "BeamBolt"))
             catalogue.beams[nickname] = read_beam(section);
         if (same_name(section.name, "Effect"))
-            catalogue.effects[nickname] = {lower(text_value(section, "vis_effect")),
-                                           lower(text_value(section, "vis_beam")),
-                                           lower(text_value(section, "effect_type"))};
+            catalogue.effects[nickname] = {
+                lower(text_value(section, "vis_effect")), lower(text_value(section, "vis_beam")),
+                lower(text_value(section, "effect_type")), lower(text_value(section, "snd_effect"))};
         if (same_name(section.name, "EffectType"))
             catalogue.types[nickname] = {value_of(section, "run_time"), value_of(section, "pbubble")};
     });

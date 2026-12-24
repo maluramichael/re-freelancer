@@ -13,8 +13,7 @@ namespace {
 // Of the original: Constants.ini [EngineEquipConsts] MAX_DELTA_FX_THROTTLE, and MAX_ENGINE_FX_THROTTLE of its program.
 constexpr float kThrottleChange = 0.25f;  // per second
 constexpr float kFullThrottle = 0.9f;
-constexpr float kReach = 3000;  // further away a flame is a pixel or two
-constexpr float kRingReach = 8000;
+constexpr float kReach = 3000;        // further away a flame is a pixel or two
 constexpr float kGateGlows = 900;     // the rings start when the gate opens: our jump happens at its 225 m dock sphere
 constexpr float kCompany = 600;       // ships this close after a jump came through with the player
 constexpr int kWarmSteps = 600;       // a solar comes into view with its slow clouds already there
@@ -27,6 +26,11 @@ constexpr double kRingSeconds = 2;  // and stays so for a while (assumed)
 
 Mat4 place_of(const ShipState& ship) {
     return translation(ship.position) * ship.rotation;
+}
+
+// Within the distance of the [EffectType] of the effect, from the eye; one without a distance is always drawn.
+bool seen_from(const EffectAsset& asset, const Mat4& at, Vec3 eye) {
+    return asset.type.range <= 0 || length(transform_point(at, Vec3{}) - eye) < asset.type.range;
 }
 
 // Where a ring shines on that side of the lane, in its own space.
@@ -199,7 +203,7 @@ void SpaceEffects::travel(Ship& ship) {
                             Mat4{}, EffectDrive::Steady);
 }
 
-void SpaceEffects::draw_ship(Scene& scene, Ship& ship, bool inside) {
+void SpaceEffects::draw_ship(Scene& scene, Ship& ship, Vec3 eye, bool inside) {
     if (ship.unseen > kMostSteps) {  // too long ago: a trail would stretch from there
         ship.restart();
     }
@@ -222,11 +226,15 @@ void SpaceEffects::draw_ship(Scene& scene, Ship& ship, bool inside) {
         }
     };
     for (Playing& playing : ship.playing) run(playing);
+    const auto show = [&](const Playing& playing) {
+        if (seen_from(*playing.asset, place_of(ship.state) * playing.place, eye))
+            playing.system->draw(scene, playing.asset->sprites);
+    };
     if (!inside)
-        for (const Playing& playing : ship.playing) playing.system->draw(scene, playing.asset->sprites);
+        for (const Playing& playing : ship.playing) show(playing);
     if (!ship.travel.system) return;
     run(ship.travel);
-    ship.travel.system->draw(scene, ship.travel.asset->sprites);
+    show(ship.travel);
 }
 
 // The lit ring glows at the mouth of the lane in use, HpRightLane or HpLeftLane of its model.
@@ -247,18 +255,19 @@ void SpaceEffects::draw_rings(Scene& scene, const Space& space, Vec3 eye) {
         ring.playing.system->set_emitting(lit);
         for (int step = 0; step < steps; ++step)
             ring.playing.system->update(kTick, thing.world * ring.playing.place, 1);
-        if (length(thing.object.position - eye) < kRingReach)
+        if (seen_from(*ring.playing.asset, thing.world * ring.playing.place, eye))
             ring.playing.system->draw(scene, ring.playing.asset->sprites);
         ++entry;
     }
 }
 
-void SpaceEffects::draw_splashes(Scene& scene) {
+void SpaceEffects::draw_splashes(Scene& scene, Vec3 eye) {
     for (Splash& splash : splashes_) {
         if (!splash.playing.system) splash.playing = start(splash.effect, splash.at, EffectDrive::Steady);
         if (!splash.playing.system) continue;
         for (; splash.unseen > 0; --splash.unseen) splash.playing.system->update(kTick, splash.at, 1);
-        splash.playing.system->draw(scene, splash.playing.asset->sprites);
+        if (seen_from(*splash.playing.asset, splash.at, eye))
+            splash.playing.system->draw(scene, splash.playing.asset->sprites);
     }
 }
 
@@ -320,7 +329,7 @@ void SpaceEffects::open_gate(const Space& space) {
     gate_ = {target, time_, time_, {}};
 }
 
-void SpaceEffects::draw_gate(Scene& scene, const Space& space) {
+void SpaceEffects::draw_gate(Scene& scene, const Space& space, Vec3 eye) {
     if (gate_.thing < 0 || !jumps()) return;
     const Thing& thing = space.sector().things[static_cast<size_t>(gate_.thing)];
     const auto effect = jumps()->effects.find(thing.object.jump_effect);
@@ -340,7 +349,8 @@ void SpaceEffects::draw_gate(Scene& scene, const Space& space) {
             if (!playing.system) continue;
         }
         for (int step = 0; step < steps; ++step) playing.system->update(kTick, thing.world * playing.place, 1);
-        playing.system->draw(scene, playing.asset->sprites);
+        if (seen_from(*playing.asset, thing.world * playing.place, eye))
+            playing.system->draw(scene, playing.asset->sprites);
     }
 }
 
@@ -360,19 +370,19 @@ void SpaceEffects::draw(Scene& scene, const Space& space, bool inside) {
     arrive(space);
     const size_t first = scene.draws.size();
     const Vec3 eye = transform_point(inverse_rigid(scene.view), {});
-    draw_ship(scene, player_, inside);
+    draw_ship(scene, player_, eye, inside);
     for (auto& entry : others_) {
         Ship& ship = entry.second;
         if (length(ship.state.position - eye) > kReach) {
             ship.restart();
             continue;
         }
-        draw_ship(scene, ship);
+        draw_ship(scene, ship, eye);
     }
     draw_solars(scene, space, eye);
     draw_rings(scene, space, eye);
-    draw_splashes(scene);
-    draw_gate(scene, space);
+    draw_splashes(scene, eye);
+    draw_gate(scene, space, eye);
     behind_cockpit(scene, first);
 }
 

@@ -44,6 +44,13 @@ public:
     }
     void clear();  // forgets shots and bursts, keeps what was loaded
 
+    // What an effect sounds like and how far that carries; no sound for one that has none.
+    struct Heard {
+        std::string sound;
+        float range = 0;
+    };
+    Heard hearing(const std::string& effect);
+
     size_t effects_alive() const { return shots_.size() + bursts_.size(); }
 
 private:
@@ -54,12 +61,12 @@ private:
         double left = 0;  // of a burst, at most
         int ship = 0;     // a muzzle flash stays on this ship, at `local`
         Vec3 local;
-        Vec3 velocity;    // of one that flies on by itself
-        float range = 0;  // not drawn from further away, 0: always drawn
+        Vec3 velocity;  // of one that flies on by itself
     };
     const Asset* model(const std::string& arch, bool solar);  // of a ship, or of a solar that can be shot at
     ModelPose pose_of(const Fighter& ship, const Model& model);
     Playing start(const std::string& name, const Mat4& at);
+    static bool near_enough(const Playing& playing, Vec3 eye);
     void burst(const Battle& battle, const BattleEvent& event);
     void age_bursts(const Battle& battle);
     void add_ship(Scene& scene, int id, const Fighter& ship);

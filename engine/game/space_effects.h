@@ -106,13 +106,13 @@ private:
     void fit(Ship& ship);
     void travel(Ship& ship);  // starts and ends what is around a ship on a lane
     // From `inside` one does not see what the ship leaves behind, it goes on all the same.
-    void draw_ship(Scene& scene, Ship& ship, bool inside = false);
+    void draw_ship(Scene& scene, Ship& ship, Vec3 eye, bool inside = false);
     void draw_rings(Scene& scene, const Space& space, Vec3 eye);
-    void draw_splashes(Scene& scene);
+    void draw_splashes(Scene& scene, Vec3 eye);
     void draw_solars(Scene& scene, const Space& space, Vec3 eye);
     Solar start_solar(const Body& body);
     void open_gate(const Space& space);
-    void draw_gate(Scene& scene, const Space& space);
+    void draw_gate(Scene& scene, const Space& space, Vec3 eye);
 
     Install install_;
     std::shared_ptr<EffectLibrary> library_;

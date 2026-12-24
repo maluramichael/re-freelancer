@@ -26,9 +26,10 @@ class Archive;
 
 constexpr int kPlayerSide = 0, kEnemySide = 1;
 
-// What can be heard of the player's guns since the last call, weapon nicknames without repeats.
+// What can be heard since the last call, without repeats: the player's guns by weapon nickname, and the cloaking
+// devices of ships within range by sound nickname.
 struct GunSounds {
-    std::vector<std::string> fired, empty;
+    std::vector<std::string> fired, empty, cloaks;
 };
 
 // Another ship as the player's scanner has it.

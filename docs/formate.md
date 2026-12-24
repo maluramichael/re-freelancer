@@ -412,7 +412,7 @@ A ship or a solar whose loadout has a `[CloakingDevice]` starts cloaked, as in t
 
 While cloaked a ship is nobody's enemy, has none, is not drawn and cannot be hit. That shots pass through it is assumed, the rest is the original's.
 
-The change takes the 4 to 10 seconds of the device (`CloakStats`, `Battle::fade`). Half cloaked a ship fights and is hit like any other, `BattleView` draws it after the solid ones with `Draw::opacity`. `cloakin_fx` or `cloakout_fx` plays within the distance its `[EffectType]` allows. Its sound (`snd_effect`) is missing.
+The change takes the 4 to 10 seconds of the device (`CloakStats`, `Battle::fade`). Half cloaked a ship fights and is hit like any other, `BattleView` draws it after the solid ones with `Draw::opacity`. `cloakin_fx` or `cloakout_fx` plays within the distance its `[EffectType]` allows, and so does its sound (`snd_effect`, for example `cloak_rh_fighter`): the ship is heard if it is within that distance of the player's ship. All other effects obey their `[EffectType]` as well: they are drawn only within `pbubble` (near value) and bursts end after `run_time`.
 
 Why it matters: in M13 the battleship `NomadCap3` waits at the hole to St03. Its trigger `check_cap` is switched on when the player comes within 2500 m, and only what is destroyed after that counts. Without the cloak the allies shot the ship down seconds earlier in some flights, and the mission stood still for good, for a player too.
 

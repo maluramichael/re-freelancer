@@ -149,6 +149,7 @@ void FlightSound::update(const FlightState& now, float volume) {
     for (const std::string& nickname : now.bay) play(nickname);
     for (const std::string& weapon : now.guns.fired) fire(weapon);
     for (const std::string& weapon : now.guns.empty) dry_fire(weapon);
+    for (const std::string& nickname : now.guns.cloaks) play(nickname);
     loops(now);
     before_ = now;
     heard_ = true;

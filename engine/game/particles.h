@@ -134,6 +134,7 @@ struct EffectAsset {
     SpriteBook sprites;
     const EffectDef* effect = nullptr;  // in `file`
     EffectType type;
+    std::string sound;  // snd_effect of its [Effect], "" for none
 };
 
 // The effect behind an [Effect] name; nullptr if that has no particles or their file is missing.

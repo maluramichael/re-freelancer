@@ -517,6 +517,7 @@ std::unique_ptr<EffectAsset> load_effect(const EffectCatalogue& catalogue, const
     asset->effect = asset->file.effect(visual->crc);
     if (!asset->effect) return nullptr;
     if (const EffectType* type = catalogue.type(name)) asset->type = *type;
+    asset->sound = catalogue.sound(name);
     for (const std::string& path : visual->textures) asset->sprites.add(Utf::parse(read_file(path)));
     asset->sprites.share(shapes);
     if (!shapes)

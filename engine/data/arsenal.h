@@ -22,6 +22,7 @@ struct NamedEffect {
     std::string visual;  // a VisEffect, lower case; "" for none
     std::string beam;    // a beam of beam_effects.ini; "" for none
     std::string type;    // an EffectType, lower case
+    std::string sound;   // snd_effect: a [Sound] nickname, lower case; "" for none
 };
 
 // [EffectType] of effect_types.ini. `pbubble` names two distances; the original goes from the far one to the near one
@@ -54,6 +55,8 @@ struct EffectCatalogue {
     const VisEffect* visual(const std::string& effect) const;
     // Its type; nullptr if it has none.
     const EffectType* type(const std::string& effect) const;
+    // The [Sound] nickname of an [Effect], "" if it has none.
+    std::string sound(const std::string& effect) const;
     // The beam behind an [Effect] name; nullptr if it has none.
     const BeamStyle* beam(const std::string& effect) const;
 };

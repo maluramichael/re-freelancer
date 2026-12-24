@@ -177,7 +177,15 @@ void Skirmish::hear(const std::vector<BattleEvent>& events) {
     const auto once = [](std::vector<std::string>& names, const std::string& name) {
         if (std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
     };
+    const Fighter* own = battle_ ? battle_->find(player_) : nullptr;
     for (const BattleEvent& event : events) {
+        // A ship that cloaks or appears is heard at its place, as far as the [EffectType] of its effect carries.
+        if (view_ && own &&
+            (event.type == BattleEvent::Type::Appearing || event.type == BattleEvent::Type::Vanishing)) {
+            const BattleView::Heard heard = view_->hearing(event.effect);
+            if (!heard.sound.empty() && length(event.position - own->ship.position) < heard.range)
+                once(sounds_.cloaks, heard.sound);
+        }
         if (event.ship != player_) continue;
         if (event.type == BattleEvent::Type::Fired) once(sounds_.fired, event.weapon);
         if (event.type == BattleEvent::Type::Empty) once(sounds_.empty, event.weapon);

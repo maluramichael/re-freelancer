@@ -272,6 +272,7 @@
   "resource_dll_strings",
   "scene_run_hangs_on_the_object_of_the_mission",
   "scene_run_moves_cameras_and_people",
+  "scene_run_switches_and_changes_lights",
   "scene_run_tells_what_sounds_and_how_loud",
   "scene_script_orders_events_and_picks_the_camera",
   "script_text_gives_tables_and_constants",

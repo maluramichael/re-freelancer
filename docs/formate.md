@@ -516,7 +516,9 @@ Measured 2026-12-23 on macOS with `FREELANCER_HESITATE=<n>` (no new order for n 
 
 - M08: the platforms have 23,082 hull instead of 1603 and the friends alone do not destroy them in time. `data_story_m08_flown` now flies the Hawk, as the whole story does.
 - M10: the battleships of Bw05 and Rh04 are left behind instead of fought (objective `NNObj_23833`, `NNObj_23915` and the way `B_*` to the jump hole). Won 6 of 6 with `FREELANCER_HESITATE` 0 to 5, 1318 to 1338 s.
-- M11: who follows the player (`Follow Player`) no longer stays behind at an enemy once the player is more than 4000 m away (assumed). Juni hammered at an armoured platform for ever and never came to the rendezvous.
+- M11: who follows the player (`Follow Player`) no longer stays behind at a solar (platform, station) once the player is more than 4000 m away (assumed). Juni hammered at an armoured platform for ever and never came to the rendezvous.
+- M11 in the whole run: the mission waits for every ship around the satellite (`mlog_10`, no marker), so the pilot flies to the ones that are left.
+- M12: the flights now differ, and the pilot met its old weak spot more often: at the second shield generator it drew back only when the shield was gone, and was shot down in the crowd. It now draws back at half a shield once ten batteries are left. M12 flown alone won 7 of 8 (`FREELANCER_HESITATE` 0 to 7), 3 of 8 before.
 
 `FREELANCER_LATE` says nothing about M09 flown alone: with 0 to 11 all twelve flights were the same one, each leg equally long, only shifted by the delay. The run of the whole story does vary with it.
 

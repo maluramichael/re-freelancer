@@ -227,6 +227,13 @@ bool to_a_ship_or_the_sphere(Autopilot& pilot) {
         pilot.fly_to_point({}, 6000);
         return true;
     }
+    // no marker: the last of the ships around the satellite may be far off, and the mission waits for every one (M11)
+    for (int i = 1; pilot.story().objective() == "mlog_10" && i <= 6; ++i) {
+        const fl::Fighter* ship = pilot.story().fleet().fighter("comsatangel" + std::to_string(i));
+        if (!ship || !ship->alive) continue;
+        pilot.fly_to_point(ship->ship.position, 200);
+        return true;
+    }
     return false;
 }
 
@@ -284,7 +291,8 @@ bool Siege::waits(const Autopilot& pilot) {
     if (losses != pilot.voyage.losses()) *this = {pilot.voyage.losses(), pilot.time, 0, false};
     const double lasts = pilot.time - begun;
     if (lasts < kAtLeast) return true;
-    if (!out && own->shield <= 0 && own->batteries <= kReserve) {
+    // while half the shield still stands: the way out of the crowd takes a few seconds under its fire
+    if (!out && own->shield < own->spec.shield.capacity * 0.5f && own->batteries <= kReserve) {
         out = true;
         out_since = pilot.time;
     }

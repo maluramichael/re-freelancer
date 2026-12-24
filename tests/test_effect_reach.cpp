@@ -29,6 +29,7 @@ using re::test::check;
 namespace {
 
 constexpr bool kGerman = false;
+constexpr bool kShielded = true, kInside = true;
 
 size_t particles(const fl::Scene& scene) {
     size_t corners = 0;
@@ -101,7 +102,7 @@ RE_TEST_DATA(data_bursts_obey_their_effect_type) {
               std::string(kind.type) + ": the numbers of the file");
         if (name.empty()) continue;
         Stage stage(install, armory);
-        stage.view.update(stage.battle, {{kind.event, stage.ship, 0, {}, "", name, false}});
+        stage.view.update(stage.battle, {{kind.event, stage.ship, 0, {}, "", name, !kShielded}});
         stage.pass(0.1);
         check(stage.drawn_from(kind.range * 0.95f) > 0, std::string(kind.type) + ": drawn within its distance");
         check(stage.drawn_from(kind.range * 1.05f) == 0, std::string(kind.type) + ": not drawn beyond it");
@@ -187,7 +188,7 @@ RE_TEST_DATA(data_engines_obey_their_effect_type) {
         fl::Scene scene;
         scene.view = fl::look_at(eye, ship.position, fl::transform_direction(ship.rotation, {0, 1, 0}));
         scene.projection = fl::perspective(0.8f, 16.0f / 9, 1, 30000);
-        effects.draw(scene, space, false);
+        effects.draw(scene, space, !kInside);
         return particles(scene);
     };
     const size_t close = from(2), middle = from(least + behind + 5), far = from(most + behind + 5);
@@ -206,7 +207,7 @@ RE_TEST_DATA(data_cloaking_is_heard_within_range) {
     fl::Skirmish& fight = voyage.skirmish();
     fl::observe(voyage);
     constexpr bool kCloaked = true;
-    fl::SoundBank bank(install);
+    const fl::SoundBank bank(install);
     // A fighter's cloak carries 1000 m.
     for (const float away : {1500.0f, 700.0f}) {
         fl::ShipState state = voyage.space().ship();

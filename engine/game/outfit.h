@@ -35,8 +35,7 @@ Refusal buy_gear(PlayerState& player, const Catalog& catalog, const std::vector<
 // Out of the hold. Every base takes everything, at its own price or else the plain one of the good. A piece owned
 // before the visit brings 0.3 of it (freelancer.exe 0x0047eea0); one bought during the visit (`fresh` of them), and
 // whatever stacks, brings the full price.
-Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal,
-                  int fresh = 0);
+Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal);
 // What a dealer pays for one piece the player has owned.
 int used_price(const Gear& piece);
 

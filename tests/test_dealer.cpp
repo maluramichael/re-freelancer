@@ -88,6 +88,9 @@ RE_TEST(dealer_buying_needs_money_rank_room_and_limits) {
     check(fl::buy_gear(player, catalog, gear_offers, {"kit", 100}) == fl::Refusal::None && player.cargo["kit"] == 3,
           "the ship carries three kits");
     check(fl::buy_gear(player, catalog, gear_offers, {"kit", 1}) == fl::Refusal::Limit, "and no more");
+    player.cargo["kit"] = 5;  // tractored in
+    check(fl::buy_gear(player, catalog, gear_offers, {"kit", 1}) == fl::Refusal::Limit, "over the limit none either");
+    player.cargo["kit"] = 3;
     check(fl::buy_gear(player, catalog, gear_offers, {"launcher", 2}) == fl::Refusal::None &&
               player.cargo["rocket"] == 10,
           "the missiles come with the launcher");
@@ -120,7 +123,7 @@ RE_TEST(dealer_selling_gives_three_tenths_for_what_was_owned) {
     player.cargo["gun_a"] = 2;
     constexpr int kFresh = 1;
     check(
-        fl::sell_gear(player, catalog, gear_offers, {"gun_a", 2}, kFresh) == fl::Refusal::None && player.money == 2280,
+        fl::sell_gear(player, catalog, gear_offers, {"gun_a", 2, kFresh}) == fl::Refusal::None && player.money == 2280,
         "the one just bought at the full price, the other at three tenths");
 }
 

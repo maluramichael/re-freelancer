@@ -321,9 +321,9 @@ void Skirmish::repair() {
     if (battle_) battle_->restore(player_);
 }
 
-std::pair<int, int> Skirmish::kits() const {
+Skirmish::Kits Skirmish::kits() const {
     const Fighter* own = battle_ ? battle_->find(player_) : nullptr;
-    return own ? std::make_pair(own->repairs, own->batteries) : std::make_pair(0, 0);
+    return own ? Kits{own->repairs, own->batteries} : Kits{};
 }
 
 void Skirmish::stock(const std::map<std::string, int>& hold) {

@@ -28,7 +28,7 @@ int kit_room(const PlayerState& player, const Hull& hull, const Gear& piece) {
     int limit = 0;
     if (piece.kind == "repairkit") limit = hull.repair_limit;
     if (piece.kind == "shieldbattery") limit = hull.battery_limit;
-    return limit > 0 ? limit - held(player, piece.nickname) : -1;
+    return limit > 0 ? std::max(0, limit - held(player, piece.nickname)) : -1;  // loot can carry it over the limit
 }
 
 bool takes(const Hull& hull, const std::string& hardpoint, const Gear& piece) {
@@ -98,8 +98,7 @@ int used_price(const Gear& piece) {
     return static_cast<int>(static_cast<double>(piece.price) * kUsed + kHalf);
 }
 
-Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal,
-                  int fresh) {
+Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal) {
     const Gear* piece = catalog.find(deal.nickname);
     const GearOffer* offer = offer_of(offers, deal.nickname);
     if (!piece || (!offer && piece->price <= 0)) return Refusal::Unknown;
@@ -107,7 +106,7 @@ Refusal sell_gear(PlayerState& player, const Catalog& catalog, const std::vector
     if (given <= 0) return Refusal::Missing;
     Gear here = *piece;
     if (offer) here.price = offer->price;
-    const int unused = std::min(given, std::max(0, fresh));
+    const int unused = std::min(given, std::max(0, deal.fresh));
     player.money += unused * here.price + (given - unused) * used_price(here);
     put_in_hold(player, lower(deal.nickname), -given);
     return Refusal::None;

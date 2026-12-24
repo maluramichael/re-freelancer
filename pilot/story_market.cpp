@@ -172,6 +172,17 @@ bool fit_out(Autopilot& pilot, const fl::Catalog& catalog, const Outfit& outfit)
 
 }  // namespace
 
+void restock(Autopilot& pilot) {
+    if (pilot.thrifty) {
+        constexpr int kFew = 4;
+        if (!choose(pilot, "ge_s_repair_01", kDown)) return;
+        for (int i = held(pilot, "ge_s_repair_01"); i < kFew; ++i) tap(pilot, kPlus);
+        return;
+    }
+    fill_up(pilot, "ge_s_repair_01");
+    fill_up(pilot, "ge_s_battery_01");
+}
+
 bool change_ship(Autopilot& pilot, const fl::Catalog& catalog, const Outfit& outfit) {
     if (!buy_package(pilot, outfit.package)) return false;
     fit_out(pilot, catalog, outfit);

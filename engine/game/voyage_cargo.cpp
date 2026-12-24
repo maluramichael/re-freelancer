@@ -1,5 +1,4 @@
 // The hold in flight: what the tractor beam may bring in, the list of what is there, and throwing it out.
-#include <cstdio>
 
 #include "core/text.h"
 #include "game/voyage.h"
@@ -29,14 +28,15 @@ const Catalog& Voyage::catalog() {
 
 // Kits and batteries leave the hold as they are used (server.dll 0x06ce7210 takes them off the stack).
 void Voyage::fight_key(int code, bool shift) {
-    const std::pair<int, int> before = skirmish_.kits();
+    const Skirmish::Kits before = skirmish_.kits();
     skirmish_.press(code, shift);
-    const std::pair<int, int> after = skirmish_.kits();
-    use_up(ItemKind::RepairKit, before.first - after.first);
-    use_up(ItemKind::ShieldBattery, before.second - after.second);
+    const Skirmish::Kits after = skirmish_.kits();
+    use_up(ItemKind::RepairKit, before.repairs - after.repairs);
+    use_up(ItemKind::ShieldBattery, before.batteries - after.batteries);
 }
 
 void Voyage::use_up(ItemKind kind, int count) {
+    if (count <= 0) return;
     for (auto held = player_.cargo.begin(); count > 0 && held != player_.cargo.end();) {
         if (skirmish_.loot_table().kind(held->first) != kind) {
             ++held;
@@ -47,6 +47,7 @@ void Voyage::use_up(ItemKind kind, int count) {
         held->second -= used;
         held = held->second ? std::next(held) : player_.cargo.erase(held);
     }
+    skirmish_.stock(player_.cargo);  // else a ship that enters the fight again (a jump) would bring them back
 }
 
 // ponytail: repair kits, shield batteries and ammunition are not in the list, because the fight keeps its own count of

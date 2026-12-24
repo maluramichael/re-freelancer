@@ -12,6 +12,24 @@ constexpr int kTractor = 'B';
 constexpr double kLongestWork = 20000;  // seconds of the game
 constexpr int kMostJobs = 60;
 
+// An ordered flight that runs into a hull or a rock stands still there: a player backs off and orders it again.
+bool backs_off(Autopilot& pilot) {
+    constexpr double kLook = 30;  // seconds between two looks at where the ship is
+    const auto& ship = pilot.voyage.space().ship();
+    const double since = pilot.time - pilot.looked_at;
+    if (since < kLook) return false;
+    // A longer gap means a fight or a base came in between: then this is only the first look.
+    const bool stands = since < kLook + 1 && pilot.voyage.space().current_order() != fl::Order::None &&
+                        fl::length(ship.position - pilot.was_at) < 100;
+    pilot.looked_at = pilot.time;
+    pilot.was_at = ship.position;
+    if (!stands) return false;
+    pilot.voyage.cancel();
+    pilot.aside = ship.position + fl::transform_direction(ship.rotation, {0, 0.5f, 1}) * 3000.0f;
+    pilot.aside_until = pilot.time + 15;
+    return true;
+}
+
 // Docks at the base one stood on last, through the jump gates if it is elsewhere.
 void go_home(Autopilot& pilot, const fl::Install& install) {
     const std::string& base = pilot.voyage.player().base;
@@ -44,6 +62,8 @@ bool earn_the_next(Autopilot& pilot, const fl::Install& install) {
     Autopilot before(voyage), plans(voyage);
     before.take_plans(pilot);  // given back at the end: the mission goes on with them
     plans.talks = [](const Autopilot&) { return false; };
+    plans.thrifty = true;
+    plans.mend_below = 0.35f;
     plans.room = [](const Autopilot& self) {
         fl::Voyage& at = self.voyage;
         if (at.job()) return std::string();
@@ -52,6 +72,7 @@ bool earn_the_next(Autopilot& pilot, const fl::Install& install) {
     };
     plans.flees = brings_back;
     plans.flight = [&install](Autopilot& self) {
+        if (backs_off(self)) return;
         const fl::Job* job = self.voyage.job();
         if (!job || job->phase() == fl::Job::Phase::Return) return go_home(self, install);
         self.order_to(fl::kWaypoint, kF2);
@@ -81,7 +102,9 @@ bool earn_the_next(Autopilot& pilot, const fl::Install& install) {
     // The last job may end out in space: the pilot goes back first, the plans of the next mission begin there.
     plans.room = [](const Autopilot&) { return std::string("~"); };
     plans.flees = nullptr;
-    plans.flight = [&install](Autopilot& self) { go_home(self, install); };
+    plans.flight = [&install](Autopilot& self) {
+        if (!backs_off(self)) go_home(self, install);
+    };
     pilot.take_plans(plans);
     while (voyage.story() && !home.empty() && voyage.docked().empty() && pilot.time - start < kLongestWork)
         pilot.step();

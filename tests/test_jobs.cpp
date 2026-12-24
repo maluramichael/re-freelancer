@@ -358,9 +358,9 @@ RE_TEST_DATA(data_kits_are_used_up_and_a_loss_loads_the_launch) {
     voyage.skirmish().battle().heal(ship, -0.5f);
     voyage.press('G');
     const int left = held();
-    check(left < 5 && voyage.skirmish().kits().first == left, "used kits leave the hold");
+    check(left < 5 && voyage.skirmish().kits().repairs == left, "used kits leave the hold");
     voyage.land("Li01_01_Base");
-    check(held() == left && voyage.skirmish().kits().first == left, "a base does not fill them up");
+    check(held() == left && voyage.skirmish().kits().repairs == left, "a base does not fill them up");
     voyage.press(fltest::kEnter);
     for (int i = 0; i < 20; ++i) voyage.advance(0.1);
     voyage.skirmish().join(voyage.space());
@@ -372,7 +372,7 @@ RE_TEST_DATA(data_kits_are_used_up_and_a_loss_loads_the_launch) {
     voyage.press(fltest::kEnter);
     for (int i = 0; i < 20; ++i) voyage.advance(0.1);
     voyage.skirmish().join(voyage.space());
-    check(voyage.skirmish().kits().first == left, "and so does the ship");
+    check(voyage.skirmish().kits().repairs == left, "and so does the ship");
 }
 
 // Behind the last mission: the story is gone, the save goes on without one, bases, bar and board are open.

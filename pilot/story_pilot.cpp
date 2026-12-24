@@ -13,6 +13,7 @@
 #include "game/combat_pilot.h"
 #include "platform/text.h"
 #include "render/soft_renderer.h"
+#include "story_market.h"
 
 namespace fltest {
 
@@ -26,10 +27,19 @@ float Autopilot::nearest_enemy() const {
 
 // Stands in a room: talk to who is there, else go where the plan says.
 void Autopilot::on_base() {
-    const std::string wanted = room ? room(*this) : "Bar";
+    std::string wanted = room ? room(*this) : "Bar";
     if (wanted == "~") return;
     const bool talk = !talks || talks(*this);
     const std::vector<std::string> buttons = voyage.visit()->buttons();
+    // Before taking off a player buys what the last flight used up.
+    const bool at_dealer = fl::same_name(voyage.visit()->place(), "Equipment") && voyage.dealer();
+    if (at_dealer && !stocked) {
+        restock(*this);
+        stocked = true;
+    }
+    if (wanted.empty() && !stocked)
+        for (const std::string& button : buttons)
+            if (fl::same_name(button, "Equipment")) wanted = button;
     for (size_t i = 0; i < buttons.size(); ++i) {
         const bool person = talk && !buttons[i].empty() && buttons[i][0] == '@';
         const bool here = fl::same_name(voyage.visit()->place(), wanted);
@@ -116,7 +126,8 @@ void Autopilot::mend() {
         voyage.press('G');
         next_repair = time + mend_pause;
     }
-    if (time >= next_battery && own->shield < own->spec.shield.capacity * 0.3f && nearest_enemy() < kDanger) {
+    const bool spare = thrifty && own->hull >= own->spec.hull * mend_below;
+    if (!spare && time >= next_battery && own->shield < own->spec.shield.capacity * 0.3f && nearest_enemy() < kDanger) {
         voyage.press('F');
         next_battery = time + mend_pause;
     }
@@ -228,6 +239,7 @@ void Autopilot::fire_from(fl::Vec3 spot, const fl::Fighter& target) {
 }
 
 void Autopilot::in_space() {
+    stocked = false;
     mend();
     const bool fight = !(flees && flees(*this)) && nearest_enemy() < kDanger;
     voyage.skirmish().hunt(fight);
@@ -318,6 +330,7 @@ void Autopilot::take_plans(const Autopilot& other) {
     flight = other.flight;
     mend_below = other.mend_below;
     mend_pause = other.mend_pause;
+    thrifty = other.thrifty;
     keeps_up = other.keeps_up;
     pictures = other.pictures;
 }

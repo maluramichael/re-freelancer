@@ -337,6 +337,9 @@ void fly(Autopilot& pilot, bool stuck, Siege& siege) {
         if (pilot.nearest_enemy() < fltest::kDanger) return pilot.voyage.skirmish().hunt(true);
     }
     const std::string objective = pilot.story().objective();
+    // Back to the Osiris (M13) nomads come without end: a ship that has to see its wing through cannot stay in among
+    // them, it draws back to recharge and comes in again.
+    if (objective == "escort_sinclair" && pilot.draws_back({30, 4000, nullptr})) return;
     if (objective == "mlog_mission_accept") siege.losses = -1;  // the mission begins (again)
     if (objective == "mlog_destroy_the_shield" && siege.waits(pilot)) return pilot.fly_to_point(kOutOfReach, 100);
     if (pilot.reload && siege.too_late(pilot) && pilot.reload()) return;

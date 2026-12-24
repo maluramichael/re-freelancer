@@ -43,5 +43,8 @@ bool earn(Autopilot& pilot, const fl::Install& install, const fl::Catalog& catal
 
 // The same at the base one stands on, with the money one has: hardpoints may stay empty. false without the ship.
 bool change_ship(Autopilot& pilot, const fl::Catalog& catalog, const Outfit& outfit);
+// At the equipment dealer: repair kits and shield batteries up to what the ship carries, or the money reaches. A
+// thrifty pilot only tops up a few repair kits: a side job pays less than a full load costs.
+void restock(Autopilot& pilot);
 
 }  // namespace fltest

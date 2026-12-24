@@ -114,7 +114,7 @@ Refusal Dealer::buy(PlayerState& player, const std::string& item, int count) {
 Refusal Dealer::sell(PlayerState& player, const std::string& item, int count) {
     const int before = held(player, item);
     int& fresh = fresh_[item];
-    const Refusal result = sell_gear(player, catalog_, stock_.gear, {item, count}, fresh);
+    const Refusal result = sell_gear(player, catalog_, stock_.gear, {item, count, fresh});
     fresh = std::max(0, fresh - (before - held(player, item)));
     return result;
 }

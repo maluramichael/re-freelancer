@@ -37,12 +37,15 @@ struct Autopilot {
 
     fl::Voyage& voyage;
     double time = 0;
-    double again = 0;                // when an order may be given again
+    double again = 0;      // when an order may be given again
+    double looked_at = 0;  // for a job: when the pilot last noted where the ship was
+    fl::Vec3 was_at{};
     std::string said;                // the last line of the log
     double next_repair = 0;          // when a repair kit may be used again
     double next_battery = 0;         // the same for a shield battery: a player presses the two apart
     float mend_below = 0.5f;         // the share of the hull from which a repair kit is used
     double mend_pause = kMendPause;  // a plan that needs more of them (the ambush of M06) takes less
+    bool thrifty = false;            // for a job that must earn more than it costs: no battery while the hull holds
     bool mouse_flight = false;
     // The mission has failed: loads the last saved game as a player does. Without it, or if it returns false, a failed
     // mission ends the run.
@@ -71,6 +74,7 @@ struct Autopilot {
     // Picks the ship in the wing list and takes the formation with it (F4).
     void fly_with(const std::string& ship);
     bool delayed = false;      // FREELANCER_LATE has been waited for
+    bool stocked = false;      // kits and batteries were bought on this stay
     std::string hesitated_at;  // FREELANCER_HESITATE: the objective it last waited at, and the steps left of that
     int hesitates = 0;
     int losses_seen = 0;

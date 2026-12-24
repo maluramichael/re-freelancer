@@ -13,6 +13,7 @@ namespace fl {
 struct Deal {
     std::string nickname;
     int count = 0;
+    int fresh = 0;  // of a dealer's sale: bought during this visit, so given back at the full price
 };
 
 // false if there is no money, no room or nothing to trade; then nothing changes.

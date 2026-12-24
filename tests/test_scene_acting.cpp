@@ -40,7 +40,7 @@ fl::Figure neck() {
     }
     const float sideways[] = {0, 20, 30, 0};
     for (int i = 0; i < 4; ++i) {
-        figure.bones[static_cast<size_t>(i)].most = {sideways[i] ? 1.0f : 0.0f, sideways[i] * kDegree, 0};
+        figure.bones[static_cast<size_t>(i)].most = {sideways[i] != 0 ? 1.0f : 0.0f, sideways[i] * kDegree, 0};
         figure.bones[static_cast<size_t>(i)].least = figure.bones[static_cast<size_t>(i)].most * -1.0f;
     }
     return figure;

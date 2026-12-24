@@ -1,7 +1,7 @@
 file(GLOB_RECURSE FREELANCER_ENGINE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 # One implementation per platform.
 if(WIN32)
-  list(FILTER FREELANCER_ENGINE_SOURCES EXCLUDE REGEX "_(sdl|mac|libav|none)\\.cpp$")
+  list(FILTER FREELANCER_ENGINE_SOURCES EXCLUDE REGEX "_(sdl|mac|freetype|libav|none)\\.cpp$")
 else()
   list(FILTER FREELANCER_ENGINE_SOURCES EXCLUDE REGEX "/(platform/(window|text)|audio/output|video/movie)\\.cpp$")
   # Films (docs/macos.md): the FFmpeg libraries of the system if their headers are there, otherwise none are played.
@@ -18,8 +18,11 @@ else()
   endif()
 endif()
 if(APPLE)
+  list(FILTER FREELANCER_ENGINE_SOURCES EXCLUDE REGEX "_freetype\\.cpp$")
   list(APPEND FREELANCER_ENGINE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/render/metal_renderer.mm)
   set_source_files_properties(render/metal_renderer.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+elseif(NOT WIN32)
+  list(FILTER FREELANCER_ENGINE_SOURCES EXCLUDE REGEX "_mac\\.cpp$")
 endif()
 add_library(freelancer_engine STATIC ${FREELANCER_ENGINE_SOURCES})
 target_include_directories(freelancer_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -27,9 +30,14 @@ target_include_directories(freelancer_engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 target_link_libraries(freelancer_engine PUBLIC anvil::core)
 if(WIN32)
   target_link_libraries(freelancer_engine PUBLIC winmm)
-else()
+elseif(APPLE)
   target_link_libraries(freelancer_engine PUBLIC anvil::sdl "-framework CoreText" "-framework CoreGraphics"
     "-framework CoreFoundation" "-framework Foundation" "-framework Metal" "-framework QuartzCore")
+else()
+  # Linux: the font of the system through fontconfig and FreeType, the picture comes from the software renderer.
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(FREELANCER_FONT REQUIRED IMPORTED_TARGET freetype2 fontconfig)
+  target_link_libraries(freelancer_engine PUBLIC anvil::sdl PRIVATE PkgConfig::FREELANCER_FONT)
 endif()
 if(FREELANCER_LIBAV_FOUND)
   target_compile_definitions(freelancer_engine PUBLIC FREELANCER_LIBAV)  # the tests expect the films then

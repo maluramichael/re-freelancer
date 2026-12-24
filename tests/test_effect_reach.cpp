@@ -191,10 +191,10 @@ RE_TEST_DATA(data_engines_obey_their_effect_type) {
         effects.draw(scene, space, !kInside);
         return particles(scene);
     };
-    const size_t close = from(2), middle = from(least + behind + 5), far = from(most + behind + 5);
+    const size_t close = from(2), middle = from(least + behind + 5), distant = from(most + behind + 5);
     check(close > 0, "everything is drawn from close by: " + std::to_string(close));
     check(middle > 0 && middle < close, "the flame goes first: " + std::to_string(middle));
-    check(far == 0, "nothing beyond the furthest: " + std::to_string(far));
+    check(distant == 0, "nothing beyond the furthest: " + std::to_string(distant));
 }
 
 // A cloaking ship is heard within the distance of its effect and not from further away.

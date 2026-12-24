@@ -110,6 +110,7 @@
   "data_joints_of_heads_and_hands_rest_as_made",
   "data_jump_gates_open",
   "data_jump_hole_leads_to_its_system",
+  "data_kits_and_ammunition_have_one_count",
   "data_kits_are_used_up_and_a_loss_loads_the_launch",
   "data_launcher_accepts_the_game_folder",
   "data_launcher_shows_the_check_of_the_installation",

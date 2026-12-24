@@ -39,6 +39,9 @@ struct StoryPopup {
     std::string title, body;
 };
 
+// "missions\\m01a\\x.ini" as some mission files write it.
+std::string plain_path(const std::string& path);
+
 class Story : public MissionWorld {
 public:
     // `voyage` owns this, `texts` must outlive it; without a mixer (nullptr) nothing is heard.
@@ -118,6 +121,11 @@ public:
     // while film() is one.
     const std::string& film_file() const { return scenes_[filmed_].file; }
     const std::string& film_part() const { return part_; }
+    // The scripts that run beside the player (Act_AddAmbient). Appends those of this room; the scene points into
+    // them.
+    void draw_ambient(Scene& scene);
+    // The one of that script while it plays, else nullptr.
+    const SceneView* ambient(const std::string& file) const;
     // What the mission looks through in place of the flight's own camera (Act_CallThorn, Act_StaticCam); false:
     // nothing. It runs whether anybody watches or not, and the player cannot be hurt meanwhile.
     bool camera(StageCamera& out) const;
@@ -153,8 +161,19 @@ private:
         void io(Archive& a);
     };
 
-    void keep();          // the mission as it is now is what a loss goes back to and what the save file holds
-    void io(Archive& a);  // what tick() and the player can change; keep the list in step with the members
+    // A script that runs beside the player in one room, until the mission takes it away.
+    struct Ambient {
+        std::string file, base, room;
+        std::unique_ptr<SceneView> view;  // while the player stands there
+        std::unique_ptr<SceneSound> sound;
+        double length = 0;    // seconds until everything in it is over
+        bool broken = false;  // it cannot be read
+        void io(Archive& a);
+    };
+
+    void keep();  // the mission as it is now is what a loss goes back to and what the save file holds
+    // What tick() and the player can change; keep the list in step with the members.
+    void io(Archive& a, std::uint32_t version);
     ShipState placed(const MissionSpawn& spawn) const;
     bool ship_act(const MissionAct& act);
     bool player_act(const MissionAct& act);
@@ -172,6 +191,12 @@ private:
     bool waited_for(const std::string& person) const;  // a trigger waits for a talk with them here
     void add_scene(const std::string& file);
     void remove_scene(const std::string& file);
+    void add_ambient(const std::string& file, const std::string& room, const std::string& base);
+    void remove_ambient(const std::string& file);
+    bool here(const Ambient& ambient) const;  // the player stands in its room
+    void start(Ambient& ambient);
+    void stop(Ambient& ambient);
+    void step_ambient();
     void open_popup(int title, int body);
     void close_popup();
     void answer(bool accept);
@@ -222,6 +247,7 @@ private:
     std::set<std::string> cargo_;         // what the player picked up, lower case
     std::map<std::string, Vec3> wrecks_;  // where ships blew up, by name in lower case
     std::vector<RoomScene> scenes_;
+    std::vector<Ambient> ambient_;
     std::unique_ptr<SceneView> film_;  // not in io(): read back, the scene begins again
     std::unique_ptr<SceneSound> film_sound_;
     size_t filmed_ = 0;      // the scene it belongs to

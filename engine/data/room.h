@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "data/install.h"
+#include "data/universe.h"
 
 namespace fl {
 
@@ -39,5 +40,9 @@ struct BaseRooms {
 BaseRooms load_base_rooms(const Install& install, const std::string& base);
 // DATA/PetalDB.ini: which model a scene means by a template name. By lower-case name, paths relative to DATA.
 std::map<std::string, std::string> load_petals(const Install& install);
+
+// The templates PetalDB.ini does not know: the ships and goods a dealer's script shows (Ships/rtc_shiparch.ini and
+// Equipment/prop_equip.ini). By lower-case name, with their material libraries.
+std::map<std::string, Archetype> load_props(const Install& install);
 
 }  // namespace fl

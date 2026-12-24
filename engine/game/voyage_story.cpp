@@ -89,6 +89,12 @@ void Voyage::hear_with(Mixer* mixer) {
     }
 }
 
+Scene Voyage::show_room(float aspect) {
+    Scene scene = visit_->scene(aspect, room_time_, story_ ? story_->film() : nullptr);
+    if (story_) story_->draw_ambient(scene);
+    return scene;
+}
+
 void Voyage::sound_room(double seconds) {
     if (!room_sound_) return;
     room_sound_->update(visit_ ? visit_->room_data() : nullptr, story_ ? story_->room_levels() : nullptr, seconds,

@@ -17,12 +17,19 @@
 
 namespace fl {
 
+// What a script takes the place of in its room.
+struct SceneRole {
+    std::set<std::string> taken;  // lower-case names of places whose own people the scene sends away or plays itself
+    // It runs next to the player in the room as it is (Act_AddAmbient): what it names of the room's own set
+    // ("Set_...") is not drawn a second time, and the ships and goods a dealer shows are drawn.
+    bool beside = false;
+};
+
 class SceneView {
 public:
-    // `path`: the full path of the script. `taken`: lower-case names of places in the set whose own people the scene
-    // sends away or plays itself. The stage is that of the room. Throws std::runtime_error
-    // if the script cannot be read; a person or a prop whose files are missing is left out.
-    SceneView(const Install& install, const Stage& stage, const std::string& path, std::set<std::string> taken = {});
+    // `path`: the full path of the script. The stage is that of the room. Throws std::runtime_error if the script
+    // cannot be read; a person or a prop whose files are missing is left out.
+    SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role = {});
 
     void step();
     const SceneRun& run() const { return *run_; }
@@ -44,6 +51,8 @@ private:
         std::unique_ptr<ParticleSystem> system;
         double age = 0;  // of the system, seconds
     };
+    // A person, an effect or a model of the script.
+    void add_entity(const Install& install, const SceneEntity& entity, const std::map<std::string, Archetype>& known);
     void pose(Actor& actor, const std::string& name);
     int group_of(const std::string& name) const;
 

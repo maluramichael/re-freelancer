@@ -361,6 +361,12 @@ bool Story::player_act(const MissionAct& act) {
         case MissionActKind::RemoveScene:
             remove_scene(text_arg(act, 0));
             return true;
+        case MissionActKind::AddAmbient:  // script, room, base
+            add_ambient(text_arg(act, 0), text_arg(act, 1), text_arg(act, 2));
+            return true;
+        case MissionActKind::RemoveAmbient:
+            remove_ambient(text_arg(act, 0));
+            return true;
         case MissionActKind::Popup:
             open_popup(static_cast<int>(number_arg(act, 0)), static_cast<int>(number_arg(act, 1)));
             return true;

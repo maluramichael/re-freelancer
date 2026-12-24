@@ -91,4 +91,19 @@ std::map<std::string, std::string> load_petals(const Install& install) {
     return out;
 }
 
+std::map<std::string, Archetype> load_props(const Install& install) {
+    std::map<std::string, Archetype> out;
+    for (const char* file : {"Ships/rtc_shiparch.ini", "Equipment/prop_equip.ini"}) {
+        for (const IniSection& section : read_data(install, file)) {
+            Archetype archetype;
+            archetype.model = text_value(section, "DA_archetype");
+            for (const IniEntry& entry : section.entries)
+                if (same_name(entry.name, "material_library") && !entry.values.empty())
+                    archetype.materials.push_back(entry.values[0].text);
+            if (!archetype.model.empty()) out.emplace(lower(text_value(section, "nickname")), std::move(archetype));
+        }
+    }
+    return out;
+}
+
 }  // namespace fl

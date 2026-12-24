@@ -16,7 +16,8 @@ namespace {
 constexpr Vec3 kWingPlace{60, 30, 150};
 constexpr float kPickUp = 150;  // how close the ship has to come to loot to take it
 // Of the saved state; a new one whenever an io() list changes, older saves then go on from their trigger alone.
-constexpr std::uint32_t kStateVersion = 6;
+constexpr std::uint32_t kStateVersion = 7;  // 7: the ambient scripts
+constexpr std::uint32_t kOldestRead = 6;
 
 // The fuses Freelancer.ini lists that end with the ship blowing up, and after how long.
 std::map<std::string, double> load_death_fuses(const Install& install) {
@@ -371,6 +372,7 @@ void Story::place_docks() {
 
 void Story::tick() {
     if (halted()) return;
+    step_ambient();
     if (film_) {
         film_->step();
         if (film_sound_) film_sound_->update(film_->run(), volume_, music_volume_);
@@ -410,14 +412,20 @@ void Story::RoomScene::io(Archive& a) {
     a(file, base, room, relocate, start, relocate_base, offer, autoplay, people);
 }
 
-void Story::io(Archive& a) {
+void Story::Ambient::io(Archive& a) {
+    a(file, base, room);
+}
+
+void Story::io(Archive& a, std::uint32_t version) {
     if (a.loading()) {
+        ambient_.clear();
         film_sound_.reset();
         film_.reset();
         end_camera();
     }
     a(solars_, docks_, loot_, cargo_, wrecks_, scenes_, popups_, offering_, objective_, objective_text_, picked_,
       formation_, brought_, leader_rode_, path_, reputation_, saved_, docked_, room_, started_);
+    if (version >= 7) a(ambient_);
     runner_.io(a);
     fleet_.io(a);
     comm_.io(a);
@@ -429,7 +437,7 @@ void Story::keep() {
     std::uint32_t version = kStateVersion;
     std::string mission = name_, trigger = saved_;
     a(version, mission, trigger);
-    io(a);
+    io(a, version);
     std::uint32_t sum = checksum(a.bytes().data(), a.bytes().size());
     a(sum);
     back_ = std::move(a.bytes());
@@ -444,13 +452,13 @@ bool Story::load(const Bytes& state, const std::string& trigger) {
     std::uint32_t version = 0;
     std::string mission, at;
     a(version);
-    if (version != kStateVersion) return false;
+    if (version < kOldestRead || version > kStateVersion) return false;
     a(mission, at);
     if (!same_name(mission, name_) || !same_name(at, trigger)) return false;
     keep_due_ = false;
     land_.clear();
     if (&state != &back_) back_ = state;  // before io(): the save written there holds it; `a` reads back_ on a loss
-    io(a);
+    io(a, version);
     if (!a.at_end()) throw std::runtime_error("state: more data than this version reads");
     if (!trigger.empty()) runner_.reset_countdowns(trigger);  // the state of the mission's beginning has no save point
     return true;

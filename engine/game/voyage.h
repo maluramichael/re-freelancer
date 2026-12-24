@@ -195,6 +195,7 @@ private:
     void settle_job();  // a finished one is paid, a lost one costs standing
     void load_job(const Bytes& saved);
     void sound_room(double seconds);               // the music and the ambience of the room one stands in
+    Scene show_room(float aspect);                 // with the scenes that run or play there
     void leave_story();                            // the mission under way is over: how it left the groups stays
     void start_story(const std::string& mission);  // where the player is
     // The mission that waits, once the player is worth enough and has no job; after the story the rank.

@@ -17,7 +17,13 @@ constexpr float kButtonTop = 0.70f, kButtonHigh = 0.065f, kAccept = 0.33f, kReje
 
 constexpr double kNoSkip = 0.5;  // seconds
 
-// "missions\\m01a\\x.ini" as some files write it.
+bool on_button(Point share, float left) {
+    return share.x >= left && share.x < left + kButtonWide && share.y >= kButtonTop &&
+           share.y < kButtonTop + kButtonHigh;
+}
+
+}  // namespace
+
 std::string plain_path(const std::string& path) {
     std::string out;
     for (const char c : path) {
@@ -26,13 +32,6 @@ std::string plain_path(const std::string& path) {
     }
     return out;
 }
-
-bool on_button(Point share, float left) {
-    return share.x >= left && share.x < left + kButtonWide && share.y >= kButtonTop &&
-           share.y < kButtonTop + kButtonHigh;
-}
-
-}  // namespace
 
 // [CharacterEncounter] of a room script: where it plays, whether by itself and whether it is an offer.
 void Story::add_scene(const std::string& file) {
@@ -110,7 +109,7 @@ bool Story::start_film(size_t at, const std::string& part) {
         }
         const std::string path = resolve(install_.data_dir, plain_path(script));
         if (script.empty() || path.empty()) return false;
-        film_ = std::make_unique<SceneView>(install_, voyage_.visit()->stage(), path, std::move(taken));
+        film_ = std::make_unique<SceneView>(install_, voyage_.visit()->stage(), path, SceneRole{std::move(taken)});
     } catch (const std::exception& error) {
         std::printf("scene %s: %s\n", script.c_str(), error.what());
         return false;

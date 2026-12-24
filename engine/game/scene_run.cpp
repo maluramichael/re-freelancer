@@ -93,7 +93,11 @@ Mat4 on_path(const std::vector<ScenePathPoint>& path, float share) {
 }  // namespace
 
 SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& motions, const Stage& set, Finder finder)
-    : script_(std::move(script)), motions_(motions), finder_(std::move(finder)), lighting_{set.lights, set.ambient} {
+    : script_(std::move(script)),
+      motions_(motions),
+      finder_(std::move(finder)),
+      lighting_{set.lights, set.ambient},
+      set_camera_(set.camera) {
     for (const auto& marker : set.markers) {
         Thing thing;
         thing.camera.world = marker.second;
@@ -149,7 +153,7 @@ int SceneRun::index_of(const std::string& name) const {
 
 StageCamera SceneRun::lens() const {
     const SceneEntity* entity = camera();
-    return entity ? things_[static_cast<size_t>(index_of(entity->name))].camera : StageCamera();
+    return entity ? things_[static_cast<size_t>(index_of(entity->name))].camera : set_camera_;
 }
 
 Mat4 SceneRun::world(const std::string& name) const {

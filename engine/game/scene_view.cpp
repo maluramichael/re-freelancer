@@ -1,5 +1,6 @@
 #include "game/scene_view.h"
 
+#include <algorithm>
 #include <cstdio>
 
 #include "core/files.h"
@@ -8,29 +9,39 @@
 #include "render/model_scene.h"
 
 namespace fl {
+namespace {
 
-SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, std::set<std::string> taken)
-    : taken_(std::move(taken)), effects_(install) {
+// What a script means by a template: the model of PetalDB.ini, and beside the player also the ships and goods a dealer
+// shows. ponytail: only there. The room sets and films name such things too, but Manhattan's set holds the ships of
+// its traffic, which would hang still in the air without the traffic scripts.
+std::map<std::string, Archetype> templates(const Install& install, bool beside) {
+    std::map<std::string, Archetype> out = beside ? load_props(install) : std::map<std::string, Archetype>();
+    for (const auto& [name, model] : load_petals(install)) {
+        Archetype archetype;
+        archetype.model = model;
+        out[name] = std::move(archetype);
+    }
+    return out;
+}
+
+// The room draws it already.
+bool repeats_set(const SceneEntity& entity, const Stage& set) {
+    const std::string look = lower(entity.template_name);
+    return lower(entity.name).compare(0, 4, "set_") == 0 &&
+           std::any_of(set.models.begin(), set.models.end(),
+                       [&](const StageModel& model) { return model.petal == look; });
+}
+
+}  // namespace
+
+SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role)
+    : taken_(std::move(role.taken)), effects_(install) {
     SceneScript script = read_scene_script(parse_script(read_file(path)));
-    const std::map<std::string, std::string> petals = load_petals(install);
+    const std::map<std::string, Archetype> known = templates(install, role.beside);
     for (const SceneEntity& entity : script.entities) {
-        const std::string name = lower(entity.name), look = lower(entity.template_name);
+        if (role.beside && repeats_set(entity, stage)) continue;
         try {
-            if (entity.kind == SceneEntityKind::Person) {
-                const Person person = load_costume(install, look);
-                if (!person.body.empty()) puppets_[name].puppet = std::make_unique<Puppet>(person);
-            }
-            if (entity.kind == SceneEntityKind::Effect)
-                if (EffectAsset* asset = effects_.find(look)) glows_[name].asset = asset;
-            const auto petal = petals.find(look);
-            if (entity.kind != SceneEntityKind::Model || entity.hidden || petal == petals.end()) continue;
-            std::unique_ptr<Asset>& asset = props_[look];
-            if (!asset) {
-                Archetype archetype;
-                archetype.model = petal->second;
-                asset = load_asset(install, archetype);
-            }
-            models_[name] = asset.get();
+            add_entity(install, entity, known);
         } catch (const std::exception& error) {
             std::printf("scene, %s: %s\n", entity.name.c_str(), error.what());
         }
@@ -42,6 +53,22 @@ SceneView::SceneView(const Install& install, const Stage& stage, const std::stri
     run_ = std::make_unique<SceneRun>(
         std::move(script), motions_, stage,
         [this](const std::string& entity, const std::string& part, Mat4& out) { return find(entity, part, out); });
+}
+
+void SceneView::add_entity(const Install& install, const SceneEntity& entity,
+                           const std::map<std::string, Archetype>& known) {
+    const std::string name = lower(entity.name), look = lower(entity.template_name);
+    if (entity.kind == SceneEntityKind::Person) {
+        const Person person = load_costume(install, look);
+        if (!person.body.empty()) puppets_[name].puppet = std::make_unique<Puppet>(person);
+    }
+    if (entity.kind == SceneEntityKind::Effect)
+        if (EffectAsset* asset = effects_.find(look)) glows_[name].asset = asset;
+    const auto found = known.find(look);
+    if (entity.kind != SceneEntityKind::Model || entity.hidden || found == known.end()) return;
+    std::unique_ptr<Asset>& asset = props_[look];
+    if (!asset) asset = load_asset(install, found->second);
+    models_[name] = asset.get();
 }
 
 void SceneView::pose(Actor& actor, const std::string& name) {

@@ -2,16 +2,19 @@
 // offer accepted and once skipped with the offer declined, a camera script in space once to its end and once skipped.
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
 
 #include "assets/ini.h"
+#include "audio/mixer.h"
 #include "campaign.h"
 #include "core/files.h"
 #include "core/text.h"
 #include "data/install.h"
 #include "data/mission.h"
+#include "data/room.h"
 #include "data/scene_script.h"
 #include "data/script.h"
 #include "data/texts.h"
@@ -227,6 +230,80 @@ std::string wrong_with(fl::Voyage& voyage, const RoomFile& scene, const Named& o
     return seen == expected ? "" : "\n" + line;
 }
 
+// The mission that names the script in an Act_AddAmbient, and that line: script, room, base.
+std::pair<std::string, fl::MissionAct> ambient_line(const fl::Install& install, const std::string& script) {
+    for (std::string mission = "M01a"; !mission.empty(); mission = fl::next_mission(mission))
+        for (const fl::MissionTrigger& trigger : fl::load_mission(install, mission).triggers)
+            for (const fl::MissionCall& call : trigger.actions) {
+                if (!fl::same_name(call.name, "AddAmbient") || call.args.size() < 3 ||
+                    plain_path(call.args[0].text).find(script) == std::string::npos)
+                    continue;
+                fl::MissionAct act;
+                act.kind = fl::MissionActKind::AddAmbient;
+                act.args = call.args;
+                return {mission, act};
+            }
+    check(false, "no mission adds " + script);
+    return {};
+}
+
+void wait(fl::Voyage& voyage, double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds * 10); ++i) voyage.advance(0.1);
+}
+
+struct Heard {
+    size_t draws = 0, voices = 0;
+};
+
+enum class Brings { Nothing, Things, Sounds };
+
+// The script of an Act_AddAmbient runs in its room beside the player until Act_RemoveAmbient.
+void check_ambient(const std::string& game_dir, const std::string& name, Brings brings) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const auto [mission, add] = ambient_line(install, name);
+    const std::string file = add.args[0].text, room = add.args[1].text, base = add.args[2].text;
+    const fl::MissionAct remove = called(fl::MissionActKind::RemoveAmbient, {file});
+    fl::Mixer mixer;
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.begin_mission(mission, &mixer);
+    voyage.land(base);
+    voyage.enter_room(room);
+    settle(voyage);
+    voyage.land(base);
+    voyage.enter_room(room);
+    settle(voyage);
+    voyage.story()->act(remove);  // should the mission have it there by itself
+    wait(voyage, 3);
+    const auto heard = [&] { return Heard{voyage.show(16.0f / 9).draws.size(), mixer.voices()}; };
+    const Heard before = heard();
+
+    voyage.story()->act(add);
+    wait(voyage, 1);
+    const fl::SceneView* view = voyage.story()->ambient(file);
+    check(view && view->run().time() > 0.5, name + " does not run in " + room);
+    const Heard with = heard();
+    check(brings == Brings::Things ? with.draws > before.draws : with.draws == before.draws,
+          name + " draws " + std::to_string(with.draws) + ", the room alone " + std::to_string(before.draws));
+    check(brings == Brings::Sounds ? with.voices > before.voices : with.voices == before.voices,
+          name + " sounds " + std::to_string(with.voices) + ", the room alone " + std::to_string(before.voices));
+
+    voyage.enter_room("Bar");
+    wait(voyage, 0.2);
+    check(!voyage.story()->ambient(file), name + " follows the player into another room");
+    voyage.enter_room(room);
+    wait(voyage, 0.2);
+    view = voyage.story()->ambient(file);
+    check(view && view->run().time() < 1, name + " does not begin anew on the next visit");
+
+    voyage.story()->act(remove);
+    wait(voyage, 0.2);
+    check(!voyage.story()->ambient(file), name + " is not taken away");
+    check(heard().draws == before.draws, name + " is still drawn");
+    check(mixer.voices() == before.voices, name + " is still heard");
+}
+
 }  // namespace
 
 FL_LONG_FLIGHT(data_story_scenes_on_bases) {
@@ -322,14 +399,55 @@ RE_TEST_DATA(data_story_scenes_first_mission_with_films) {
     check(what.empty(), "M01a with its films: " + what);
 }
 
-// Scenes a mission puts into a room to run beside the player (Act_AddAmbient) are not played (yet); they read.
-RE_TEST_DATA(data_story_scenes_ambient_scripts_read) {
+RE_TEST_DATA(data_story_scenes_ambient_cityscape) {
+    // It only moves what Manhattan's set moves anyway: nothing more to see.
+    check_ambient(game_dir, "li_01_cityscape_gamestart_01", Brings::Nothing);
+}
+
+RE_TEST_DATA(data_story_scenes_ambient_equipment_music) {
+    check_ambient(game_dir, "li_01_equipment_ambi_s005_music", Brings::Sounds);
+}
+
+RE_TEST_DATA(data_story_scenes_ambient_equipment_ship) {
+    check_ambient(game_dir, "li_01_equipment_ambi_s005_ship_01", Brings::Things);
+    // The fighter, the three carts and the eleven goods on them all have their models.
     const fl::Install install = fl::open_install(game_dir);
-    const auto scripts = named(install, "AddAmbient");
-    check(!scripts.empty(), "ambient scripts of the missions");
-    for (const auto& [mission, file] : scripts) {
-        const fl::SceneScript script =
-            fl::read_scene_script(fl::parse_script(fl::read_file(fl::resolve(install.data_dir, file))));
-        check(script.length > 0, file + " (" + mission + ")");
+    const std::map<std::string, fl::Archetype> props = fl::load_props(install);
+    const std::map<std::string, std::string> petals = fl::load_petals(install);
+    const auto [mission, add] = ambient_line(install, "li_01_equipment_ambi_s005_ship_01");
+    const fl::SceneScript script = fl::read_scene_script(
+        fl::parse_script(fl::read_file(fl::resolve(install.data_dir, plain_path(add.args[0].text)))));
+    size_t models = 0;
+    for (const fl::SceneEntity& entity : script.entities) {
+        if (entity.kind != fl::SceneEntityKind::Model) continue;
+        const std::string look = fl::lower(entity.template_name);
+        check(props.count(look) + petals.count(look) > 0, "no model for " + entity.name);
+        ++models;
     }
+    check(models == 15, "models of the script: " + std::to_string(models));
+}
+
+RE_TEST_DATA(data_story_scenes_ambient_deck_music) {
+    check_ambient(game_dir, "li_05_deck_ambi_s067_music", Brings::Sounds);
+}
+
+// Some scripts end before the mission takes them away: they begin again.
+RE_TEST_DATA(data_story_scenes_ambient_begins_again) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const auto [mission, add] = ambient_line(install, "li_05_deck_ambi_s067_music");
+    const std::string file = add.args[0].text;
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.begin_mission(mission, nullptr);
+    voyage.land(add.args[2].text);
+    voyage.enter_room(add.args[1].text);
+    settle(voyage);
+    voyage.story()->act(add);
+    wait(voyage, 299);
+    const fl::SceneView* view = voyage.story()->ambient(file);
+    check(view && view->run().time() > 250, "it runs to its end");
+    wait(voyage, 3);
+    view = voyage.story()->ambient(file);
+    check(view && view->run().time() < 10, "and begins again");
 }

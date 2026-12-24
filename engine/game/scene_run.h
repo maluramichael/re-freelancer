@@ -58,7 +58,8 @@ public:
     bool over() const { return time() >= script_.length; }
     const SceneScript& script() const { return script_; }
 
-    // The camera of the latest cut, nullptr before the first one, and what it sees from where it is now.
+    // The camera of the latest cut, nullptr before the first one, and what it sees from where it is now; without a
+    // cut the room's own (ambient scripts have none, their noises are heard from there).
     const SceneEntity* camera() const { return script_.camera_at(time()); }
     StageCamera lens() const;
     // A name the scene does not have gives the origin, and no motions.
@@ -144,6 +145,7 @@ private:
     Finder finder_;
     std::vector<Thing> things_;
     Lighting lighting_;
+    StageCamera set_camera_;
     std::map<std::string, int> index_;  // lower-case name to things_
     std::vector<Running> running_;
     std::vector<Playing> playing_;

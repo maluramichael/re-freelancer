@@ -9,7 +9,7 @@
 namespace fl {
 
 SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, std::set<std::string> taken)
-    : stage_(stage), taken_(std::move(taken)) {
+    : taken_(std::move(taken)) {
     SceneScript script = read_scene_script(parse_script(read_file(path)));
     const std::map<std::string, std::string> petals = load_petals(install);
     for (const SceneEntity& entity : script.entities) {
@@ -37,9 +37,8 @@ SceneView::SceneView(const Install& install, const Stage& stage, const std::stri
         if (event.kind == SceneEventKind::Motion) wanted.insert(lower(text_in(&event.props, "animation")));
     for (const std::string& file : motion_files(install)) add_motions(Utf::parse(read_file(file)), wanted, motions_);
     run_ = std::make_unique<SceneRun>(
-        std::move(script), motions_, stage.markers,
-        [this](const std::string& entity, const std::string& part, Mat4& out) { return find(entity, part, out); },
-        stage_);
+        std::move(script), motions_, stage,
+        [this](const std::string& entity, const std::string& part, Mat4& out) { return find(entity, part, out); });
 }
 
 void SceneView::pose(Actor& actor, const std::string& name) {

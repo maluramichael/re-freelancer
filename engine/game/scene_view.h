@@ -19,7 +19,7 @@ namespace fl {
 class SceneView {
 public:
     // `path`: the full path of the script. `taken`: lower-case names of places in the set whose own people the scene
-    // sends away or plays itself. The stage is that of the room and must outlive the view. Throws std::runtime_error
+    // sends away or plays itself. The stage is that of the room. Throws std::runtime_error
     // if the script cannot be read; a person or a prop whose files are missing is left out.
     SceneView(const Install& install, const Stage& stage, const std::string& path, std::set<std::string> taken = {});
 
@@ -39,7 +39,6 @@ private:
     bool find(const std::string& entity, const std::string& part, Mat4& out);
     int group_of(const std::string& name) const;
 
-    const Stage& stage_;
     std::set<std::string> taken_;
     std::map<std::string, Motion> motions_;
     std::map<std::string, Actor> puppets_;                 // by the lower-case name of the entity

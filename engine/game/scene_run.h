@@ -8,6 +8,7 @@
 
 #include "assets/motion.h"
 #include "data/scene_script.h"
+#include "data/stage.h"
 
 namespace fl {
 
@@ -22,10 +23,10 @@ public:
     // Where a hardpoint or a bone of an entity is, in the entity's own space. false if it has none of that name.
     using Finder = std::function<bool(const std::string& entity, const std::string& part, Mat4& out)>;
 
-    // `markers` and `set`: the places of the set, by lower-case name, and its lights, for what the script does not
-    // hold itself. The motions, by lower-case name, must outlive the run; one that is missing is not made.
-    SceneRun(SceneScript script, const std::map<std::string, Motion>& motions,
-             const std::map<std::string, Mat4>& markers = {}, Finder finder = {}, const Lighting& set = {});
+    // `set`: its places and lights count for what the script does not hold itself. The motions, by lower-case name,
+    // must outlive the run; one that is missing is not made.
+    SceneRun(SceneScript script, const std::map<std::string, Motion>& motions, const Stage& set = {},
+             Finder finder = {});
     ~SceneRun() = default;
     SceneRun(const SceneRun&) = delete;
     SceneRun(SceneRun&&) = delete;
@@ -59,8 +60,8 @@ private:
         float floor = 0;
         std::vector<Layer> layers;
         SceneLevel level;
-        int lamp = -1;          // of a light: which one in lighting_
-        bool carries = false;   // the lamp is the script's own and goes where the entity goes
+        int lamp = -1;         // of a light: which one in lighting_
+        bool carries = false;  // the lamp is the script's own and goes where the entity goes
     };
     struct CurvePoint {
         float at, value, in, out;  // the share of the duration, the value and its slopes

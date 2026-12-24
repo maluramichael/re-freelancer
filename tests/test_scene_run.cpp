@@ -10,8 +10,8 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/install.h"
-#include "data/stage.h"
 #include "data/people.h"
+#include "data/stage.h"
 #include "data/texts.h"
 #include "game/scene_run.h"
 #include "game/story.h"
@@ -326,7 +326,7 @@ RE_TEST(scene_run_switches_and_changes_lights) {
         "} },\n"
         "  { 5, START_LIGHT_PROP_ANIM, { \"SetLamp\", \"Goal\" }, { duration = 2, lightprops = { diffuse = { 1, 1, 1 "
         "}, on = \"N\" } } } }\n";
-    fl::Lighting set;
+    fl::Stage set;
     set.ambient = {0, 0, 0.1f};
     fl::StageLight lamp;
     lamp.name = "setlamp";
@@ -335,8 +335,7 @@ RE_TEST(scene_run_switches_and_changes_lights) {
     lamp.range = 9;
     set.lights.push_back(lamp);
     const std::map<std::string, fl::Motion> none;
-    fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), none, {}, {},
-                     set);
+    fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), none, set);
     const auto at = [&run](int group, fl::Vec3 point = {}) {
         return fl::light_at(run.lighting(), point, {0, 1, 0}, group);
     };

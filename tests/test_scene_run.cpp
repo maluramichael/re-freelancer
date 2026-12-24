@@ -448,33 +448,33 @@ RE_TEST_DATA(data_room_sound_goes_on_turns_down_and_plays_once) {
     if (!bar) return;
     fl::Mixer mixer;
     fl::RoomSound sound(install, mixer);
-    sound.update(bar, nullptr, 0, 1, 1);
+    sound.update(bar, nullptr, 0, {});
     const double loud = loudness(mixer, fl::Mixer::kRate);
     check(mixer.voices() == 2 && loud > 0, "both sound: " + std::to_string(loud));
 
     const fl::RoomLevels unnamed{};
-    for (int i = 0; i < 180; ++i) sound.update(bar, &unnamed, 1.0 / 60, 1, 1);
+    for (int i = 0; i < 180; ++i) sound.update(bar, &unnamed, 1.0 / 60, {});
     const double low = loudness(mixer, fl::Mixer::kRate);
     check(low < loud / 4, "a scene that names neither turns them down: " + std::to_string(low));
-    for (int i = 0; i < 180; ++i) sound.update(bar, nullptr, 1.0 / 60, 1, 1);
+    for (int i = 0; i < 180; ++i) sound.update(bar, nullptr, 1.0 / 60, {});
     check(loudness(mixer, fl::Mixer::kRate) > loud / 2, "and back up");
-    sound.update(bar, nullptr, 0, 0, 0);
+    sound.update(bar, nullptr, 0, {0, 0});
     check(loudness(mixer, 4410) == 0, "the settings apply");
 
     fl::Room next = *bar;
     next.ambience.clear();
     const int music = sound.voice(fl::kRoomMusic);
-    sound.update(&next, nullptr, 0, 1, 1);
+    sound.update(&next, nullptr, 0, {});
     check(sound.voice(fl::kRoomMusic) == music && mixer.voices() == 1, "a room with the same music goes on with it");
 
     next.music.clear();
     next.ambience = bar->ambience;
     next.ambience_once = true;
-    sound.update(&next, nullptr, 0, 1, 1);
+    sound.update(&next, nullptr, 0, {});
     for (int i = 0; i < 600 && mixer.voices() > 0; ++i) loudness(mixer, fl::Mixer::kRate);
-    sound.update(&next, nullptr, 1, 1, 1);
+    sound.update(&next, nullptr, 1, {});
     check(mixer.voices() == 0, "played once, not begun again: " + std::to_string(mixer.voices()));
-    sound.update(nullptr, nullptr, 0, 1, 1);
+    sound.update(nullptr, nullptr, 0, {});
     check(mixer.voices() == 0, "none outside of a room");
 }
 

@@ -1,5 +1,5 @@
 // The voyage's part in the story: what follows a mission that has succeeded, the free flight until the player is worth
-// enough for the next one, and how that stands on the screen.
+// enough for the next one, and how that stands on the screen. What is heard in the rooms, between and under the scenes.
 #include <algorithm>
 
 #include "core/text.h"
@@ -77,6 +77,22 @@ void Voyage::set_volume(float sound, float music) {
     volume_ = sound;
     music_volume_ = music;
     if (story_) story_->set_volume(sound, music);
+}
+
+void Voyage::hear_with(Mixer* mixer) {
+    mixer_ = mixer;
+    if (!mixer || room_sound_) return;
+    try {
+        room_sound_ = std::make_unique<RoomSound>(install_, *mixer);
+    } catch (const std::exception& error) {
+        std::printf("rooms without sound: %s\n", error.what());
+    }
+}
+
+void Voyage::sound_room(double seconds) {
+    if (!room_sound_) return;
+    room_sound_->update(visit_ ? visit_->room_data() : nullptr, story_ ? story_->room_levels() : nullptr, seconds,
+                        {volume_, music_volume_});
 }
 
 void Voyage::draw_waiting(Painter& painter, float top) const {

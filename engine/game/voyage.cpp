@@ -663,19 +663,7 @@ void Voyage::advance(double seconds) {
     }
     follow_on();
     go_on_with_story();
-    if (room_sound_)
-        room_sound_->update(visit_ ? visit_->room_data() : nullptr, story_ ? story_->room_levels() : nullptr, seconds,
-                            volume_, music_volume_);
-}
-
-void Voyage::hear_with(Mixer* mixer) {
-    mixer_ = mixer;
-    if (!mixer || room_sound_) return;
-    try {
-        room_sound_ = std::make_unique<RoomSound>(install_, *mixer);
-    } catch (const std::exception& error) {
-        std::printf("rooms without sound: %s\n", error.what());
-    }
+    sound_room(seconds);
 }
 
 void Voyage::draw_target(Painter& painter) const {

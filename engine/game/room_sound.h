@@ -21,6 +21,11 @@ struct RoomLevel {
 };
 using RoomLevels = std::array<RoomLevel, kRoomTracks>;
 
+// The settings for sounds and for music, 0..1.
+struct Loudness {
+    float sound = 1, music = 1;
+};
+
 class RoomSound {
 public:
     // The mixer must outlive this. Throws std::runtime_error if the lists of sounds cannot be read.
@@ -32,8 +37,8 @@ public:
     RoomSound& operator=(RoomSound&&) = delete;
 
     // Once a picture. `room`: nullptr outside of one. `scene`: the levels of the scene that plays there, nullptr
-    // without. The volumes 0..1 are the settings for sounds and for music.
-    void update(const Room* room, const RoomLevels* scene, double seconds, float sound, float music);
+    // without.
+    void update(const Room* room, const RoomLevels* scene, double seconds, const Loudness& settings);
     void stop();  // both; the next update begins them anew
     // Its number in the mixer, a new one each time it begins; 0 for none.
     int voice(RoomTrack track) const { return tracks_[track].voice; }
@@ -44,6 +49,8 @@ private:
         int voice = 0;                                 // in the mixer, 0 if it cannot be heard
         std::array<float, 2> level{}, goal{}, rate{};  // decibels by side, and per second on the way to the goal
     };
+    void begin(Track& track, const std::string& name, bool once);
+    static void fade(Track& track, const RoomLevel* scene, double seconds);  // scene: what one that plays says
 
     Mixer& mixer_;
     SoundBank bank_;

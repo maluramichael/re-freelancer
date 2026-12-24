@@ -41,7 +41,7 @@ A ship lost means that the engine put the player back to the last save point of 
 
 ## Money between the missions
 
-Before missions 2 to 6, 8 and 9 the story waits until the player has gained enough worth ([original.md](original.md)). The pilot earns it as a player does: it takes the easiest job of the board in the bar, flies it, and docks again (`pilot/story_jobs.cpp`).
+Before missions 2 to 6, 8 and 9 the story waits until the player has gained enough worth ([original.md](original.md)). The pilot earns it as a player does: it takes the easiest job of the board in the bar, flies it, and docks again (`pilot/story_jobs.cpp`). Repair kits and shield batteries that are used are gone, so before it takes off it buys new ones at the equipment dealer; between two missions only a few repair kits, because a full load costs more than a side job pays.
 
 ## Ships and money
 
@@ -103,3 +103,5 @@ A state loaded at the start of a mission does not fly exactly like the whole run
 The table above is from macOS. On Windows (build for XP, v141_xp) the variants 0 to 5 were flown on 2026-12-23 with the code of 8f9f41a: all six reached the success of mission 13, losing 3 to 15 ships each. The flights differ from the ones on macOS.
 
 With the jobs between the missions (FRL-5958), variants 0 to 5 were flown on Windows on 2026-12-23: all six reached the success of mission 13 in 31,405 to 36,984 s of game time, with 18 to 25 jobs, 2 to 12 ships lost and 1 or 2 saved games loaded each.
+
+With kits and batteries that run out (FRL-5965), variants 0 to 5 were flown on Windows on 2026-12-24: all six reached the success of mission 13 in 37,700 to 46,710 s of game time, with 34 to 48 jobs, 10 to 39 ships lost and 1 or 2 saved games loaded each. `freelancer -story M13` got through as well. The way is longer mostly because a side job now costs kits, so about twice as many are needed. The pilot had to learn three things: to back off when an ordered flight stands against a hull, to draw back and recharge during the escort of mission 13, and to spend little on side jobs.

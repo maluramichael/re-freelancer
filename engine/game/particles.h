@@ -40,16 +40,19 @@ private:
     SpriteBook* shared_ = nullptr;
 };
 
+class ParticleSystem;
+
 struct Particle {
     Vec3 position, velocity;  // in the space of its appearance
     double age = 0, life = 0;
     size_t emitter = 0;
+    std::shared_ptr<ParticleSystem> plays;  // of a FxParticleAppearance: the effect where the particle is
 };
 
 class ParticleSystem {
 public:
-    // Keeps pointers into `file`. The same seed gives the same particles.
-    ParticleSystem(const EffectFile& file, const EffectDef& effect, std::uint32_t seed);
+    // Keeps pointers into `file`. The same seed gives the same particles. `depth`: 1 for the effect a particle plays.
+    ParticleSystem(const EffectFile& file, const EffectDef& effect, std::uint32_t seed, int depth = 0);
 
     // One step of `dt` seconds with the effect attached at `at`. `sparam` is what the game feeds in, 0..1.
     void update(double dt, const Mat4& at, float sparam);
@@ -80,7 +83,8 @@ private:
         size_t part = 0;
         std::vector<size_t> fields;  // parts
         std::vector<Particle> particles;
-        std::vector<Vertex> vertices;  // four per billboard, of the last draw
+        std::vector<Vertex> vertices;      // four per billboard, of the last draw
+        const EffectDef* child = nullptr;  // FxParticleAppearance: draws no billboards, its particles play this
     };
     struct Camera {
         Vec3 eye, right, up;
@@ -94,6 +98,7 @@ private:
     struct Batch;
 
     void build_parts(const EffectFile& file, const EffectDef& effect);
+    void play_children(Appearance& appearance, double dt, float sparam);
     // Makes the emitters and gives the appearances their fields; `placed` says where each part index went.
     void connect(const EffectDef& effect, const std::map<std::uint32_t, size_t>& placed);
     size_t appearance_of(size_t part) const;  // appearances_.size() if the part is none
@@ -124,6 +129,8 @@ private:
     std::vector<std::uint16_t> indices_;  // two triangles per four vertices, shared by all draws
     double time_ = 0;
     float sparam_ = 1;
+    const EffectFile* file_;
+    int depth_;
     bool emitting_ = true;
     std::uint32_t state_;  // of the random numbers
 };

@@ -264,8 +264,28 @@ RE_TEST_DATA(data_the_lane_ring_has_nothing_to_spin) {
     check(rings > 0, "a lane ring");
 }
 
-// Who came through with the player shows the jump_in_effect on top of their own engines.
-RE_TEST_DATA(data_ships_that_came_along_flash_on_arrival) {
+// The tunnel effect carries rings (FxParticleAppearance) that sweep past the ship again and again.
+RE_TEST_DATA(data_the_tunnel_of_a_jump_bursts_with_rings) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::JumpData jumps = fl::load_jump_data(install);
+    fl::EffectLibrary library(install);
+    fl::EffectAsset* asset = library.find(jumps.effects.begin()->second.tunnel_effect);
+    check(asset != nullptr, "the tunnel effect");
+    if (!asset) return;
+    fl::ParticleSystem system(asset->file, *asset->effect, 1);
+    size_t before = 0;
+    int rings = 0;
+    for (int i = 0; i < static_cast<int>(std::lround(8 / fl::kTick)); ++i) {
+        system.update(fl::kTick, fl::Mat4{}, 1);
+        const size_t now = system.count();
+        rings += now >= before + 50;  // a ring of 60 comes at once, the steady flow is a few a tick
+        before = now;
+    }
+    check(rings >= 4, "rings in 8 seconds: " + std::to_string(rings));
+}
+
+// Every ship that arrives shows the jump_in_effect on top of its own engines, the player's too.
+RE_TEST_DATA(data_arriving_ships_flash) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     fl::Voyage voyage(install, texts, kGerman);
@@ -278,9 +298,12 @@ RE_TEST_DATA(data_ships_that_came_along_flash_on_arrival) {
     fl::Battle battle;
     fl::Traffic traffic{&battle, -1, {}, false};
     traffic.player = battle.add(fl::ShipSpec{}, 0, voyage.space().ship());
+    fl::Battle alone;
+    alone.add(fl::ShipSpec{}, 0, voyage.space().ship());
     battle.add(spec, 0, beside);
     const auto library = std::make_shared<fl::EffectLibrary>(install);
-    const auto after_a_jump = [&](bool jumped) {
+    const auto after_a_jump = [&](bool jumped, fl::Battle& fight) {
+        traffic.battle = &fight;
         fl::SpaceEffects effects(install, library);
         effects.tick(voyage.space(), traffic);
         if (jumped) effects.jumped();
@@ -291,9 +314,15 @@ RE_TEST_DATA(data_ships_that_came_along_flash_on_arrival) {
             effects.draw(scene, voyage.space(), false);
         }
         if (const char* folder = std::getenv("FREELANCER_PICTURES"))
-            if (jumped) fl::write_bmp(std::string(folder) + "/jump-arrival.bmp", fl::render_software(scene, 1280, 720));
+            if (jumped)
+                fl::write_bmp(
+                    std::string(folder) + (&fight == &alone ? "/jump-arrival-alone.bmp" : "/jump-arrival.bmp"),
+                    fl::render_software(scene, 1280, 720));
         return effects.particles();
     };
-    const size_t without = after_a_jump(false), with = after_a_jump(true);
-    check(with > without, "the flash of the arrival: " + std::to_string(with) + " against " + std::to_string(without));
+    const size_t own = after_a_jump(false, alone), own_flash = after_a_jump(true, alone);
+    check(own_flash > own, "the player's flash: " + std::to_string(own_flash) + " against " + std::to_string(own));
+    const size_t without = after_a_jump(false, battle), with = after_a_jump(true, battle);
+    check(with > without && with - without > own_flash - own,
+          "the flash of the company: " + std::to_string(with) + " against " + std::to_string(without));
 }

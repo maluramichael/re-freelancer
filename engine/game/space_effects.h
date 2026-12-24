@@ -51,7 +51,7 @@ public:
     void draw(Scene& scene, const Space& space, bool inside);
 
     size_t particles() const;  // alive
-    // The player came through a gate or hole: the ships that came along show it on the next tick.
+    // The player came through a gate or hole: their ship and those that came along show it on the next tick.
     void jumped() { arriving_ = true; }
     // Around the ship in the tunnel, `time` seconds into it.
     void draw_passage(Scene& scene, const std::string& effect, const Mat4& hull, double time);
@@ -129,8 +129,9 @@ private:
         Mat4 at;
         int unseen = 0;
         double until = 0;
+        bool follows = false;  // the player's ship
     };
-    std::vector<Splash> splashes_;  // where ships left a lane
+    std::vector<Splash> splashes_;  // where ships left a lane or arrived
     Gate gate_;
     Playing passage_;
     double passage_drawn_ = 0;

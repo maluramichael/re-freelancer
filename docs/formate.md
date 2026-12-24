@@ -185,7 +185,7 @@ Regeln der Simulation, nach Librelancer und nicht am Original gemessen:
 - Erscheinungen: Rechteck zur Kamera (`Basic`), längs der Flugrichtung (`Rect`), quer dazu (`Perp`), zwei gekreuzte Bänder durch die Teilchen (`FLBeam`). `MotionBlur` zieht einen Schweif von 0,03 m je m/s (in Librelancer nach Augenmaß gewählt).
 - Mischfaktoren mit Ziel `ONE` oder `INVSRCCOLOR` werden addiert, alle anderen nach Alpha gemischt. Fern vor nah wird nur innerhalb einer Erscheinung sortiert.
 
-Offen: von den Feldern wirken Schwerkraft und Luft (Annahme: sie weht längs +Y des Feldes; Radial, Turbulenz, Kollision und Staub fehlen), Untereffekte (`FxParticleAppearance`) und Netze (`FxMeshAppearance`) werden nicht gezeichnet, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Im Flug zeichnet `engine/game/battle_view.cpp` Mündungsblitz, Geschoss, Einschlag und Explosion; Strahlen siehe unten.
+Offen: von den Feldern wirken Schwerkraft und Luft (Annahme: sie weht längs +Y des Feldes; Radial, Turbulenz, Kollision und Staub fehlen), Netze (`FxMeshAppearance`) werden nicht gezeichnet, Untereffekte (`FxParticleAppearance`) siehe unten, `EmitCount`, `VelocityApproach`, `HToVAspect` und `ViewingAngleFade` werden nicht ausgewertet. Im Flug zeichnet `engine/game/battle_view.cpp` Mündungsblitz, Geschoss, Einschlag und Explosion; Strahlen siehe unten.
 
 ### Effects of ships, solars, trade lanes and jumps
 
@@ -200,7 +200,8 @@ Readers: `engine/data/ship_effects.cpp`, `engine/data/jump.cpp`, playing: `engin
 
 | Stations, jump holes, satellites | `[AttachedFX]` of the `[Loadout]` of the object, else of its archetype, at the hardpoint of the solar model; drawn within the distance of the `[EffectType]`, measured from the effect | layout proven in the data. Effects on a turning part stand still |
 | Jump gate | `[JumpGateEffect]` of the object's `jump_effect` (`fx/jumpeffect.ini`): `glow_ring_effect` i at `glow_ring_hp` i of the gate, `glow_create_time` i seconds after the start | keys proven; that the times count from the approach (900 m here) is assumed |
-| Arrival | `[JumpShipEffect]` `jump_in_effect` at the ships that came through with the player; `jump_done_effect_player` is not set | read from the code |
+| Arrival | `[JumpShipEffect]` `jump_in_effect` at the player's ship and those that came through with it; `jump_done_effect_player` is not set | read from the code (`freelancer.exe` `0x005437d0`, `0x00504470`) |
+| Sub-effects | a `FxParticleAppearance` draws nothing itself: each of its particles plays the effect `ParticleApp_LifeName` of the same file. The ring bursts of the tunnel are one (`tradelaneship01donut`, shot every 1.33 s), so trade lanes show them too | layout proven in the data. Assumed: the sub-effect is turned as the appearance is and ends with its particle; `ParticleApp_DeathName` and sub-effects of sub-effects are not played |
 | Tunnel | `jump_out_tunnel_time` plus `jump_in_tunnel_time` seconds, `jump_tunnel_effect` around the ship, sizes and colours of the `[gate_tunnel]` named by the third value of `goto` | keys proven. The tube (bulges, streaks) is our own drawing; only the player's window waits, a flight without one jumps at once |
 
 The `spin_accel` and `spin_max` of `[TradeLane]` have nothing to act on: see [original.md](original.md).

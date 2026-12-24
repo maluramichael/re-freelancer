@@ -130,13 +130,18 @@ void SpaceEffects::tick(const Space& space, const Traffic& traffic) {
         }
     others_.swap(flying);
     if (arriving_ && jumps()) {
+        // The original plays it at every ship that arrives, the player's too (freelancer.exe 0x00504470).
+        splashes_.push_back({{}, jumps()->arrival, place_of(space.ship()), 0, time_ + kSplashSeconds, true});
         for (const auto& entry : others_)
             if (length(entry.second.state.position - space.ship().position) < kCompany)
                 splashes_.push_back({{}, jumps()->arrival, place_of(entry.second.state), 0, time_ + kSplashSeconds});
     }
     arriving_ = false;
     open_gate(space);
-    for (Splash& splash : splashes_) ++splash.unseen;
+    for (Splash& splash : splashes_) {
+        ++splash.unseen;
+        if (splash.follows) splash.at = place_of(space.ship());
+    }
     splashes_.erase(std::remove_if(splashes_.begin(), splashes_.end(),
                                    [this](const Splash& splash) { return splash.until < time_; }),
                     splashes_.end());

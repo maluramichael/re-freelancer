@@ -19,6 +19,7 @@ constexpr std::uint32_t kOne = 2, kInvSourceColor = 4, kSourceAlpha = 5;  // Dir
 constexpr size_t kMaxAlive = 500;                                         // per emitter, if it names no limit
 constexpr size_t kMaxBoards = 16383;                                      // four vertices each, counted in 16 bits
 constexpr size_t kMaxBeamPoints = 256;
+constexpr size_t kMaxChildren = 32;    // per appearance
 constexpr float kBlurStretch = 0.03f;  // metres of tail per m/s, chosen by eye in Librelancer
 
 constexpr std::uint32_t kNodeLifeSpan = ale_id("Node_LifeSpan");
@@ -45,12 +46,13 @@ constexpr std::uint32_t kScale = ale_id("RectApp_Scale");
 constexpr std::uint32_t kLength = ale_id("RectApp_Length");
 constexpr std::uint32_t kWidth = ale_id("RectApp_Width");
 constexpr std::uint32_t kCenterOnPos = ale_id("RectApp_CenterOnPos");
+constexpr std::uint32_t kLifeName = ale_id("ParticleApp_LifeName");
 
 bool ends_with(const std::string& text, const std::string& end) {
     return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
 }
 
-// Sub-effects and meshes are not drawn.
+// Meshes are not drawn.
 bool is_billboard(const std::string& kind) {
     return ends_with(kind, "Appearance") && kind != "FxParticleAppearance" && kind != "FxMeshAppearance";
 }
@@ -134,8 +136,8 @@ struct ParticleSystem::Batch {
     }
 };
 
-ParticleSystem::ParticleSystem(const EffectFile& file, const EffectDef& effect, std::uint32_t seed)
-    : state_(seed ? seed : 1) {
+ParticleSystem::ParticleSystem(const EffectFile& file, const EffectDef& effect, std::uint32_t seed, int depth)
+    : file_(&file), depth_(depth), state_(seed ? seed : 1) {
     build_parts(file, effect);
 }
 
@@ -162,6 +164,11 @@ void ParticleSystem::build_parts(const EffectFile& file, const EffectDef& effect
             part.root = part.parent < 0 && (source.flag == 1 || !has_root);
             placed[source.index] = parts_.size();
             if (part.node && is_billboard(part.node->kind)) appearances_.push_back({parts_.size()});
+            // ponytail: one level of sub-effects (some name themselves), and only the one played while the particle
+            // lives; ParticleApp_DeathName is not.
+            if (part.node && part.node->kind == "FxParticleAppearance" && depth_ == 0)
+                if (const EffectDef* child = file.effect(ale_id(part.node->text(kLifeName).c_str())))
+                    appearances_.push_back({parts_.size(), {}, {}, {}, child});
             parts_.push_back(part);
             done[i] = more = true;
         }
@@ -204,6 +211,25 @@ void ParticleSystem::update(double dt, const Mat4& at, float sparam) {
     move_parts(at);
     for (Appearance& appearance : appearances_) age(appearance, static_cast<float>(dt));
     for (Emitter& emitter : emitters_) emit(emitter, dt);
+    for (Appearance& appearance : appearances_)
+        if (appearance.child) play_children(appearance, dt, sparam);
+}
+
+// Each particle carries its effect along, turned as the appearance is (assumed).
+void ParticleSystem::play_children(Appearance& appearance, double dt, float sparam) {
+    const Mat4& world = parts_[appearance.part].world;
+    for (size_t i = 0; i < appearance.particles.size() && i < kMaxChildren; ++i) {
+        Particle& particle = appearance.particles[i];
+        if (!particle.plays)
+            particle.plays = std::make_shared<ParticleSystem>(*file_, *appearance.child,
+                                                              static_cast<std::uint32_t>(random(1, 1e6f)), depth_ + 1);
+        Mat4 place = world;
+        const Vec3 at = transform_point(world, particle.position);
+        place.m[0][3] = at.x;
+        place.m[1][3] = at.y;
+        place.m[2][3] = at.z;
+        particle.plays->update(dt, place, sparam);
+    }
 }
 
 // ponytail: gravity and air push; radial, turbulence and collide fields are left out, as in Librelancer.
@@ -309,7 +335,11 @@ void ParticleSystem::spawn(Emitter& emitter, double age) {
 
 size_t ParticleSystem::count() const {
     size_t total = 0;
-    for (const Appearance& appearance : appearances_) total += appearance.particles.size();
+    for (const Appearance& appearance : appearances_) {
+        total += appearance.particles.size();
+        for (const Particle& particle : appearance.particles)
+            if (particle.plays) total += particle.plays->count();
+    }
     return total;
 }
 
@@ -498,6 +528,11 @@ void ParticleSystem::draw(Scene& scene, SpriteBook& sprites) {
     for (size_t quad = indices_.size() / 6; quad < most; ++quad)
         for (const int corner : {0, 2, 1, 1, 2, 3}) indices_.push_back(static_cast<std::uint16_t>(quad * 4 + corner));
     for (Appearance& appearance : appearances_) {
+        if (appearance.child) {
+            for (Particle& particle : appearance.particles)
+                if (particle.plays) particle.plays->draw(scene, sprites);
+            continue;
+        }
         appearance.vertices.clear();
         Batch batch{scene, sprites, appearance, *parts_[appearance.part].node, {}};
         if (batch.node.kind == "FLBeamAppearance")

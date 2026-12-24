@@ -433,8 +433,26 @@ Added to the runner, each as small as possible:
 - A replay from the save is the same fight to the tick, so the test autopilot plays differently after a loss: it first flies off to one side, in M03 it no longer flies ahead into the ambush, and in M11 it does not stop to fight on the way out of Li05. Before, these flights passed only because the old restore removed the ships.
 - An order list given to a ship that follows another: a `Delay` at its head runs out as it does for a ship on its own. It used to stay for good, so Juni held fire in the ambush of M03.
 - `PlayerEnemyClamp = a, b`: while more than `b` computer pilots go for the player, the others turn to another enemy in reach, looked at once a second; without one they stay, and all of them fire (`Battle::choose_again`). `b` is 2 until a mission sets it. As in the original ([original.md](original.md)), except for two parts:
-  - `a` (with fewer than `a` pilots after the player they turn to the player) is not used, nor is the order of ship kinds in the pilot's list. Measured 2026-12-23 (FRL-5840): with either of them M05, M07 and M08 cannot be flown with the starting ship, four fighters at once shoot it down.
+  - `a` (with fewer than `a` pilots after the player they turn to the player) is not used, nor is the order of ship kinds in the pilot's list: with them the story cannot be flown, see [Target choice, measured](#target-choice-measured).
   - Warships, bases and transports are not chosen as the other enemy (assumed).
+
+#### Target choice, measured
+
+Both missing parts were built and flown on 2026-12-24 (FRL-6004, Windows, `FREELANCER_HESITATE` 0 to 5, one mission at a time), then taken out again. M05 to M07 were flown with the Defender and M08 with the Hawk, the ships of [the whole run](durchspielen.md). Flights won of 6:
+
+| Mission | First number only | First number and ship kinds |
+|---|---|---|
+| M03, M04, M07, M08, M10, M11 | 6 | 6 |
+| M05 | 0 | 0 |
+| M06 | 3 | 3 |
+| M09 | 5 | 5 |
+| M12 | 0 | 6 |
+| M13 | 3 | 6 |
+
+- With the starting ship and both parts M05 to M08 are lost in every flight.
+- A dearer ship does not settle it. Before M05 the whole run has 59,390 credits (71,214 before M06), enough for any ship the dealers sell at that rank with four level 6 guns. With both parts and `li_gun02_mark04`: `bf_package` won M05 3 times and M06 4 times, `be_package` M05 once and M06 3 times.
+- With the ship kinds, `data_playthrough` hangs in M01a in all of `FREELANCER_LATE` 0 to 5. The mission goes on when one of the five attackers hits the Rheinland cruiser (`Cnd_ProjHit = r_cruiser`). Their list ranks fighters above capital ships, so they never aim at it, and in our flights they die before a stray shot hits it. The original chooses its candidates with further filters that are not read in full ([original.md](original.md)).
+- The first number alone does not hang M01a.
 
 What kept M04 from being flown was in the engine:
 

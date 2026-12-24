@@ -21,6 +21,15 @@
 
 using re::test::check;
 
+// The translations of view and world cancel. Summed in float, 4097 * (1 + 1/4096) rounds to 4098 and nothing is left.
+RE_TEST(render_the_clip_matrix_keeps_what_the_distances_cancel) {
+    fl::Mat4 view, world;
+    view.m[0][0] = 1.0f + 1.0f / 4096;
+    view.m[0][3] = -4098;
+    world.m[0][3] = 4097;
+    check(fl::clip_matrix({}, view, world).m[0][3] == 1.0f / 4096, "the small rest of two large translations");
+}
+
 // A draw of the front layer lies over what is nearer, and the fog leaves it alone.
 RE_TEST(render_the_front_layer) {
     fl::Vertex corners[2][3];

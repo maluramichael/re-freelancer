@@ -236,7 +236,7 @@ void render_triangle(Target& target, const Draw& draw, Corner (&corner)[3]) {
 }
 
 void render_draw(Target& target, Projector& projector, const Draw& draw) {
-    projector.to_clip = projector.scene.projection * projector.scene.view * draw.world;
+    projector.to_clip = clip_matrix(projector.scene.projection, projector.scene.view, draw.world);
     for (size_t i = 0; i + 2 < draw.index_count; i += 3) {
         ClipVertex triangle[3], front[4];
         for (int v = 0; v < 3; ++v) triangle[v] = projector.clip(draw, draw.vertices[draw.indices[i + v]]);

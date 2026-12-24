@@ -41,6 +41,7 @@ A draw marked `front` (the cockpit) comes after the world: every renderer clears
 
 The software renderer does what the card does, so that the pictures are as close as a test can ask for:
 
+- projection * view * world in double (`clip_matrix`): in float the world's distances cancel badly, small far geometry lands a pixel beside the card's, and where depends on the compiler
 - corners on a grid of 1/256 pixel, edge functions exact in double, top-left rule
 - one rounding to 8 bit at the end of a pixel; a backdrop is rounded before it is blended
 - bilinear weights in steps of 1/256
@@ -48,7 +49,7 @@ The software renderer does what the card does, so that the pictures are as close
 - texture times colour, then fog; vertex colours are cut together with the triangle at the near plane
 - on the Direct3D side: the material colour of an unlit draw comes in through a second texture stage, because the card ignores the material without light
 
-`tests/test_display.cpp` asks for exact equality (no pixel off) for flat triangles and textures shown one texel to one pixel. Scenes from the game data may differ: by one level in up to 15 % of the pixels (measured: 0.7 to 10.7 %, most in flight where sky layers are blended over each other), by more than one level in up to 0.2 % (measured 0.07 %), by more than 12 levels in up to 0.01 % (measured 0.001 %). Measured on one NVIDIA card; other drivers may round differently.
+`tests/test_display.cpp` asks for exact equality (no pixel off) for flat triangles and textures shown one texel to one pixel. Scenes from the game data may differ: by one level in up to 15 % of the pixels (measured: 0.7 to 10.7 %, most in flight where sky layers are blended over each other), by more than one level in up to 0.2 % (measured 0.07 %), by more than 12 levels in up to 0.01 % (measured up to 0.006 %, along the thin edges of small far geometry). Measured on one NVIDIA card; other drivers may round differently.
 
 The Metal renderer computes a pixel in its own shader with the steps above and so comes much closer ([macos.md](macos.md)).
 

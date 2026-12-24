@@ -50,6 +50,23 @@ inline Vec3 transform_point(const Mat4& t, Vec3 p) {
             t.m[2][0] * p.x + t.m[2][1] * p.y + t.m[2][2] * p.z + t.m[2][3]};
 }
 
+// What a renderer multiplies a vertex with. In double: the world's distances cancel between view and world, and summed
+// in float that leaves small far geometry a pixel beside where Direct3D 9 puts it, differently with every compiler.
+inline Mat4 clip_matrix(const Mat4& projection, const Mat4& view, const Mat4& world) {
+    double eye[4][4] = {};
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j)
+            for (int k = 0; k < 4; ++k) eye[i][j] += static_cast<double>(projection.m[i][k]) * view.m[k][j];
+    Mat4 r;
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j) {
+            double sum = 0;
+            for (int k = 0; k < 4; ++k) sum += eye[i][k] * world.m[k][j];
+            r.m[i][j] = static_cast<float>(sum);
+        }
+    return r;
+}
+
 // For directions such as normals. Model transforms are rotation plus translation, so no inverse transpose is needed.
 inline Vec3 transform_direction(const Mat4& t, Vec3 d) {
     return {t.m[0][0] * d.x + t.m[0][1] * d.y + t.m[0][2] * d.z, t.m[1][0] * d.x + t.m[1][1] * d.y + t.m[1][2] * d.z,

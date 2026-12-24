@@ -106,9 +106,9 @@ bool drawable(const Draw& draw) {
     return draw.index_count >= 3 && draw.vertex_count > 0;
 }
 
-DrawParams params_of(const Draw& draw, const Scene& scene, const Mat4& eye, int width, int height, bool textured) {
+DrawParams params_of(const Draw& draw, const Scene& scene, int width, int height, bool textured) {
     DrawParams p{};
-    const Mat4 clip = eye * draw.world;
+    const Mat4 clip = clip_matrix(scene.projection, scene.view, draw.world);
     std::memcpy(p.clip, clip.m, sizeof(p.clip));
     std::memcpy(p.world, draw.world.m, sizeof(p.world));
     p.light[0] = scene.to_light.x;
@@ -326,7 +326,6 @@ id<MTLRenderCommandEncoder> MetalRenderer::Device::draw_world(id<MTLCommandBuffe
     vertices.copy_to(data.contents);
     indices.copy_to(static_cast<std::uint8_t*>(data.contents) + vertex_bytes);
 
-    const Mat4 eye = scene.projection * scene.view;
     bool in_front = false;
     for (const Draw& draw : scene.draws) {
         if (draw.front && !in_front) {
@@ -336,7 +335,7 @@ id<MTLRenderCommandEncoder> MetalRenderer::Device::draw_world(id<MTLCommandBuffe
         in_front = in_front || draw.front;
         if (!drawable(draw)) continue;
         id<MTLTexture> picture = texture(draw.texture);
-        const DrawParams p = params_of(draw, scene, eye, static_cast<int>(target.width),
+        const DrawParams p = params_of(draw, scene, static_cast<int>(target.width),
                                        static_cast<int>(target.height), picture != nil);
         const bool mixed = opacity_level(draw.opacity) < 255;
         [encoder setRenderPipelineState:draw.backdrop ? backdrop : mixed ? faded : solid];

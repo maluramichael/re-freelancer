@@ -65,8 +65,7 @@ std::vector<Layer> Cast::begun(const Actor& actor, double seconds) const {
 }
 
 void Cast::add(Scene& scene, double seconds, const Lighting& lighting, const SceneView* film) {
-    for (size_t i = 0; i < actors_.size(); ++i) {
-        const Actor& actor = actors_[i];
+    for (const Actor& actor : actors_) {
         if (film && film->takes(actor.marker)) continue;
         actor.puppet->pose(begun(actor, seconds), false);
         actor.puppet->draw(scene, actor.place, lighting, 0);

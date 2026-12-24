@@ -116,7 +116,7 @@ Mat4 on_path(const std::vector<ScenePathPoint>& path, float share) {
 }  // namespace
 
 SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& motions, const Stage& set, Finder finder)
-    : script_(std::move(script)), motions_(motions), finder_(std::move(finder)), lighting_(set) {
+    : script_(std::move(script)), motions_(motions), finder_(std::move(finder)), lighting_{set.lights, set.ambient} {
     for (const auto& marker : set.markers) {
         Thing thing;
         thing.camera.world = marker.second;

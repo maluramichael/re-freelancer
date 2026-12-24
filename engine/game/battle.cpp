@@ -533,7 +533,8 @@ void Battle::launch(int id, Fighter& own, size_t mount) {
     // Assumed: mines and countermeasures are dropped backwards, missiles leave along the nose and turn themselves.
     Vec3 way = gun_direction(own, muzzle, rules_.gun_cone);
     if (gun.kind == Weapon::Gun && big(own.spec)) way = normalize(own.helm.trigger.aim - muzzle);
-    if (gun.kind == Weapon::Missile || gun.kind == Weapon::Torpedo) way = nose;
+    if (gun.kind == Weapon::Missile || gun.kind == Weapon::Torpedo)
+        way = own.spec.type == "solar" ? normalize(own.helm.trigger.aim - muzzle) : nose;  // out of the turret's barrel
     if (gun.kind == Weapon::Mine || gun.kind == Weapon::Countermeasure) way = nose * -1.0f;
     shot.velocity = way * gun.muzzle_velocity + own.ship.velocity;
     shot.lifetime = gun.lifetime;
@@ -560,7 +561,7 @@ void Battle::shoot(int id, Fighter& own) {
         // Counted from the last time it was ready, so that the rate holds although shots leave on ticks.
         const double wait = launcher ? gun.refire_delay : std::max<double>(gun.refire_delay, own.helm.trigger.interval);
         own.ready[i] = std::max(own.ready[i], now - kTick) + wait;
-        int* left = launcher ? &own.ammo[gun.ammo] : nullptr;
+        int* left = launcher && gun.needs_ammo ? &own.ammo[gun.ammo] : nullptr;
         if (own.energy < gun.power_usage || (left && *left <= 0)) {
             events_.push_back({BattleEvent::Type::Empty, id, 0, muzzle_of(own, i), own.spec.guns[i].weapon, "", false});
             continue;
@@ -571,48 +572,57 @@ void Battle::shoot(int id, Fighter& own) {
     }
 }
 
-// As in the original (docs/original.md, "Turrets of a station"): every turret takes the nearest enemy it can turn to
-// and fires in the bursts of the pilot. ponytail: chosen at every shot instead of once a second, the values without
-// their variance, and launchers stay silent. The aim kept for the picture is one for all turrets.
+// As in the original (docs/original.md, "Turrets of a station"): every turret takes the nearest enemy it can turn to.
+// Guns fire in the bursts of the pilot; a missile turret waits the pilot's missile interval instead, and only the guns
+// set the firing range. ponytail: chosen at every shot instead of once a second, the gun values without their
+// variance. The aim kept for the picture is one for all turrets.
 void Battle::shoot_turrets(int id, Fighter& own) {
     own.helm.trigger = {};
-    float range = 0;
-    for (const GunMount& mount : own.spec.guns)
+    float range = 0, launch_range = 0;
+    for (const GunMount& mount : own.spec.guns) {
         if (mount.gun.kind == Weapon::Gun) range = std::max(range, mount.gun.range());
+        launch_range = std::max(launch_range, mount.gun.range());
+    }
+    if (range <= 0) range = launch_range;  // assumption: a solar with launchers only reaches as far as they fly
     range *= own.gunnery.reach;
-    std::vector<std::pair<float, const Fighter*>> in_reach;
+    std::vector<std::pair<float, int>> in_reach;
     for (const auto& [other, ship] : fighters_) {
         const float distance = length(ship.ship.position - own.ship.position) - own.spec.radius;
         if (distance <= range && ship.alive && hostile(id, other) && on_the_list(own.prefers, ship.spec.type))
-            in_reach.emplace_back(distance, &ship);
+            in_reach.emplace_back(distance, other);
     }
     if (in_reach.empty()) return;
     std::sort(in_reach.begin(), in_reach.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     const double now = time(), cycle = own.gunnery.turret_burst + own.gunnery.turret_pause;
     for (size_t i = 0; i < own.spec.guns.size(); ++i) {
         const GunMount& mount = own.spec.guns[i];
-        if (mount.gun.kind != Weapon::Gun || mount.gun.needs_ammo || now < own.ready[i] - 1e-6) continue;
+        const bool gun = mount.gun.kind == Weapon::Gun;
+        // Launchers that need ammunition are not automatic turrets (wrecks carry them), they stay silent.
+        if (mount.gun.needs_ammo || now < own.ready[i] - 1e-6) continue;
         const double phase = id * 0.7 + static_cast<double>(i) * 0.37;  // the turrets are out of step
-        if (cycle > 0 && std::fmod(now + phase, cycle) >= own.gunnery.turret_burst) continue;
+        if (gun && cycle > 0 && std::fmod(now + phase, cycle) >= own.gunnery.turret_burst) continue;
         const Vec3 muzzle = muzzle_of(own, i);
         const auto found = std::find_if(in_reach.begin(), in_reach.end(), [&](const auto& entry) {
-            const Vec3 place = entry.second->ship.position;
+            const Vec3 place = find(entry.second)->ship.position;
             return length(place - muzzle) <= range && turret_sees(own, mount, place);
         });
         if (found == in_reach.end() || own.energy < mount.gun.power_usage) continue;
-        const Fighter& target = *found->second;
+        const Fighter& target = *find(found->second);
         ShipState barrel = own.ship;
         barrel.position = muzzle;
         const std::uint32_t seed = seed_of(ticks_, id * 64 + static_cast<int>(i));
         const float power = target.player ? own.gunnery.spread : own.gunnery.npc_spread;
         own.helm.trigger.aim = off_by(muzzle, lead_point(barrel, target.ship, mount.gun.muzzle_velocity),
                                       std::max(0.0f, own.gunnery.cone) * std::pow(chance(seed, 0), power), seed);
-        own.ready[i] =
-            std::max(own.ready[i], now - kTick) + std::max<double>(mount.gun.refire_delay, own.gunnery.turret_interval);
+        const float wait =
+            gun ? own.gunnery.turret_interval
+                : own.gunnery.missile_interval * (1 + own.gunnery.missile_variance * (2 * chance(seed, 7) - 1));
+        own.ready[i] = std::max(own.ready[i], now - kTick) + std::max<double>(mount.gun.refire_delay, wait);
         own.energy -= mount.gun.power_usage;
+        own.helm.trigger.target = found->second;
         launch(id, own, i);
     }
-    own.helm.trigger.aim = in_reach.front().second->ship.position;
+    own.helm.trigger.aim = find(in_reach.front().second)->ship.position;
 }
 
 int Battle::struck(const Shot& shot, Vec3 to) const {

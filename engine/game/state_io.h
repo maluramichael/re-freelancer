@@ -84,8 +84,8 @@ inline void io(Archive& a, ShipSpec& v) {
     a(v.cloak);
 }
 inline void io(Archive& a, Gunnery& v) {
-    a(v.burst, v.pause, v.interval, v.cone, v.turret_burst, v.turret_pause, v.turret_interval, v.reach, v.spread,
-      v.npc_spread);
+    a(v.burst, v.pause, v.interval, v.cone, v.turret_burst, v.turret_pause, v.turret_interval, v.missile_interval,
+      v.missile_variance, v.reach, v.spread, v.npc_spread);
 }
 inline void io(Archive& a, Fighter& v) {
     a(v.spec, v.side, v.ship, v.hull, v.shield, v.energy, v.shield_down, v.alive, v.floor, v.player_passes);

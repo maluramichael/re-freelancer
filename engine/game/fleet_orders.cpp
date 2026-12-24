@@ -147,6 +147,11 @@ bool Fleet::engage(Member& own, const Fighter& fighter) {
         Vec3 anchor = own.anchor;
         if (!own.anchor_name.empty()) position(own.anchor_name, anchor);
         if (own.leash > 0 && length(at - anchor) > own.leash + kBeyond) fight = false;
+        // Assumed: who follows the player does not stay behind with a fight the player has left. Else Juni hammers for
+        // ever at an armoured platform of M11 and never comes to the rendezvous.
+        Vec3 led;
+        if (same_name(own.leader, "Player") && position(own.leader, led) && length(led - fighter.ship.position) > kLetGo)
+            fight = false;
     }
     if (fight && (!own.engaged || fighter.orders.task != Task::Attack))
         battle.attack(own.id, battle.pick_enemy(own.id));

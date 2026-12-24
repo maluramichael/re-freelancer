@@ -129,7 +129,9 @@ bool flees(const Autopilot& pilot) {
            (pilot.story().name() == "M09" &&
             (objective == "mlog_destroy_the_tekagi_patrol" || objective == "mlog_destroy_the_generators" ||
              objective == "mlog_dock_with_arch" || objective == "mlog_take_the_jumphole_back_to_ku06")) ||
-           in_the_sigma_battle(pilot) || lost_guide(pilot, 3000) || new_ship(pilot);
+           in_the_sigma_battle(pilot) || lost_guide(pilot, 3000) || new_ship(pilot) ||
+           // The armoured battleships of the yards are left behind: the way to the jump hole is flown, not fought.
+           (pilot.story().name() == "M10" && (objective == "NNObj_23915" || objective.rfind("B_", 0) == 0));
 }
 
 bool waits_for(const Autopilot& pilot, const char* trigger) {
@@ -278,12 +280,8 @@ void fly_m10(Autopilot& pilot) {
     if (!pilot.story().formation().empty()) return;  // the mission has the ship follow somebody
     if (in_the_sigma_battle(pilot)) {
         if (pilot.draws_back({60, 5000, nullptr})) return;
-        // A battleship cannot be won against: on to the jump hole, once the mission has named it.
-        constexpr float kBattleship = 100000;
-        const fl::Battle& battle = pilot.voyage.skirmish().battle();
-        const fl::Fighter* enemy = battle.find(battle.nearest_enemy(pilot.voyage.skirmish().player()));
-        const bool hopeless = enemy && enemy->spec.hull > kBattleship && pilot.story().objective() == "NNObj_23833";
-        if (pilot.nearest_enemy() < fltest::kDanger && !hopeless) {
+        // The armoured battleships cannot be won against: on to the jump hole, once the mission has named it.
+        if (pilot.nearest_enemy() < fltest::kDanger && pilot.story().objective() != "NNObj_23833") {
             pilot.voyage.skirmish().hunt(true);
             return pilot.break_the_circle();
         }

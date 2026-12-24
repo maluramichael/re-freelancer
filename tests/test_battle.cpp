@@ -491,6 +491,44 @@ RE_TEST_DATA(data_platform_hits_the_player_only_if_hostile) {
     check(hits(fl::kPlayerSide) == 0, "a friendly one holds its fire");
 }
 
+// A weapon platform of the game: its missile turrets launch without ammunition and wait the pilot's interval, and the
+// armour of its loadout multiplies the hull.
+RE_TEST_DATA(data_platform_launches_missiles_and_wears_its_armour) {
+    const fl::Install install = fl::open_install(game_dir);
+    fl::Armory armory(install);
+    fl::ShipSpec bare, armed;
+    check(armory.solar_spec("wplatform", "", bare) && armory.solar_spec("wplatform", "weapon_platform_li_01", armed),
+          "the platform and its loadout");
+    check(std::fabs(armed.hull / bare.hull - 2.1924f) < 0.001f, "armor_scale_5 multiplies the hull");
+    std::set<std::string> launchers;
+    for (const fl::GunMount& mount : armed.guns)
+        if (mount.gun.kind == fl::Weapon::Missile) launchers.insert(mount.weapon);
+    check(!launchers.empty(), "it has missile turrets");
+
+    const fl::Gunnery gunnery = armory.gunnery("pilot_solar_easy");
+    check(gunnery.missile_interval == 15 && gunnery.missile_variance == 0.25f, "the [MissileBlock] of the pilot");
+    int missiles = 0, hits = 0;
+    for (const float height : {300.0f, -300.0f}) {  // the turrets on top and those below
+        fl::Battle battle(armory.rules());
+        const int platform = battle.add(armed, 0, at({0, 0, 0}));
+        battle.fly_outside(platform);
+        battle.set_gunnery(platform, gunnery);
+        fl::ShipSpec sturdy = duelist();
+        sturdy.hull = 1e6f;
+        const int ship = battle.add(sturdy, 1, at({200, height, -500}));
+        battle.fly_outside(ship);
+        for (const fl::BattleEvent& event : run(battle, 8)) {
+            missiles += event.type == fl::BattleEvent::Type::Fired && launchers.count(event.weapon) != 0;
+            hits += event.type == fl::BattleEvent::Type::Hit && event.ship == ship;
+        }
+    }
+    int turrets = 0;
+    for (const fl::GunMount& mount : armed.guns) turrets += mount.gun.kind == fl::Weapon::Missile;
+    std::printf("     %d missile turrets, %d launches, %d hits\n", turrets, missiles, hits);
+    check(missiles > 0 && missiles <= 2 * turrets, "each launches, and not again before its interval");
+    check(hits > 0, "and something arrives");
+}
+
 // Four against a ship that does not move its guns: it is destroyed and stands on its last base again, the others gone.
 RE_TEST_DATA(data_voyage_ship_destroyed) {
     const fl::Install install = fl::open_install(game_dir);

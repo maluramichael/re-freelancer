@@ -98,7 +98,7 @@ CloakStats read_cloak(const IniSection& section) {
 
 const GunArch* main_gun(const ShipSpec& spec) {
     for (const GunMount& mount : spec.guns)
-        if (!mount.gun.needs_ammo) return &mount.gun;
+        if (mount.gun.kind == Weapon::Gun && !mount.gun.needs_ammo) return &mount.gun;
     return nullptr;
 }
 
@@ -126,10 +126,14 @@ void Armory::read_pilots() {
         if (path.empty()) continue;
         for (const IniSection& section : parse_ini(read_file(path))) {
             if (same_name(section.name, "Pilot"))
-                pilots_[nickname_of(section)] = {lower(text_value(section, "job_id")),
-                                                 lower(text_value(section, "gun_id")),
-                                                 lower(text_value(section, "inherit"))};
+                pilots_[nickname_of(section)] = {
+                    lower(text_value(section, "job_id")), lower(text_value(section, "gun_id")),
+                    lower(text_value(section, "missile_id")), lower(text_value(section, "inherit"))};
             if (same_name(section.name, "GunBlock")) guns_of_pilots_[nickname_of(section)] = read_gunnery(section);
+            if (same_name(section.name, "MissileBlock"))
+                missiles_of_pilots_[nickname_of(section)] = {
+                    read_number(section, "missile_launch_interval_time"),
+                    read_number(section, "missile_launch_interval_variance_percent")};
             if (!same_name(section.name, "JobBlock")) continue;
             Preferences& prefers = jobs_[nickname_of(section)];
             for (const IniEntry& entry : section.entries)
@@ -157,7 +161,13 @@ Preferences Armory::preferences(const std::string& pilot) const {
 
 Gunnery Armory::gunnery(const std::string& pilot) const {
     const auto gun = guns_of_pilots_.find(pilot_value(pilot, &PilotData::gun));
-    return gun != guns_of_pilots_.end() ? gun->second : Gunnery();
+    Gunnery gunnery = gun != guns_of_pilots_.end() ? gun->second : Gunnery();
+    const auto missile = missiles_of_pilots_.find(pilot_value(pilot, &PilotData::missile));
+    if (missile != missiles_of_pilots_.end()) {
+        gunnery.missile_interval = missile->second.first;
+        gunnery.missile_variance = missile->second.second;
+    }
+    return gunnery;
 }
 
 float Armory::scanner_range(const ShipSpec& spec) const {
@@ -369,6 +379,8 @@ bool Armory::solar_spec(const std::string& arch, const std::string& loadout, Shi
             if (cloak != cloaks_.end()) out.cloak = cloak->second;
             const auto power = powers_.find(fitting.equipment);
             if (power != powers_.end()) out.power = power->second;
+            const auto armor = armors_.find(fitting.equipment);
+            if (armor != armors_.end() && armor->second > 0) out.hull *= armor->second;
             const auto gun = guns_.find(fitting.equipment);
             if (gun == guns_.end()) continue;
             out.guns.push_back(mounted_at(model, fitting.hardpoint, gun->first, gun->second));

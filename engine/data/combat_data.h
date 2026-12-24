@@ -94,6 +94,9 @@ struct Gunnery {
     // for a solar without a pilot (docs/original.md).
     double turret_burst = 1, turret_pause = 0;
     float turret_interval = 0;
+    // A missile turret waits this long after a launch (missile_launch_interval_* of the [MissileBlock] missile_id
+    // names). Assumption: a solar without a pilot waits only as long as its launcher takes.
+    float missile_interval = 0, missile_variance = 0;
     float reach = 1;  // fires from this many times the range of its guns (gun_range_threshold)
     float spread = 1,
           npc_spread = 6;  // the miss is the cone times a random 0..1 to this power: at the player, at others
@@ -154,7 +157,7 @@ private:
     void read_rules();
     void read_pilots();
     struct PilotData {
-        std::string job, gun, inherit;  // lower case
+        std::string job, gun, missile, inherit;  // lower case
     };
     // The value of this [Pilot] or of the one it inherits from, "" for none.
     std::string pilot_value(const std::string& pilot, std::string PilotData::* field) const;
@@ -182,9 +185,10 @@ private:
     mutable std::map<std::string, std::shared_ptr<const std::vector<Solid>>> hulls_;  // by the path of the model
     std::map<std::string, std::string> explosions_;                                   // nickname to [Effect] name
     std::map<std::string, ShipSpec> specs_, solar_specs_;                             // by "arch/loadout"
-    std::map<std::string, PilotData> pilots_;        // of a [Pilot], by its lower case nickname
-    std::map<std::string, Preferences> jobs_;        // of a [JobBlock]
-    std::map<std::string, Gunnery> guns_of_pilots_;  // of a [GunBlock]
+    std::map<std::string, PilotData> pilots_;                            // of a [Pilot], by its lower case nickname
+    std::map<std::string, Preferences> jobs_;                            // of a [JobBlock]
+    std::map<std::string, Gunnery> guns_of_pilots_;                      // of a [GunBlock]
+    std::map<std::string, std::pair<float, float>> missiles_of_pilots_;  // of a [MissileBlock]: interval, variance
     DamageRules rules_;
 };
 

@@ -39,15 +39,15 @@ void fly_mission(const std::string& game_dir, const char* name) {
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
-    const bool armed = std::string(name) != "M08";
-    if (armed) fltest::buy_ship(install, texts, voyage, fltest::kHawkShip);
+    // The Hawk for all three, as the whole campaign does: with the starting ship the armoured platforms of M08 outlast
+    // the friends who are to be saved.
+    fltest::buy_ship(install, texts, voyage, fltest::kHawkShip);
     voyage.begin_mission(name, nullptr);
     Autopilot pilot = fltest::pilot_m08_m10(voyage);
     pilot.pictures = name;
-    if (armed) {  // under the fire of capital ships and three fighters at once the kits are used early
-        pilot.mend_below = 0.85f;
-        pilot.mend_pause = 0.2;
-    }
+    // under the fire of capital ships and three fighters at once the kits are used early
+    pilot.mend_below = 0.85f;
+    pilot.mend_pause = 0.2;
     fltest::books().not_done.clear();
     fltest::books().unknown.clear();
     play_through(voyage, pilot, name);  // the story goes on at once, so the books are kept while it runs

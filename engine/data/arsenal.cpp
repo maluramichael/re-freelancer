@@ -130,8 +130,6 @@ void read_munition(const Parts& parts, const IniSection& ammo, GunArch& gun) {
         gun.motor_accel = value_of(*motor, "accel");
         gun.motor_delay = value_of(*motor, "delay");
         gun.motor_lifetime = value_of(*motor, "lifetime");
-        // Assumed: a motor means a missile that needs ammunition from the hold, whatever requires_ammo says.
-        gun.needs_ammo = true;
     }
     // A bursting projectile has its damage and its effect there.
     if (const IniSection* blast = named(parts.explosions, text_value(ammo, "explosion_arch"))) {

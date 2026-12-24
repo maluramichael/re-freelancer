@@ -247,7 +247,8 @@ RE_TEST_DATA(data_missiles_mines_and_countermeasures) {
     const fl::Install install = fl::open_install(game_dir);
     const auto guns = fl::load_guns(install);
     const auto droppers = fl::load_droppers(install);
-    long long missiles = 0, torpedoes = 0, seeking = 0, fused = 0, mines = 0, flares = 0, droppers_ok = 0, wrong = 0;
+    long long missiles = 0, torpedoes = 0, seeking = 0, fused = 0, mines = 0, flares = 0, droppers_ok = 0, wrong = 0,
+              hungry = 0;
     for (const auto& entry : guns) {
         const fl::GunArch& gun = entry.second;
         missiles += gun.kind == fl::Weapon::Missile;
@@ -256,7 +257,8 @@ RE_TEST_DATA(data_missiles_mines_and_countermeasures) {
             wrong += gun.needs_ammo;  // a gun without a motor needs no ammunition
             continue;
         }
-        wrong += !gun.needs_ammo || gun.ammo.empty();
+        wrong += gun.ammo.empty();
+        hungry += gun.needs_ammo;  // the turrets of stations and warships say requires_ammo = false
         seeking += gun.seeks && gun.seek_range > 0 && gun.seek_cone > 0 && gun.turn_rate > 0;
         fused += gun.fuse > 0 && gun.hull_damage > 0;
     }
@@ -273,7 +275,8 @@ RE_TEST_DATA(data_missiles_mines_and_countermeasures) {
         missiles, torpedoes, seeking, fused, mines, flares);
     check(missiles + torpedoes == 76, "76 guns with a motor");
     check(torpedoes == 4 && mines == 10 && flares == 3, "4 torpedo mounts, 10 mine droppers, 3 flare droppers");
-    check(wrong == 0, "guns with a motor need ammunition, the others none: " + std::to_string(wrong) + " wrong");
+    check(wrong == 0, "every launcher has its ammunition, no gun needs any: " + std::to_string(wrong) + " wrong");
+    check(hungry == 19, "19 launchers take ammunition from the hold: " + std::to_string(hungry));
     check(droppers_ok == mines + flares, "every dropper finds its mine or countermeasure");
     check(seeking >= 70 && fused == missiles + torpedoes, "seekers and fuses read");
     re::test::progress("missile_guns", missiles + torpedoes, 76);

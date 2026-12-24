@@ -7,9 +7,11 @@ namespace {
 
 constexpr int kUp = 0x26, kDown = 0x28;
 // The names and the words, in shares of the picture.
-constexpr float kLeft = 0.02f, kTop = 0.08f, kWide = 0.22f, kRow = 0.045f;
+constexpr float kLeft = 0.02f, kTop = 0.08f, kWide = 0.23f, kRow = 0.06f, kPad = 0.008f;
+// One guest: the faction above the name, as in the tag the original shows over a guest.
+constexpr float kFaction = 0.02f, kName = 0.026f;
 constexpr float kWordsLeft = 0.26f, kWordsTop = 0.62f, kWordsWide = 0.72f, kLine = 0.036f;
-constexpr int kShown = 16;  // names at once
+constexpr int kShown = 12;  // names at once
 
 int first_row(int chosen, int count) {
     return std::max(0, std::min(chosen - kShown / 2, count - kShown));
@@ -49,9 +51,19 @@ void Talk::draw(Painter& painter) const {
     const int first = first_row(chosen_, count), last = std::min(count, first + kShown);
     painter.fill({kLeft * w, kTop * h, kWide * w, static_cast<float>(last - first) * kRow * h}, 0xC0101828u);
     for (int i = first; i < last; ++i) {
-        const float y = (kTop + static_cast<float>(i - first) * kRow + 0.008f) * h;
-        painter.text({(kLeft + 0.01f) * w, y}, tales_[static_cast<size_t>(i)].name, size,
-                     i == chosen_ ? 0xFFFFFFFFu : 0xFF90B8E0u);
+        // The game's name of a guest holds two lines: who they work for and who they are.
+        const std::string& whole = tales_[static_cast<size_t>(i)].name;
+        const size_t cut = whole.find('\n');
+        std::string name = cut == std::string::npos ? whole : whole.substr(cut + 1);
+        name.erase(0, name.find_first_not_of(' '));  // some of the game's names begin with a blank
+        const std::string faction = cut == std::string::npos ? "" : whole.substr(0, cut);
+        const float y = (kTop + static_cast<float>(i - first) * kRow + 0.004f) * h;
+        const auto line = [&](const std::string& text, float share, float at, std::uint32_t colour) {
+            const int fitted = fitting(painter, text, static_cast<int>(share * h), (kWide - 2 * kPad) * w);
+            painter.text({(kLeft + kPad) * w, at}, text, fitted, colour);
+        };
+        if (!faction.empty()) line(faction, kFaction, y, 0xFF6888A8u);
+        line(name, kName, y + (kFaction + 0.004f) * h, i == chosen_ ? 0xFFFFFFFFu : 0xFF90B8E0u);
     }
     if (chosen_ < 0 || chosen_ >= count) return;
     const std::vector<std::string> lines =

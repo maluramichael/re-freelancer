@@ -35,6 +35,12 @@ float Painter::text_width(const std::string& utf8, int size) {
     return static_cast<float>(texts_.get(utf8, size).width);
 }
 
+int fitting(Painter& painter, const std::string& text, int size, float wide) {
+    for (float width = painter.text_width(text, size); size > 1 && width > wide; width = painter.text_width(text, size))
+        size = std::max(1, std::min(size - 1, static_cast<int>(static_cast<float>(size) * wide / width)));
+    return size;
+}
+
 std::vector<std::string> wrapped(Painter& painter, const std::string& text, int size, float wide) {
     std::vector<std::string> lines{""};
     size_t at = 0;

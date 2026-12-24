@@ -57,6 +57,9 @@ private:
     int height_;
 };
 
+// `size`, or as much smaller as the text needs to be no wider than `wide` pixels.
+int fitting(Painter& painter, const std::string& text, int size, float wide);
+
 // Breaks at blanks and line ends so that every line fits in `wide` pixels.
 std::vector<std::string> wrapped(Painter& painter, const std::string& text, int size, float wide);
 

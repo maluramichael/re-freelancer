@@ -161,9 +161,10 @@ void Visit::draw(Painter& painter) const {
         const bool chosen = i == chosen_;
         painter.fill({box.x * w, box.y * h, box.w * w, box.h * h}, chosen ? 0xD0204878u : 0xA0101828u);
         const std::string& label = buttons_[i].label;
-        painter.text({(box.x + box.w / 2) * w - painter.text_width(label, size) / 2,
-                      (box.y + box.h / 2) * h - static_cast<float>(size) / 2},
-                     label, size, chosen ? 0xFFFFFFFFu : 0xFF90B8E0u);
+        const int fitted = fitting(painter, label, size, box.w * w * 0.92f);
+        painter.text({(box.x + box.w / 2) * w - painter.text_width(label, fitted) / 2,
+                      (box.y + box.h / 2) * h - static_cast<float>(fitted) / 2},
+                     label, fitted, chosen ? 0xFFFFFFFFu : 0xFF90B8E0u);
     }
 }
 

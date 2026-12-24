@@ -10,6 +10,7 @@
 #include "data/universe.h"
 #include "game/room_view.h"
 #include "game/talk.h"
+#include "game/visit.h"
 #include "platform/text.h"
 #include "re/test.h"
 #include "render/soft_renderer.h"
@@ -121,4 +122,74 @@ RE_TEST(picture_of_a_talk) {
     const fl::Image picture = fl::render_software(scene, 640, 360);
     if (const char* folder = std::getenv("FREELANCER_PICTURES"))
         fl::write_bmp(std::string(folder) + "/talk.bmp", picture);
+}
+
+namespace {
+
+bool overlap(const fl::Quad& a, const fl::Quad& b) {
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+bool inside(const fl::Quad& text, const fl::Quad& panel) {
+    const float slack = 0.002f;  // text sits on whole pixels
+    return text.left >= std::max(0.0f, panel.left - slack) && text.right <= std::min(1.0f, panel.right + slack) &&
+           text.top >= std::max(0.0f, panel.top - slack) && text.bottom <= std::min(1.0f, panel.bottom + slack);
+}
+
+// The names of a bar's list, drawn so that every one comes up once: each inside the panel, none on another.
+bool names_are_clear(fl::Talk& talk, fl::TextCache& cache, int width, int height) {
+    for (int step = 0; step <= static_cast<int>(talk.size()); ++step, talk.press(0x28)) {
+        fl::Scene scene;
+        fl::Painter painter(scene, cache, width, height);
+        talk.draw(painter);
+        std::vector<fl::Quad> names;
+        for (const fl::Quad& quad : scene.overlay) {
+            if (!quad.texture || quad.left >= 0.26f) continue;  // the words of a guest start there
+            if (!inside(quad, scene.overlay.front())) return false;
+            for (const fl::Quad& other : names)
+                if (overlap(quad, other)) return false;
+            names.push_back(quad);
+        }
+    }
+    return true;
+}
+
+}  // namespace
+
+// The guests of every bar, in windows from narrow to very wide: nobody's name covers another or leaves its place.
+RE_TEST_DATA(data_names_of_the_guests_stay_apart_in_every_bar) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::TextCache cache([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
+    size_t bars = 0;
+    std::string broken;
+    for (const auto& base : fl::load_bases(install)) {
+        const std::vector<fl::Patron> patrons = fl::load_patrons(install, base.first);
+        if (patrons.empty()) continue;
+        ++bars;
+        cache.clear();  // a 32-bit program holds only so many pictures
+        for (const int width : {600, 960, 1280, 2560}) {
+            fl::Talk talk(patrons, texts);
+            if (names_are_clear(talk, cache, width, 720)) continue;
+            broken += " " + base.first + "@" + std::to_string(width);
+        }
+    }
+    check(bars > 100, "bars with guests: " + std::to_string(bars));
+    check(broken.empty(), "names overlap or leave their place:" + broken.substr(0, 900));
+}
+
+// Somebody a mission waits for has a button: a long name stays on it.
+RE_TEST_DATA(data_a_long_name_stays_on_its_button) {
+    const fl::Install install = fl::open_install(game_dir);
+    const bool german = false;
+    fl::Visit visit(install, "Li01_01_Base", german);
+    visit.set_people({"somebody with a name much too long for a button", "another one of the same kind"});
+    fl::TextCache cache([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
+    for (const int width : {600, 960, 1280}) {
+        fl::Scene scene;
+        fl::Painter painter(scene, cache, width, 720);
+        visit.draw(painter);
+        for (size_t i = 0; i + 1 < scene.overlay.size(); i += 2)
+            check(inside(scene.overlay[i + 1], scene.overlay[i]), "button " + std::to_string(i / 2));
+    }
 }

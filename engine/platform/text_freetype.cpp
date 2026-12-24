@@ -27,11 +27,10 @@ FT_Library library() {
 }
 
 // The font of the system that comes closest to the wanted name, nullptr if there is none at all.
-Face open_face(const std::string& name, bool bold) {
+Face open_face(const std::string& name) {
     if (!library()) return nullptr;
     FcPattern* wanted = FcPatternCreate();
     FcPatternAddString(wanted, FC_FAMILY, reinterpret_cast<const FcChar8*>(name.c_str()));
-    FcPatternAddInteger(wanted, FC_WEIGHT, bold ? FC_WEIGHT_BOLD : FC_WEIGHT_REGULAR);
     FcPatternAddBool(wanted, FC_SCALABLE, FcTrue);
     FcConfigSubstitute(nullptr, wanted, FcMatchPattern);
     FcDefaultSubstitute(wanted);
@@ -84,7 +83,7 @@ std::vector<char32_t> code_points(std::string_view utf8) {
 Image render_text(const std::string& utf8, int height, const char* face) {
     Image image;
     if (utf8.empty() || height <= 0) return image;
-    const Face font = open_face(face, false);
+    const Face font = open_face(face);
     if (!font) return image;
     // `height` is the height of a line, as the cell height of GDI.
     const int cell = font->ascender - font->descender;

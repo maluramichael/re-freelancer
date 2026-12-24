@@ -29,7 +29,8 @@ bool LitDraw::holds(const Draw& draw, const Lighting& lighting, int group) const
     size_t at = 0;
     for (const StageLight& light : lighting.lights) {
         if (!light.on || light.group != group) continue;
-        if (at == mine_.lights.size() || !(mine_.lights[at++] == light)) return false;
+        if (at == mine_.lights.size() || !(mine_.lights[at] == light)) return false;
+        ++at;
     }
     return at == mine_.lights.size();
 }

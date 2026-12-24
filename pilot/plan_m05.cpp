@@ -71,6 +71,27 @@ bool behind_the_escort(Autopilot& pilot) {
     return true;
 }
 
+// M05 at Baxter Station in the ship of a new game (1100 hull; the whole run has the Defender with 1600 by then): the
+// gunboat among the Rheinland ships first, then the fighters, as the guides say (docs/loesungsweg.md). Left to the
+// nearest enemy, the small ship is lost again and again.
+bool at_the_depot(const Autopilot& pilot) {
+    const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
+    return pilot.story().name() == "M05" && pilot.story().objective() == "mlog_22860" && own && own->spec.hull < 1500;
+}
+
+bool sinks_the_gunboat(Autopilot& pilot) {
+    if (!at_the_depot(pilot)) return false;
+    const fl::Fighter* boat = pilot.story().fleet().fighter("rg_enc3_1");
+    pilot.voyage.release(fltest::kRightButton);
+    if (boat && boat->alive) {
+        pilot.attack_run(*boat);
+    } else {
+        pilot.voyage.skirmish().hunt(true);
+        pilot.break_the_circle();
+    }
+    return true;
+}
+
 // The fights that are not for the player's ship (its guns do not hurt heavy fighters before it is shot to pieces):
 // the friends that cannot be killed do them, the player stays out of it.
 // The battleship in the fleet of M07, while the player is in reach of its turrets. The Order brings it down in about a
@@ -86,7 +107,8 @@ const fl::Fighter* battleship_of_the_fleet(const Autopilot& pilot) {
 
 bool fleeing(const Autopilot& pilot) {
     const std::string& objective = pilot.story().objective();
-    if (ambushed(pilot) || battleship_of_the_fleet(pilot)) return true;
+    // the depot: not left to the combat autopilot (sinks_the_gunboat)
+    if (ambushed(pilot) || battleship_of_the_fleet(pilot) || at_the_depot(pilot)) return true;
     return objective == "mlog_22835" || objective == "mlog_22850" || objective == "mlog_22910" ||
            objective == "mlog_22880" || objective == "nn_gonav1" || objective == "nn_killhostiles" ||
            // Tau-31: a battleship with gunboats waits at the lane, everybody runs for the broken one
@@ -303,6 +325,7 @@ bool keeps_off_the_battleship(Autopilot& pilot) {
 
 bool go_to_objective(Autopilot& pilot, const fl::Install& install, Course& course) {
     const fl::Story& story = pilot.story();
+    if (sinks_the_gunboat(pilot)) return true;
     if (keeps_off_the_battleship(pilot) || stay_with_friend(pilot) || behind_the_escort(pilot)) return true;
     const fl::MissionObjective* data = story.objective_data();
     if (!data) return fleeing(pilot) && follow_friend(pilot);

@@ -175,11 +175,20 @@ const fl::Fighter* platform_to_fight(const Autopilot& pilot) {
     return nearest_of(pilot, {"hostile_platform1", "hostile_platform2"});
 }
 
+// The fighters of the yard that are still there.
+int yard_fighters(const Autopilot& pilot) {
+    int left = 0;
+    for (const std::string& name : pilot.story().fleet().names())
+        if (name.rfind("rh_", 0) == 0 && pilot.story().fleet().fighter(name)->alive) ++left;
+    return left;
+}
+
 void fly_m08(Autopilot& pilot) {
     const fl::Story& story = pilot.story();
     const std::string& objective = story.objective();
     fl::Vec3 place;
-    // the first ship leaves the platforms to the allies
+    // The first ship leaves the platforms to the allies while there are many fighters. After that it takes them on
+    // itself: the allies may never fire at them, and the mission gives 130 s for each.
     const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
     const bool strong = own && own->spec.hull > 2500;
     for (const int held_key : {kRightButton, fltest::kTab}) pilot.voyage.release(held_key);
@@ -189,7 +198,7 @@ void fly_m08(Autopilot& pilot) {
         pilot.order_to(story.objective_data()->target, kF3);
     else if (objective == "search" && pilot.objective_place(place))
         pilot.fly_to_point(place, 3000.0f);  // the allies take the escort on, the player stays back
-    else if (const fl::Fighter* platform = strong ? platform_to_fight(pilot) : nullptr)
+    else if (const fl::Fighter* platform = strong || yard_fighters(pilot) <= 3 ? platform_to_fight(pilot) : nullptr)
         pilot.attack_run(*platform);
     else if (objective == "destroy_platforms")
         stand_off(pilot, "Transport1", waits_for(pilot, "near_transport") ? 3000.0f : 5000.0f);

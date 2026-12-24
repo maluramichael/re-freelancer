@@ -61,7 +61,6 @@ Before missions 2 to 6, 8 and 9 the story waits until the player has gained enou
 These are gaps of the engine, not helps of the pilot. They make the way easier than it was in 2003:
 
 - While the story waits for money, jobs come from the board only; the original also offers patrols and traffic in space that pay.
-- Dealers take the old ship at its full value.
 - Since FRL-5965 nanobots and shield batteries are used up for good and bought at the equipment dealer, and a dealer pays what the original pays ([original.md](original.md)). The tables above were flown before that.
 - There is one save file, written at the save points of the missions.
 - The backdrop of the credits is the planet of our menu; which picture the original shows behind them is not identified.

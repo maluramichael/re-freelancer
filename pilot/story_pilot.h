@@ -33,7 +33,7 @@ struct Autopilot {
     // In space: where to go and what to press when nothing is to be fought.
     using FlightPlan = std::function<void(Autopilot&)>;
 
-    explicit Autopilot(fl::Voyage& voyage) : voyage(voyage) {}
+    explicit Autopilot(fl::Voyage& voyage) : voyage(voyage) { voyage.fly_through_cameras(); }
 
     fl::Voyage& voyage;
     int restock_cost = 0;  // credits paid for kits and batteries so far

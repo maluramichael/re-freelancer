@@ -19,6 +19,10 @@ constexpr int kDefaultSensitivity = 50;
 constexpr float kDeadZone = 0.04f;
 constexpr double kMessageSeconds = 6;
 constexpr char kMissionLoadout[] = "msn_playerloadout";
+// The bars of a camera of the mission (freelancer.exe 0x0041a140): the picture goes to this shape, whatever lens the
+// script has, and takes a third of a second to get there and back.
+constexpr float kLetterbox = 1.85f;
+constexpr float kLetterboxRate = 3;
 
 float deflection(float from_middle, float reach) {
     if (std::fabs(from_middle) < kDeadZone) return 0;
@@ -489,7 +493,8 @@ Controls Voyage::controls() const {
     controls.thruster = down(KeyAction::Thruster);
     controls.reverse = down(KeyAction::Reverse);
     // The mouse steers only by hand flight: an order must not end because the cursor lies beside the middle.
-    if ((mouse_flight_ || button_) && !window_open() && space_.current_order() == Order::None) {
+    const bool hands = !(hands_free_ && looks_away());
+    if (hands && (mouse_flight_ || button_) && !window_open() && space_.current_order() == Order::None) {
         controls.yaw = deflection(pointer_x_, mouse_reach_);
         controls.pitch = -deflection(pointer_y_, mouse_reach_);
     }
@@ -553,7 +558,7 @@ void Voyage::undock() {
 
 Trigger Voyage::trigger() const {
     Trigger trigger;
-    trigger.fire = !window_open() && keys_.held(KeyAction::Fire, held_);
+    trigger.fire = !window_open() && !(hands_free_ && looks_away()) && keys_.held(KeyAction::Fire, held_);
     trigger.aim = view_.aim_point(space_, {pointer_x_, pointer_y_}, skirmish_.aim_distance(space_));
     return trigger;
 }
@@ -643,6 +648,8 @@ Scene Voyage::show(float aspect) {
 
 void Voyage::advance(double seconds) {
     clock_ += seconds;
+    const float step = static_cast<float>(seconds) * kLetterboxRate;
+    letterbox_ = looks_away() ? std::min(1.0f, letterbox_ + step) : std::max(0.0f, letterbox_ - step);
     if (passage_left_ > 0) {
         passage_left_ -= seconds;
         passage_time_ += seconds;
@@ -747,10 +754,9 @@ void Voyage::draw_hud(Painter& painter) const {
         draw_room_hud(painter);
         return;
     }
-    StageCamera away;
-    if (films_ && story_ && story_->camera(away)) {
-        draw_bars(painter, away.aspect);
-        story_->draw(painter, view_);
+    if (letterbox_ > 0 || looks_away()) {  // no HUD and no radio window, only what waits for an answer
+        draw_bars(painter, w / h + (kLetterbox - w / h) * letterbox_);
+        if (story_) story_->draw_pause(painter);
         return;
     }
     if (map_.open()) {

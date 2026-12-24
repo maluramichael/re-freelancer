@@ -94,6 +94,10 @@ public:
     // Whether the scenes of the story on a base are played; without it, as at the start, they are over at once.
     void show_films(bool shown) { films_ = shown; }
     bool shows_films() const { return films_; }
+    // How far the bars of a camera of the mission are in the picture, 0..1. While they are, there is no HUD.
+    float letterbox() const { return letterbox_; }
+    // For the story pilot: its mouse steers and shoots while such a camera looks, a person's does not.
+    void fly_through_cameras() { hands_free_ = false; }
     const PlayerState& player() const { return player_; }
     // A saved game: the ship is fitted as the save says (as the first mission has it if the save does not say).
     void set_player(PlayerState player);
@@ -157,6 +161,7 @@ public:
 
 private:
     Controls controls() const;
+    bool looks_away() const;  // a camera of the mission is what the player sees
     Trigger trigger() const;
     void destroyed();       // the player's ship is gone
     void autosave_point();  // what a loss goes back to
@@ -253,6 +258,8 @@ private:
     std::function<void(const PlayerState&)> save_;
     int pictures_ = 0;
     bool films_ = false, passages_ = false;
+    bool hands_free_ = true;  // a camera of the mission takes the mouse away
+    float letterbox_ = 0;
     bool credits_due_ = false;
     double passage_left_ = 0, passage_time_ = 0;  // in the tunnel
     double room_time_ = 0;                        // seconds of motion of the people in a room

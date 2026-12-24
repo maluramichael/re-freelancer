@@ -284,6 +284,11 @@ RE_TEST_DATA(data_story_scenes_in_space) {
         voyage.press(kEnter);
         check(!voyage.story()->camera(camera), file + " is skipped with Enter");
     }
+    voyage.story()->act(called(fl::MissionActKind::StaticCamera, {"0", "0", "0", "1", "0", "0", "0"}));
+    fl::StageCamera still;
+    check(voyage.story()->camera(still) && still.half_width_degrees == 35, "a standing camera sees 70 degrees wide");
+    voyage.story()->act(called(fl::MissionActKind::RevertCamera, {}));
+    check(!voyage.story()->camera(still), "and gives the flight view back");
 }
 
 // No mission file names it: the engine adds it to the mission itself, as the original's code does.

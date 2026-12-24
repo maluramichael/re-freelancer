@@ -4,7 +4,6 @@
 
 #include "core/text.h"
 #include "game/story.h"
-#include "game/voyage.h"
 
 namespace fl {
 namespace {
@@ -74,12 +73,6 @@ void Story::draw_window(Painter& painter) const {
 void Story::draw(Painter& painter, const FlightView& view) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const int size = static_cast<int>(0.026f * h);
-    StageCamera away;
-    if (voyage_.shows_films() && camera(away)) {  // a camera of the mission: only who talks and what asks
-        comm_.draw(painter);
-        if (paused()) draw_window(painter);
-        return;
-    }
     if (docked_.empty()) draw_ships(painter, view);
     if (!objective_text_.empty()) {
         const std::vector<std::string> text = wrapped(painter, objective_text_, size, 0.26f * w);

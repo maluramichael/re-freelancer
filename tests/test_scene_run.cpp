@@ -514,6 +514,14 @@ fl::StageCamera fly_on(fl::Voyage& voyage, double seconds) {
     return camera;
 }
 
+size_t overlay_parts(const fl::Voyage& voyage) {
+    fl::Scene scene;
+    fl::TextCache texts([](const std::string&, int) { return fl::Image{1, 1, {0xFFFFFFFFu}}; });
+    fl::Painter painter(scene, texts, 1280, 720);
+    voyage.draw_hud(painter);
+    return scene.overlay.size();
+}
+
 }  // namespace
 
 // The first camera M01a calls in space: over Freeport 7, on a path, looking at a marker of its script.
@@ -537,9 +545,28 @@ RE_TEST_DATA(data_scene_camera_of_the_first_mission) {
           "20 s: " + text(place(camera.world)));
     const fl::Scene seen = voyage.show(16.0f / 9);
     check(near_to(place(fl::inverse_rigid(seen.view)), place(camera.world)), "the picture is taken from there");
+    check(voyage.letterbox() == 1 && overlay_parts(voyage) == 2, "two bars, no HUD and no radio window over them");
+
+    const auto nose = [&voyage] { return fl::transform_direction(voyage.space().ship().rotation, {0, 0, -1}); };
+    const fl::Vec3 held = nose();
+    voyage.point(0.5f, 0.5f);
+    voyage.button(true);
+    fly_on(voyage, 1);
+    check(near_to(nose(), held), "the mouse does not turn the ship while the camera looks elsewhere: " + text(nose()));
+    voyage.fly_through_cameras();
+    fly_on(voyage, 1);
+    check(!near_to(nose(), held), "the story pilot's mouse does: " + text(nose()));
+    voyage.button(false);
 
     voyage.press(0x0D);
     check(!voyage.story()->camera(camera), "Enter gives the flight view back");
+    voyage.advance(0.1);
+    check(std::fabs(voyage.letterbox() - 0.7f) < 0.01f && overlay_parts(voyage) == 2,
+          "the bars leave in a third of a second: " + std::to_string(voyage.letterbox()));
+    voyage.advance(0.1);
+    voyage.advance(0.1);
+    voyage.advance(0.1);
+    check(voyage.letterbox() == 0 && overlay_parts(voyage) > 2, "and the HUD is back");
     const fl::Scene after = voyage.show(16.0f / 9);
     const fl::Vec3 back = place(fl::inverse_rigid(after.view));
     check(fl::length(back - voyage.space().ship().position) < 100, "behind the ship again: " + text(back));

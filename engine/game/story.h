@@ -100,6 +100,10 @@ public:
     std::vector<const MissionTrigger*> waiting_for_arrival(const std::string& system) const;
     bool saved_on_base() const;
     void draw(Painter& painter, const FlightView& view) const;
+    // Only the window that halts the mission, if one is open.
+    void draw_pause(Painter& painter) const {
+        if (paused()) draw_window(painter);
+    }
 
     // What the player can see.
     const std::string& objective() const { return objective_; }  // its nickname, "" before the first

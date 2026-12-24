@@ -103,4 +103,9 @@ void Voyage::draw_waiting(Painter& painter, float top) const {
                  static_cast<int>(0.024f * static_cast<float>(painter.height())), 0xFFFFD040u);
 }
 
+bool Voyage::looks_away() const {
+    StageCamera camera;
+    return films_ && story_ && story_->camera(camera);
+}
+
 }  // namespace fl

@@ -427,6 +427,9 @@ bool Story::camera_act(const MissionAct& act) {
     end_camera();
     if (act.kind == MissionActKind::StaticCamera && act.args.size() >= 7) {
         still_ = std::make_unique<StageCamera>();
+        // A plain camera of the engine, 35 degrees to each side (freelancer.exe 0x0051b2f0, class StaticCamera);
+        // bars as for a script (0x0051e920). No mission passes the two further numbers of the act.
+        still_->half_width_degrees = 35;
         still_->world = translation({number_arg(act, 0), number_arg(act, 1), number_arg(act, 2)}) *
                         from_quaternion(number_arg(act, 3), number_arg(act, 4), number_arg(act, 5), number_arg(act, 6));
     }

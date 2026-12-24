@@ -143,6 +143,7 @@
   "data_new_player_and_market_of_manhattan",
   "data_picture_of_engine_and_gun_effects",
   "data_platform_hits_the_player_only_if_hostile",
+  "data_platform_launches_missiles_and_wears_its_armour",
   "data_playthrough",
   "data_program_start_plays_the_film_sound",
   "data_program_takes_the_folder_from_its_ini",

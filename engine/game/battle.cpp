@@ -341,6 +341,7 @@ void Battle::stock(int id, const ShipSpec& hold) {
         own->batteries = own->spec.batteries = hold.batteries;
         own->spec.repair_hull = hold.repair_hull;
         own->spec.battery_shield = hold.battery_shield;
+        own->ammo = own->spec.ammo = hold.ammo;
     }
 }
 

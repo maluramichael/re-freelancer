@@ -81,7 +81,7 @@ Without `-data` the program looks for the game in its own folder. `re-freelancer
 | T, Shift+T | next or previous target |
 | F2, F3 | fly to the target, dock with it |
 | F6, then Up, Down or a click | map of the system, choose a target on it |
-| F7, then Up, Down, -, Page Down, Delete or a click | the hold: throw out one, ten or all of a ware |
+| F7, then Up, Down, -, Page Down, Delete or a click | the hold: throw out one, ten or all of what is in it, ammunition and kits too |
 | Ctrl+V | chase camera or cockpit |
 | Enter | launch again after docking |
 | F5, F9 | take and restore a snapshot (developer tool) |

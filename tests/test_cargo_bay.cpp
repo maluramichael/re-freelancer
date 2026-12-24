@@ -291,18 +291,74 @@ RE_TEST_DATA(data_what_has_not_left_the_bay_is_saved_and_stays) {
     fl::Voyage voyage(install, texts, kEnglish);
     fl::PlayerState player = voyage.player(), saved;
     player.ship = "li_elite";
-    player.cargo = {{"commodity_gold", 5}, {"ge_s_battery_01", 2}};
+    player.cargo = {{"commodity_gold", 5}};
     voyage.set_player(player);
     voyage.on_save([&](const fl::PlayerState& state) { saved = state; });
     voyage.land("Li01_01_Base");
     check(voyage.jettison("commodity_gold", 5) == 0, "not on a base");
     voyage.launch("Li01_01_Base");
     check(voyage.jettison("commodity_gold", 9) == 5 && voyage.jettison("commodity_gold", 1) == 0, "what is there");
-    check(voyage.jettison("ge_s_battery_01", 1) == 0, "the fight counts its own batteries");
     voyage.save();
     check(count_of(saved.cargo, "commodity_gold") == 5, "a save has it all");
     voyage.land("Li01_01_Base");
     check(count_of(voyage.player().cargo, "commodity_gold") == 5, "landing keeps it aboard");
+}
+
+// A repair kit used, one thrown out, a missile fired, missiles thrown out: hold, fight and save agree every time.
+RE_TEST_DATA(data_kits_and_ammunition_have_one_count) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kEnglish);
+    fl::PlayerState player = voyage.player(), saved;
+    constexpr const char* kKit = "ge_s_repair_01";
+    constexpr const char* kMissile = "missile01_mark01_ammo";
+    player.ship = "li_fighter";
+    player.equipment = fl::load_mounted(install, "msn02_king");  // a missile launcher among it
+    player.cargo = {{kKit, 8}, {kMissile, 20}};
+    voyage.set_player(player);
+    voyage.on_save([&](const fl::PlayerState& state) { saved = state; });
+    voyage.launch("Li01_01_Base");
+    const auto fly = [&](double seconds) {
+        for (int i = 0; i < static_cast<int>(seconds * 10); ++i) voyage.advance(0.1);
+    };
+    fly(5);
+    voyage.skirmish().join(voyage.space());
+    const auto fighter = [&] { return voyage.skirmish().fight()->find(voyage.skirmish().player()); };
+    const auto held = [&](const char* item) { return count_of(voyage.player().cargo, item); };
+
+    voyage.skirmish().battle().heal(voyage.skirmish().player(), -0.3f);
+    voyage.press('G');
+    const int kits = held(kKit);
+    check(kits < 8 && kits > 0 && voyage.skirmish().kits().repairs == kits, "a used kit is gone from both");
+    check(voyage.jettison(kKit, 1) == 1, "a repair kit can be thrown out");
+    check(held(kKit) == kits - 1 && voyage.skirmish().kits().repairs == kits - 1, "and is gone from both");
+
+    voyage.press('Q');
+    fly(0.5);
+    check(held(kMissile) == 19 && fighter()->ammo.at(kMissile) == 19,
+          "a fired missile leaves the hold: " + std::to_string(held(kMissile)));
+    check(voyage.jettison(kMissile, 9) == 9, "missiles can be thrown out");
+    check(held(kMissile) == 10 && fighter()->ammo.at(kMissile) == 10, "and the fight has ten");
+
+    fly(15);  // the crates are out
+    check(voyage.skirmish().loot().crates().size() == 2, "both are crates in space");
+    voyage.save();
+    check(count_of(saved.cargo, kKit) == kits - 1 && count_of(saved.cargo, kMissile) == 10, "the save agrees");
+    voyage.land("Li01_01_Base");
+    check(held(kMissile) == 10 && fighter()->ammo.at(kMissile) == 10, "a base refills no missiles");
+    check(held(kKit) == kits - 1 && voyage.skirmish().kits().repairs == kits - 1, "and no kits");
+
+    fl::PlayerState full = saved;
+    full.cargo[kMissile] = 20;
+    voyage.set_player(full);
+    voyage.launch("Li01_01_Base");
+    fly(5);
+    voyage.skirmish().join(voyage.space());
+    voyage.press('Q');
+    fly(0.5);
+    voyage.set_player(full);  // a load of the same ship and hold: what was fired since is back
+    voyage.skirmish().join(voyage.space());
+    check(held(kMissile) == 20 && fighter()->ammo.at(kMissile) == 20, "a loaded save has its own count");
 }
 
 // The picture of the open bay.

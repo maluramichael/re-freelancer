@@ -69,6 +69,7 @@ void Voyage::set_player(PlayerState player) {
     player_ = std::move(player);
     if (player_.equipment.empty()) player_.equipment = load_mounted(install_, kMissionLoadout);
     refit();
+    skirmish_.stock(player_.cargo);  // of the same ship too: the fight may have used some of it up
     take_standings();
     Bytes job;
     job.swap(player_.job);
@@ -608,7 +609,7 @@ void Voyage::tick() {
     if (!docked_.empty()) return;
     tick_bay();
     collect_loot();
-    skirmish_.tick(space_, helm.trigger);
+    tick_fight(helm.trigger);
     for (const Pickup& pickup : skirmish_.take_pickups()) {
         if (job_ && job_->take(pickup.item)) continue;  // the cargo of the job is no ware
         stow({player_.cargo, hold()}, skirmish_.loot_table(), pickup.item, pickup.count);

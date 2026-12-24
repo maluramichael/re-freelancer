@@ -161,8 +161,8 @@ private:
     void collect_loot();
     int hold();
     const Catalog& catalog();
-    bool can_jettison(const std::string& item);
-    void list_hold();  // reads the lines of the open list again
+    void tick_fight(const Trigger& trigger);  // what is fired in it leaves the hold
+    void list_hold();                         // reads the lines of the open list again
     void toggle_hold_list();
     void tick_bay();
     void shut_bay();  // what has not left yet stays aboard

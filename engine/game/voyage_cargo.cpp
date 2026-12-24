@@ -50,11 +50,28 @@ void Voyage::use_up(ItemKind kind, int count) {
     skirmish_.stock(player_.cargo);  // else a ship that enters the fight again (a jump) would bring them back
 }
 
-// ponytail: repair kits, shield batteries and ammunition are not in the list, because the fight keeps its own count of
-// them; the original lets one throw them out too.
-bool Voyage::can_jettison(const std::string& item) {
-    const ItemKind kind = skirmish_.loot_table().kind(item);
-    return kind == ItemKind::Commodity || kind == ItemKind::Equipment;
+// What is fired leaves the hold (common.dll 0x0629a0a0 takes it off the stack): ammunition has no second count.
+void Voyage::tick_fight(const Trigger& trigger) {
+    const auto aboard = [this] {
+        const Battle* fight = skirmish_.fight();
+        const Fighter* own = fight ? fight->find(skirmish_.player()) : nullptr;
+        return own ? own->ammo : std::map<std::string, int>();
+    };
+    const auto before = aboard();
+    skirmish_.tick(space_, trigger);
+    const auto after = aboard();
+    bool fired = false;
+    for (const auto& [item, had] : before) {
+        const auto left = after.find(item);
+        const auto held = player_.cargo.find(item);
+        if (left == after.end() || left->second >= had || held == player_.cargo.end()) continue;
+        fired = true;
+        held->second -= had - left->second;
+        if (held->second <= 0) player_.cargo.erase(held);
+    }
+    if (!fired) return;
+    skirmish_.stock(player_.cargo);  // else a repair would bring it back
+    list_hold();
 }
 
 void Voyage::list_hold() {
@@ -62,7 +79,7 @@ void Voyage::list_hold() {
     if (!hold_list_.open()) return;
     hold();
     for (const auto& entry : player_.cargo) {
-        if (entry.second <= 0 || !can_jettison(entry.first)) continue;
+        if (entry.second <= 0) continue;
         const Gear* gear = catalog().find(entry.first);
         hold_lines_.push_back({entry.first, gear && !gear->name.empty() ? gear->name : entry.first, entry.second,
                                skirmish_.loot_table().volume(entry.first)});
@@ -85,10 +102,11 @@ int Voyage::jettison(const std::string& item, int count) {
     const auto held = player_.cargo.find(name);
     if (!docked_.empty() || space_.current_order() == Order::Lane || held == player_.cargo.end()) return 0;
     const int thrown = std::min(count, held->second);
-    if (thrown <= 0 || !can_jettison(name)) return 0;
+    if (thrown <= 0) return 0;
     held->second -= thrown;
     if (!held->second) player_.cargo.erase(held);
     bay_.throw_out(name, thrown);
+    skirmish_.stock(player_.cargo);  // the fight has what the hold has
     list_hold();
     return thrown;
 }
@@ -97,6 +115,7 @@ void Voyage::shut_bay() {
     bay_.give_back(player_.cargo);
     bay_.shut();
     skirmish_.lower_shield(false);
+    skirmish_.stock(player_.cargo);
     list_hold();
 }
 

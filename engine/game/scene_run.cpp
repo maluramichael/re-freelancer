@@ -51,36 +51,13 @@ void set_turn(Mat4& m, const Mat4& turn) {
         for (int j = 0; j < 3; ++j) m.m[i][j] = turn.m[i][j];
 }
 
-Quat to_quaternion(const Mat4& t) {
-    const auto& m = t.m;
-    Quat q{1 + m[0][0] + m[1][1] + m[2][2], m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1]};
-    if (m[0][0] + m[1][1] + m[2][2] <= 0) {  // near half a turn: begin with the largest axis
-        if (m[0][0] >= m[1][1] && m[0][0] >= m[2][2])
-            q = {m[2][1] - m[1][2], 1 + m[0][0] - m[1][1] - m[2][2], m[0][1] + m[1][0], m[0][2] + m[2][0]};
-        else if (m[1][1] >= m[2][2])
-            q = {m[0][2] - m[2][0], m[0][1] + m[1][0], 1 + m[1][1] - m[0][0] - m[2][2], m[1][2] + m[2][1]};
-        else
-            q = {m[1][0] - m[0][1], m[0][2] + m[2][0], m[1][2] + m[2][1], 1 + m[2][2] - m[0][0] - m[1][1]};
-    }
-    const float size = std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
-    return {q.w / size, q.x / size, q.y / size, q.z / size};
-}
-
-Quat slerp(Quat a, Quat b, float t) {
-    float cosine = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z;
-    if (cosine < 0) {
-        b = {-b.w, -b.x, -b.y, -b.z};
-        cosine = -cosine;
-    }
-    float s = 1 - t;
-    if (cosine < 0.9999f) {
-        const float angle = std::acos(cosine);
-        s = std::sin((1 - t) * angle) / std::sin(angle);
-        t = std::sin(t * angle) / std::sin(angle);
-    }
-    const Quat q{a.w * s + b.w * t, a.x * s + b.x * t, a.y * s + b.y * t, a.z * s + b.z * t};
-    const float size = std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
-    return {q.w / size, q.x / size, q.y / size, q.z / size};
+// "front" and "up" of a look: the name of an axis, or its number.
+int axis_of(const ScriptValue* value, int fallback) {
+    static const char* const names[] = {"X_AXIS", "Y_AXIS", "Z_AXIS", "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
+    if (!value) return fallback;
+    for (int i = 0; i < 6; ++i)
+        if (value->text.empty() ? value->number == i : same_name(value->text, names[i])) return i;
+    return fallback;
 }
 
 // "axisrot": an angle in degrees and the name of an axis.
@@ -130,6 +107,7 @@ SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& moti
         thing.floor = entity.floor;
         thing.level = entity.level;
         add_lamp(thing);
+        thing.sparam = entity.sparam;
         index_[lower(entity.name)] = static_cast<int>(things_.size());
         things_.push_back(thing);
     }
@@ -216,6 +194,65 @@ void SceneRun::update() {
         light.turn = thing.camera.world;
         light.position = place_of(thing.camera.world);
     }
+    // What has been let go of for good, or has been taken over fully by a later look of the same joint.
+    for (size_t i = reaching_.size(); i-- > 0;) {
+        const Reaching& old = reaching_[i];
+        const bool gone = time() >= old.event->time + old.event->duration + old.blend;
+        const bool covered = std::any_of(
+            reaching_.begin() + static_cast<std::ptrdiff_t>(i) + 1, reaching_.end(), [&](const Reaching& later) {
+                return later.who == old.who && later.aim.bone == old.aim.bone && share(later) >= 1;
+            });
+        if (gone || covered) reaching_.erase(reaching_.begin() + static_cast<std::ptrdiff_t>(i));
+    }
+}
+
+// A look comes over "transition_duration" and goes as long again after its end (assumed).
+float SceneRun::share(const Reaching& reaching) const {
+    const double gone = time() - reaching.event->time, over = gone - reaching.event->duration;
+    if (reaching.blend <= 0) return over < 0 ? 1.0f : 0.0f;
+    const double in = std::min(1.0, gone / reaching.blend), out = over > 0 ? 1 - over / reaching.blend : 1;
+    return static_cast<float>(std::max(0.0, std::min(in, out)));
+}
+
+void SceneRun::begin_reach(const SceneEvent& event, int who) {
+    Reaching reaching;
+    reaching.event = &event;
+    reaching.who = who;
+    reaching.whom = event.targets.size() > 1 ? index_of(event.targets[1]) : -1;
+    if (reaching.whom < 0) return;
+    if (!is_kind(event.props.find("target_type"), "ROOT", -1)) reaching.part = text_in(&event.props, "target_part");
+    SceneAim& aim = reaching.aim;
+    aim.bone = lower(text_in(&event.props, "end_effector"));
+    aim.above = static_cast<int>(number_in(&event.props, "count_to_root", 0));
+    aim.front = axis_of(event.props.find("front"), 2);
+    aim.up = axis_of(event.props.find("up"), 1);
+    // Two events move an eye towards a thing, which can only mean looking at it.
+    aim.reach = number_in(&event.props, "move_to", 0) != 0 && aim.bone.compare(0, 3, "eye") != 0;
+    aim.free = (static_cast<int>(number_in(&event.props, "event_flags", 0)) & 128) != 0;
+    reaching.blend = number_in(&event.props, "transition_duration", 0);
+    reaching_.push_back(std::move(reaching));
+}
+
+std::vector<SceneAim> SceneRun::aims(const std::string& name) const {
+    std::vector<SceneAim> out;
+    const int who = index_of(name);
+    for (const Reaching& reaching : reaching_) {
+        if (reaching.who != who) continue;
+        const float now = share(reaching);
+        if (now <= 0) continue;
+        SceneAim aim = reaching.aim;
+        aim.target = place_of(part_of(reaching.whom, reaching.part));
+        aim.share = now;
+        out.push_back(std::move(aim));
+    }
+    return out;
+}
+
+SceneShine SceneRun::shine(const std::string& name) const {
+    const int index = index_of(name);
+    if (index < 0) return {};
+    const Thing& thing = things_[static_cast<size_t>(index)];
+    return {time() < thing.glows_until, thing.sparam};
 }
 
 void SceneRun::begin(const SceneEvent& event) {
@@ -223,10 +260,14 @@ void SceneRun::begin(const SceneEvent& event) {
     if (who < 0) return;
     if (event.kind == SceneEventKind::Motion) begin_motion(event, who);
     if (event.kind == SceneEventKind::Sound) begin_sound(event, who);
+    if (event.kind == SceneEventKind::Reach) begin_reach(event, who);
+    if (event.kind == SceneEventKind::Effect)
+        things_[static_cast<size_t>(who)].glows_until = event.time + event.duration;
     if (event.kind != SceneEventKind::Move && event.kind != SceneEventKind::Attach &&
         event.kind != SceneEventKind::Path && event.kind != SceneEventKind::Connect &&
         event.kind != SceneEventKind::Lens && event.kind != SceneEventKind::Floor &&
-        event.kind != SceneEventKind::AudioChange && event.kind != SceneEventKind::LightChange)
+        event.kind != SceneEventKind::AudioChange && event.kind != SceneEventKind::LightChange &&
+        event.kind != SceneEventKind::EffectChange)
         return;
     Running run;
     run.event = &event;
@@ -257,6 +298,8 @@ void SceneRun::begin(const SceneEvent& event) {
     run.from = thing.level;
     run.to = {number_in(audio, "attenuation", run.from.attenuation), number_in(audio, "pan", run.from.pan)};
     if (thing.lamp >= 0) run.lit = lighting_.lights[static_cast<size_t>(thing.lamp)];
+    run.sparam_from = thing.sparam;
+    run.sparam_to = number_in(event.props.find("psysprops"), "sparam", thing.sparam);
     running_.push_back(std::move(run));
 }
 
@@ -346,10 +389,13 @@ void SceneRun::walk(Thing& thing, Playing& playing) {
 }
 
 Mat4 SceneRun::target(const Running& run) const {
-    if (run.whom < 0) return {};
-    const Thing& whom = things_[static_cast<size_t>(run.whom)];
+    return run.whom < 0 ? Mat4() : part_of(run.whom, run.part);
+}
+
+Mat4 SceneRun::part_of(int index, const std::string& name) const {
+    const Thing& whom = things_[static_cast<size_t>(index)];
     Mat4 part;
-    if (!run.part.empty() && finder_ && whom.entity && finder_(whom.entity->name, run.part, part))
+    if (!name.empty() && finder_ && whom.entity && finder_(whom.entity->name, name, part))
         return whom.camera.world * part;
     return whom.camera.world;
 }
@@ -401,6 +447,9 @@ void SceneRun::apply(Running& run) {
             break;
         case SceneEventKind::LightChange:
             change_light(run, share);
+            break;
+        case SceneEventKind::EffectChange:
+            thing.sparam = run.sparam_from + (run.sparam_to - run.sparam_from) * share;
             break;
         case SceneEventKind::Lens:
             thing.camera.half_width_degrees += (run.lens.half_width_degrees - thing.camera.half_width_degrees) * left;

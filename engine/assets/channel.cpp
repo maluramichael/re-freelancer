@@ -120,4 +120,36 @@ Mat4 to_matrix(Quat q) {
     return m;
 }
 
+Quat to_quaternion(const Mat4& t) {
+    const auto& m = t.m;
+    Quat q{1 + m[0][0] + m[1][1] + m[2][2], m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1]};
+    if (m[0][0] + m[1][1] + m[2][2] <= 0) {  // near half a turn: begin with the largest axis
+        if (m[0][0] >= m[1][1] && m[0][0] >= m[2][2])
+            q = {m[2][1] - m[1][2], 1 + m[0][0] - m[1][1] - m[2][2], m[0][1] + m[1][0], m[0][2] + m[2][0]};
+        else if (m[1][1] >= m[2][2])
+            q = {m[0][2] - m[2][0], m[0][1] + m[1][0], 1 + m[1][1] - m[0][0] - m[2][2], m[1][2] + m[2][1]};
+        else
+            q = {m[1][0] - m[0][1], m[0][2] + m[2][0], m[1][2] + m[2][1], 1 + m[2][2] - m[0][0] - m[1][1]};
+    }
+    const float size = std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
+    return {q.w / size, q.x / size, q.y / size, q.z / size};
+}
+
+Quat slerp(Quat a, Quat b, float t) {
+    float cosine = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z;
+    if (cosine < 0) {
+        b = {-b.w, -b.x, -b.y, -b.z};
+        cosine = -cosine;
+    }
+    float s = 1 - t;
+    if (cosine < 0.9999f) {
+        const float angle = std::acos(cosine);
+        s = std::sin((1 - t) * angle) / std::sin(angle);
+        t = std::sin(t * angle) / std::sin(angle);
+    }
+    const Quat q{a.w * s + b.w * t, a.x * s + b.x * t, a.y * s + b.y * t, a.z * s + b.z * t};
+    const float size = std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
+    return {q.w / size, q.x / size, q.y / size, q.z / size};
+}
+
 }  // namespace fl

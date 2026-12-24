@@ -18,6 +18,16 @@ class SceneView;
 
 class Cast {
 public:
+    struct Cue {
+        double at = 0;       // seconds into the script
+        std::string motion;  // lower case
+        double blend = 0;    // seconds it takes to take over, "trans_time"
+    };
+    // The motions running `seconds` after the start, of a script that is `length` long and starts over: each takes over
+    // from those before it in its blend time, across the start over as well.
+    static std::vector<Layer> running(const std::vector<Cue>& cues, const std::map<std::string, Motion>& motions,
+                                      double length, double seconds);
+
     // A person whose files cannot be read is left out, so that the room is still there.
     Cast(const Install& install, const Stage& stage, const std::vector<Person>& people);
 
@@ -30,10 +40,9 @@ private:
         std::unique_ptr<Puppet> puppet;
         std::string marker;  // lower case
         Mat4 place;
-        std::vector<std::pair<double, std::string>> cues;  // when which motion begins, lower case
-        double length = 0;                                 // of the script, then it starts over
+        std::vector<Cue> cues;  // by time
+        double length = 0;      // of the script, then it starts over
     };
-    std::vector<Layer> begun(const Actor& actor, double seconds) const;  // the motions running by then
 
     std::vector<Actor> actors_;
     std::map<std::string, Motion> motions_;

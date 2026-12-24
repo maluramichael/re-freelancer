@@ -17,6 +17,8 @@ struct Bone {
     Vec3 origin;  // of its joint, in the space of the parent bone
     Mat4 rest;    // the turn of the joint itself; what a motion says is added to it
     Mat4 bind;    // bone space to model space, as the mesh was made
+    // How far a ball joint turns from its rest around x, y and z, radians. Both zero: the file names no limits.
+    Vec3 least, most;
 };
 
 struct Weight {

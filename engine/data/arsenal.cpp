@@ -146,8 +146,8 @@ void read_munition(const Parts& parts, const IniSection& ammo, GunArch& gun) {
 
 const VisEffect* EffectCatalogue::visual(const std::string& effect) const {
     const auto found = effects.find(lower(effect));
-    if (found == effects.end()) return nullptr;
-    const auto visual = visuals.find(found->second.visual);
+    // Scene scripts name many particles by their [VisEffect], which has no [Effect] of its own.
+    const auto visual = visuals.find(found == effects.end() ? lower(effect) : found->second.visual);
     return visual == visuals.end() ? nullptr : &visual->second;
 }
 

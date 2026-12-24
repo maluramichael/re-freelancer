@@ -15,6 +15,10 @@ struct Quat {
 };
 
 Mat4 to_matrix(Quat q);
+// The turn of a matrix that has no scale.
+Quat to_quaternion(const Mat4& turn);
+// `t` (0..1) of the way from one turn to the other, the shorter way round.
+Quat slerp(Quat a, Quat b, float t);
 
 struct Key {
     double time = 0;  // seconds

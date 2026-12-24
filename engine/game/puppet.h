@@ -20,6 +20,10 @@ public:
 
     // `walks`: see pose() in assets/motion.h.
     void pose(const std::vector<Layer>& layers, bool walks);
+    // Turns joints of the pose towards points. Target and upward in the space of the person, front and up the axes of
+    // the bone as the scripts name them. A bone no part has is left out. Joints nearer the hips turn first, so that
+    // a torso that turns does not carry a head past what it looks at; looks of one bone stay in their order.
+    void aim(std::vector<Aim> aims);
     // Where a hardpoint or a bone is in that pose, in the space of the person. false if no part has one of that name.
     bool find(const std::string& name, Mat4& out) const;
     // Appends the person as last posed, each vertex lit by the lights of that group; the scene points into this puppet.
@@ -32,10 +36,14 @@ private:
         std::string joint;  // the hardpoint it shares with the body, "" for the body itself
         std::vector<Mat4> bones;
         Mat4 place;  // in the space of the person
+        Mat4 made;   // the place in the pose the mesh was made in
         bool there = true;
         std::vector<Vertex> posed;
     };
     void add_part(const std::string& path, const char* joint);
+    void aim_one(Aim aim);
+    int depth(const std::string& bone) const;  // joints between it and the root of its part, 0 for an unknown one
+    void join();                               // puts the other parts on the body as it is posed
 
     std::vector<std::unique_ptr<Part>> parts_;  // the body first
 };

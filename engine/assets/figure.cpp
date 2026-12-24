@@ -123,6 +123,10 @@ void read_joints(const UtfNode& compound, Figure& figure) {
             child.parent = bone_named(figure, record.slice(0, 64));
             child.origin = {record.read<float>(128), record.read<float>(132), record.read<float>(136)};
             child.rest = turn_at(record, kind.rest);
+            if (kind.size != 212) continue;  // a ball joint: lower and upper end of each axis follow the turn
+            const auto limit = [&](size_t i) { return record.read<float>(kind.rest + 36 + 4 * i); };
+            child.least = {limit(0), limit(2), limit(4)};
+            child.most = {limit(1), limit(3), limit(5)};
         }
     }
 }

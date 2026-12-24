@@ -8,7 +8,7 @@
 
 namespace fl {
 
-enum class SceneEntityKind { Model, Person, Camera, Monitor, Light, Sound, Marker, Scene, Path, Other };
+enum class SceneEntityKind { Model, Person, Camera, Monitor, Light, Sound, Marker, Scene, Path, Effect, Other };
 
 enum class SceneEventKind {
     Camera,
@@ -23,6 +23,8 @@ enum class SceneEventKind {
     Reach,
     Floor,
     LightChange,
+    Effect,        // a particle effect starts
+    EffectChange,  // what it is fed changes
     Other
 };
 
@@ -50,6 +52,7 @@ struct SceneEntity {
     StageLight light;
     // Names what is there already: the light of the set, or a sound that is never heard.
     bool reference = false;
+    float sparam = 0;  // of a particle effect: the value it is fed at the start
     // Stands for the object the mission hangs the script on: it is wherever that one is.
     bool anchor = false;
     // A monitor whose cuts are for slow computers: the same scene from cameras that stand still.

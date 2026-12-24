@@ -21,7 +21,7 @@ constexpr Constant<SceneEntityKind> kEntityKinds[] = {
     {"CAMERA", 3, SceneEntityKind::Camera},     {"MONITOR", 4, SceneEntityKind::Monitor},
     {"LIGHT", 5, SceneEntityKind::Light},       {"SOUND", 6, SceneEntityKind::Sound},
     {"MARKER", 7, SceneEntityKind::Marker},     {"SCENE", 9, SceneEntityKind::Scene},
-    {"MOTION_PATH", -1, SceneEntityKind::Path},
+    {"MOTION_PATH", 11, SceneEntityKind::Path}, {"PSYS", 13, SceneEntityKind::Effect},
 };
 
 constexpr Constant<SceneEventKind> kEventKinds[] = {
@@ -35,6 +35,8 @@ constexpr Constant<SceneEventKind> kEventKinds[] = {
     {"CONNECT_HARDPOINTS", 9, SceneEventKind::Connect},
     {"START_MOTION", 10, SceneEventKind::Motion},
     {"START_IK", 11, SceneEventKind::Reach},
+    {"START_PSYS", 13, SceneEventKind::Effect},
+    {"START_PSYS_PROP_ANIM", 14, SceneEventKind::EffectChange},
     {"START_AUDIO_PROP_ANIM", 15, SceneEventKind::AudioChange},
     {"START_FLR_HEIGHT_ANIM", 18, SceneEventKind::Floor},
 };
@@ -87,6 +89,7 @@ SceneEntity read_entity(const ScriptValue& value) {
     entity.floor = number_in(value.find("compoundprops"), "floor_height", 0);
     entity.hidden = text_in(&value, "flags").find("HIDDEN") != std::string::npos;
     entity.still = lower(text_in(value.find("userprops"), "Priority")).find("monitor_static") == 0;
+    entity.sparam = number_in(value.find("psysprops"), "sparam", 0);
     const ScriptValue* user = value.find("userprops");
     entity.anchor = user && user->find("main_object");
     entity.path = read_path(text_in(value.find("pathprops"), "path_data"));

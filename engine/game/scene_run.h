@@ -18,6 +18,23 @@ struct SceneSounding {
     const SceneEntity* entity = nullptr;
 };
 
+// A joint chain of a person that faces or reaches for a point now.
+struct SceneAim {
+    std::string bone;       // lower case, the end of the chain
+    int above = 0;          // how many joints over it turn along
+    Vec3 target;            // in the world
+    int front = 2, up = 1;  // axes of the end bone: x, y, z, -x, -y, -z
+    bool reach = false;     // goes to the target, else faces it
+    bool free = false;      // past the limits of the joints
+    float share = 1;
+};
+
+// A particle effect as it is now.
+struct SceneShine {
+    bool on = false;
+    float sparam = 0;
+};
+
 class SceneRun {
 public:
     // Where a hardpoint or a bone of an entity is, in the entity's own space. false if it has none of that name.
@@ -52,6 +69,9 @@ public:
     SceneLevel level(const std::string& name) const;
     // The lights of the set and those the script brings, as they are now.
     const Lighting& lighting() const { return lighting_; }
+    // In the order they began: a later one takes over from an earlier one of the same bone.
+    std::vector<SceneAim> aims(const std::string& name) const;
+    SceneShine shine(const std::string& name) const;
 
 private:
     struct Thing {
@@ -62,6 +82,15 @@ private:
         SceneLevel level;
         int lamp = -1;         // of a light: which one in lighting_
         bool carries = false;  // the lamp is the script's own and goes where the entity goes
+        float sparam = 0;
+        double glows_until = 0;
+    };
+    struct Reaching {
+        const SceneEvent* event = nullptr;
+        int who = -1, whom = -1;
+        std::string part;  // of `whom`, "" for all of it
+        SceneAim aim;      // all but target and share
+        double blend = 0;
     };
     struct CurvePoint {
         float at, value, in, out;  // the share of the duration, the value and its slopes
@@ -79,6 +108,7 @@ private:
         float floor = 0;
         SceneLevel from, to;
         StageLight lit;  // the light at the start
+        float sparam_from = 0, sparam_to = 0;
     };
     struct Playing {
         int who = -1;
@@ -93,6 +123,9 @@ private:
     void add_lamp(Thing& thing);
     void change_light(const Running& run, float share);
     Mat4 target(const Running& run) const;
+    Mat4 part_of(int index, const std::string& name) const;  // of a thing, by hardpoint or bone
+    void begin_reach(const SceneEvent& event, int who);
+    float share(const Reaching& reaching) const;
     void begin(const SceneEvent& event);
     void begin_sound(const SceneEvent& event, int who);
     void begin_motion(const SceneEvent& event, int who);
@@ -115,6 +148,7 @@ private:
     std::vector<Running> running_;
     std::vector<Playing> playing_;
     std::vector<SceneSounding> sounding_;
+    std::vector<Reaching> reaching_;
     size_t next_ = 0;  // the event that comes next
     long ticks_ = 0;
 };

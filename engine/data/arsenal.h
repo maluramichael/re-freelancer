@@ -51,7 +51,7 @@ struct EffectCatalogue {
     std::map<std::string, BeamStyle> beams;      // by lower-case nickname
     std::vector<std::string> shape_libraries;    // effect_shapes.ini: textures any effect may use
 
-    // The particles behind an [Effect] name; nullptr if it has none.
+    // The particles behind an [Effect] name, or behind a [VisEffect] name no [Effect] has; nullptr if there are none.
     const VisEffect* visual(const std::string& effect) const;
     // Its type; nullptr if it has none.
     const EffectType* type(const std::string& effect) const;

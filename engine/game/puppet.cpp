@@ -1,5 +1,7 @@
 #include "game/puppet.h"
 
+#include <algorithm>
+
 #include "core/files.h"
 #include "core/text.h"
 
@@ -12,6 +14,7 @@ Puppet::Puppet(const Person& person) {
     add_part(person.right, "hp_right b");
     const bool walks = false;
     pose({}, walks);
+    for (const auto& part : parts_) part->made = part->place;
 }
 
 void Puppet::add_part(const std::string& path, const char* joint) {
@@ -25,14 +28,67 @@ void Puppet::add_part(const std::string& path, const char* joint) {
 }
 
 void Puppet::pose(const std::vector<Layer>& layers, bool walks) {
+    for (const auto& part : parts_) part->bones = fl::pose(part->figure, layers, walks);
+    join();
+}
+
+void Puppet::join() {
     for (const auto& part : parts_) {
-        part->bones = fl::pose(part->figure, layers, walks);
         if (part->joint.empty()) continue;
-        Mat4 there, here;
         const Part& body = *parts_.front();
-        part->there = hardpoint_at(body.figure, body.bones, part->joint, there) &&
-                      hardpoint_at(part->figure, part->bones, part->joint, here);
+        Mat4 there, here;
+        const auto meet = [&](const std::string& name) {
+            return hardpoint_at(body.figure, body.bones, name, there) &&
+                   hardpoint_at(part->figure, part->bones, name, here);
+        };
+        part->there = meet(part->joint);
+        // The neck point sits on the chest. A head turns with the head bone, from where that point puts it as made.
+        for (size_t i = 0; part->there && part->joint == "hp_neck" && i < body.figure.bones.size(); ++i) {
+            if (body.figure.bones[i].name != "body_head") continue;
+            Mat4 made;
+            hardpoint_at(body.figure, bind_pose(body.figure), part->joint, made);
+            there = body.bones[i] * inverse_rigid(body.figure.bones[i].bind) * made;
+        }
         if (part->there) part->place = there * inverse_rigid(here);
+    }
+}
+
+int Puppet::depth(const std::string& bone) const {
+    for (const auto& part : parts_) {
+        const std::vector<Bone>& bones = part->figure.bones;
+        for (size_t i = 0; i < bones.size(); ++i) {
+            if (bones[i].name != bone) continue;
+            int steps = 0;
+            for (int at = bones[i].parent; at >= 0; at = bones[static_cast<size_t>(at)].parent) ++steps;
+            // The head and what is in it hang on the body, further out than any joint of the body itself.
+            return part->joint == "hp_neck" ? steps + static_cast<int>(parts_.front()->figure.bones.size()) : steps;
+        }
+    }
+    return 0;
+}
+
+void Puppet::aim(std::vector<Aim> aims) {
+    std::stable_sort(aims.begin(), aims.end(),
+                     [this](const Aim& a, const Aim& b) { return depth(a.bone) < depth(b.bone); });
+    for (const Aim& one : aims) aim_one(one);
+}
+
+void Puppet::aim_one(Aim aim) {
+    constexpr Vec3 kAhead{0, 0, -1};  // people face -z
+    for (const auto& part : parts_) {
+        if (!part->there) continue;
+        for (size_t i = 0; i < part->figure.bones.size(); ++i) {
+            if (part->figure.bones[i].name != aim.bone) continue;
+            // An axis that points into the back of the head as the figure is made stands for its opposite (the eyes).
+            if (dot(transform_direction(part->made * part->figure.bones[i].bind, aim.front), kAhead) < -0.5f)
+                aim.front = aim.front * -1.0f;
+            const Mat4 into = inverse_rigid(part->place);
+            aim.target = transform_point(into, aim.target);
+            aim.upward = transform_direction(into, aim.upward);
+            fl::aim(part->figure, part->bones, aim);
+            join();
+            return;
+        }
     }
 }
 

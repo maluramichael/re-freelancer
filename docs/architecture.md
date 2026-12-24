@@ -144,7 +144,9 @@ A mission scene that plays by itself runs as a film (`Story::film`): the story s
 
 The light of a film is the set's plus the scene's own lights, as `SceneRun::lighting()` has them now: the script switches and animates both. `RoomView` keeps one `LitDraw` per draw of the set, which bakes the lights of its `lt_grp` into the vertices and does the work again only when that light changed; the props of a scene are lit the same way, the people per vertex in `Puppet::draw`.
 
-Not there yet: looks (`START_IK`), effects and fades.
+Looks and reaches (`START_IK`) are held by `SceneRun` as joint chains with a target in the world; `SceneView` hands them to the `Puppet`, which turns the joints after the motions, from the hips outwards (`fl::aim` in `assets/motion`). Particle effects of a scene (`PSYS` entities, fades among them) run with the particle code of space, started and fed by the scene's events. The people of a room who play no scene blend from motion to motion (`Cast::running`).
+
+Not there yet: fog changes.
 
 ## Choices
 

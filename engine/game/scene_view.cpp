@@ -4,12 +4,13 @@
 
 #include "core/files.h"
 #include "core/text.h"
+#include "game/flight.h"
 #include "render/model_scene.h"
 
 namespace fl {
 
 SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, std::set<std::string> taken)
-    : taken_(std::move(taken)) {
+    : taken_(std::move(taken)), effects_(install) {
     SceneScript script = read_scene_script(parse_script(read_file(path)));
     const std::map<std::string, std::string> petals = load_petals(install);
     for (const SceneEntity& entity : script.entities) {
@@ -19,6 +20,8 @@ SceneView::SceneView(const Install& install, const Stage& stage, const std::stri
                 const Person person = load_costume(install, look);
                 if (!person.body.empty()) puppets_[name].puppet = std::make_unique<Puppet>(person);
             }
+            if (entity.kind == SceneEntityKind::Effect)
+                if (EffectAsset* asset = effects_.find(look)) glows_[name].asset = asset;
             const auto petal = petals.find(look);
             if (entity.kind != SceneEntityKind::Model || entity.hidden || petal == petals.end()) continue;
             std::unique_ptr<Asset>& asset = props_[look];
@@ -43,8 +46,53 @@ SceneView::SceneView(const Install& install, const Stage& stage, const std::stri
 
 void SceneView::pose(Actor& actor, const std::string& name) {
     if (!run_ || actor.posed == run_->time()) return;  // while the run is made nobody has moved yet
-    actor.posed = run_->time();
+    actor.posed = run_->time();  // first: two who look at each other must not ask each other forever
     actor.puppet->pose(run_->layers(name), true);
+    static const Vec3 axes[6] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {-1, 0, 0}, {0, -1, 0}, {0, 0, -1}};
+    std::vector<Aim> aims;
+    for (const SceneAim& look : run_->aims(name)) {
+        const Mat4 into = inverse_rigid(run_->world(name));
+        Aim aim;
+        aim.bone = look.bone;
+        aim.above = look.above;
+        aim.target = transform_point(into, look.target);
+        aim.front = axes[look.front];
+        aim.up = axes[look.up];
+        aim.upward = transform_direction(into, {0, 1, 0});
+        aim.reach = look.reach;
+        aim.free = look.free;
+        aim.share = look.share;
+        aims.push_back(std::move(aim));
+    }
+    actor.puppet->aim(std::move(aims));
+}
+
+void SceneView::step() {
+    run_->step();
+    // What was posed while the step was made saw a scene only half moved.
+    for (auto& entry : puppets_) entry.second.posed = -1;
+    for (auto& entry : glows_) {
+        Glow& glow = entry.second;
+        const SceneShine shine = run_->shine(entry.first);
+        if (shine.on && !glow.system) {
+            glow.system = std::make_unique<ParticleSystem>(glow.asset->file, *glow.asset->effect,
+                                                           static_cast<std::uint32_t>(entry.first.size()));
+            glow.age = 0;
+        }
+        if (!glow.system) continue;
+        const double run_time = glow.asset->type.run_time;
+        glow.system->set_emitting(shine.on && (run_time <= 0 || glow.age < run_time));
+        glow.system->update(kTick, run_->world(entry.first), shine.sparam);
+        glow.age += kTick;
+        if (!shine.on && glow.system->finished()) glow.system.reset();
+    }
+}
+
+size_t SceneView::particles() const {
+    size_t count = 0;
+    for (const auto& entry : glows_)
+        if (entry.second.system) count += entry.second.system->count();
+    return count;
 }
 
 bool SceneView::find(const std::string& entity, const std::string& part, Mat4& out) {
@@ -85,6 +133,15 @@ void SceneView::add(Scene& scene) {
         const int group = group_of(entry.first);
         for (size_t i = first; i < scene.draws.size(); ++i)
             lit[i - first].light(scene.draws[i], run_->lighting(), group);
+    }
+    // Last: particles test the depth of what stands and leave none. As in flight, too far away is not drawn.
+    const Vec3 eye = transform_point(run_->lens().world, {});
+    for (const auto& entry : glows_) {
+        const Glow& glow = entry.second;
+        if (!glow.system) continue;
+        const float range = glow.asset->type.range;
+        if (range <= 0 || length(transform_point(run_->world(entry.first), {}) - eye) < range)
+            glow.system->draw(scene, glow.asset->sprites);
     }
 }
 

@@ -8,14 +8,15 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/script.h"
+#include "data/script_values.h"
 #include "game/scene_view.h"
 
 namespace fl {
 namespace {
 
 // When which motion begins: the START_MOTION events of the script.
-std::vector<std::pair<double, std::string>> read_cues(const std::string& path, double& length) {
-    std::vector<std::pair<double, std::string>> cues;
+std::vector<Cast::Cue> read_cues(const std::string& path, double& length) {
+    std::vector<Cast::Cue> cues;
     const ScriptValue script = parse_script(read_file(path));
     const ScriptValue* duration = script.find("duration");
     length = duration ? duration->number : 0;
@@ -24,9 +25,11 @@ std::vector<std::pair<double, std::string>> read_cues(const std::string& path, d
     for (const ScriptValue& event : events->items) {
         if (event.items.size() < 4) continue;
         const ScriptValue* animation = event.items[3].find("animation");
-        if (animation) cues.emplace_back(event.items[0].number, lower(animation->text));
+        if (animation)
+            cues.push_back(
+                {event.items[0].number, lower(animation->text), number_in(&event.items[3], "trans_time", 0)});
     }
-    std::sort(cues.begin(), cues.end());
+    std::stable_sort(cues.begin(), cues.end(), [](const Cast::Cue& a, const Cast::Cue& b) { return a.at < b.at; });
     return cues;
 }
 
@@ -43,7 +46,7 @@ Cast::Cast(const Install& install, const Stage& stage, const std::vector<Person>
             actor.marker = marker->first;
             actor.puppet = std::make_unique<Puppet>(person);
             actor.cues = read_cues(person.script, actor.length);
-            for (const auto& cue : actor.cues) wanted.insert(cue.second);
+            for (const Cue& cue : actor.cues) wanted.insert(cue.motion);
             actors_.push_back(std::move(actor));
         } catch (const std::exception& error) {
             std::printf("figure %s: %s\n", person.body.c_str(), error.what());
@@ -53,21 +56,28 @@ Cast::Cast(const Install& install, const Stage& stage, const std::vector<Person>
     for (const std::string& path : motion_files(install)) add_motions(Utf::parse(read_file(path)), wanted, motions_);
 }
 
-std::vector<Layer> Cast::begun(const Actor& actor, double seconds) const {
-    const double time = actor.length > 0 ? std::fmod(seconds, actor.length) : 0;
-    // ponytail: every motion that has begun, without blending one into the next.
+std::vector<Layer> Cast::running(const std::vector<Cue>& cues, const std::map<std::string, Motion>& motions,
+                                 double length, double seconds) {
+    const double time = length > 0 ? std::fmod(seconds, length) : 0;
     std::vector<Layer> layers;
-    for (const auto& cue : actor.cues) {
-        const auto found = motions_.find(cue.second);
-        if (cue.first <= time && found != motions_.end()) layers.push_back({&found->second, time - cue.first});
-    }
+    const auto add = [&](const Cue& cue, double at) {
+        const auto found = motions.find(cue.motion);
+        if (found == motions.end()) return;
+        const float share = cue.blend > 0 ? static_cast<float>(std::min(1.0, at / cue.blend)) : 1.0f;
+        layers.push_back({&found->second, at, share});
+    };
+    // What ran in the round before is still there to blend out of.
+    if (length > 0 && seconds >= length)
+        for (const Cue& cue : cues) add(cue, time + length - cue.at);
+    for (const Cue& cue : cues)
+        if (cue.at <= time) add(cue, time - cue.at);
     return layers;
 }
 
 void Cast::add(Scene& scene, double seconds, const Lighting& lighting, const SceneView* film) {
     for (const Actor& actor : actors_) {
         if (film && film->takes(actor.marker)) continue;
-        actor.puppet->pose(begun(actor, seconds), false);
+        actor.puppet->pose(running(actor.cues, motions_, actor.length, seconds), false);
         actor.puppet->draw(scene, actor.place, lighting, 0);
     }
 }

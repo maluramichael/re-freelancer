@@ -257,7 +257,8 @@ RE_TEST_DATA(data_the_lane_ring_has_nothing_to_spin) {
     for (const auto& entry : fl::load_archetypes(install)) {
         if (entry.second.type != "TRADELANE_RING") continue;
         ++rings;
-        for (const fl::ModelPart& part : fl::load_asset(install, entry.second)->model.parts)
+        const auto asset = fl::load_asset(install, entry.second);  // the parts live as long as this
+        for (const fl::ModelPart& part : asset->model.parts)
             check(!fl::same_name(part.name, "TLR_Right") && !fl::same_name(part.name, "TLR_Left"),
                   entry.first + " has a part to spin: " + part.name);
     }

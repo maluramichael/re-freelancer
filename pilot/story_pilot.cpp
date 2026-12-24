@@ -34,7 +34,9 @@ void Autopilot::on_base() {
     // Before taking off a player buys what the last flight used up.
     const bool at_dealer = fl::same_name(voyage.visit()->place(), "Equipment") && voyage.dealer();
     if (at_dealer && !stocked) {
+        const int had = voyage.player().money;
         restock(*this);
+        restock_cost += had - voyage.player().money;
         stocked = true;
     }
     if (wanted.empty() && !stocked)

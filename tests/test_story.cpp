@@ -60,14 +60,16 @@ FL_LONG_FLIGHT(data_story_second_and_third_mission_flown) {
     play_through(voyage, pilot, "M01a");
     play_through(voyage, pilot, "M01b");
     // M01a as above and 3500 from M01b: the reward of M01a is paid once.
-    check(without_bonus(voyage) == 2500 + 3500, "money before M02: " + std::to_string(voyage.player().money));
+    check(without_bonus(voyage) + pilot.restock_cost == 2500 + 3500,
+          "money before M02: " + std::to_string(voyage.player().money));
     check(fltest::waits_for(voyage, "M02") && voyage.player().rank == 2, "free flight before M02");
     check(voyage.player().worth_due == voyage.worth() + 3500, "3500 more are asked for");
     check(fltest::earn_the_next(pilot, install) && current(voyage) == "M02", "jobs, then M02: " + current(voyage));
     check(voyage.player().worth_due == 0 && voyage.player().rank == 3 && voyage.job() == nullptr, "nothing waits");
-    const int before = voyage.player().money;
+    const int before = voyage.player().money + pilot.restock_cost;  // the pilot buys kits on the way
     play_through(voyage, pilot, "M02");
-    check(voyage.player().money == before + 5000, "pay of M02: " + std::to_string(voyage.player().money));
+    check(voyage.player().money + pilot.restock_cost == before + 5000,
+          "pay of M02: " + std::to_string(voyage.player().money));
     check(fltest::waits_for(voyage, "M03"), "free flight before M03");
 }
 

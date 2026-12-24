@@ -74,6 +74,7 @@ struct Autopilot {
     // Picks the ship in the wing list and takes the formation with it (F4).
     void fly_with(const std::string& ship);
     bool delayed = false;      // FREELANCER_LATE has been waited for
+    int restock_cost = 0;      // credits paid for kits and batteries so far
     bool stocked = false;      // kits and batteries were bought on this stay
     std::string hesitated_at;  // FREELANCER_HESITATE: the objective it last waited at, and the steps left of that
     int hesitates = 0;

@@ -98,6 +98,8 @@ private:
     struct Batch;
 
     void build_parts(const EffectFile& file, const EffectDef& effect);
+    // The part that is about to be placed, if it shows something: billboards or a sub-effect.
+    void add_appearance(const EffectFile& file, const EffectNode& node);
     void play_children(Appearance& appearance, double dt, float sparam);
     // Makes the emitters and gives the appearances their fields; `placed` says where each part index went.
     void connect(const EffectDef& effect, const std::map<std::uint32_t, size_t>& placed);

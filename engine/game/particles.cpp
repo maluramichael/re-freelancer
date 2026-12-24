@@ -163,17 +163,21 @@ void ParticleSystem::build_parts(const EffectFile& file, const EffectDef& effect
             // Without a control root every top part hangs on the effect's place (assumed, as Librelancer does).
             part.root = part.parent < 0 && (source.flag == 1 || !has_root);
             placed[source.index] = parts_.size();
-            if (part.node && is_billboard(part.node->kind)) appearances_.push_back({parts_.size()});
-            // ponytail: one level of sub-effects (some name themselves), and only the one played while the particle
-            // lives; ParticleApp_DeathName is not.
-            if (part.node && part.node->kind == "FxParticleAppearance" && depth_ == 0)
-                if (const EffectDef* child = file.effect(ale_id(part.node->text(kLifeName).c_str())))
-                    appearances_.push_back({parts_.size(), {}, {}, {}, child});
+            if (part.node) add_appearance(file, *part.node);
             parts_.push_back(part);
             done[i] = more = true;
         }
     }
     connect(effect, placed);
+}
+
+// ponytail: one level of sub-effects (some name themselves), and only the effect played while the particle lives, not
+// ParticleApp_DeathName.
+void ParticleSystem::add_appearance(const EffectFile& file, const EffectNode& node) {
+    if (is_billboard(node.kind)) appearances_.push_back({parts_.size()});
+    if (node.kind != "FxParticleAppearance" || depth_ > 0) return;
+    if (const EffectDef* child = file.effect(ale_id(node.text(kLifeName).c_str())))
+        appearances_.push_back({parts_.size(), {}, {}, {}, child});
 }
 
 size_t ParticleSystem::appearance_of(size_t part) const {
@@ -529,7 +533,7 @@ void ParticleSystem::draw(Scene& scene, SpriteBook& sprites) {
         for (const int corner : {0, 2, 1, 1, 2, 3}) indices_.push_back(static_cast<std::uint16_t>(quad * 4 + corner));
     for (Appearance& appearance : appearances_) {
         if (appearance.child) {
-            for (Particle& particle : appearance.particles)
+            for (const Particle& particle : appearance.particles)
                 if (particle.plays) particle.plays->draw(scene, sprites);
             continue;
         }

@@ -320,9 +320,10 @@ RE_TEST_DATA(data_arriving_ships_flash) {
                     fl::render_software(scene, 1280, 720));
         return effects.particles();
     };
-    const size_t own = after_a_jump(false, alone), own_flash = after_a_jump(true, alone);
+    constexpr bool kFlewOn = false, kJumped = true;
+    const size_t own = after_a_jump(kFlewOn, alone), own_flash = after_a_jump(kJumped, alone);
     check(own_flash > own, "the player's flash: " + std::to_string(own_flash) + " against " + std::to_string(own));
-    const size_t without = after_a_jump(false, battle), with = after_a_jump(true, battle);
+    const size_t without = after_a_jump(kFlewOn, battle), with = after_a_jump(kJumped, battle);
     check(with > without && with - without > own_flash - own,
           "the flash of the company: " + std::to_string(with) + " against " + std::to_string(without));
 }

@@ -150,8 +150,8 @@ bool Fleet::engage(Member& own, const Fighter& fighter) {
         // Assumed: who follows the player does not stay behind at a platform or station the player has left. Else Juni
         // hammers for ever at an armoured platform of M11 and never comes to the rendezvous.
         Vec3 led;
-        if (battle.find(enemy)->spec.type == "solar" && same_name(own.leader, "Player") &&
-            position(own.leader, led) && length(led - fighter.ship.position) > kLetGo)
+        if (battle.find(enemy)->spec.type == "solar" && same_name(own.leader, "Player") && position(own.leader, led) &&
+            length(led - fighter.ship.position) > kLetGo)
             fight = false;
     }
     if (fight && (!own.engaged || fighter.orders.task != Task::Attack))

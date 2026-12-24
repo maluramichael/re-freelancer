@@ -71,6 +71,8 @@ public:
     const std::map<std::string, float>& reputation() const { return reputation_; }
     void set_german(bool german) { german_ = german; }
     float music_volume() const { return music_volume_; }
+    // What the scene that plays says about the music and the ambience of the room, nullptr without one.
+    const RoomLevels* room_levels() const { return film_sound_ ? &film_sound_->room_levels() : nullptr; }
     // 0..1: of the radio and the scenes, and of the music in the scenes.
     void set_volume(float sound, float music) {
         volume_ = sound;

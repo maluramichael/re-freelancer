@@ -121,7 +121,7 @@ Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigen
 | `lt_grp` | every entity has one; a light lights only what has the same number (the names say so: `ambi_LtG00_char_*`, `ambi_LtG09_set_*`). People are mostly 0, parts of the sets 3, 9, 10, 23 and others | read from the data; how the original's renderer picks the lights is not read |
 | Lights marked `REFERENCE` in a scene | name a light of the room's set, which the scene then switches (112 of 116 are found in the set scripts); every other light of a scene is its own and goes with its entity | read from the data |
 | `START_LIGHT_PROP_ANIM` | `lightprops` names what changes, over `duration` by `param_curve`; with a second entity the goal is what that light is like. `on` and `type` change when the way is done | belegt, [original.md](original.md) |
-| `[Room_Sound]` of a room | `music`, `ambient`: what the templates `backgroundmusic` and `backgroundambient` stand for | belegt |
+| `[Room_Sound]` of a room | `music`, `ambient`: the sounds that play while one is in the room, `<name>, oneshot` once; in a scene what the templates `backgroundmusic` and `backgroundambient` stand for | belegt |
 | Two monitors | a story scene cuts twice: `userprops.Priority = Monitor_Moving_1` is the film, `Monitor_Static_1` the same with cameras that stand still, for slow computers | belegt |
 
 ### Handel und Spielstand

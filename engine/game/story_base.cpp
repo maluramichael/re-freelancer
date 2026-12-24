@@ -119,7 +119,7 @@ bool Story::start_film(size_t at, const std::string& part) {
     part_ = part;
     if (mixer_) {
         try {
-            film_sound_ = std::make_unique<SceneSound>(install_, film_->run(), voyage_.visit()->room_data(), *mixer_);
+            film_sound_ = std::make_unique<SceneSound>(install_, film_->run(), *mixer_);
         } catch (const std::exception& error) {  // a silent scene is still a scene
             std::printf("scene %s without sound: %s\n", script.c_str(), error.what());
         }

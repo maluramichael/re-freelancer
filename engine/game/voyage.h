@@ -23,6 +23,7 @@
 #include "game/jump_tunnel.h"
 #include "game/nav_map.h"
 #include "game/pilot.h"
+#include "game/room_sound.h"
 #include "game/skirmish.h"
 #include "game/space.h"
 #include "game/space_effects.h"
@@ -54,6 +55,13 @@ public:
     int worth();  // money, ship and goods as the story counts them
     // Of the radio, the scenes and their music, for the mission under way and those that follow.
     void set_volume(float sound, float music);
+    // What the rooms of the bases, and the missions to come, are heard with; nullptr changes nothing that sounds.
+    void hear_with(Mixer* mixer);
+    const RoomSound* room_sound() const { return room_sound_.get(); }  // nullptr without a mixer
+    // The room falls silent until the flight goes on (the menu).
+    void silence() {
+        if (room_sound_) room_sound_->stop();
+    }
     // true once after the last mission of the story has been won: the credits are due.
     bool take_credits() { return std::exchange(credits_due_, {}); }
     Story* story() { return story_.get(); }  // nullptr without a mission
@@ -220,15 +228,16 @@ private:
     float pointer_x_ = 0, pointer_y_ = 0;
     bool mouse_flight_ = false, button_ = false;
     std::string docked_;
-    std::unique_ptr<Visit> visit_;          // while docked
-    std::unique_ptr<Trade> trade_;          // while in the trader's room
-    std::unique_ptr<Talk> talk_;            // while in the bar
-    std::unique_ptr<Catalog> catalog_;      // what the dealers know, read with the first of them
-    std::unique_ptr<Dealer> dealer_;        // while in the room of the equipment or the ships
-    std::string fitted_;                    // the ship as the flight has it now, see refit()
-    std::string view_ship_ = "ge_fighter";  // the model the chase camera shows
-    std::unique_ptr<Story> story_;          // the mission under way
-    Mixer* mixer_ = nullptr;                // and what the next one is heard with
+    std::unique_ptr<Visit> visit_;           // while docked
+    std::unique_ptr<Trade> trade_;           // while in the trader's room
+    std::unique_ptr<Talk> talk_;             // while in the bar
+    std::unique_ptr<Catalog> catalog_;       // what the dealers know, read with the first of them
+    std::unique_ptr<Dealer> dealer_;         // while in the room of the equipment or the ships
+    std::string fitted_;                     // the ship as the flight has it now, see refit()
+    std::string view_ship_ = "ge_fighter";   // the model the chase camera shows
+    std::unique_ptr<Story> story_;           // the mission under way
+    Mixer* mixer_ = nullptr;                 // and what the next one is heard with
+    std::unique_ptr<RoomSound> room_sound_;  // with the first mixer
     float volume_ = 1, music_volume_ = 1;
     int to_go_ = 0;                      // of the worth the next mission waits for
     std::unique_ptr<JobBook> job_book_;  // read with the first board

@@ -109,7 +109,7 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     if (job_) job_->leave();
     job_.reset();
     auto story = std::make_unique<Story>(*this, install_, texts_, name, mixer);
-    mixer_ = mixer;
+    hear_with(mixer);
     story->set_german(german_);
     story->set_volume(volume_, music_volume_);
     std::string system = story->start_system();
@@ -191,7 +191,7 @@ void Voyage::resume_mission(const std::string& name, const std::string& trigger,
 
 void Voyage::load(const PlayerState& player, Mixer* mixer) {
     set_player(player);
-    mixer_ = mixer;
+    hear_with(mixer);
     if (!player.mission.empty()) resume_mission(player.mission, player.resume, mixer, player.state);
     if (!player.resume.empty() || player.base.empty() || same_name(docked_, player.base)) return;
     // A mission that shows no way to where it begins would wait for the player in vain on any other base.
@@ -663,6 +663,19 @@ void Voyage::advance(double seconds) {
     }
     follow_on();
     go_on_with_story();
+    if (room_sound_)
+        room_sound_->update(visit_ ? visit_->room_data() : nullptr, story_ ? story_->room_levels() : nullptr, seconds,
+                            volume_, music_volume_);
+}
+
+void Voyage::hear_with(Mixer* mixer) {
+    mixer_ = mixer;
+    if (!mixer || room_sound_) return;
+    try {
+        room_sound_ = std::make_unique<RoomSound>(install_, *mixer);
+    } catch (const std::exception& error) {
+        std::printf("rooms without sound: %s\n", error.what());
+    }
 }
 
 void Voyage::draw_target(Painter& painter) const {

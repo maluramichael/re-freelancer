@@ -402,7 +402,80 @@ RE_TEST_DATA(data_scene_in_the_bar_is_heard) {
     check(mixer.voices() >= 2, "music and ambience of the room under it: " + std::to_string(mixer.voices()));
     voyage.press(' ');
     check(!voyage.story()->film(), "skipped");
-    check(mixer.voices() == 0 && loudness(mixer, 4410) == 0, "and silent: " + std::to_string(mixer.voices()));
+    check(mixer.voices() == 2, "the room's two go on: " + std::to_string(mixer.voices()));
+}
+
+// The voices of the room are begun once: their numbers in the mixer stay while the scene comes and goes.
+RE_TEST_DATA(data_bar_keeps_its_music_around_the_scene) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Mixer mixer;
+    const bool german = false;
+    fl::Voyage voyage(install, texts, german);
+    to_the_bar(voyage, &mixer);
+    if (!voyage.story()->film() || !voyage.room_sound()) return check(false, "a scene and the room's sound");
+    const fl::RoomSound& sound = *voyage.room_sound();
+    const int music = sound.voice(fl::kRoomMusic), ambience = sound.voice(fl::kRoomAmbience);
+    const auto same = [&](const char* when) {
+        check(sound.voice(fl::kRoomMusic) == music && sound.voice(fl::kRoomAmbience) == ambience &&
+                  mixer.playing(music) && mixer.playing(ambience),
+              std::string("the same two voices ") + when);
+    };
+    check(music != 0 && ambience != 0, "music and ambience as one enters");
+    same("as the scene begins");
+    check(film_to(voyage, 30), "it plays");
+    same("during the scene");
+    voyage.press(' ');
+    for (int i = 0; i < 60 * 3; ++i) voyage.advance(1.0 / 60);
+    check(!voyage.story()->film(), "over");
+    same("after it");
+    voyage.silence();
+    check(!mixer.playing(music) && !mixer.playing(ambience), "the menu ends both");
+    voyage.advance(1.0 / 60);
+    const int again = sound.voice(fl::kRoomMusic);
+    check(mixer.playing(again), "back from the menu");
+    voyage.launch("Li01_01_Base");
+    voyage.advance(1.0 / 60);
+    check(!mixer.playing(again) && sound.voice(fl::kRoomMusic) == 0 && sound.voice(fl::kRoomAmbience) == 0,
+          "launching ends both");
+}
+
+RE_TEST_DATA(data_room_sound_goes_on_turns_down_and_plays_once) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::BaseRooms rooms = fl::load_base_rooms(install, "Li01_01_Base");
+    const fl::Room* bar = rooms.room("Bar");
+    check(bar && !bar->music.empty() && !bar->ambience.empty(), "the bar names music and ambience");
+    if (!bar) return;
+    fl::Mixer mixer;
+    fl::RoomSound sound(install, mixer);
+    sound.update(bar, nullptr, 0, 1, 1);
+    const double loud = loudness(mixer, fl::Mixer::kRate);
+    check(mixer.voices() == 2 && loud > 0, "both sound: " + std::to_string(loud));
+
+    const fl::RoomLevels unnamed{};
+    for (int i = 0; i < 180; ++i) sound.update(bar, &unnamed, 1.0 / 60, 1, 1);
+    const double low = loudness(mixer, fl::Mixer::kRate);
+    check(low < loud / 4, "a scene that names neither turns them down: " + std::to_string(low));
+    for (int i = 0; i < 180; ++i) sound.update(bar, nullptr, 1.0 / 60, 1, 1);
+    check(loudness(mixer, fl::Mixer::kRate) > loud / 2, "and back up");
+    sound.update(bar, nullptr, 0, 0, 0);
+    check(loudness(mixer, 4410) == 0, "the settings apply");
+
+    fl::Room next = *bar;
+    next.ambience.clear();
+    const int music = sound.voice(fl::kRoomMusic);
+    sound.update(&next, nullptr, 0, 1, 1);
+    check(sound.voice(fl::kRoomMusic) == music && mixer.voices() == 1, "a room with the same music goes on with it");
+
+    next.music.clear();
+    next.ambience = bar->ambience;
+    next.ambience_once = true;
+    sound.update(&next, nullptr, 0, 1, 1);
+    for (int i = 0; i < 600 && mixer.voices() > 0; ++i) loudness(mixer, fl::Mixer::kRate);
+    sound.update(&next, nullptr, 1, 1, 1);
+    check(mixer.voices() == 0, "played once, not begun again: " + std::to_string(mixer.voices()));
+    sound.update(nullptr, nullptr, 0, 1, 1);
+    check(mixer.voices() == 0, "none outside of a room");
 }
 
 // No sound is ever waited for: with none of the files, the scene is as long as with all.

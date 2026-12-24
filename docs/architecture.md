@@ -122,7 +122,8 @@ The fleet adds ships with `Skirmish::add`, orders them through `Skirmish::battle
 | `data/room`, `data/stage` | the rooms of a base and the set scene of one: models, lights, camera, markers |
 | `data/people`, `game/cast` | who stands where, put together from body, head and hands, moving as the scripts say |
 | `data/scene_script`, `game/scene_run` | a scene script as a list of events, and playing it: where everything is, which motions run, what the camera sees, tick by tick; knows no pictures |
-| `game/scene_sound` | puts what `scene_run` says is heard into the mixer: voices, effects, music, the sounds of the room |
+| `game/scene_sound` | puts what `scene_run` says is heard into the mixer: voices, effects, music; how loud the sounds of the room are to be |
+| `game/room_sound` | plays the music and the ambience of the room one stands in, across rooms and scenes |
 | `game/puppet`, `game/scene_view` | one person of body, head and hands in a pose; the people and things of a running scene in the pictures of the room |
 | `game/room_view`, `game/visit` | the picture of a room with its baked light, and the buttons to the other rooms |
 | `data/market`, `game/trade` | what a base buys and sells, and the trader's list |
@@ -140,7 +141,7 @@ The autopilot calls nothing a player cannot: it selects targets and orders goto 
 
 A mission scene that plays by itself runs as a film (`Story::film`): the story steps only the `SceneView`, the room is drawn through the camera of the scene (`RoomView::scene`), with bars above and below to keep the 1.85:1 of the script, and the people of the room whose marker the scene names stay away. The end and a skip (any key, click or cancel after half a second, our choice, so that a held key does not end it) go through the same `finish_scene`, so the mission cannot tell them apart. Films are off unless `Voyage::show_films(true)` is called, which `FrontEnd` does: tests that fly the story pass them over as before. A film is not in the saved state, read back it begins again.
 
-`SceneRun` also keeps which sounds are heard and how loud each one is, by the clock of the scene; `SceneSound` only copies that into the mixer once a tick. So a sound that is missing or does not play never holds a scene up, and skipping stops all voices at once by destroying the `SceneSound`. The music and the ambience of the room are heard only while a scene plays that names them; a room without a scene is still silent.
+`SceneRun` also keeps which sounds are heard and how loud each one is, by the clock of the scene; `SceneSound` only copies that into the mixer once a tick. So a sound that is missing or does not play never holds a scene up, and skipping stops all voices at once by destroying the `SceneSound`. The music and the ambience of the room are not the scene's: `RoomSound`, held by `Voyage`, begins them on entering a room, lets them go on into the next room with the same sound and ends them on leaving. A playing scene only hands it a level for each (`SceneSound::room_levels`); one it does not name is turned down and comes back after the scene.
 
 The light of a film is the set's plus the scene's own lights, as `SceneRun::lighting()` has them now: the script switches and animates both. `RoomView` keeps one `LitDraw` per draw of the set, which bakes the lights of its `lt_grp` into the vertices and does the work again only when that light changed; the props of a scene are lit the same way, the people per vertex in `Puppet::draw`.
 

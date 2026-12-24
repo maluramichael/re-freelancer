@@ -236,6 +236,7 @@ void FrontEnd::enter(Screen screen) {
         music_voice_ = mixer_.play(music_, static_cast<float>(settings_.music_volume) / 100.0f, true);
     if (screen == Screen::Space) mixer_.stop(music_voice_);
     if (screen != Screen::Space && flight_sound_) flight_sound_->silence();
+    if (screen != Screen::Space && voyage_) voyage_->silence();
 }
 
 void FrontEnd::select(int item) {
@@ -268,7 +269,6 @@ void FrontEnd::new_game() {
     auto voyage = std::make_unique<Voyage>(install_, names_, german_);
     try {
         voyage->begin_mission("M01a", &mixer_);
-        use_volumes(*voyage);
     } catch (const std::exception& error) {
         std::printf("no story: %s\n", error.what());
         fly({});
@@ -307,7 +307,6 @@ void FrontEnd::load_game() {
         const PlayerState player = parse_player(read_file(save_file_));
         auto voyage = std::make_unique<Voyage>(install_, names_, german_);
         voyage->load(player, &mixer_);
-        use_volumes(*voyage);
         start(std::move(voyage));
     } catch (const std::exception& error) {
         std::printf("cannot load %s: %s\n", save_file_.c_str(), error.what());
@@ -324,6 +323,8 @@ void FrontEnd::start(std::unique_ptr<Voyage> voyage) {
     });
     voyage_ = std::move(voyage);
     voyage_->show_films(true);
+    voyage_->hear_with(&mixer_);
+    use_volumes(*voyage_);
     use_controls();
     flight_sound_ = std::make_unique<FlightSound>(install_, mixer_);
     ++generation_;  // the pictures of an earlier flight are gone
@@ -365,6 +366,7 @@ void FrontEnd::options_changed() {
     use_controls();
     changed_ = true;
     mixer_.set_volume(music_voice_, static_cast<float>(settings_.music_volume) / 100.0f);
+    if (voyage_) use_volumes(*voyage_);
     sound(rollover_);
 }
 

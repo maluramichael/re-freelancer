@@ -27,6 +27,12 @@ std::string base_file(const Install& install, const std::string& base) {
     throw std::runtime_error("unknown base: " + base);
 }
 
+// "music = <name>, oneshot"
+bool plays_once(const IniSection& section, const char* key) {
+    const IniEntry* entry = find_entry(section, key);
+    return entry && entry->values.size() > 1 && same_name(entry->values[1].text, "oneshot");
+}
+
 // "scene = all, ambient, Scripts\...thn": only the ambient ones are taken, the traffic scenes are not shown yet.
 void take_scene(Room& room, const IniEntry& entry) {
     if (entry.values.size() >= 3 && same_name(entry.values[1].text, "ambient"))
@@ -43,6 +49,8 @@ void take_section(Room& room, const IniSection& section) {
     } else if (same_name(section.name, "Room_Sound")) {
         room.music = text_value(section, "music");
         room.ambience = text_value(section, "ambient");
+        room.music_once = plays_once(section, "music");
+        room.ambience_once = plays_once(section, "ambient");
     } else if (same_name(section.name, "Camera")) {
         room.camera = text_value(section, "name");
     } else if (same_name(section.name, "Hotspot")) {

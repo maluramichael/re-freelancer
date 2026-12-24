@@ -10,22 +10,32 @@ namespace {
 // How much of a sound right beside the listener the far ear loses (assumed).
 constexpr float kFarEar = 0.75f;
 
+// Which of the room's two a template stands for, kRoomTracks for neither.
+int room_track(const std::string& name) {
+    if (name == "backgroundmusic") return kRoomMusic;
+    return name == "backgroundambient" ? kRoomAmbience : kRoomTracks;
+}
+
 }  // namespace
 
-SceneSound::SceneSound(const Install& install, const SceneRun& run, const Room* room, Mixer& mixer)
-    : mixer_(mixer), bank_(install) {
-    // The room keeps sounding under the scene, which only makes it quieter or louder.
-    std::map<std::string, std::string> background;
-    if (room) background = {{"backgroundmusic", room->music}, {"backgroundambient", room->ambience}};
+SceneSound::SceneSound(const Install& install, const SceneRun& run, Mixer& mixer) : mixer_(mixer), bank_(install) {
     for (const SceneEntity& entity : run.script().entities) {
         if (entity.kind != SceneEntityKind::Sound || entity.reference) continue;
-        const auto own = background.find(lower(entity.template_name));
-        if (own == background.end()) {
+        const int track = room_track(lower(entity.template_name));
+        if (track == kRoomTracks)
             bank_.clip(entity.template_name);
-            continue;
-        }
-        if (!own->second.empty()) start({nullptr, &entity}, own->second);
-        own->second.clear();  // one voice, however many entities name it
+        else if (!room_[track])
+            room_[track] = &entity;
+    }
+    set_room_levels(run);
+}
+
+void SceneSound::set_room_levels(const SceneRun& run) {
+    for (int i = 0; i < kRoomTracks; ++i) {
+        if (!room_[i]) continue;
+        const SceneLevel level = run.level(room_[i]->name);
+        const float both = std::min(0.0f, level.attenuation);
+        levels_[i] = {true, both - std::max(0.0f, level.pan), both + std::min(0.0f, level.pan)};
     }
 }
 
@@ -35,9 +45,8 @@ SceneSound::~SceneSound() {
 
 // Silent until set_level.
 void SceneSound::start(const SceneSounding& what, const std::string& nickname) {
-    const bool loops = !what.event || what.event->loops;
-    const double from = what.event ? number_in(&what.event->props, "start_time", 0) / 1000.0 : 0;
-    voices_.push_back({what, nickname, mixer_.play(bank_.clip(nickname), 0, loops, from)});
+    const double from = number_in(&what.event->props, "start_time", 0) / 1000.0;
+    voices_.push_back({what, nickname, mixer_.play(bank_.clip(nickname), 0, what.event->loops, from)});
 }
 
 void SceneSound::set_level(const Voice& voice, const SceneRun& run, float sound, float music) {
@@ -67,18 +76,18 @@ void SceneSound::update(const SceneRun& run, float sound, float music) {
     const std::vector<SceneSounding>& now = run.sounds();
     for (size_t i = voices_.size(); i-- > 0;) {
         const SceneEvent* event = voices_[i].what.event;
-        if (!event || std::any_of(now.begin(), now.end(), [&](const SceneSounding& s) { return s.event == event; }))
-            continue;
+        if (std::any_of(now.begin(), now.end(), [&](const SceneSounding& s) { return s.event == event; })) continue;
         mixer_.stop(voices_[i].number);
         voices_.erase(voices_.begin() + static_cast<std::ptrdiff_t>(i));
     }
     for (const SceneSounding& what : now) {
         const std::string name = lower(what.entity->template_name);
-        if (name == "backgroundmusic" || name == "backgroundambient") continue;
+        if (room_track(name) != kRoomTracks) continue;
         if (std::none_of(voices_.begin(), voices_.end(), [&](const Voice& v) { return v.what.event == what.event; }))
             start(what, name);
     }
     for (const Voice& voice : voices_) set_level(voice, run, sound, music);
+    set_room_levels(run);
 }
 
 }  // namespace fl

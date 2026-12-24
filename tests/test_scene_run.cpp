@@ -10,6 +10,7 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/install.h"
+#include "data/stage.h"
 #include "data/people.h"
 #include "data/texts.h"
 #include "game/scene_run.h"
@@ -307,6 +308,53 @@ RE_TEST(scene_run_tells_what_sounds_and_how_loud) {
     check(names() == "Wind Line " && run.sounds()[1].event != first, "started again, once: " + names());
     run_to(run, 5);
     check(run.over() && run.sounds().empty(), "the end of the scene ends every sound: " + names());
+}
+
+// A made-up script: a lamp of the set that it only refers to, one of its own on a marker's way, one as the goal.
+RE_TEST(scene_run_switches_and_changes_lights) {
+    const std::string source =
+        "duration = 8\n"
+        "entities = { { entity_name = \"Room\", type = SCENE, ambient = { 51, 0, 0 } },\n"
+        "  { entity_name = \"SetLamp\", type = LIGHT, flags = REFERENCE, lightprops = { on = \"Y\" } },\n"
+        "  { entity_name = \"Spot\", type = LIGHT, lt_grp = 3, spatialprops = { pos = { 0, 2, 0 } },\n"
+        "    lightprops = { on = \"N\", type = L_SPOT, direction = { 0, -1, 0 }, diffuse = { 1, 1, 1 },\n"
+        "      range = 9, cutoff = 90, theta = 60, atten = { 1, 0, 0 } } },\n"
+        "  { entity_name = \"Goal\", type = LIGHT, flags = REFERENCE, lightprops = { on = 0, diffuse = { 0, 1, 0 } } } "
+        "}\n"
+        "events = { { 1, START_LIGHT_PROP_ANIM, { \"Spot\" }, { duration = 0, lightprops = { on = \"Y\" } } },\n"
+        "  { 2, START_LIGHT_PROP_ANIM, { \"Spot\" }, { duration = 2, lightprops = { diffuse = { 0, 0, 1 }, range = 5 } "
+        "} },\n"
+        "  { 5, START_LIGHT_PROP_ANIM, { \"SetLamp\", \"Goal\" }, { duration = 2, lightprops = { diffuse = { 1, 1, 1 "
+        "}, on = \"N\" } } } }\n";
+    fl::Lighting set;
+    set.ambient = {0, 0, 0.1f};
+    fl::StageLight lamp;
+    lamp.name = "setlamp";
+    lamp.color = {1, 0, 0};
+    lamp.position = {0, 2, 0};
+    lamp.range = 9;
+    set.lights.push_back(lamp);
+    const std::map<std::string, fl::Motion> none;
+    fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), none, {}, {},
+                     set);
+    const auto at = [&run](int group, fl::Vec3 point = {}) {
+        return fl::light_at(run.lighting(), point, {0, 1, 0}, group);
+    };
+    check(near_to(at(3), {0.2f, 0, 0.1f}), "the ambient of set and scene, the spot off: " + text(at(3)));
+    check(run.lighting().lights.size() == 3, "the set's lamp is not added again");
+    check(near_to(at(0), {1, 0, 0.1f}), "the set's lamp lights group 0: " + text(at(0)));
+    run_to(run, 1);
+    check(near_to(at(3), {1, 1, 1}), "on: " + text(at(3)));
+    check(near_to(at(0), {1, 0, 0.1f}), "and only for its group: " + text(at(0)));
+    check(near_to(at(3, {3, 0, 0}), {0.2f, 0, 0.1f}), "outside its cone: " + text(at(3, {3, 0, 0})));
+    run_to(run, 3);
+    check(near_to(at(3), {0.7f, 0.5f, 1}), "half way to blue: " + text(at(3)));
+    check(std::fabs(run.lighting().lights[1].range - 7) < 0.01f, "half way in range");
+    run_to(run, 6);
+    check(run.lighting().lights[0].on && near_to(run.lighting().lights[0].color, {0.5f, 0.5f, 0}),
+          "half way to the second light: " + text(run.lighting().lights[0].color));
+    run_to(run, 7);
+    check(!run.lighting().lights[0].on, "off when the way is done");
 }
 
 namespace {

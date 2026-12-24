@@ -116,8 +116,8 @@ Mat4 on_path(const std::vector<ScenePathPoint>& path, float share) {
 }  // namespace
 
 SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& motions,
-                   const std::map<std::string, Mat4>& markers, Finder finder)
-    : script_(std::move(script)), motions_(motions), finder_(std::move(finder)) {
+                   const std::map<std::string, Mat4>& markers, Finder finder, const Lighting& set)
+    : script_(std::move(script)), motions_(motions), finder_(std::move(finder)), lighting_(set) {
     for (const auto& marker : markers) {
         Thing thing;
         thing.camera.world = marker.second;
@@ -130,10 +130,27 @@ SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& moti
         thing.camera = entity.camera;
         thing.floor = entity.floor;
         thing.level = entity.level;
+        add_lamp(thing);
         index_[lower(entity.name)] = static_cast<int>(things_.size());
         things_.push_back(thing);
     }
     update();
+}
+
+// A light the script only refers to is the set's of that name; any other is added to them.
+void SceneRun::add_lamp(Thing& thing) {
+    const SceneEntity& entity = *thing.entity;
+    if (entity.kind == SceneEntityKind::Scene) lighting_.ambient = lighting_.ambient + entity.light.ambient;
+    if (entity.kind != SceneEntityKind::Light) return;
+    const auto named = std::find_if(lighting_.lights.begin(), lighting_.lights.end(),
+                                    [&](const StageLight& light) { return same_name(light.name, entity.name); });
+    if (entity.reference && named != lighting_.lights.end()) {
+        thing.lamp = static_cast<int>(named - lighting_.lights.begin());
+        return;
+    }
+    thing.lamp = static_cast<int>(lighting_.lights.size());
+    thing.carries = true;
+    lighting_.lights.push_back(entity.light);
 }
 
 void SceneRun::anchor(const Mat4& world) {
@@ -194,6 +211,12 @@ void SceneRun::update() {
     // The height of a person is that of the floor; what a marker says about it does not count.
     for (Thing& thing : things_)
         if (thing.entity && thing.entity->kind == SceneEntityKind::Person) thing.camera.world.m[1][3] = thing.floor;
+    for (const Thing& thing : things_) {
+        if (!thing.carries) continue;
+        StageLight& light = lighting_.lights[static_cast<size_t>(thing.lamp)];
+        light.turn = thing.camera.world;
+        light.position = place_of(thing.camera.world);
+    }
 }
 
 void SceneRun::begin(const SceneEvent& event) {
@@ -204,7 +227,7 @@ void SceneRun::begin(const SceneEvent& event) {
     if (event.kind != SceneEventKind::Move && event.kind != SceneEventKind::Attach &&
         event.kind != SceneEventKind::Path && event.kind != SceneEventKind::Connect &&
         event.kind != SceneEventKind::Lens && event.kind != SceneEventKind::Floor &&
-        event.kind != SceneEventKind::AudioChange)
+        event.kind != SceneEventKind::AudioChange && event.kind != SceneEventKind::LightChange)
         return;
     Running run;
     run.event = &event;
@@ -234,6 +257,7 @@ void SceneRun::begin(const SceneEvent& event) {
     const ScriptValue* audio = event.props.find("audioprops");
     run.from = thing.level;
     run.to = {number_in(audio, "attenuation", run.from.attenuation), number_in(audio, "pan", run.from.pan)};
+    if (thing.lamp >= 0) run.lit = lighting_.lights[static_cast<size_t>(thing.lamp)];
     running_.push_back(std::move(run));
 }
 
@@ -376,6 +400,9 @@ void SceneRun::apply(Running& run) {
                 thing.level.attenuation = run.from.attenuation + (run.to.attenuation - run.from.attenuation) * share;
             if (run.to.pan != run.from.pan) thing.level.pan = run.from.pan + (run.to.pan - run.from.pan) * share;
             break;
+        case SceneEventKind::LightChange:
+            change_light(run, share);
+            break;
         case SceneEventKind::Lens:
             thing.camera.half_width_degrees += (run.lens.half_width_degrees - thing.camera.half_width_degrees) * left;
             thing.camera.near_plane += (run.lens.near_plane - thing.camera.near_plane) * left;
@@ -385,6 +412,34 @@ void SceneRun::apply(Running& run) {
             break;
     }
     run.before = share;
+}
+
+// What the event names goes from what it was at the start to what the event says, or, with a second light, to what
+// that one is now. Switching on or off happens when the way is done. thorn.dll 0x06f45890.
+void SceneRun::change_light(const Running& run, float share) {
+    const int lamp = things_[static_cast<size_t>(run.who)].lamp;
+    const ScriptValue* named = run.event->props.find("lightprops");
+    if (lamp < 0 || !named) return;
+    StageLight to = run.lit;
+    const int other = run.whom >= 0 ? things_[static_cast<size_t>(run.whom)].lamp : -1;
+    if (other >= 0)
+        to = lighting_.lights[static_cast<size_t>(other)];
+    else
+        take_light(to, named);
+    StageLight& light = lighting_.lights[static_cast<size_t>(lamp)];
+    const StageLight& from = run.lit;
+    const auto mix = [share](auto a, auto b) { return a + (b - a) * share; };
+    for (const ScriptValue& value : named->items) {
+        const std::string key = lower(value.key);
+        if (key == "diffuse") light.color = mix(from.color, to.color);
+        if (key == "ambient") light.ambient = mix(from.ambient, to.ambient);
+        if (key == "direction") light.direction = mix(from.direction, to.direction);
+        if (key == "atten") light.attenuation = mix(from.attenuation, to.attenuation);
+        if (key == "range") light.range = mix(from.range, to.range);
+        if (key == "theta") light.theta = mix(from.theta, to.theta);
+        if (key == "cutoff") light.phi = mix(from.phi, to.phi);
+        if (key == "on" && share >= 1) light.on = to.on;
+    }
 }
 
 void SceneRun::move(Running& run, float share, float left) {

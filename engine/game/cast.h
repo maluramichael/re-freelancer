@@ -22,7 +22,7 @@ public:
     Cast(const Install& install, const Stage& stage, const std::vector<Person>& people);
 
     // Appends them as they are at `seconds`; the scene points into this cast. Those a film sends away stay out.
-    void add(Scene& scene, double seconds, const SceneView* film = nullptr);
+    void add(Scene& scene, double seconds, const Lighting& lighting, const SceneView* film = nullptr);
     size_t size() const { return actors_.size(); }
 
 private:
@@ -34,11 +34,9 @@ private:
         double length = 0;                                 // of the script, then it starts over
     };
     std::vector<Layer> begun(const Actor& actor, double seconds) const;  // the motions running by then
-    void light(const Stage& stage, const Actor& actor);
 
     std::vector<Actor> actors_;
     std::map<std::string, Motion> motions_;
-    std::vector<Vec3> shades_;  // per actor: the light at their place
 };
 
 }  // namespace fl

@@ -22,6 +22,7 @@ enum class SceneEventKind {
     Motion,
     Reach,
     Floor,
+    LightChange,
     Other
 };
 
@@ -44,6 +45,11 @@ struct SceneEntity {
     StageCamera camera;  // where the entity is at the start; the rest only counts for a camera
     float floor = 0;     // of a person: the height they stand on
     bool hidden = false;
+    int group = 0;  // "lt_grp": lit by the lights of the same one
+    // Of a light, without its place; of the scene, only its ambient counts.
+    StageLight light;
+    // Names what is there already: the light of the set, or a sound that is never heard.
+    bool reference = false;
     // Stands for the object the mission hangs the script on: it is wherever that one is.
     bool anchor = false;
     // A monitor whose cuts are for slow computers: the same scene from cameras that stand still.
@@ -52,7 +58,6 @@ struct SceneEntity {
     // Of a sound; the template is its nickname.
     SceneLevel level;
     bool spatial = false;            // heard from where it is, full up to `near_by`, no quieter beyond `far_off`
-    bool reference = false;          // only named, never heard
     float near_by = 0, far_off = 0;  // metres
 };
 

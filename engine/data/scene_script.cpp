@@ -27,6 +27,7 @@ constexpr Constant<SceneEntityKind> kEntityKinds[] = {
 constexpr Constant<SceneEventKind> kEventKinds[] = {
     {"SET_CAMERA", 2, SceneEventKind::Camera},
     {"START_SOUND", 3, SceneEventKind::Sound},
+    {"START_LIGHT_PROP_ANIM", 4, SceneEventKind::LightChange},
     {"START_CAMERA_PROP_ANIM", 5, SceneEventKind::Lens},
     {"START_PATH_ANIMATION", 6, SceneEventKind::Path},
     {"START_SPATIAL_PROP_ANIM", 7, SceneEventKind::Move},
@@ -89,6 +90,15 @@ SceneEntity read_entity(const ScriptValue& value) {
     const ScriptValue* user = value.find("userprops");
     entity.anchor = user && user->find("main_object");
     entity.path = read_path(text_in(value.find("pathprops"), "path_data"));
+    entity.group = static_cast<int>(number_in(&value, "lt_grp", 0));
+    if (entity.kind == SceneEntityKind::Light) {
+        entity.reference = has_flag(value, "REFERENCE", 1);
+        entity.light.name = entity.name;
+        entity.light.group = entity.group;
+        take_light(entity.light, value.find("lightprops"));
+    }
+    if (entity.kind == SceneEntityKind::Scene)
+        entity.light.ambient = vector_in(&value, "ambient", {}) * (1.0f / 255.0f);
     if (entity.kind == SceneEntityKind::Sound) {
         const ScriptValue* audio = value.find("audioprops");
         entity.level = {number_in(audio, "attenuation", 0), number_in(audio, "pan", 0)};

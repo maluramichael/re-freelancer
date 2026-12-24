@@ -1,4 +1,5 @@
 // One room of a base as a picture: the set and its props with the light baked into the vertices, seen by its camera.
+// A film brings lights of its own and switches them; what they reach is baked again.
 #pragma once
 #include <map>
 #include <memory>
@@ -8,6 +9,7 @@
 #include "data/scenery.h"
 #include "data/stage.h"
 #include "game/cast.h"
+#include "game/lit_draw.h"
 #include "game/scene_view.h"
 #include "render/scene.h"
 
@@ -32,12 +34,12 @@ private:
         Mat4 world;
         size_t first = 0;
     };
-    void bake();
 
     Stage stage_;
     std::map<std::string, std::unique_ptr<Asset>> assets_;  // by template name
-    std::vector<std::vector<Vertex>> lit_;                  // per draw
-    Scene built_;
+    std::vector<LitDraw> lit_;                              // per draw
+    std::vector<int> groups_;                               // per draw: its "lt_grp"
+    Scene built_;                                           // unlit
     std::vector<Mover> movers_;
     std::unique_ptr<Cast> cast_;
 };

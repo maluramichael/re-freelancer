@@ -142,7 +142,9 @@ A mission scene that plays by itself runs as a film (`Story::film`): the story s
 
 `SceneRun` also keeps which sounds are heard and how loud each one is, by the clock of the scene; `SceneSound` only copies that into the mixer once a tick. So a sound that is missing or does not play never holds a scene up, and skipping stops all voices at once by destroying the `SceneSound`. The music and the ambience of the room are heard only while a scene plays that names them; a room without a scene is still silent.
 
-Not there yet: light changes and the scene's own lights (a scene in a room without any other light is passed over), looks (`START_IK`), effects and fades.
+The light of a film is the set's plus the scene's own lights, as `SceneRun::lighting()` has them now: the script switches and animates both. `RoomView` keeps one `LitDraw` per draw of the set, which bakes the lights of its `lt_grp` into the vertices and does the work again only when that light changed; the props of a scene are lit the same way, the people per vertex in `Puppet::draw`.
+
+Not there yet: looks (`START_IK`), effects and fades.
 
 ## Choices
 

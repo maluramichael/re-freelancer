@@ -7,18 +7,6 @@
 #include "render/model_scene.h"
 
 namespace fl {
-namespace {
-
-constexpr float kChest = 1.3f;  // metres above the floor, where the light on a person is measured
-
-// The colour with that light on it, its alpha as it was.
-std::uint32_t shaded(std::uint32_t color, std::uint32_t light) {
-    std::uint32_t out = color & 0xFF000000u;
-    for (const int shift : {0, 8, 16}) out |= (color >> shift & 255u) * (light >> shift & 255u) / 255u << shift;
-    return out;
-}
-
-}  // namespace
 
 SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, std::set<std::string> taken)
     : stage_(stage), taken_(std::move(taken)) {
@@ -50,7 +38,8 @@ SceneView::SceneView(const Install& install, const Stage& stage, const std::stri
     for (const std::string& file : motion_files(install)) add_motions(Utf::parse(read_file(file)), wanted, motions_);
     run_ = std::make_unique<SceneRun>(
         std::move(script), motions_, stage.markers,
-        [this](const std::string& entity, const std::string& part, Mat4& out) { return find(entity, part, out); });
+        [this](const std::string& entity, const std::string& part, Mat4& out) { return find(entity, part, out); },
+        stage_);
 }
 
 void SceneView::pose(Actor& actor, const std::string& name) {
@@ -77,25 +66,26 @@ bool SceneView::find(const std::string& entity, const std::string& part, Mat4& o
 }
 
 // What reaches a point from the side of the camera.
-std::uint32_t SceneView::light(Vec3 point) const {
-    return argb(light_at(stage_, point, normalize(transform_point(run_->lens().world, {}) - point)));
+int SceneView::group_of(const std::string& name) const {
+    const SceneEntity* entity = run_->script().entity(name);
+    return entity ? entity->group : 0;
 }
 
 void SceneView::add(Scene& scene) {
     for (auto& entry : puppets_) {
         pose(entry.second, entry.first);
         const Mat4 place = run_->world(entry.first);
-        entry.second.puppet->draw(scene, place, light(transform_point(place, {0, kChest, 0})));
+        entry.second.puppet->draw(scene, place, run_->lighting(), group_of(entry.first));
     }
     for (const auto& entry : models_) {
         const Mat4 place = run_->world(entry.first);
         const size_t first = scene.draws.size();
         add_model(scene, entry.second->model, entry.second->materials, place);
-        const std::uint32_t shade = light(transform_point(place, {}));
-        for (size_t i = first; i < scene.draws.size(); ++i) {
-            scene.draws[i].color = shaded(scene.draws[i].color, shade);
-            scene.draws[i].prelit = true;
-        }
+        std::vector<LitDraw>& lit = lit_[entry.first];
+        lit.resize(scene.draws.size() - first);
+        const int group = group_of(entry.first);
+        for (size_t i = first; i < scene.draws.size(); ++i)
+            lit[i - first].light(scene.draws[i], run_->lighting(), group);
     }
 }
 

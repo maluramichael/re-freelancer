@@ -110,11 +110,7 @@ bool Story::start_film(size_t at, const std::string& part) {
         }
         const std::string path = resolve(install_.data_dir, plain_path(script));
         if (script.empty() || path.empty()) return false;
-        // ponytail: some rooms of the films have no light but the scene's own, which is not read yet; all would be
-        // black
-        const Stage& stage = voyage_.visit()->stage();
-        if (stage.lights.empty() && length(stage.ambient) <= 0) return false;
-        film_ = std::make_unique<SceneView>(install_, stage, path, std::move(taken));
+        film_ = std::make_unique<SceneView>(install_, voyage_.visit()->stage(), path, std::move(taken));
     } catch (const std::exception& error) {
         std::printf("scene %s: %s\n", script.c_str(), error.what());
         return false;

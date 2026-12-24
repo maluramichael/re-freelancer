@@ -13,8 +13,6 @@
 namespace fl {
 namespace {
 
-constexpr float kChest = 1.3f;  // metres above the floor, where the light on a figure is measured
-
 // When which motion begins: the START_MOTION events of the script.
 std::vector<std::pair<double, std::string>> read_cues(const std::string& path, double& length) {
     std::vector<std::pair<double, std::string>> cues;
@@ -53,14 +51,6 @@ Cast::Cast(const Install& install, const Stage& stage, const std::vector<Person>
     }
     if (actors_.empty()) return;
     for (const std::string& path : motion_files(install)) add_motions(Utf::parse(read_file(path)), wanted, motions_);
-    for (const Actor& actor : actors_) light(stage, actor);
-}
-
-// One shade for the whole figure: the light in front of its chest.
-void Cast::light(const Stage& stage, const Actor& actor) {
-    const Vec3 point = transform_point(actor.place, {0, kChest, 0});
-    const Vec3 towards = normalize(transform_point(stage.camera.world, {}) - point);
-    shades_.push_back(light_at(stage, point, towards));
 }
 
 std::vector<Layer> Cast::begun(const Actor& actor, double seconds) const {
@@ -74,12 +64,12 @@ std::vector<Layer> Cast::begun(const Actor& actor, double seconds) const {
     return layers;
 }
 
-void Cast::add(Scene& scene, double seconds, const SceneView* film) {
+void Cast::add(Scene& scene, double seconds, const Lighting& lighting, const SceneView* film) {
     for (size_t i = 0; i < actors_.size(); ++i) {
         const Actor& actor = actors_[i];
         if (film && film->takes(actor.marker)) continue;
         actor.puppet->pose(begun(actor, seconds), false);
-        actor.puppet->draw(scene, actor.place, argb(shades_[i]));
+        actor.puppet->draw(scene, actor.place, lighting, 0);
     }
 }
 

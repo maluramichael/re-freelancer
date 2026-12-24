@@ -53,22 +53,27 @@ bool Puppet::find(const std::string& name, Mat4& out) const {
     return false;
 }
 
-void Puppet::draw(Scene& scene, const Mat4& place, std::uint32_t shade) {
+void Puppet::draw(Scene& scene, const Mat4& place, const Lighting& lighting, int group) {
     for (const auto& part : parts_) {
         if (!part->there) continue;
         skin(part->figure, part->bones, part->posed);
-        for (Vertex& vertex : part->posed) vertex.color = shade;
-        for (const FigureGroup& group : part->figure.groups) {
-            if (group.indices.empty()) continue;
+        const Mat4 world = place * part->place;
+        for (Vertex& vertex : part->posed) {
+            const Vec3 point = transform_point(world, vertex.position);
+            const Vec3 normal = normalize(transform_direction(world, vertex.normal));
+            vertex.color = argb(light_at(lighting, point, normal, group));
+        }
+        for (const FigureGroup& faces : part->figure.groups) {
+            if (faces.indices.empty()) continue;
             Draw draw;
             draw.vertices = part->posed.data();
             draw.vertex_count = part->posed.size();
-            draw.indices = group.indices.data();
-            draw.index_count = group.indices.size();
-            draw.world = place * part->place;
+            draw.indices = faces.indices.data();
+            draw.index_count = faces.indices.size();
+            draw.world = world;
             draw.two_sided = true;
             draw.prelit = true;
-            if (const Material* material = part->materials.material(group.material)) {
+            if (const Material* material = part->materials.material(faces.material)) {
                 draw.texture = part->materials.texture(material->texture);
                 draw.color = material->color;
             }

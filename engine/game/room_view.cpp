@@ -10,16 +10,6 @@ namespace {
 
 constexpr float kDegrees = 3.14159265f / 180.0f;
 
-Vec3 rgb(std::uint32_t colour) {
-    return Vec3{static_cast<float>(colour >> 16 & 255u), static_cast<float>(colour >> 8 & 255u),
-                static_cast<float>(colour & 255u)} *
-           (1.0f / 255.0f);
-}
-
-Vec3 times(Vec3 a, Vec3 b) {
-    return {a.x * b.x, a.y * b.y, a.z * b.z};
-}
-
 }  // namespace
 
 RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people)
@@ -38,28 +28,10 @@ RoomView::RoomView(const Install& install, const Room& room, const std::vector<P
         if (motion != asset->model.motions.end() && motion->second.length > 0)
             movers_.push_back({asset.get(), &motion->second, model.world, built_.draws.size()});
         add_model(built_, asset->model, asset->materials, model.world);
+        groups_.resize(built_.draws.size(), model.group);
     }
-    bake();
-    cast_ = std::make_unique<Cast>(install, stage_, people);
-}
-
-// Light is worked out once: each vertex gets its colour times what reaches it.
-// ponytail: a part that moves keeps the light of its place at rest.
-void RoomView::bake() {
     lit_.resize(built_.draws.size());
-    for (size_t i = 0; i < built_.draws.size(); ++i) {
-        Draw& draw = built_.draws[i];
-        lit_[i].assign(draw.vertices, draw.vertices + draw.vertex_count);
-        const Vec3 base = rgb(draw.color);
-        for (Vertex& vertex : lit_[i]) {
-            const Vec3 point = transform_point(draw.world, vertex.position);
-            const Vec3 normal = normalize(transform_direction(draw.world, vertex.normal));
-            vertex.color = argb(times(times(rgb(vertex.color), base), light_at(stage_, point, normal)));
-        }
-        draw.vertices = lit_[i].data();
-        draw.color = 0xFFFFFFFFu;
-        draw.prelit = true;
-    }
+    cast_ = std::make_unique<Cast>(install, stage_, people);
 }
 
 Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
@@ -80,7 +52,16 @@ Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
     scene.view = inverse_rigid(camera.world);
     scene.projection = perspective(half_height * 2, aspect, camera.near_plane, camera.far_plane);
     scene.fog = {argb(stage_.fog.color), stage_.fog.from, stage_.fog.to, 0};
-    cast_->add(scene, seconds, film);
+    const Lighting& lighting = film ? film->run().lighting() : stage_;
+    for (size_t i = 0; i < lit_.size(); ++i) {
+        Draw& draw = scene.draws[i];
+        // ponytail: a part that moves keeps the light of its place at rest
+        const Mat4 now = draw.world;
+        draw.world = built_.draws[i].world;
+        lit_[i].light(draw, lighting, groups_[i]);
+        draw.world = now;
+    }
+    cast_->add(scene, seconds, lighting, film);
     if (film) film->add(scene);
     return scene;
 }

@@ -44,6 +44,34 @@ Mat4 placed(const ScriptValue* spatial) {
     return out;
 }
 
+bool operator==(const StageLight& a, const StageLight& b) {
+    const auto same = [](Vec3 x, Vec3 y) { return x.x == y.x && x.y == y.y && x.z == y.z; };
+    bool turned = true;
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j) turned = turned && a.turn.m[i][j] == b.turn.m[i][j];
+    return turned && same(a.color, b.color) && same(a.ambient, b.ambient) && same(a.position, b.position) &&
+           same(a.direction, b.direction) && same(a.attenuation, b.attenuation) && a.range == b.range &&
+           a.theta == b.theta && a.phi == b.phi && a.group == b.group && a.directional == b.directional &&
+           a.spot == b.spot && a.on == b.on && a.name == b.name;
+}
+
+void take_light(StageLight& light, const ScriptValue* props) {
+    if (!props) return;
+    if (const ScriptValue* on = props->find("on"))  // "Y" or "N", in other scripts 1 or 0
+        light.on = on->text.empty() ? on->number != 0 : same_name(on->text, "Y");
+    if (const ScriptValue* type = props->find("type")) {
+        light.directional = is_kind(type, "L_DIRECT", 3);
+        light.spot = is_kind(type, "L_SPOT", 2);
+    }
+    light.color = vector_in(props, "diffuse", light.color);
+    light.ambient = vector_in(props, "ambient", light.ambient);
+    light.direction = vector_in(props, "direction", light.direction);
+    light.attenuation = vector_in(props, "atten", light.attenuation);
+    light.range = number_in(props, "range", light.range);
+    light.theta = number_in(props, "theta", light.theta);
+    light.phi = number_in(props, "cutoff", light.phi);
+}
+
 void take_lens(StageCamera& camera, const ScriptValue* props) {
     camera.half_width_degrees = number_in(props, "fovh", camera.half_width_degrees);
     camera.aspect = number_in(props, "hvaspect", camera.aspect);

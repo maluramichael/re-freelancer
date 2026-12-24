@@ -15,17 +15,7 @@ struct StageModel {
     std::string name;   // of the entity
     std::string petal;  // template name, lower case
     Mat4 world;
-};
-
-struct StageLight {
-    std::string name;
-    Vec3 color;  // 0..1
-    Vec3 position;
-    Vec3 direction{0, 0, 1};  // where a directional light shines to
-    Vec3 attenuation{1, 0, 0};
-    float range = 0;
-    bool directional = false;
-    bool on = true;
+    int group = 0;  // "lt_grp"
 };
 
 struct StageFog {
@@ -33,20 +23,18 @@ struct StageFog {
     float from = 0, to = 0;  // none if to <= from
 };
 
-struct Stage {
+struct Stage : Lighting {
     std::vector<StageModel> models;
-    std::vector<StageLight> lights;
     StageCamera camera;
     StageFog fog;
-    Vec3 ambient;                         // 0..1
     std::map<std::string, Mat4> markers;  // places by lower-case name
 };
 
 // Throws std::runtime_error if a script is missing or damaged.
 Stage load_stage(const Install& install, const Room& room);
 
-// The light that reaches a point of a surface, each channel 0..1.
-Vec3 light_at(const Stage& stage, Vec3 point, Vec3 normal);
+// The light that reaches a point of a surface of that light group, each channel 0..1.
+Vec3 light_at(const Lighting& lighting, Vec3 point, Vec3 normal, int group = 0);
 
 // 0..1 for each part, as the renderers take it.
 std::uint32_t argb(Vec3 colour);

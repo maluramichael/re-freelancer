@@ -22,10 +22,10 @@ public:
     // Where a hardpoint or a bone of an entity is, in the entity's own space. false if it has none of that name.
     using Finder = std::function<bool(const std::string& entity, const std::string& part, Mat4& out)>;
 
-    // `markers`: the places of the set, by lower-case name, for what the script does not hold itself. The motions, by
-    // lower-case name, must outlive the run; one that is missing is not made.
+    // `markers` and `set`: the places of the set, by lower-case name, and its lights, for what the script does not
+    // hold itself. The motions, by lower-case name, must outlive the run; one that is missing is not made.
     SceneRun(SceneScript script, const std::map<std::string, Motion>& motions,
-             const std::map<std::string, Mat4>& markers = {}, Finder finder = {});
+             const std::map<std::string, Mat4>& markers = {}, Finder finder = {}, const Lighting& set = {});
     ~SceneRun() = default;
     SceneRun(const SceneRun&) = delete;
     SceneRun(SceneRun&&) = delete;
@@ -49,6 +49,8 @@ public:
     // What sounds now, whether anybody plays it or not: the scene never waits for its sound.
     const std::vector<SceneSounding>& sounds() const { return sounding_; }
     SceneLevel level(const std::string& name) const;
+    // The lights of the set and those the script brings, as they are now.
+    const Lighting& lighting() const { return lighting_; }
 
 private:
     struct Thing {
@@ -57,6 +59,8 @@ private:
         float floor = 0;
         std::vector<Layer> layers;
         SceneLevel level;
+        int lamp = -1;          // of a light: which one in lighting_
+        bool carries = false;   // the lamp is the script's own and goes where the entity goes
     };
     struct CurvePoint {
         float at, value, in, out;  // the share of the duration, the value and its slopes
@@ -73,6 +77,7 @@ private:
         StageCamera lens;
         float floor = 0;
         SceneLevel from, to;
+        StageLight lit;  // the light at the start
     };
     struct Playing {
         int who = -1;
@@ -84,6 +89,8 @@ private:
     };
 
     int index_of(const std::string& name) const;  // -1 for none
+    void add_lamp(Thing& thing);
+    void change_light(const Running& run, float share);
     Mat4 target(const Running& run) const;
     void begin(const SceneEvent& event);
     void begin_sound(const SceneEvent& event, int who);
@@ -102,6 +109,7 @@ private:
     const std::map<std::string, Motion>& motions_;
     Finder finder_;
     std::vector<Thing> things_;
+    Lighting lighting_;
     std::map<std::string, int> index_;  // lower-case name to things_
     std::vector<Running> running_;
     std::vector<Playing> playing_;

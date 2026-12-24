@@ -1,6 +1,7 @@
 #include "data/stage.h"
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 #include "core/files.h"
@@ -10,23 +11,15 @@
 namespace fl {
 namespace {
 
-// Values a script does not give stay as they are: animations only name what they change.
-void take_light(StageLight& light, const ScriptValue* props) {
-    const std::string on = text_in(props, "on");
-    if (!on.empty()) light.on = same_name(on, "Y");
-    const ScriptValue* type = props ? props->find("type") : nullptr;
-    if (type) light.directional = is_kind(type, "L_DIRECT", 3);
-    light.color = vector_in(props, "diffuse", light.color);
-    light.attenuation = vector_in(props, "atten", light.attenuation);
-    light.range = number_in(props, "range", light.range);
-}
+constexpr float kHalfDegree = 3.14159265f / 360.0f;  // radians in half a degree
 
 void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
     const ScriptValue* type = entity.find("type");
     const std::string name = text_in(&entity, "entity_name");
     const ScriptValue* spatial = entity.find("spatialprops");
+    const int group = static_cast<int>(number_in(&entity, "lt_grp", 0));
     if (is_kind(type, "COMPOUND", 1)) {
-        stage.models.push_back({name, lower(text_in(&entity, "template_name")), placed(spatial)});
+        stage.models.push_back({name, lower(text_in(&entity, "template_name")), placed(spatial), group});
     } else if (is_kind(type, "MARKER", 7)) {
         stage.markers[lower(name)] = placed(spatial);
     } else if (is_kind(type, "SCENE", 9)) {
@@ -36,13 +29,12 @@ void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
         stage.camera.world = placed(spatial);
         take_lens(stage.camera, entity.find("cameraprops"));
     } else if (is_kind(type, "LIGHT", 5)) {
-        const ScriptValue* props = entity.find("lightprops");
-        const Mat4 world = placed(spatial);
         StageLight light;
         light.name = name;
-        light.position = transform_point(world, {});
-        light.direction = transform_direction(world, vector_in(props, "direction", {0, 0, 1}));
-        take_light(light, props);
+        light.turn = placed(spatial);
+        light.position = transform_point(light.turn, {});
+        light.group = group;
+        take_light(light, entity.find("lightprops"));
         stage.lights.push_back(light);
     }
 }
@@ -78,6 +70,13 @@ void take_script(Stage& stage, const Install& install, const Room& room, const s
     }
 }
 
+// The share of a spot's light at an angle whose cosine to its axis is `along`: D3D's cone with a falloff of 1.
+float in_cone(const StageLight& light, float along) {
+    const float inner = std::cos(light.theta * kHalfDegree), outer = std::cos(light.phi * kHalfDegree);
+    if (along >= inner) return 1;
+    return along <= outer ? 0.0f : (along - outer) / (inner - outer);
+}
+
 }  // namespace
 
 Stage load_stage(const Install& install, const Room& room) {
@@ -87,20 +86,23 @@ Stage load_stage(const Install& install, const Room& room) {
     return stage;
 }
 
-Vec3 light_at(const Stage& stage, Vec3 point, Vec3 normal) {
-    Vec3 sum = stage.ambient;
-    for (const StageLight& light : stage.lights) {
-        if (!light.on) continue;
-        Vec3 towards = light.direction * -1.0f;
+Vec3 light_at(const Lighting& lighting, Vec3 point, Vec3 normal, int group) {
+    Vec3 sum = lighting.ambient;
+    for (const StageLight& light : lighting.lights) {
+        if (!light.on || light.group != group) continue;
+        const Vec3 aim = normalize(transform_direction(light.turn, light.direction));
+        Vec3 towards = aim * -1.0f;
         float strength = 1;
         if (!light.directional) {
-            towards = light.position - point;
-            const float distance = length(towards);
+            const Vec3 to_light = light.position - point;
+            const float distance = length(to_light);
             const Vec3 a = light.attenuation;
             const float falloff = a.x + a.y * distance + a.z * distance * distance;
             strength = distance > light.range || falloff <= 0 ? 0.0f : std::min(1.0f, 1.0f / falloff);
+            towards = normalize(to_light);
+            if (light.spot) strength *= in_cone(light, -dot(aim, towards));
         }
-        sum = sum + light.color * (strength * std::max(0.0f, dot(normal, normalize(towards))));
+        sum = sum + (light.color * std::max(0.0f, dot(normal, towards)) + light.ambient) * strength;
     }
     return {std::clamp(sum.x, 0.0f, 1.0f), std::clamp(sum.y, 0.0f, 1.0f), std::clamp(sum.z, 0.0f, 1.0f)};
 }

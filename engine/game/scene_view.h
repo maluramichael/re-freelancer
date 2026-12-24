@@ -9,6 +9,7 @@
 #include "data/install.h"
 #include "data/scenery.h"
 #include "data/stage.h"
+#include "game/lit_draw.h"
 #include "game/puppet.h"
 #include "game/scene_run.h"
 #include "render/scene.h"
@@ -36,7 +37,7 @@ private:
     };
     void pose(Actor& actor, const std::string& name);
     bool find(const std::string& entity, const std::string& part, Mat4& out);
-    std::uint32_t light(Vec3 point) const;
+    int group_of(const std::string& name) const;
 
     const Stage& stage_;
     std::set<std::string> taken_;
@@ -44,6 +45,7 @@ private:
     std::map<std::string, Actor> puppets_;                 // by the lower-case name of the entity
     std::map<std::string, std::unique_ptr<Asset>> props_;  // by template
     std::map<std::string, const Asset*> models_;           // by the lower-case name of the entity
+    std::map<std::string, std::vector<LitDraw>> lit_;      // of the models, by the same name
     std::unique_ptr<SceneRun> run_;                        // last: it asks the others for hardpoints
 };
 

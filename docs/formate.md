@@ -109,7 +109,7 @@ Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigen
 |---|---|---|
 | Szenenskripte `.thn` | setzen `duration`, `entities`, `events`. Meist übersetztes Lua 3.2 (Kopf `ESC Lua 32`, Zahlen als Text), davon nur 16 Befehle; 10 Dateien liegen als Lua-Text vor. Leser: `engine/data/script.cpp` | belegt: alle 1433 Dateien laden, 42234 Objekte |
 | Konstanten darin | `CAMERA`, `SCENE`, `LIT_DYNAMIC` usw. sind Namen ohne Wert in den Daten; addierte Schalter bleiben als `A+B` erhalten | eigene Lösung |
-| Ereignisse | `{ Zeit, Art, { Objekte }, { Werte } }`. Die Art steht als Name oder als Zahl da: 2 `SET_CAMERA`, 3 `START_SOUND`, 7 `START_SPATIAL_PROP_ANIM`, 8 `ATTACH_ENTITY`, 10 `START_MOTION`, 11 `START_IK`, 15 `START_AUDIO_PROP_ANIM`. Leser als Zeitleiste: `engine/data/scene_script.cpp`, abgespielt von `engine/game/scene_run.cpp` | Zahlen aus Werten und Zielobjekten erschlossen; 215 Skripte unter `missions` und `scripts/story`, bei jedem Kameraschnitt wird eine Kamera gefunden |
+| Ereignisse | `{ Zeit, Art, { Objekte }, { Werte } }`. Die Art steht als Name oder als Zahl da: 2 `SET_CAMERA`, 3 `START_SOUND`, 4 `START_LIGHT_PROP_ANIM`, 7 `START_SPATIAL_PROP_ANIM`, 8 `ATTACH_ENTITY`, 10 `START_MOTION`, 11 `START_IK`, 15 `START_AUDIO_PROP_ANIM`. Leser als Zeitleiste: `engine/data/scene_script.cpp`, abgespielt von `engine/game/scene_run.cpp` | Zahlen aus Werten und Zielobjekten erschlossen; 215 Skripte unter `missions` und `scripts/story`, bei jedem Kameraschnitt wird eine Kamera gefunden |
 | `START_SPATIAL_PROP_ANIM` | moves the first entity to `spatialprops`, or towards the second entity as that moves itself; `axisrot` = degrees and axis. `q_orient` is no quaternion: it holds the first four numbers of the 3x3 turn, so only the second entity counts | belegt, [original.md](original.md) |
 | `param_curve` | `points = { time 0..1, value, slope in, slope out }`, cubic between two points; `pcurve_period` in ms repeats it, 0 or less stretches it over the duration | belegt |
 | `ATTACH_ENTITY` | `flags`: 1 loop, 2 place, 4 turn, 8 look at, 0x20 offset in the space of the target, 0x40 child of the target, 0x80 keep the turn relative to it; `target_part` = hardpoint or bone | belegt |
@@ -117,6 +117,10 @@ Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigen
 | `START_PATH_ANIMATION` | first entity along the `MOTION_PATH` in the second one, `start_percent` to `stop_percent` | Punkte belegt; that the path between them is a uniform Catmull-Rom curve is assumed |
 | `START_SOUND` | plays the `SOUND` entity of that name, whose `template_name` is a nickname of the lists of sounds (spoken lines too: `story_sounds.ini`); `duration`, `start_time` in ms, `flags` 8 = `LOOP` | belegt, [original.md](original.md) |
 | `START_AUDIO_PROP_ANIM` | `audioprops`: `attenuation` in decibels, `pan` in decibels off the other side | belegt |
+| `LIGHT` entities | `lightprops`: `on` (`Y`/`N` or 1/0), `diffuse`, `ambient` (0..1, the ambient part reaches a surface whichever way it faces), `type` (`L_POINT`/1, `L_SPOT`/2, `L_DIRECT`/3), `direction` in the entity's own space, `range`, `atten` (constant, linear, quadratic), `cutoff` and `theta` (full outer and inner angle of a spot in degrees). `color` and `specular` are not used by us | belegt: 1965 lights in the scripts; spot cone and falloff as D3D takes them is assumed |
+| `lt_grp` | every entity has one; a light lights only what has the same number (the names say so: `ambi_LtG00_char_*`, `ambi_LtG09_set_*`). People are mostly 0, parts of the sets 3, 9, 10, 23 and others | read from the data; how the original's renderer picks the lights is not read |
+| Lights marked `REFERENCE` in a scene | name a light of the room's set, which the scene then switches (112 of 116 are found in the set scripts); every other light of a scene is its own and goes with its entity | read from the data |
+| `START_LIGHT_PROP_ANIM` | `lightprops` names what changes, over `duration` by `param_curve`; with a second entity the goal is what that light is like. `on` and `type` change when the way is done | belegt, [original.md](original.md) |
 | `[Room_Sound]` of a room | `music`, `ambient`: what the templates `backgroundmusic` and `backgroundambient` stand for | belegt |
 | Two monitors | a story scene cuts twice: `userprops.Priority = Monitor_Moving_1` is the film, `Monitor_Static_1` the same with cameras that stand still, for slow computers | belegt |
 
@@ -151,7 +155,7 @@ Felder nach Librelancer (MIT), die Richtungen der Matrizen an den Daten geprüft
 - Belegt: Der Halspunkt `hp_neck` eines Kopfes steht in einer Knochendatei, die `Cmpnd` nicht nennt. Kopf an `hp_neck`, Hände an `hp_left b` und `hp_right b` des Körpers.
 - `.anm` (UTF): `Animation/Script/<Name>` mit `Root height` und je Gelenk `Channel`: `Header` = Anzahl, Abstand (negativ: jeder Schlüssel trägt seine Zeit), Art (1 Winkel, 2 Verschiebung, 4 Quaternion, 0x40 und 0x80 gepackt in 3 mal `int16`).
 - Gespräche in der Bar: `[GF_NPC]` mit `room = bar`, `individual_name` (Textnummer) und `rumor = ab Stand, bis Stand, Gewicht, Textnummer`. Die Gerüchte sind Infokarten (XML in den DLLs), gezeigt wird der Inhalt der `<TEXT>`-Elemente. Bisher nur die Gerüchte ab `base_0_rank`, weil der Missionsstand noch nicht läuft. Belegt: in binären INI-Dateien sind die Nummern Zahlen, keine Texte.
-- Offen: Übergänge zwischen zwei Bewegungen werden nur in Szenen gemischt, noch nicht bei den Leuten im Raum. Die Figur wird als Ganzes mit einem Lichtwert beleuchtet.
+- Offen: Übergänge zwischen zwei Bewegungen werden nur in Szenen gemischt, noch nicht bei den Leuten im Raum. Figures, sets and the props of a scene are lit per vertex.
 
 ## Effekte und Waffen (Welle 6)
 

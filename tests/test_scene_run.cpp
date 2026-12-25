@@ -339,13 +339,13 @@ RE_TEST(scene_run_switches_and_changes_lights) {
     const auto at = [&run](int group, fl::Vec3 point = {}) {
         return fl::light_at(run.lighting(), point, {0, 1, 0}, group);
     };
-    check(near_to(at(3), {0.2f, 0, 0.1f}), "the ambient of set and scene, the spot off: " + text(at(3)));
+    check(near_to(at(3), {0.2f, 0, 0}), "the scene's ambient instead of the set's, the spot off: " + text(at(3)));
     check(run.lighting().lights.size() == 3, "the set's lamp is not added again");
-    check(near_to(at(0), {1, 0, 0.1f}), "the set's lamp lights group 0: " + text(at(0)));
+    check(near_to(at(0), {1, 0, 0}), "the set's lamp lights group 0: " + text(at(0)));
     run_to(run, 1);
     check(near_to(at(3), {1, 1, 1}), "on: " + text(at(3)));
-    check(near_to(at(0), {1, 0, 0.1f}), "and only for its group: " + text(at(0)));
-    check(near_to(at(3, {3, 0, 0}), {0.2f, 0, 0.1f}), "outside its cone: " + text(at(3, {3, 0, 0})));
+    check(near_to(at(0), {1, 0, 0}), "and only for its group: " + text(at(0)));
+    check(near_to(at(3, {3, 0, 0}), {0.2f, 0, 0}), "outside its cone: " + text(at(3, {3, 0, 0})));
     run_to(run, 3);
     check(near_to(at(3), {0.7f, 0.5f, 1}), "half way to blue: " + text(at(3)));
     check(std::fabs(run.lighting().lights[1].range - 7) < 0.01f, "half way in range");
@@ -354,6 +354,12 @@ RE_TEST(scene_run_switches_and_changes_lights) {
           "half way to the second light: " + text(run.lighting().lights[0].color));
     run_to(run, 7);
     check(!run.lighting().lights[0].on, "off when the way is done");
+
+    const std::string dark =
+        "duration = 1\nentities = { { entity_name = \"Room\", type = SCENE, ambient = { 0, 0, 0 } } }\n";
+    const fl::SceneRun quiet(fl::read_scene_script(fl::parse_script(fl::Bytes(dark.begin(), dark.end()))), none, set);
+    check(near_to(quiet.lighting().ambient, {0, 0, 0.1f}),
+          "a black scene leaves the set's: " + text(quiet.lighting().ambient));
 }
 
 namespace {

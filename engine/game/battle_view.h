@@ -3,10 +3,12 @@
 #pragma once
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "data/arsenal.h"
+#include "data/fuses.h"
 #include "data/install.h"
 #include "data/scenery.h"
 #include "game/battle.h"
@@ -30,6 +32,8 @@ public:
 
     // Once per tick, after Battle::step, with its events.
     void update(const Battle& battle, const std::vector<BattleEvent>& events);
+    // Plays a fuse on a ship or solar from the next update on: its effects, and the parts that break off.
+    void burn(int id, Fuse fuse) { fires_.push_back({id, std::move(fuse)}); }
     void tick();  // time goes by for the moving parts, in a fight or not
     // Appends the ships except `own`, the shots and the bursts, before what lies in front (a cockpit). The scene must
     // not outlive the next update.
@@ -50,8 +54,14 @@ public:
         float range = 0;
     };
     Heard hearing(const std::string& effect);
+    // The effects of fuses that began with the last update.
+    struct Lit {
+        std::string effect;
+        Vec3 position;
+    };
+    const std::vector<Lit>& lit() const { return lit_; }
 
-    size_t effects_alive() const { return shots_.size() + bursts_.size(); }
+    size_t effects_alive() const { return shots_.size() + bursts_.size() + blazes_.size(); }
 
 private:
     struct Playing {
@@ -60,15 +70,24 @@ private:
         Mat4 at;
         double left = 0;  // of a burst, at most
         int ship = 0;     // a muzzle flash stays on this ship, at `local`
-        Vec3 local;
+        Mat4 local;
         Vec3 velocity;  // of one that flies on by itself
+    };
+    // A fuse that burns, and how far it has got.
+    struct Fire {
+        int ship = 0;
+        Fuse fuse;
+        double time = 0;
+        size_t effect = 0, piece = 0;  // the next ones
     };
     const Asset* model(const std::string& arch, bool solar);  // of a ship, or of a solar that can be shot at
     ModelPose pose_of(const Fighter& ship, const Model& model);
     Playing start(const std::string& name, const Mat4& at);
     static bool near_enough(const Playing& playing, Vec3 eye);
     void burst(const Battle& battle, const BattleEvent& event);
-    void age_bursts(const Battle& battle);
+    void feed_fires(const Battle& battle);
+    void blaze(const Fighter& ship, int id, const FuseEffect& effect);
+    static void age(std::vector<Playing>& bursts, const Battle& battle);
     void add_ship(Scene& scene, int id, const Fighter& ship);
     void add_beam(Scene& scene, const Shot& shot, const BeamStyle& style);
     void add_bolt(Scene& scene, const Shot& shot);
@@ -88,6 +107,10 @@ private:
     const LootTable* loot_table_ = nullptr;
     std::map<int, Playing> shots_;  // by shot id
     std::vector<Playing> bursts_;
+    std::vector<Playing> blazes_;  // of fuses: a station that goes up must not push out the fight around it
+    std::vector<Fire> fires_;
+    std::map<int, std::set<std::string>> broken_;  // by ship, the parts its fuses broke off
+    std::vector<Lit> lit_;
     std::vector<std::vector<Vertex>> bolts_;  // of the last draw
     std::uint32_t seed_ = 1;
 };

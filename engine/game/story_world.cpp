@@ -73,6 +73,8 @@ void Story::spawn(const MissionSpawn& spawn) {
             docks_.push_back({spawn.nickname, spawn.solar->system, spawn.solar->base, spawn.place.position});
         ShipState state;
         state.position = spawn.place.position;
+        const MissionTurn& turn = spawn.place.turn;
+        if (spawn.place.turned) state.rotation = from_quaternion(turn.w, turn.x, turn.y, turn.z);
         fleet_.add_solar(spawn, state);
         return;
     }
@@ -265,10 +267,11 @@ bool Story::ship_act(const MissionAct& act) {
             fleet_.set_state(act.target, state);
             return true;
         }
-        case MissionActKind::Fuse: {  // only the fuses that end a ship do something
-            const auto fuse = death_fuses_.find(lower(text_arg(act, 0)));
-            if (fuse == death_fuses_.end() || !there) return false;
-            fleet_.kill(act.target, fuse->second);
+        case MissionActKind::Fuse: {  // burns, and takes the ship along if it is one of death
+            const auto fuse = fuses_.find(lower(text_arg(act, 0)));
+            if (fuse == fuses_.end() || !there) return false;
+            voyage_.skirmish().burn(fleet_.id(act.target), fuse->second);
+            if (fuse->second.death) fleet_.kill(act.target, fuse->second.lifetime);
             return true;
         }
         default:

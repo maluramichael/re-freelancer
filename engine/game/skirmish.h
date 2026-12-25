@@ -60,6 +60,8 @@ public:
     void set_pilot(int id, const std::string& pilot);
     // A solar that can be shot at, does not move and fires its turrets. 0 if it is not destructible.
     int add_solar(const std::string& arch, const std::string& loadout, int side, const ShipState& state);
+    // A fuse burns on a ship or solar, to be seen and heard only: what it does to the ship is up to the caller.
+    void burn(int id, const Fuse& fuse) { view().burn(id, fuse); }
     void carry(int id) { carried_.insert(id); }  // the ship stays when the player changes system, once
     Battle& battle();                            // for orders and questions
     void join(const Space& space);               // the player takes part from now on

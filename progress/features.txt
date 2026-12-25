@@ -27,6 +27,7 @@ Graphics | Levels of detail | lod_ranges_replace_the_switch_distances_of_the_mod
 Graphics | Particle billboards of engine flames and gun flashes | effect_file_is_read_and_played,data_picture_of_engine_and_gun_effects
 Graphics | Effects and particles | data_effects_follow_the_flight,data_effects_of_the_equipment_find_their_place,data_voyage_fights
 Graphics | Every effect drawn only within the distance of its type and ended after its run time, cloaks heard | data_bursts_obey_their_effect_type,data_shots_obey_their_effect_type,data_engines_obey_their_effect_type,data_cloaking_is_heard_within_range
+Graphics | Stations blow up piece by piece under the explosions of their fuses | data_fuses_ignite_each_other,data_a_station_burns_down
 Graphics | Effects of stations, jump holes, gates and the jump tunnel | data_solars_keep_their_effects,data_a_jump_shows_rings_and_tunnel,data_the_tunnel_of_a_jump_bursts_with_rings,data_arriving_ships_flash
 Graphics | Nebulae, asteroid fields and sky | data_fields_of_new_york,data_d3d9_matches_software_in_flight
 

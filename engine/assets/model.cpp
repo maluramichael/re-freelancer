@@ -256,6 +256,18 @@ int level_at(const ModelPart& part, float depth) {
     return -1;
 }
 
+bool broken_off(const Model& model, const std::string& part, const ModelPose& pose) {
+    if (pose.broken.empty()) return false;
+    std::string current = lower(part);
+    for (size_t depth = 0; depth <= model.joints.size(); ++depth) {
+        if (pose.broken.count(current)) return true;
+        const auto joint = model.joints.find(current);
+        if (joint == model.joints.end()) return false;
+        current = joint->second.parent;
+    }
+    return false;
+}
+
 std::vector<Mat4> pose_parts(const Model& model, const ModelPose& pose) {
     std::vector<Mat4> placed;
     placed.reserve(model.parts.size());

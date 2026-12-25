@@ -491,7 +491,7 @@ Open:
 - **Platforms and stations** (FRL-5957): every solar in a fight fires the guns of its `loadout` at enemies in range, each turret at the nearest one it can turn to, as in the original ([original.md](original.md), "Turrets of a station"). `HpTurret` hardpoints limit the turn, the joint of the gun model limits how far the barrel goes down. Simplified: a target is chosen at every shot and not once a second, the variances are left out, nothing checks for ships in between. Missile turrets launch too and wait the missile interval of the pilot, and the `[Armor]` of the loadout multiplies the hull of the solar.
 - The turrets of transports do not fire. Letting the turrets of every ship that does not turn to fight fire at will was tried and dropped: it made M03 fail in the battle at the station.
 
-Not done (`not_done`, never faked): `Fuse` without a death fuse (`fuse_MSN03_transport_mine`), scene cuts and cameras. A run of the stand-in player (`tests/mission_player`) across several systems is missing, it only knows Li01. No cheating in the test: nothing is set, only keys are pressed.
+Not done (`not_done`, never faked): scene cuts and cameras. A run of the stand-in player (`tests/mission_player`) across several systems is missing, it only knows Li01. No cheating in the test: nothing is set, only keys are pressed.
 
 ### M08 bis M10 im Spiel
 

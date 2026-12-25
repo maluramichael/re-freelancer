@@ -48,7 +48,7 @@ void add_model(Scene& scene, const Model& model, const MaterialLibrary& material
     const float zoom = camera ? 1.0f / scene.projection.m[1][1] / kLodHeight : 0;
     for (size_t i = 0; i < model.parts.size(); ++i) {
         const ModelPart& part = model.parts[i];
-        if (part.levels.empty()) continue;
+        if (part.levels.empty() || broken_off(model, part.name, at.pose)) continue;
         const Mat4 world = at.world * placed[i];
         const float depth =
             camera ? std::fabs(transform_point(scene.view * world, part.levels[0].center).z) * zoom : 0.0f;

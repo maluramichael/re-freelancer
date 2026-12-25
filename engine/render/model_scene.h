@@ -12,7 +12,7 @@ struct Posed {
     ModelPose pose;
 };
 
-// Appends the finest level of every part; the pose changes places, never the number of draws.
+// Appends every part that is not broken off, in the level of detail for its distance.
 void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Posed& at);
 // At rest.
 inline void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Mat4& world) {

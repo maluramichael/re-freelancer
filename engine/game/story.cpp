@@ -19,21 +19,6 @@ constexpr float kPickUp = 150;  // how close the ship has to come to loot to tak
 constexpr std::uint32_t kStateVersion = 7;  // 7: the ambient scripts
 constexpr std::uint32_t kOldestRead = 6;
 
-// The fuses Freelancer.ini lists that end with the ship blowing up, and after how long.
-std::map<std::string, double> load_death_fuses(const Install& install) {
-    std::map<std::string, double> fuses;
-    for (const DataFile& file : install.data_files) {
-        if (!same_name(file.key, "fuses") || file.path.empty()) continue;
-        for (const IniSection& section : parse_ini(read_file(file.path)))
-            if (same_name(section.name, "fuse") && same_name(text_value(section, "death_fuse"), "true")) {
-                const IniEntry* lifetime = find_entry(section, "lifetime");
-                fuses[lower(text_value(section, "name"))] =
-                    lifetime && !lifetime->values.empty() ? number(lifetime->values[0]) : 0;
-            }
-    }
-    return fuses;
-}
-
 bool steers(const Controls& controls) {
     return controls.pitch != 0 || controls.yaw != 0 || controls.roll != 0 || controls.strafe != 0 ||
            controls.throttle != 0 || controls.thruster || controls.reverse || controls.toggle_cruise;
@@ -51,7 +36,7 @@ Story::Story(Voyage& voyage, const Install& install, const Texts& texts, const s
       comm_(voices_, texts, mixer),
       shapes_(load_formation_shapes(install)),
       fleet_(voyage.space(), voyage.skirmish(), shapes_),
-      death_fuses_(load_death_fuses(install)),
+      fuses_(load_fuses(install)),
       runner_(load_mission(install, mission), *this) {}
 
 namespace {

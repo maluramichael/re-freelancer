@@ -3,6 +3,7 @@
 #pragma once
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -56,12 +57,16 @@ struct ModelPose {
     };
     std::vector<Running> motions;         // a part that several move follows the last one
     std::map<std::string, float> angles;  // joints set by hand, such as a turret's; lower case
+    std::set<std::string> broken;         // parts that are gone, with all they carry; lower case
 
     bool rests() const { return motions.empty() && angles.empty(); }
 };
 
 // Throws std::runtime_error on damaged data, or if a part refers to triangles outside its mesh.
 Model load_model(const Utf& utf);
+
+// Is the part gone, or one that carries it?
+bool broken_off(const Model& model, const std::string& part, const ModelPose& pose);
 
 // The game's distances are meant for a camera that sees 70 degrees across a 4:3 picture: the tangent of half of that
 // width and of half the height.

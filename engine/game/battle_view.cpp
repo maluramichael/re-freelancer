@@ -16,6 +16,7 @@ namespace fl {
 namespace {
 
 constexpr size_t kBursts = 48;  // at once; the oldest goes first
+constexpr size_t kBlazes = 160;
 constexpr double kFlashSeconds = 0.2, kHitSeconds = 1.5, kExplosionSeconds = 4;
 constexpr float kBoltLength = 14, kBoltWidth = 0.35f;
 constexpr float kTetherWidth = 0.25f;
@@ -86,7 +87,7 @@ void BattleView::burst(const Battle& battle, const BattleEvent& event) {
                                                             : kExplosionSeconds;
     if (event.type == BattleEvent::Type::Fired && ship) {
         playing.ship = event.ship;
-        playing.local = unturn_direction(turn, event.position - ship->ship.position);
+        playing.local = translation(unturn_direction(turn, event.position - ship->ship.position));
     }
     // As in the original: around a ship that appears it flies on by itself, on one that vanishes it is fixed.
     if (event.type == BattleEvent::Type::Appearing && ship) playing.velocity = ship->ship.velocity;
@@ -95,20 +96,56 @@ void BattleView::burst(const Battle& battle, const BattleEvent& event) {
     bursts_.push_back(std::move(playing));
 }
 
-void BattleView::age_bursts(const Battle& battle) {
-    for (Playing& playing : bursts_) {
+void BattleView::blaze(const Fighter& ship, int id, const FuseEffect& effect) {
+    const Asset* asset = model(ship.spec.arch, ship.spec.type == "solar");
+    Mat4 local = effect.offset;
+    if (asset)
+        for (const Hardpoint& point : asset->model.hardpoints)
+            if (same_name(point.name, effect.hardpoint)) {
+                local = point.transform * effect.offset;
+                break;
+            }
+    const Mat4 at = translation(ship.ship.position) * ship.ship.rotation * local;
+    lit_.push_back({effect.effect, transform_point(at, {})});
+    Playing playing = start(effect.effect, at);
+    if (!playing.system) return;  // only a sound
+    playing.left = playing.asset->type.run_time > 0 ? playing.asset->type.run_time : kExplosionSeconds;
+    playing.local = local;
+    if (effect.attached) playing.ship = id;
+    if (blazes_.size() >= kBlazes) blazes_.erase(blazes_.begin());
+    blazes_.push_back(std::move(playing));
+}
+
+// What the fuses reach in this tick. A fuse ends with its ship.
+void BattleView::feed_fires(const Battle& battle) {
+    lit_.clear();
+    std::vector<Fire> burning;
+    for (Fire& fire : fires_) {
+        const Fighter* ship = battle.find(fire.ship);
+        if (!ship || !ship->alive) continue;
+        const Fuse& fuse = fire.fuse;
+        for (; fire.effect < fuse.effects.size() && fuse.effects[fire.effect].at <= fire.time; ++fire.effect)
+            blaze(*ship, fire.ship, fuse.effects[fire.effect]);
+        for (; fire.piece < fuse.breaks.size() && fuse.breaks[fire.piece].at <= fire.time; ++fire.piece)
+            broken_[fire.ship].insert(fuse.breaks[fire.piece].part);
+        fire.time += kTick;
+        if (fire.effect < fuse.effects.size() || fire.piece < fuse.breaks.size()) burning.push_back(std::move(fire));
+    }
+    fires_.swap(burning);
+}
+
+void BattleView::age(std::vector<Playing>& bursts, const Battle& battle) {
+    for (Playing& playing : bursts) {
         if (const Fighter* ship = battle.find(playing.ship))
-            playing.at = translation(ship->ship.position + transform_direction(ship->ship.rotation, playing.local)) *
-                         ship->ship.rotation;
+            playing.at = translation(ship->ship.position) * ship->ship.rotation * playing.local;
         else
             playing.at = translation(playing.velocity * kTick) * playing.at;
         playing.system->update(kTick, playing.at, 1);
         playing.left -= kTick;
     }
-    bursts_.erase(
-        std::remove_if(bursts_.begin(), bursts_.end(),
-                       [](const Playing& playing) { return playing.left <= 0 || playing.system->finished(); }),
-        bursts_.end());
+    bursts.erase(std::remove_if(bursts.begin(), bursts.end(),
+                                [](const Playing& playing) { return playing.left <= 0 || playing.system->finished(); }),
+                 bursts.end());
 }
 
 void BattleView::tick() {
@@ -148,7 +185,9 @@ void BattleView::update(const Battle& battle, const std::vector<BattleEvent>& ev
         flying.emplace(shot.id, std::move(playing));
     }
     shots_.swap(flying);
-    age_bursts(battle);
+    feed_fires(battle);
+    age(bursts_, battle);
+    age(blazes_, battle);
 }
 
 // The streak of a shot whose [Effect] names a beam: ribbons of beam_effects.ini, added to the picture.
@@ -194,7 +233,10 @@ void BattleView::add_ship(Scene& scene, int id, const Fighter& ship) {
     if (!asset) return;
     const size_t first = scene.draws.size();
     const Mat4 hull = translation(ship.ship.position) * ship.ship.rotation;
-    add_model(scene, asset->model, asset->materials, {hull, pose_of(ship, asset->model)});
+    ModelPose pose = pose_of(ship, asset->model);
+    const auto broken = broken_.find(id);
+    if (broken != broken_.end()) pose.broken = broken->second;
+    add_model(scene, asset->model, asset->materials, {hull, pose});
     const Vec3& aim = ship.helm.trigger.aim;  // the middle of the system: it aims at nothing
     guns_.add(scene, {id, ship.spec, hull, length(aim) > 0 ? &aim : nullptr});
     for (size_t i = first; i < scene.draws.size(); ++i) scene.draws[i].opacity = 1 - ship.cloak;
@@ -225,8 +267,9 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
     for (auto& entry : shots_)
         if (entry.second.system && near_enough(entry.second, eye))
             entry.second.system->draw(scene, entry.second.asset->sprites);
-    for (const Playing& playing : bursts_)
-        if (near_enough(playing, eye)) playing.system->draw(scene, playing.asset->sprites);
+    for (const std::vector<Playing>* list : {&bursts_, &blazes_})
+        for (const Playing& playing : *list)
+            if (near_enough(playing, eye)) playing.system->draw(scene, playing.asset->sprites);
     behind_cockpit(scene, before);
 }
 
@@ -280,6 +323,10 @@ void BattleView::add_loot(Scene& scene, const Battle& battle, int own) {
 void BattleView::clear() {
     shots_.clear();
     bursts_.clear();
+    blazes_.clear();
+    fires_.clear();
+    broken_.clear();
+    lit_.clear();
     bolts_.clear();
     guns_.clear();
 }

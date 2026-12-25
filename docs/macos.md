@@ -37,6 +37,7 @@ CMake picks one implementation per platform (`engine/CMakeLists.txt`).
 
 - **Same arithmetic as in software:** the shader (`render/metal_shader.h`) repeats the steps of `soft_renderer.cpp`, with fast math off: corners on 1/256 pixel, bilinear weights in 1/256, one rounding at the end. It blends by reading the target pixel, which every Apple GPU can do.
 - **Difference** (`tests/test_metal.cpp`): none for flat triangles, textures one to one, backdrops and the flat layer. Scenes from the game data differ in at most 0.06 % of the pixels, by more than one level in at most 0.008 %. The interpolation between the corners is the card's own.
+- **A shader that does not compile** means software and about 25 times the frame time; the game only prints `drawing in software`. macOS 26.6 refuses a fragment function that calls another one, so shared steps are plain `static` functions. The tests of `tests/test_metal.cpp` fail then, they skip only without an Apple GPU.
 - **Data per frame:** vertices and indices are copied every frame, each mesh once however many draws point into it. Textures only when they are new or their `revision` changed.
 - **Window:** the picture is drawn into a texture and copied into the Metal layer that SDL's renderer already has. A hidden window has no layer, there the picture can only be read back.
 

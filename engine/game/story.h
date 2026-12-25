@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "data/fuses.h"
 #include "data/install.h"
 #include "data/texts.h"
 #include "data/voices.h"
@@ -236,8 +237,8 @@ private:
     Comm comm_;
     FormationShapes shapes_;
     Fleet fleet_;
-    std::map<std::string, double> death_fuses_;  // lower-case name to the seconds until the ship blows up
-    std::map<std::string, Vec3> solars_;         // by name in lower case
+    Fuses fuses_;
+    std::map<std::string, Vec3> solars_;  // by name in lower case
     // Solars with a base: the player can dock there. Put into the sector when it is the system they are in.
     struct Dock {
         std::string name, system, base;

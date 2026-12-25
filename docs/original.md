@@ -134,6 +134,7 @@ A solar with a loadout runs the same pilot code as a ship, once per frame (`comm
 | Bursts: `auto_turret_burst_interval_time` on, `auto_turret_no_burst_interval_time` off, a shot every `auto_turret_interval_time` times 0.75 to 1.25, every gun at its own phase | `common.dll` `0x062e9500`, `0x062ea220` | read from the code |
 | A shot misses the aim by the cone times a random number to the power of `gun_fire_accuracy_power` (at the player) or `_power_npc`. The lead is exact | `common.dll` `0x062ea960`, lead `0x062c0050`, `0x06298b10` | read from the code; which power is for whom is taken from the names |
 | A solar of a mission gets the pilot its `[MsnSolar]` names, or none | `content.dll` `0x06f169a0` | read from the code |
+| `Act_SpawnSolar` creates the solar in the system the player is in; the `system` of its `[MsnSolar]` is read but not used (M11 `ny2_init`: `hostile_plat1`, a solar of Li05, stands in Li01) | `content.dll` `0x06f171e0`, `0x06f169a0`, reader `0x06f172f0` | read from the code |
 | A station of a job gets one of `pilot_rm_solar_easiest`, `_easy`, `_hard`, `_hardest`: `pilot_choices` times the share of the difficulty in its band | `content.dll` `0x06f9af40`, table `0x06fbcbf8` | read from the code |
 
 The formats behind these are described in [formate.md](formate.md).

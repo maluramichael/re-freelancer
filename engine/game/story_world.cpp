@@ -64,6 +64,8 @@ ShipState Story::placed(const MissionSpawn& spawn) const {
 
 // ponytail: solars the mission adds have a place but no model; only the films of the prologue show them. Those that
 // can be destroyed also stand in the battle, without guns.
+// A solar appears in the system the player is in, whatever `system` its [MsnSolar] says: so does the original
+// (content.dll 0x06f169a0), and M11 puts a platform of Li05 into New York that way.
 void Story::spawn(const MissionSpawn& spawn) {
     if (spawn.solar) {
         solars_[lower(spawn.nickname)] = spawn.place.position;

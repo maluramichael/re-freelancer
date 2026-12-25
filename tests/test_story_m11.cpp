@@ -209,3 +209,18 @@ FL_LONG_FLIGHT(data_story_m12_flown) {
 FL_LONG_FLIGHT(data_story_m13_flown) {
     fly_mission(game_dir, "M13");
 }
+
+// The original creates a mission solar where the player is, whatever system its [MsnSolar] says (content.dll
+// 0x06f169a0): the platform of Li05 that M11 spawns while the player flees New York stands there.
+RE_TEST_DATA(data_story_m11_solar_of_another_system) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.resume_mission("M11", "ny2_init", nullptr);
+    check(fl::same_name(voyage.space().sector().system, "Li01"), "the player is in New York");
+    voyage.advance(1);  // the trigger waits for the first step
+    fl::Vec3 at;
+    check(voyage.story()->position("hostile_plat1", at), "the platform of [MsnSolar] system = Li05 is there");
+    check(at.x == 80070 && at.z == 12812, "at the place its section gives");
+}

@@ -131,8 +131,8 @@ RE_TEST(a_scene_tells_who_looks_where_and_which_effect_runs) {
     check(run.aims("guest").empty() && !run.shine("smoke").on, "nothing yet");
     run_to(1.5);
     auto aims = run.aims("guest");
-    check(aims.size() == 1 && aims[0].bone == "body_head" && aims[0].above == 1 && aims[0].free && !aims[0].reach,
-          "a look of head and neck");
+    check(aims.size() == 1 && aims[0].bone == "body_head" && aims[0].above == 0 && aims[0].free && !aims[0].reach,
+          "a look of the head alone: one joint counted, none above it");
     check(aims.size() == 1 && aims[0].front == 2 && aims[0].up == 4 && std::fabs(aims[0].share - 0.5f) < 0.02f,
           "half way there");
     check(aims.size() == 1 && fl::length(aims[0].target - fl::Vec3{3, 1, 4}) < 0.01f, "at the spot");

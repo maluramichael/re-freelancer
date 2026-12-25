@@ -230,11 +230,12 @@ void SceneRun::begin_reach(const SceneEvent& event, int who) {
     if (!is_kind(event.props.find("target_type"), "ROOT", -1)) reaching.part = text_in(&event.props, "target_part");
     SceneAim& aim = reaching.aim;
     aim.bone = lower(text_in(&event.props, "end_effector"));
-    aim.above = static_cast<int>(number_in(&event.props, "count_to_root", 0));
+    // "count_to_root" counts the joints that turn, the end among them (freelancer.exe 0x0044fa60).
+    aim.above = std::max(0, static_cast<int>(number_in(&event.props, "count_to_root", 1)) - 1);
     aim.front = axis_of(event.props.find("front"), 2);
     aim.up = axis_of(event.props.find("up"), 1);
-    // Two events move an eye towards a thing, which can only mean looking at it.
-    aim.reach = number_in(&event.props, "move_to", 0) != 0 && aim.bone.compare(0, 3, "eye") != 0;
+    // A joint alone cannot come nearer to anything: it faces the target, whatever "move_to" says.
+    aim.reach = number_in(&event.props, "move_to", 0) != 0 && aim.above > 0;
     aim.free = (static_cast<int>(number_in(&event.props, "event_flags", 0)) & 128) != 0;
     reaching.blend = number_in(&event.props, "transition_duration", 0);
     reaching_.push_back(std::move(reaching));

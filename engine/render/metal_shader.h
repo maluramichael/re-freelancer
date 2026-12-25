@@ -97,18 +97,23 @@ static float3 shaded(Varying in, float3 colour, float3 away, float share, consta
     return lit + (away - lit) * clamp(share, 0.0f, 1.0f);
 }
 
-fragment float4 solid_fragment(Varying in [[stage_in]], constant DrawParams& p [[buffer(1)]],
-                               texture2d<float> tex [[texture(0)]]) {
+// 0..255, whole numbers. A function of its own: one fragment function must not call another.
+static float3 solid_color(Varying in, constant DrawParams& p, texture2d<float> tex) {
     const float4 colour = p.flags.x ? sample_at(tex, in.uv) : float4(255);
     // position.w holds 1/w: the distance along the view
     const float share = p.flags.z ? (1.0f / in.position.w - p.fog.x) / (p.fog.y - p.fog.x) : 0.0f;
-    return float4(floor(shaded(in, colour.rgb, p.fog_color.rgb, share, p) + 0.5f) / 255.0f, 1.0f);
+    return floor(shaded(in, colour.rgb, p.fog_color.rgb, share, p) + 0.5f);
+}
+
+fragment float4 solid_fragment(Varying in [[stage_in]], constant DrawParams& p [[buffer(1)]],
+                               texture2d<float> tex [[texture(0)]]) {
+    return float4(solid_color(in, p, tex) / 255.0f, 1.0f);
 }
 
 // A solid draw that is mixed over what is there.
 fragment float4 faded_fragment(Varying in [[stage_in]], float4 target [[color(0)]],
                                constant DrawParams& p [[buffer(1)]], texture2d<float> tex [[texture(0)]]) {
-    const uint3 top = uint3(solid_fragment(in, p, tex).rgb * 255.0f + 0.5f);
+    const uint3 top = uint3(solid_color(in, p, tex));
     const uint3 below = uint3(target.rgb * 255.0f + 0.5f);
     const uint alpha = uint(p.fog.z);
     return float4(float3((top * alpha + below * (255 - alpha) + 127) / 255) / 255.0f, 1.0f);

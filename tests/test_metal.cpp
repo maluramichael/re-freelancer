@@ -45,6 +45,9 @@ struct Card {
         std::string why;
         renderer = fl::MetalRenderer::create(window, why);
         if (!renderer) std::printf("     no comparison: %s\n", why.c_str());
+        // A Mac without an Apple GPU may skip these cases. A shader that does not compile leaves every player with the
+        // software renderer, that is a failure.
+        check(why.rfind("shader", 0) != 0, "the shader compiles");
     }
 };
 

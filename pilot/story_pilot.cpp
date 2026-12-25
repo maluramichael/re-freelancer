@@ -31,6 +31,15 @@ void Autopilot::on_base() {
     if (wanted == "~") return;
     const bool talk = !talks || talks(*this);
     const std::vector<std::string> buttons = voyage.visit()->buttons();
+    // A player pays for the damage where the room offers it; asked once, the money may not be there.
+    const auto repair = std::find(buttons.begin(), buttons.end(), "!repair");
+    if (repair != buttons.end() && !mended) {
+        mended = true;
+        const int had = voyage.player().money;
+        voyage.press('1' + static_cast<int>(repair - buttons.begin()));
+        restock_cost += had - voyage.player().money;
+        return;
+    }
     // Before taking off a player buys what the last flight used up.
     const bool at_dealer = fl::same_name(voyage.visit()->place(), "Equipment") && voyage.dealer();
     if (at_dealer && !stocked) {
@@ -242,6 +251,7 @@ void Autopilot::fire_from(fl::Vec3 spot, const fl::Fighter& target) {
 
 void Autopilot::in_space() {
     stocked = false;
+    mended = false;
     mend();
     const bool fight = !(flees && flees(*this)) && nearest_enemy() < kDanger;
     voyage.skirmish().hunt(fight);

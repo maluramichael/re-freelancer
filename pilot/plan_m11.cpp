@@ -267,6 +267,7 @@ struct Siege {
     int losses = -1;  // when it began
     double begun = 0, out_since = 0;
     bool out = false;
+    int first = -1;  // the losses when the mission began
 
     bool waits(const Autopilot& pilot);
     bool too_late(const Autopilot& pilot) const;
@@ -283,14 +284,19 @@ int enemies_around(const Autopilot& pilot, const fl::Vec3& place) {
 }
 
 bool Siege::waits(const Autopilot& pilot) {
-    constexpr double kAtLeast = 110, kAtMost = 210, kRecharge = 30;
+    constexpr double kRecharge = 30;
     constexpr int kReserve = 10, kFew = 3;
     const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
     const fl::Fighter* generator = capital(pilot);
     if (!own || !generator) return false;
-    if (losses != pilot.voyage.losses()) *this = {pilot.voyage.losses(), pilot.time, 0, false};
+    if (first < 0) first = pilot.voyage.losses();
+    if (losses != pilot.voyage.losses()) *this = {pilot.voyage.losses(), pilot.time, 0, false, first};
+    // A player who has lost the ship here three times times the next tries differently.
+    const int tries = pilot.voyage.losses() - first;
+    const double later = tries > 2 ? 20.0 * ((tries - 2) % 5) : 0;
+    const double at_least = 110 + later, at_most = 210 + later;
     const double lasts = pilot.time - begun;
-    if (lasts < kAtLeast) return true;
+    if (lasts < at_least) return true;
     // while half the shield still stands: the way out of the crowd takes a few seconds under its fire
     if (!out && own->shield < own->spec.shield.capacity * 0.5f && own->batteries <= kReserve) {
         out = true;
@@ -299,7 +305,7 @@ bool Siege::waits(const Autopilot& pilot) {
     if (own->shield >= own->spec.shield.capacity * 0.95f || pilot.time - out_since > kRecharge) out = false;
     if (out) return true;
     const bool on_the_way = fl::length(generator->ship.position - own->ship.position) > 3000;
-    return on_the_way && lasts < kAtMost && enemies_around(pilot, generator->ship.position) > kFew;
+    return on_the_way && lasts < at_most && enemies_around(pilot, generator->ship.position) > kFew;
 }
 
 // Ten minutes after the launch the lair collapses. The game saves on the way in, and from there the way out takes a

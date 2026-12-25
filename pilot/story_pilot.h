@@ -36,7 +36,7 @@ struct Autopilot {
     explicit Autopilot(fl::Voyage& voyage) : voyage(voyage) { voyage.fly_through_cameras(); }
 
     fl::Voyage& voyage;
-    int restock_cost = 0;  // credits paid for kits and batteries so far
+    int restock_cost = 0;  // credits paid for kits, batteries and repairs so far
     double time = 0;
     double again = 0;      // when an order may be given again
     double looked_at = 0;  // for a job: when the pilot last noted where the ship was
@@ -76,6 +76,8 @@ struct Autopilot {
     void fly_with(const std::string& ship);
     bool delayed = false;      // FREELANCER_LATE has been waited for
     bool stocked = false;      // kits and batteries were bought on this stay
+    bool mended = false;       // the repair of the hull was asked for on this stay
+    bool rejoins = false;      // M08: on the way back to the transport it has run far from
     std::string hesitated_at;  // FREELANCER_HESITATE: the objective it last waited at, and the steps left of that
     int hesitates = 0;
     int losses_seen = 0;

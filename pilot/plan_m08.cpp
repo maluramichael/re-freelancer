@@ -205,7 +205,15 @@ void fly_m08(Autopilot& pilot) {
     else if (objective == "destroy_platforms")
         stand_off(pilot, "Transport1", waits_for(pilot, "near_transport") ? 3000.0f : 5000.0f);
     else if (objective == "capture" || objective == "defend" || objective == "defend_transport") {
-        if (pilot.nearest_enemy() < 6000)
+        // Two fighters as fast as the player can follow for ever: far from the transport the way goes back to it,
+        // where the allies take them off the player.
+        const fl::Fighter* transport = pilot.story().fleet().fighter("Transport1");
+        const float off = transport ? fl::length(transport->ship.position - pilot.voyage.space().ship().position) : 0;
+        if (off > 40000) pilot.rejoins = true;  // a normal flight strays 25 km at most
+        if (off < 3000) pilot.rejoins = false;
+        if (pilot.rejoins && transport)
+            pilot.fly_to_point(transport->ship.position, 1000.0f);
+        else if (pilot.nearest_enemy() < 6000)
             run_away(pilot);
         else {
             pilot.hands_off();

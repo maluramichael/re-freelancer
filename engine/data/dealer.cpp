@@ -1,4 +1,5 @@
 #include "data/dealer.h"
+#include "data/market.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -119,10 +120,8 @@ void read_slots(const IniSection& section, Hull& hull) {
     }
 }
 
-// The price at a base: the factor of its market line, cut off, not rounded (common.dll 0x06265900).
 int priced(int price, const IniEntry& entry) {
-    const float factor = entry.values.size() > 6 ? number(entry.values[6]) : 1.0f;
-    return static_cast<int>(static_cast<double>(price) * factor);
+    return base_price(price, entry.values.size() > 6 ? number(entry.values[6]) : 1.0f);
 }
 
 // The MarketGood lines of the base in every market file, with what each good is.
@@ -179,6 +178,7 @@ Catalog load_catalog(const Install& install, const Texts& texts) {
         hull.ship = nickname_of(section);
         hull.hold = static_cast<int>(value_of(section, "hold_size", 0));
         hull.ship_class = static_cast<int>(value_of(section, "ship_class", 0));
+        hull.hit_points = value_of(section, "hit_pts", 0);
         hull.repair_limit = static_cast<int>(value_of(section, "nanobot_limit", 0));
         hull.battery_limit = static_cast<int>(value_of(section, "shield_battery_limit", 0));
         read_slots(section, hull);

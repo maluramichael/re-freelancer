@@ -15,7 +15,7 @@ namespace fl {
 
 class Visit {
 public:
-    enum class Step { Stay, Room, Launch, Person };  // Room: another room, so other pictures
+    enum class Step { Stay, Room, Launch, Person, Repair };  // Room: another room, so other pictures
 
     // Throws std::runtime_error if the base or its start room cannot be loaded.
     Visit(const Install& install, const std::string& base, bool german);
@@ -40,8 +40,12 @@ public:
     // Somebody to talk to in this room, a button of their own; another room forgets them.
     void set_people(const std::vector<std::string>& names);
     const std::string& person() const { return person_; }  // of the last Step::Person
-    bool go(const std::string& place);                     // a room or a counter; false if it cannot be entered
-    // The buttons in their order (digit keys from '1'): the place each leads to, "" launches, "@name" a person.
+    // Rooms where the original has its repair hotspot take a button for it, the last one; "" takes it away again.
+    bool offers_repair() const { return offers_repair_; }
+    void set_repair(const std::string& label);
+    bool go(const std::string& place);  // a room or a counter; false if it cannot be entered
+    // The buttons in their order (digit keys from '1'): the place each leads to, "" launches, "@name" a person,
+    // "!repair" the repair.
     std::vector<std::string> buttons() const;
 
 private:
@@ -49,7 +53,9 @@ private:
         std::string place;  // a room or a counter in one, "" launches
         std::string label;
         std::string person;
+        bool repair = false;
     };
+    void list_extras();  // the people and the repair, after the fixed buttons
     void enter(const Room& room, const std::string& counter = "");
     const Room* room_with(const std::string& counter) const;  // nullptr if no room of the base has it
     Step take(size_t index);
@@ -67,6 +73,8 @@ private:
     std::vector<std::string> people_;
     std::string person_;
     size_t fixed_ = 0;  // buttons before the people
+    bool offers_repair_ = false;
+    std::string repair_;  // the label of its button, "" without
     std::mt19937 random_{std::random_device{}()};
 };
 

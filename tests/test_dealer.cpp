@@ -11,6 +11,7 @@
 #include "data/combat_data.h"
 #include "data/dealer.h"
 #include "data/install.h"
+#include "data/loot.h"
 #include "data/save.h"
 #include "data/texts.h"
 #include "data/universe.h"
@@ -182,6 +183,92 @@ RE_TEST(dealer_ship_takes_the_old_one_in_part_payment) {
     check(fl::buy_ship(player, catalog, ship_offers, "nothing") == fl::Refusal::Unknown, "an unknown ship");
     player.money = 1;
     check(fl::buy_ship(player, catalog, ship_offers, "big_package") == fl::Refusal::Money, "too little money");
+}
+
+// freelancer.exe 0x004b39b0: damage times hit points times 0.33, cut off, at least 1.
+RE_TEST(dealer_repair_costs_by_the_damage) {
+    fl::Catalog catalog = shop();
+    catalog.hulls["small"].hit_points = 1000;
+    fl::PlayerState player = pilot();
+    check(fl::repair_price(player, catalog) == 0, "a whole ship costs nothing");
+    player.hull = 0.9999f;
+    check(fl::repair_price(player, catalog) == 1, "a scratch costs a credit");
+    player.hull = 0.5f;
+    check(fl::repair_price(player, catalog) == 165, "half of 1000 hit points at 0.33");
+    check(fl::ship_worth(player, catalog) == 460, "damage takes from the hull's part of the trade-in");
+    player.money = 164;
+    check(fl::repair_hull(player, catalog) == fl::Refusal::Money && player.hull == 0.5f && player.money == 164,
+          "no part of the hull is repaired for less");
+    player.money = 200;
+    check(fl::repair_hull(player, catalog) == fl::Refusal::None && player.hull == 1 && player.money == 35, "paid");
+    player.hull = 0.5f;
+    player.money = 10000;
+    check(fl::buy_ship(player, catalog, ship_offers, "big_package") == fl::Refusal::None && player.hull == 1,
+          "a new ship is whole");
+}
+
+// common.dll MAX_PLAYER_AMMO: 50 of one kind, bought, thrown in with a launcher or picked up.
+RE_TEST(dealer_ammunition_ends_at_fifty) {
+    const fl::Catalog catalog = shop();
+    const std::vector<fl::GearOffer> offers = {{"rocket", 5, 0, -1, true}, {"launcher", 50, 0, -1, true}};
+    fl::PlayerState player = pilot();
+    check(fl::buy_gear(player, catalog, offers, {"rocket", 80}) == fl::Refusal::None && player.cargo["rocket"] == 50,
+          "50 rockets");
+    check(player.money == 2000 - 250, "and only those are paid");
+    check(fl::buy_gear(player, catalog, offers, {"rocket", 1}) == fl::Refusal::Limit, "no more");
+    player.cargo["rocket"] = 48;
+    check(fl::buy_gear(player, catalog, offers, {"launcher", 1}) == fl::Refusal::None && player.cargo["rocket"] == 50,
+          "a launcher's own rockets fill up to the limit");
+    fl::LootTable table;
+    table.kinds["rocket"] = fl::ItemKind::Ammunition;
+    player.cargo["rocket"] = 45;
+    check(fl::stow({player.cargo, 100}, table, "rocket", 20) == 5 && player.cargo["rocket"] == 50, "loot too");
+}
+
+// Damage and what was fired are still there after landing; the room's repair button makes the hull whole for money.
+RE_TEST_DATA(data_damage_stays_at_a_base_until_paid) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const fl::Catalog catalog = fl::load_catalog(install, texts);
+    fl::Voyage voyage(install, texts, kEnglish);
+    fl::PlayerState player = voyage.player();
+    player.money = 10000;
+    player.equipment.push_back({"ge_s_cm_01", "hpcm01"});  // the mission loadout has no dropper
+    player.cargo["ge_s_cm_01_ammo"] = 20;
+    voyage.set_player(player);
+    fl::PlayerState file;
+    voyage.on_save([&](const fl::PlayerState& state) { file = state; });
+    voyage.launch("Li01_01_Base");
+    for (int i = 0; i < 20; ++i) voyage.advance(0.1);
+    voyage.skirmish().join(voyage.space());
+    voyage.skirmish().battle().heal(voyage.skirmish().player(), -0.5f);
+    voyage.press('C');
+    for (int i = 0; i < 20; ++i) voyage.advance(0.1);
+    const float hull = voyage.player().hull;
+    check(hull > 0.4f && hull < 0.6f, "half the hull is left: " + std::to_string(hull));
+    check(voyage.player().cargo.at("ge_s_cm_01_ammo") == 19, "a countermeasure is gone from the hold");
+    voyage.land("Li01_01_Base");
+    check(voyage.player().hull == hull && file.hull == hull, "a base does not repair, and the save keeps it");
+    check(voyage.player().cargo.at("ge_s_cm_01_ammo") == 19, "nor does it fill up the countermeasures");
+
+    voyage.enter_room("Equipment");
+    check(voyage.visit() != nullptr, "on the base");
+    const auto button = [&] {
+        const std::vector<std::string> buttons = voyage.visit()->buttons();
+        const auto found = std::find(buttons.begin(), buttons.end(), "!repair");
+        return found == buttons.end() ? -1 : static_cast<int>(found - buttons.begin());
+    };
+    check(button() >= 0, "the equipment dealer's room repairs");
+    if (button() < 0) return;
+    const int price = fl::repair_price(voyage.player(), catalog);
+    voyage.press('1' + button());
+    check(price > 0 && voyage.player().money == 10000 - price, "paid " + std::to_string(price));
+    check(voyage.player().hull == 1 && file.hull == 1 && button() < 0, "whole, saved, and no button left");
+    voyage.launch("Li01_01_Base");
+    for (int i = 0; i < 20; ++i) voyage.advance(0.1);
+    voyage.skirmish().join(voyage.space());
+    const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
+    check(own && own->hull == own->spec.hull, "and so is the ship in space");
 }
 
 RE_TEST(dealer_ship_sells_the_kits_the_new_one_has_no_room_for) {

@@ -1,6 +1,5 @@
 #include "data/market.h"
 
-#include <cmath>
 #include <cstdint>
 #include <map>
 
@@ -49,9 +48,7 @@ std::vector<Ware> load_market(const Install& install, const Texts& texts, const 
             const auto ware = wares.find(lower(entry.values[0].text));
             if (ware == wares.end()) continue;
             ware->second.sold = number(entry.values[5]) == 0;
-            // Assumption: how the original rounds the product is not known to us.
-            ware->second.price =
-                static_cast<int>(std::lround(static_cast<float>(ware->second.price) * number(entry.values[6])));
+            ware->second.price = base_price(ware->second.price, number(entry.values[6]));
         }
     });
     std::vector<Ware> market;

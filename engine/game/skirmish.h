@@ -117,6 +117,9 @@ public:
         if (battle_) battle_->lower_shield(player_, lowered);
     }
     void repair();  // hull, shield and energy of the player full again
+    // What is left of the player's hull, 0..1: the player state keeps it, the fight starts and goes on with it.
+    float hull() const;
+    void set_hull(float share);
     // What the player's ship in the fight has left of them.
     struct Kits {
         int repairs, batteries;
@@ -196,6 +199,7 @@ private:
     int player_ = 0, target_ = 0;
     bool hunting_ = false, breaking_ = false;
     bool fitted_ = false;  // the ship is given by mounted_ and hold_, not by the loadout
+    float hull_ = 1;       // share of the player's hull for a ship that enters the fight
     std::vector<Mounted> mounted_;
     std::map<std::string, int> hold_;
     std::unique_ptr<FactionBook> factions_;

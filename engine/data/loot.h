@@ -88,6 +88,9 @@ struct Stowage {
     std::map<std::string, int>& cargo;
     int hold;
 };
+// Of one kind of ammunition (missiles, mines, countermeasures) a ship carries no more (common.dll MAX_PLAYER_AMMO,
+// 0x063ed1d4; no data file changes it).
+constexpr int kMostAmmo = 50;
 int stow(Stowage stowage, const LootTable& table, const std::string& item, int count);
 
 // The room the cargo takes.

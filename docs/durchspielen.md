@@ -41,7 +41,7 @@ A ship lost means that the engine put the player back to the last save point of 
 
 ## Money between the missions
 
-Before missions 2 to 6, 8 and 9 the story waits until the player has gained enough worth ([original.md](original.md)). The pilot earns it as a player does: it takes the easiest job of the board in the bar, flies it, and docks again (`pilot/story_jobs.cpp`). Repair kits and shield batteries that are used are gone, so before it takes off it buys new ones at the equipment dealer; between two missions only a few repair kits, because a full load costs more than a side job pays.
+Before missions 2 to 6, 8 and 9 the story waits until the player has gained enough worth ([original.md](original.md)). The pilot earns it as a player does: it takes the easiest job of the board in the bar, flies it, and docks again (`pilot/story_jobs.cpp`). Repair kits and shield batteries that are used are gone, so before it takes off it buys new ones at the equipment dealer. Damage to the hull stays too, and the pilot pays for the repair in a room that offers it; between two missions only a few repair kits, because a full load costs more than a side job pays.
 
 ## Ships and money
 

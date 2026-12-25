@@ -68,6 +68,9 @@ void Visit::enter(const Room& room, const std::string& counter) {
     chosen_ = 0;
     fixed_ = buttons_.size();
     people_.clear();
+    repair_.clear();
+    offers_repair_ = std::any_of(room.hotspots.begin(), room.hotspots.end(),
+                                 [](const Hotspot& h) { return same_name(h.behavior, "Repair"); });
 }
 
 const Room* Visit::room_with(const std::string& counter) const {
@@ -80,12 +83,23 @@ const Room* Visit::room_with(const std::string& counter) const {
 void Visit::set_people(const std::vector<std::string>& names) {
     if (names == people_) return;
     people_ = names;
+    list_extras();
+}
+
+void Visit::set_repair(const std::string& label) {
+    if (label == repair_ || (!offers_repair_ && !label.empty())) return;
+    repair_ = label;
+    list_extras();
+}
+
+void Visit::list_extras() {
     buttons_.resize(fixed_);
-    for (const std::string& name : names) {
+    for (const std::string& name : people_) {
         std::string label = name;
         if (!label.empty()) label[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(label[0])));
         buttons_.push_back({"", label, name});
     }
+    if (!repair_.empty()) buttons_.push_back({"", repair_, "", true});
     chosen_ = std::min(chosen_, buttons_.size() - 1);
 }
 
@@ -107,12 +121,14 @@ bool Visit::go(const std::string& place) {
 std::vector<std::string> Visit::buttons() const {
     std::vector<std::string> out;
     out.reserve(buttons_.size());
-    for (const Button& button : buttons_) out.push_back(button.person.empty() ? button.place : "@" + button.person);
+    for (const Button& button : buttons_)
+        out.push_back(button.repair ? "!repair" : button.person.empty() ? button.place : "@" + button.person);
     return out;
 }
 
 Visit::Step Visit::take(size_t index) {
     if (index >= buttons_.size()) return Step::Stay;
+    if (buttons_[index].repair) return Step::Repair;
     if (!buttons_[index].person.empty()) {
         person_ = buttons_[index].person;
         return Step::Person;

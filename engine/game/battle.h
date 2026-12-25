@@ -133,6 +133,7 @@ public:
     void set_hull(int id, float hull);  // a full hull of this strength
     void heal(int id, float share);     // of the full hull, may be negative; never below a sliver
     // What a player does with a key: uses as many as it takes to fill up. false if none is left or needed.
+    void set_health(int id, float share);  // what is left of its full hull, 0..1
     bool use_repair_kits(int id);
     // The repair kits, shield batteries and ammunition of a ship become those of `hold`: its hold changed under way.
     void stock(int id, const ShipSpec& hold);

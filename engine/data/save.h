@@ -14,6 +14,7 @@ namespace fl {
 struct PlayerState {
     int money = 0;
     std::string ship = "ge_fighter";
+    float hull = 1;                           // of the ship's hit points, what is left: damage stays until repaired
     std::string base;                         // where one stands or stood last
     std::map<std::string, int> cargo;         // goods by nickname
     std::map<std::string, float> reputation;  // by group, empty: that of a new game

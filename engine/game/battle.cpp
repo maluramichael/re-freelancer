@@ -207,6 +207,10 @@ void Battle::restore(int id) {
     }
 }
 
+void Battle::set_health(int id, float share) {
+    if (Fighter* own = fighter(id)) own->hull = own->spec.hull * share;
+}
+
 void Battle::order(int id, const Orders& orders) {
     if (Fighter* own = fighter(id)) {
         own->orders = orders;

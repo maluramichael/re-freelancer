@@ -50,6 +50,9 @@ void parse_player_entry(const IniEntry& entry, PlayerState& player) {
     const IniValue& first = entry.values[0];
     if (same_name(entry.name, "money")) player.money = static_cast<int>(number(first));
     if (same_name(entry.name, "ship_archetype")) player.ship = first.text;
+    // the original's name; a save without it has a whole ship
+    if (same_name(entry.name, "base_hull_status"))
+        player.hull = number(first) > 0 ? std::min(number(first), 1.0f) : 1.0f;
     if (same_name(entry.name, "base")) player.base = first.text;
     if (same_name(entry.name, "rank")) player.rank = static_cast<int>(number(first));
     // house = standing, group: as the original writes it
@@ -93,6 +96,7 @@ PlayerState parse_player(const Bytes& bytes) {
 std::string player_text(const PlayerState& player) {
     std::string text = "[Player]\nmoney = " + std::to_string(player.money) + "\nship_archetype = " + player.ship + "\n";
     if (!player.base.empty()) text += "base = " + player.base + "\n";
+    if (player.hull < 1) text += "base_hull_status = " + standing_text(player.hull) + "\n";
     if (player.rank) text += "rank = " + std::to_string(player.rank) + "\n";
     for (const auto& house : player.reputation)
         text += "house = " + standing_text(house.second) + ", " + house.first + "\n";

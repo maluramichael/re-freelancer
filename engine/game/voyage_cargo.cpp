@@ -36,6 +36,7 @@ void Voyage::fight_key(int code, bool shift) {
     const Skirmish::Kits before = skirmish_.kits();
     skirmish_.press(code, shift);
     const Skirmish::Kits after = skirmish_.kits();
+    player_.hull = skirmish_.hull();
     use_up(ItemKind::RepairKit, before.repairs - after.repairs);
     use_up(ItemKind::ShieldBattery, before.batteries - after.batteries);
 }
@@ -64,6 +65,7 @@ void Voyage::tick_fight(const Trigger& trigger) {
     };
     const auto before = aboard();
     skirmish_.tick(space_, trigger);
+    player_.hull = skirmish_.hull();
     const auto after = aboard();
     bool fired = false;
     for (const auto& [item, had] : before) {

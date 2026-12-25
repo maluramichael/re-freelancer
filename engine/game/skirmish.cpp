@@ -68,7 +68,10 @@ void Skirmish::refit(const std::string& arch, std::vector<Mounted> mounted, std:
     fitted_ = true;
     shown_.reset();
     shown_read_ = false;
-    if (battle_ && player_) battle_->remove(player_);
+    if (battle_ && player_) {
+        hull_ = hull();
+        battle_->remove(player_);
+    }
     player_ = 0;
 }
 
@@ -87,6 +90,7 @@ void Skirmish::ensure(const Space& space) {
                       : add(ship_, loadout_, kPlayerSide, space.ship());
     battle_->fly_outside(player_);
     battle_->set_player(player_);
+    set_hull(hull_);
 }
 
 void Skirmish::join(const Space& space) {
@@ -324,7 +328,18 @@ bool Skirmish::lost() const {
 }
 
 void Skirmish::repair() {
+    hull_ = 1;
     if (battle_) battle_->restore(player_);
+}
+
+float Skirmish::hull() const {
+    const Fighter* own = battle_ ? battle_->find(player_) : nullptr;
+    return own && own->spec.hull > 0 ? std::clamp(own->hull / own->spec.hull, 0.0f, 1.0f) : hull_;
+}
+
+void Skirmish::set_hull(float share) {
+    hull_ = share;
+    if (battle_) battle_->set_health(player_, share);
 }
 
 Skirmish::Kits Skirmish::kits() const {

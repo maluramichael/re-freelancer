@@ -162,6 +162,8 @@ public:
     }
 
 private:
+    static constexpr double kMessageSeconds = 6;  // how long a line of message_ stands
+
     Controls controls() const;
     bool looks_away() const;  // a camera of the mission is what the player sees
     Trigger trigger() const;
@@ -190,6 +192,8 @@ private:
     void open_counter();  // the list of the room: the trader's wares, the people of the bar, the dealers' goods
     void open_dealer(Dealer::Kind kind);
     void close_counter();
+    void offer_repair();  // the button of a room that repairs, while the hull is damaged
+    void repair();        // the player pays for it
     void open_board();
     void open_bar();      // its guests to talk to and its job board
     void act_on_board();  // what the player wanted on it

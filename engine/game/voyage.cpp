@@ -17,7 +17,6 @@ constexpr int kEnter = 0x0D, kEscape = 0x1B, kDelete = 0x2E, kF5 = 0x74, kF9 = 0
 constexpr float kMouseReach = 0.6f;
 constexpr int kDefaultSensitivity = 50;
 constexpr float kDeadZone = 0.04f;
-constexpr double kMessageSeconds = 6;
 constexpr char kMissionLoadout[] = "msn_playerloadout";
 // The bars of a camera of the mission (freelancer.exe 0x0041a140): the picture goes to this shape, whatever lens the
 // script has, and takes a third of a second to get there and back.
@@ -74,6 +73,7 @@ void Voyage::set_player(PlayerState player) {
     if (player_.equipment.empty()) player_.equipment = load_mounted(install_, kMissionLoadout);
     refit();
     skirmish_.stock(player_.cargo);  // of the same ship too: the fight may have used some of it up
+    skirmish_.set_hull(player_.hull);
     take_standings();
     Bytes job;
     job.swap(player_.job);
@@ -95,6 +95,7 @@ void Voyage::refit() {
         if (!same_name(view_ship_, player_.ship)) view_ = FlightView(install_, player_.ship);
         view_ship_ = player_.ship;
         skirmish_.refit(player_.ship, player_.equipment, player_.cargo);
+        skirmish_.set_hull(player_.hull);
         effects_.set_player(player_.ship, player_.equipment);
         bay_.set(view_.bay());
         fitted_ = key;
@@ -219,6 +220,7 @@ void Voyage::io(Archive& a) {
     skirmish_.io(a);
     if (!a.loading()) return;
     skirmish_.repair();  // assumed: who was nearly dead when the mission saved does not come back like that
+    player_.hull = 1;
     skirmish_.stock(player_.cargo);
     pilot_.reset();
     map_.close();
@@ -258,7 +260,8 @@ void Voyage::land(const std::string& base) {
     docked_ = base;
     map_.close();
     hold_list_.show(false);
-    skirmish_.repair();
+    skirmish_.repair();  // shield and energy; the hull stays as it is until the player pays for it
+    skirmish_.set_hull(player_.hull);
     skirmish_.stock(player_.cargo);
     ++pictures_;
     try {
@@ -295,40 +298,6 @@ void Voyage::save() const {
     save_(state);
 }
 
-void Voyage::close_counter() {
-    trade_.reset();
-    talk_.reset();
-    board_.reset();
-    dealer_.reset();
-}
-
-void Voyage::open_counter() {
-    close_counter();
-    if (visit_ && same_name(visit_->place(), "Bar")) open_bar();
-    if (visit_ && same_name(visit_->place(), "Equipment")) open_dealer(Dealer::Kind::Equipment);
-    if (visit_ && same_name(visit_->place(), "ShipDealer")) open_dealer(Dealer::Kind::Ships);
-    if (!visit_ || !same_name(visit_->place(), "Trader")) return;
-    try {
-        const int hold = load_flight_stats(install_, player_.ship, "msn_playerloadout").hold;
-        trade_ = std::make_unique<Trade>(load_market(install_, texts_, docked_), hold, german_);
-    } catch (const std::exception& error) {
-        std::printf("trader of %s: %s\n", docked_.c_str(), error.what());
-    }
-}
-
-void Voyage::open_dealer(Dealer::Kind kind) {
-    try {
-        catalog();
-        Dealer::Stock stock;
-        stock.kind = kind;
-        if (kind == Dealer::Kind::Equipment) stock.gear = load_gear_offers(install_, *catalog_, docked_);
-        if (kind == Dealer::Kind::Ships) stock.ships = load_ship_offers(install_, *catalog_, docked_);
-        dealer_ = std::make_unique<Dealer>(*catalog_, std::move(stock), german_);
-    } catch (const std::exception& error) {
-        std::printf("dealer of %s: %s\n", docked_.c_str(), error.what());
-    }
-}
-
 void Voyage::step(Visit::Step step) {
     if (step == Visit::Step::Room) {
         ++pictures_;
@@ -336,6 +305,7 @@ void Voyage::step(Visit::Step step) {
     }
     if (step == Visit::Step::Launch) undock();
     if (step == Visit::Step::Person && story_) story_->choose(visit_->person());
+    if (step == Visit::Step::Repair) repair();
 }
 
 void Voyage::enter_room(const std::string& room) {
@@ -368,6 +338,7 @@ void Voyage::pick(Point share) {
     }
     if (dealer_ && dealer_->click(share, player_)) {
         refit();
+        offer_repair();
         save();
         return;
     }
@@ -423,6 +394,7 @@ void Voyage::base_key(int code) {
         save();
     else if (dealer_ && dealer_->press(code, player_)) {
         refit();
+        offer_repair();
         save();
     } else if (board_ && board_->press(code))
         act_on_board();
@@ -580,6 +552,7 @@ void Voyage::destroyed() {
         // Lost in another system than the save (M12, the way out of the lair): a kept mission has the system with it.
         if (!story_->kept()) enter_save_system(story_->saved());
         skirmish_.repair();
+        player_.hull = 1;
         pilot_.reset();
         message_ = word("Ship destroyed", "Schiff zerstört");
         message_until_ = space_.time() + kMessageSeconds;
@@ -591,8 +564,11 @@ void Voyage::destroyed() {
     if (autosaved_) {
         player_ = *autosaved_;
         refit();
+    } else {
+        player_.hull = 1;
     }
     skirmish_.repair();
+    skirmish_.set_hull(player_.hull);
     pilot_.reset();
     if (!player_.base.empty()) {
         launch(player_.base);

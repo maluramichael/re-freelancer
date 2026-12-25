@@ -200,6 +200,10 @@ int stow(Stowage stowage, const LootTable& table, const std::string& item, int c
     if (volume > 0)
         room = static_cast<int>(
             std::floor((static_cast<float>(stowage.hold) - cargo_volume(stowage.cargo, table)) / volume + 1e-4f));
+    if (table.kind(name) == ItemKind::Ammunition) {
+        const auto held = stowage.cargo.find(name);
+        room = std::min(room, kMostAmmo - (held == stowage.cargo.end() ? 0 : held->second));
+    }
     const int taken = std::max(0, std::min(count, room));
     if (taken > 0) stowage.cargo[name] += taken;
     return taken;

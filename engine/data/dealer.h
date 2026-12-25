@@ -43,6 +43,7 @@ struct Hull {
     int ship_class = 0;
     int repair_limit = 0, battery_limit = 0;  // how many repair kits and shield batteries it carries, 0: no limit
     std::vector<Slot> slots;
+    float hit_points = 0;  // of the bare ship: what a repair is paid by
 };
 
 // A ship as the dealer sells it: hull and the equipment it comes with.

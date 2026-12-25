@@ -30,6 +30,13 @@ int player_level(const PlayerState& player);
 // Our own wording.
 std::string refusal_text(Refusal refusal, bool german);
 
+// What the repair of the hull costs: the damage times the ship's hit points times 0.33, cut off, at least 1, 0 for a
+// whole ship (freelancer.exe 0x004b39b0; 0.33 is the ship_repair_cost of a base, common.dll 0x06264980, which no base
+// file of the game changes).
+int repair_price(const PlayerState& player, const Catalog& catalog);
+// Pays it and makes the hull whole.
+Refusal repair_hull(PlayerState& player, const Catalog& catalog);
+
 // Into the hold; the missiles that come with a launcher come too.
 Refusal buy_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal);
 // Out of the hold. Every base takes everything, at its own price or else the plain one of the good. A piece owned
@@ -49,7 +56,7 @@ Refusal unmount_gear(PlayerState& player, const std::string& hardpoint);
 bool place_for(const PlayerState& player, const Catalog& catalog, const std::string& item, std::string& hardpoint);
 
 // What the dealer pays for the ship as it is (freelancer.exe 0x004c6e90, 0x004c6f70): 0.8 of the hull's price and the
-// used price of what is mounted. The original also scales by the damage, which our player state does not keep.
+// used price of what is mounted. The hull's part shrinks with the damage.
 int ship_worth(const PlayerState& player, const Catalog& catalog);
 // What the story counts before it goes on (server.dll 0x06d552d0): the money, 0.8 of the hull's price, 0.3 of that of
 // a piece of equipment, mounted or not, and the full price of what stacks (assumed: that flag of the good is the

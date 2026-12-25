@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "core/text.h"
+#include "data/loot.h"
 
 namespace fl {
 namespace {
@@ -23,11 +24,16 @@ void put_in_hold(PlayerState& player, const std::string& item, int count) {
     if (player.cargo[item] <= 0) player.cargo.erase(item);
 }
 
-// How many repair kits or shield batteries fit besides what is there; -1 if the piece has no such limit.
+bool ammunition(const Gear& piece) {
+    return piece.kind == "munition" || piece.kind == "mine" || piece.kind == "countermeasure";
+}
+
+// How many of a repair kit, shield battery or ammunition fit besides what is there; -1 if the piece has no such limit.
 int kit_room(const PlayerState& player, const Hull& hull, const Gear& piece) {
     int limit = 0;
     if (piece.kind == "repairkit") limit = hull.repair_limit;
     if (piece.kind == "shieldbattery") limit = hull.battery_limit;
+    if (ammunition(piece)) limit = kMostAmmo;
     return limit > 0 ? std::max(0, limit - held(player, piece.nickname)) : -1;  // loot can carry it over the limit
 }
 
@@ -70,6 +76,22 @@ std::string refusal_text(Refusal refusal, bool german) {
     return "";
 }
 
+int repair_price(const PlayerState& player, const Catalog& catalog) {
+    const Hull* hull = catalog.hull(player.ship);
+    if (!hull || player.hull >= 1) return 0;
+    constexpr float kRepair = 0.33f;
+    const double price = (1.0 - player.hull) * hull->hit_points * kRepair;
+    return std::max(1, static_cast<int>(price));
+}
+
+Refusal repair_hull(PlayerState& player, const Catalog& catalog) {
+    const int price = repair_price(player, catalog);
+    if (price > player.money) return Refusal::Money;
+    player.money -= price;
+    player.hull = 1;
+    return Refusal::None;
+}
+
 Refusal buy_gear(PlayerState& player, const Catalog& catalog, const std::vector<GearOffer>& offers, const Deal& deal) {
     const GearOffer* offer = offer_of(offers, deal.nickname);
     const Gear* piece = catalog.find(deal.nickname);
@@ -88,7 +110,10 @@ Refusal buy_gear(PlayerState& player, const Catalog& catalog, const std::vector<
     if (taken <= 0) return Refusal::Limit;
     player.money -= taken * offer->price;
     put_in_hold(player, piece->nickname, taken);
-    if (!piece->free_ammo.empty()) put_in_hold(player, piece->free_ammo, taken * piece->free_count);
+    if (!piece->free_ammo.empty()) {
+        const int free_ammo = std::min(taken * piece->free_count, kMostAmmo - held(player, piece->free_ammo));
+        if (free_ammo > 0) put_in_hold(player, piece->free_ammo, free_ammo);
+    }
     return Refusal::None;
 }
 
@@ -176,7 +201,8 @@ Refusal unmount_gear(PlayerState& player, const std::string& hardpoint) {
 int ship_worth(const PlayerState& player, const Catalog& catalog) {
     constexpr float kHull = 0.8f;  // freelancer.exe 0x005d6d38
     const Hull* hull = catalog.hull(player.ship);
-    int worth = hull ? static_cast<int>(static_cast<double>(hull->price) * kHull) : 0;
+    // Damage takes from the hull's part (freelancer.exe 0x004c6e90).
+    int worth = hull ? static_cast<int>(static_cast<double>(hull->price) * player.hull * kHull) : 0;
     for (const Mounted& mounted : player.equipment)
         if (const Gear* piece = catalog.find(mounted.item)) worth += used_price(*piece);
     return worth;
@@ -229,6 +255,7 @@ Refusal buy_ship(PlayerState& player, const Catalog& catalog, const std::vector<
     if (catalog.hold_volume(cargo) > static_cast<float>(hull->hold)) return Refusal::Room;
     player.money -= net;
     player.ship = hull->ship;
+    player.hull = 1;
     player.equipment = parts->second.fittings;
     player.cargo = cargo;
     return Refusal::None;

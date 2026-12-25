@@ -37,13 +37,15 @@ std::vector<Cast::Cue> read_cues(const std::string& path, double& length) {
 
 Cast::Cast(const Install& install, const Stage& stage, const std::vector<Person>& people) {
     std::set<std::string> wanted;
-    for (const Person& person : people) {
+    for (size_t index = 0; index < people.size(); ++index) {
+        const Person& person = people[index];
         const auto marker = stage.markers.find(lower(person.marker));
         if (marker == stage.markers.end() || person.body.empty()) continue;
         try {
             Actor actor;
             actor.place = marker->second;
             actor.marker = marker->first;
+            actor.person = index;
             actor.puppet = std::make_unique<Puppet>(person);
             actor.cues = read_cues(person.script, actor.length);
             for (const Cue& cue : actor.cues) wanted.insert(cue.motion);
@@ -75,11 +77,22 @@ std::vector<Layer> Cast::running(const std::vector<Cue>& cues, const std::map<st
 }
 
 void Cast::add(Scene& scene, double seconds, const Lighting& lighting, const SceneView* film) {
-    for (const Actor& actor : actors_) {
-        if (film && film->takes(actor.marker)) continue;
+    for (Actor& actor : actors_) {
+        actor.drawn = !(film && film->takes(actor.marker));
+        if (!actor.drawn) continue;
         actor.puppet->pose(running(actor.cues, motions_, actor.length, seconds), false);
         actor.puppet->draw(scene, actor.place, lighting, 0);
     }
+}
+
+bool Cast::bounds(size_t person, Vec3& low, Vec3& high) const {
+    for (const Actor& actor : actors_) {
+        if (actor.person != person || !actor.drawn) continue;
+        low = actor.puppet->low();
+        high = actor.puppet->high();
+        return true;
+    }
+    return false;
 }
 
 }  // namespace fl

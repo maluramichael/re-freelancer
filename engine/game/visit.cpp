@@ -45,8 +45,12 @@ Visit::Visit(const Install& install, const std::string& base, bool german)
 }
 
 void Visit::enter(const Room& room, const std::string& counter) {
-    if (!view_ || !same_name(room.nickname, room_))
+    if (!view_ || !same_name(room.nickname, room_)) {
         view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname));
+        if (same_name(room.nickname, "Bar"))
+            view_->seat(install_,
+                        seat_guests(load_crowd(install_, base_, room.nickname), view_->stage().markers, random_));
+    }
     room_ = room.nickname;
     counter_ = counter;
     buttons_ = {{"", german_ ? "Start" : "Launch", ""}};

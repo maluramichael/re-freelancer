@@ -12,6 +12,7 @@
 #include "game/lit_draw.h"
 #include "game/scene_view.h"
 #include "render/scene.h"
+#include "ui/painter.h"
 
 namespace fl {
 
@@ -25,6 +26,12 @@ public:
     Scene scene(float aspect, double seconds = 0, SceneView* film = nullptr);
     const Stage& stage() const { return stage_; }
     size_t people() const { return cast_->size(); }
+
+    // Who is there beside the fixtures, each with a place of this set; those who cannot be shown are left out.
+    void seat(const Install& install, const std::vector<Guest>& guests);
+    const std::vector<Guest>& guests() const { return guests_; }
+    // Where each of them is in the picture of the last scene(), in shares of it; no width if not in it.
+    const std::vector<Box>& guest_boxes() const { return boxes_; }
 
 private:
     // A model of the set with parts that move, and its draws in built_.
@@ -42,6 +49,9 @@ private:
     Scene built_;                                           // unlit
     std::vector<Mover> movers_;
     std::unique_ptr<Cast> cast_;
+    std::unique_ptr<Cast> crowd_;  // the guests
+    std::vector<Guest> guests_;
+    std::vector<Box> boxes_;
 };
 
 }  // namespace fl

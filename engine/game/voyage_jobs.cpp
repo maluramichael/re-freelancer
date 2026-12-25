@@ -20,6 +20,14 @@ const JobBook& Voyage::job_book() {
     return *job_book_;
 }
 
+void Voyage::open_bar() {
+    std::vector<Patron> patrons;
+    patrons.reserve(visit_->guests().size());
+    for (const Guest& guest : visit_->guests()) patrons.push_back(guest.patron);
+    talk_ = std::make_unique<Talk>(patrons, texts_);
+    open_board();
+}
+
 // The offers of a base are made anew with every landing (content.dll 0x06f047e0) and stay while one is there.
 void Voyage::open_board() {
     const auto base = bases_.find(lower(docked_));

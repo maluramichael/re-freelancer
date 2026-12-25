@@ -189,6 +189,7 @@ private:
     void open_dealer(Dealer::Kind kind);
     void close_counter();
     void open_board();
+    void open_bar();      // its guests to talk to and its job board
     void act_on_board();  // what the player wanted on it
     const JobBook& job_book();
     void tick_job();

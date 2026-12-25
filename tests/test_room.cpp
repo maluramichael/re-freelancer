@@ -1,6 +1,9 @@
 // The rooms of the first base: they load, and the camera of each sees its set.
 #include <algorithm>
 #include <cstdlib>
+#include <map>
+#include <random>
+#include <set>
 #include <string>
 
 #include "core/bmp.h"
@@ -17,7 +20,13 @@
 
 namespace {
 using re::test::check;
+
+bool inside(const fl::Quad& text, const fl::Quad& panel) {
+    const float slack = 0.002f;  // text sits on whole pixels
+    return text.left >= std::max(0.0f, panel.left - slack) && text.right <= std::min(1.0f, panel.right + slack) &&
+           text.top >= std::max(0.0f, panel.top - slack) && text.bottom <= std::min(1.0f, panel.bottom + slack);
 }
+}  // namespace
 
 RE_TEST(light_falls_off_and_follows_the_surface) {
     fl::Stage stage;
@@ -87,12 +96,63 @@ RE_TEST_DATA(data_the_people_of_manhattan_stand_and_move) {
     }
 }
 
-// Somebody in the bar has something to tell. Only counted: the words are the game's.
-RE_TEST_DATA(data_the_bar_of_manhattan_has_something_to_tell) {
-    const fl::Install install = fl::open_install(game_dir);
-    fl::Talk talk(fl::load_patrons(install, "Li01_01_Base"), fl::load_texts(install));
-    check(talk.size() > 0, "nobody to talk to");
-    check(talk.press(0x28), "down does not choose");
+// The places of a bar set that are for guests, and no others, taken once each until the bar is full.
+RE_TEST(guests_take_the_places_for_guests) {
+    std::map<std::string, fl::Mat4> markers;
+    for (const char* name : {"zg/npc/mtable2/01/a/sitlow", "zg/npc/mfloor1/01/a/stand", "zg/npc/mfloor1/02/a/stand",
+                             "zg/npc/mfloor1/01/b/stand", "zg/npc/rfloor1/01/a/stand", "zs/npc/mfloor1/01/a/stand",
+                             "zg/pc/player/01/a/stand"})
+        markers[name] = fl::Mat4{};
+    fl::Crowd crowd;
+    crowd.seats = 5;
+    crowd.idles[{false, "stand"}] = {"stand.thn"};
+    crowd.idles[{false, "sitlow"}] = {"sit.thn"};
+    fl::Guest guest;
+    guest.patron.name = 1;
+    crowd.factions = {{1.0f, {guest, guest}}, {3.0f, {guest, guest}}};
+    std::mt19937 random(1);
+    const std::vector<fl::Guest> seated = fl::seat_guests(crowd, markers, random);
+    std::set<std::string> taken;
+    for (const fl::Guest& one : seated) {
+        taken.insert(one.person.marker);
+        check(one.person.script == (one.person.marker.back() == 'w' ? "sit.thn" : "stand.thn"), one.person.marker);
+    }
+    check(seated.size() == 3 && taken.size() == 3, "places taken: " + std::to_string(taken.size()));
+    for (const std::string& name : taken)
+        check(name.compare(0, 8, "zg/npc/m") == 0 && name.find("/a/") != std::string::npos, name);
+    crowd.seats = 1;
+    check(fl::seat_guests(crowd, markers, random).size() == 1, "one seat, one guest");
+}
+
+// The tag names only who is under the cursor or chosen by the keys, inside the picture; with words of our own.
+RE_TEST(picture_of_a_talk) {
+    fl::Texts texts;
+    texts.names[1] = "Guild of Nothing\n Jane Doe";
+    std::string words;
+    for (int i = 0; i < 24; ++i) words += "Somebody has a long story to tell about nothing at all. ";
+    texts.infocards[2] = "<RDL><TEXT>" + words.substr(0, 420) + "</TEXT></RDL>";
+    fl::Talk talk({{1, 2}, {1, 2}, {1, 2}}, texts);
+    // The second stands before the first, the third is not in the picture.
+    const std::vector<fl::Box> boxes = {{0.1f, 0.4f, 0.2f, 0.4f}, {0.2f, 0.5f, 0.2f, 0.4f}, {0, 0, 0, 0}};
+    talk.point({0.5f, 0.2f}, boxes);
+    check(talk.tagged() == -1, "somebody is named with the cursor on nobody");
+    talk.point({0.2f, 0.6f}, boxes);
+    check(talk.tagged() == 0 && talk.chosen() == -1, "the first under the cursor");
+    talk.point({0.3f, 0.7f}, boxes);
+    check(talk.tagged() == 1, "of two the one whose middle is nearer");
+    check(talk.click({0.3f, 0.7f}, boxes) && talk.chosen() == 1, "a click starts the talk");
+    check(talk.press(0x28) && talk.tagged() == 2, "the keys reach the next one");
+    check(talk.press(0x28) && talk.tagged() == 0, "and go round");
+    fl::TextCache cache([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
+    fl::Scene scene;
+    fl::Painter painter(scene, cache, 640, 360);
+    talk.draw(painter, boxes);
+    for (const fl::Quad& quad : scene.overlay)
+        check(inside(quad, {0, 0, 1, 1}), "the tag or the words leave the picture");
+    const fl::Image picture = fl::render_software(scene, 640, 360);
+    if (const char* folder = std::getenv("FREELANCER_PICTURES"))
+        fl::write_bmp(std::string(folder) + "/talk.bmp", picture);
+    check(!talk.click({0.9f, 0.9f}, boxes) && talk.tagged() == -1, "a click beside them ends it");
 }
 
 // The words of an infocard without its markup.
@@ -103,79 +163,6 @@ RE_TEST(plain_words_of_an_infocard) {
     fl::Texts texts;
     texts.names[1] = "Fort Bush%M, 5%Mix%M";
     check(texts.name(1) == "Fort Bush, 5%Mix", texts.name(1));
-}
-
-// The list and the words, with words of our own: they must break into lines and stay clear of the buttons.
-RE_TEST(picture_of_a_talk) {
-    fl::Texts texts;
-    texts.names[1] = "Jane Doe";
-    std::string words;
-    for (int i = 0; i < 24; ++i) words += "Somebody has a long story to tell about nothing at all. ";
-    texts.infocards[2] = "<RDL><TEXT>" + words.substr(0, 420) + "</TEXT></RDL>";
-    fl::Talk talk({{1, 2}, {1, 2}, {1, 2}}, texts);
-    check(talk.click({0.05f, 0.13f}), "the second name is not hit");
-    check(!talk.click({0.5f, 0.5f}), "the middle of the picture is a name");
-    fl::TextCache cache([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
-    fl::Scene scene;
-    fl::Painter painter(scene, cache, 640, 360);
-    talk.draw(painter);
-    const fl::Image picture = fl::render_software(scene, 640, 360);
-    if (const char* folder = std::getenv("FREELANCER_PICTURES"))
-        fl::write_bmp(std::string(folder) + "/talk.bmp", picture);
-}
-
-namespace {
-
-bool overlap(const fl::Quad& a, const fl::Quad& b) {
-    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-}
-
-bool inside(const fl::Quad& text, const fl::Quad& panel) {
-    const float slack = 0.002f;  // text sits on whole pixels
-    return text.left >= std::max(0.0f, panel.left - slack) && text.right <= std::min(1.0f, panel.right + slack) &&
-           text.top >= std::max(0.0f, panel.top - slack) && text.bottom <= std::min(1.0f, panel.bottom + slack);
-}
-
-// The names of a bar's list, drawn so that every one comes up once: each inside the panel, none on another.
-bool names_are_clear(fl::Talk& talk, fl::TextCache& cache, int width, int height) {
-    for (int step = 0; step <= static_cast<int>(talk.size()); ++step, talk.press(0x28)) {
-        fl::Scene scene;
-        fl::Painter painter(scene, cache, width, height);
-        talk.draw(painter);
-        std::vector<fl::Quad> names;
-        for (const fl::Quad& quad : scene.overlay) {
-            if (!quad.texture || quad.left >= 0.26f) continue;  // the words of a guest start there
-            if (!inside(quad, scene.overlay.front())) return false;
-            for (const fl::Quad& other : names)
-                if (overlap(quad, other)) return false;
-            names.push_back(quad);
-        }
-    }
-    return true;
-}
-
-}  // namespace
-
-// The guests of every bar, in windows from narrow to very wide: nobody's name covers another or leaves its place.
-RE_TEST_DATA(data_names_of_the_guests_stay_apart_in_every_bar) {
-    const fl::Install install = fl::open_install(game_dir);
-    const fl::Texts texts = fl::load_texts(install);
-    fl::TextCache cache([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
-    size_t bars = 0;
-    std::string broken;
-    for (const auto& base : fl::load_bases(install)) {
-        const std::vector<fl::Patron> patrons = fl::load_patrons(install, base.first);
-        if (patrons.empty()) continue;
-        ++bars;
-        cache.clear();  // a 32-bit program holds only so many pictures
-        for (const int width : {600, 960, 1280, 2560}) {
-            fl::Talk talk(patrons, texts);
-            if (names_are_clear(talk, cache, width, 720)) continue;
-            broken += " " + base.first + "@" + std::to_string(width);
-        }
-    }
-    check(bars > 100, "bars with guests: " + std::to_string(bars));
-    check(broken.empty(), "names overlap or leave their place:" + broken.substr(0, 900));
 }
 
 // Somebody a mission waits for has a button: a long name stays on it.
@@ -192,4 +179,53 @@ RE_TEST_DATA(data_a_long_name_stays_on_its_button) {
         for (size_t i = 0; i + 1 < scene.overlay.size(); i += 2)
             check(inside(scene.overlay[i + 1], scene.overlay[i]), "button " + std::to_string(i / 2));
     }
+}
+
+// Every guest of every bar, in the old shape of a picture and a wide one: the cursor finds each of them and the tag
+// stays in the picture.
+RE_TEST_DATA(data_every_guest_of_every_bar_can_be_pointed_at) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::TextCache cache([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
+    size_t bars = 0, guests = 0;
+    std::string broken;
+    std::mt19937 random(6164);
+    for (const auto& base : fl::load_bases(install)) {
+        const fl::Crowd crowd = fl::load_crowd(install, base.first, "bar");
+        if (crowd.factions.empty()) continue;
+        const fl::BaseRooms rooms = fl::load_base_rooms(install, base.first);
+        const fl::Room* bar = rooms.room("Bar");
+        if (!bar) {
+            broken += " " + base.first + " (no room Bar)";
+            continue;
+        }
+        fl::RoomView view(install, *bar, fl::load_fixtures(install, base.first, "bar"));
+        view.seat(install, fl::seat_guests(crowd, view.stage().markers, random));
+        if (view.guests().empty()) {
+            broken += " " + base.first + " (nobody)";
+            continue;
+        }
+        ++bars;
+        guests += view.guests().size();
+        std::vector<fl::Patron> patrons;
+        for (const fl::Guest& guest : view.guests()) patrons.push_back(guest.patron);
+        cache.clear();  // a 32-bit program holds only so many pictures
+        for (const int width : {960, 1280}) {
+            const int height = 720;
+            view.scene(static_cast<float>(width) / static_cast<float>(height));
+            fl::Talk talk(patrons, texts);
+            for (size_t i = 0; i < view.guests().size(); ++i) {
+                const fl::Box box = view.guest_boxes()[i];
+                talk.point({box.x + box.w / 2, box.y + box.h / 2}, view.guest_boxes());
+                fl::Scene scene;
+                fl::Painter painter(scene, cache, width, height);
+                talk.draw(painter, view.guest_boxes());
+                bool fine = box.w > 0 && talk.tagged() == static_cast<int>(i) && !scene.overlay.empty();
+                for (const fl::Quad& quad : scene.overlay) fine = fine && inside(quad, {0, 0, 1, 1});
+                if (!fine) broken += " " + base.first + "#" + std::to_string(i) + "@" + std::to_string(width);
+            }
+        }
+    }
+    check(bars > 100, "bars with guests: " + std::to_string(bars) + ", guests " + std::to_string(guests));
+    check(broken.empty(), "guests that cannot be pointed at:" + broken.substr(0, 900));
 }

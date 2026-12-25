@@ -2,6 +2,7 @@
 // rooms or back into space.
 #pragma once
 #include <memory>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,11 @@ public:
     Step press(int code);
     void point(Point share);  // of the picture, 0..1 from the top left
     Step click(Point share);
+    // The guests of the bar one is in and where each was in the picture of the last scene(); others come with every
+    // visit.
+    const std::vector<Guest>& guests() const { return view_->guests(); }
+    const std::vector<Box>& guest_boxes() const { return view_->guest_boxes(); }
+    bool on_button(Point share) const { return button_at(share) >= 0; }
     const std::string& room() const { return room_; }  // its nickname
     const Room* room_data() const { return rooms_.room(room_); }
     // Where one stands: a counter in the room ("Trader" on a deck, the original's virtual rooms), or the room itself.
@@ -61,6 +67,7 @@ private:
     std::vector<std::string> people_;
     std::string person_;
     size_t fixed_ = 0;  // buttons before the people
+    std::mt19937 random_{std::random_device{}()};
 };
 
 }  // namespace fl

@@ -10,6 +10,30 @@ namespace {
 
 constexpr float kDegrees = 3.14159265f / 180.0f;
 
+// The part of the picture a box of the scene covers, in shares of it; no width if none or if it is behind the eye.
+Box on_screen(const Mat4& clip, Vec3 low, Vec3 high) {
+    float left = 1, right = 0, top = 1, bottom = 0;
+    for (int corner = 0; corner < 8; ++corner) {
+        const Vec3 p{corner & 1 ? high.x : low.x, corner & 2 ? high.y : low.y, corner & 4 ? high.z : low.z};
+        const auto row = [&](int i) {
+            return clip.m[i][0] * p.x + clip.m[i][1] * p.y + clip.m[i][2] * p.z + clip.m[i][3];
+        };
+        const float w = row(3);
+        if (w <= 0) return {0, 0, 0, 0};
+        const float x = (row(0) / w + 1) / 2, y = (1 - row(1) / w) / 2;
+        left = std::min(left, x);
+        right = std::max(right, x);
+        top = std::min(top, y);
+        bottom = std::max(bottom, y);
+    }
+    left = std::max(left, 0.0f);
+    top = std::max(top, 0.0f);
+    right = std::min(right, 1.0f);
+    bottom = std::min(bottom, 1.0f);
+    if (right <= left || bottom <= top) return {0, 0, 0, 0};
+    return {left, top, right - left, bottom - top};
+}
+
 }  // namespace
 
 RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people)
@@ -32,6 +56,15 @@ RoomView::RoomView(const Install& install, const Room& room, const std::vector<P
     }
     lit_.resize(built_.draws.size());
     cast_ = std::make_unique<Cast>(install, stage_, people);
+}
+
+void RoomView::seat(const Install& install, const std::vector<Guest>& guests) {
+    std::vector<Person> people;
+    people.reserve(guests.size());
+    for (const Guest& guest : guests) people.push_back(guest.person);
+    crowd_ = std::make_unique<Cast>(install, stage_, people);
+    guests_ = guests;
+    boxes_.assign(guests.size(), {0, 0, 0, 0});
 }
 
 Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
@@ -62,6 +95,14 @@ Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
         draw.world = now;
     }
     cast_->add(scene, seconds, lighting, film);
+    if (crowd_) {
+        crowd_->add(scene, seconds, lighting, film);
+        const Mat4 clip = clip_matrix(scene.projection, scene.view, Mat4{});
+        for (size_t i = 0; i < boxes_.size(); ++i) {
+            Vec3 low, high;
+            boxes_[i] = crowd_->bounds(i, low, high) ? on_screen(clip, low, high) : Box{0, 0, 0, 0};
+        }
+    }
     if (film) film->add(scene);
     return scene;
 }

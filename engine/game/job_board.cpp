@@ -12,6 +12,11 @@ constexpr std::uint32_t kChooseText = 1836, kAcceptText = 1837;
 constexpr float kLeft = 0.26f, kTop = 0.08f, kWide = 0.27f, kRow = 0.04f;
 constexpr float kWordsLeft = 0.54f, kWordsWide = 0.44f, kWordsHigh = 0.52f, kLine = 0.034f, kButton = 0.05f;
 constexpr int kShown = 12;  // the most a base has at once
+constexpr Box kTab{kLeft, 0.012f, kWide, 0.052f};
+
+bool within(Point share, const Box& box) {
+    return share.x >= box.x && share.x < box.x + box.w && share.y >= box.y && share.y < box.y + box.h;
+}
 constexpr std::uint32_t kBack = 0xFF101828u, kText = 0xFFFFFFFFu, kDim = 0xFF90B8E0u, kPay = 0xFFFFD040u,
                         kChosenRow = 0xFF204878u;
 
@@ -27,7 +32,9 @@ std::string JobBoard::client(const JobOffer& offer) const {
 }
 
 void JobBoard::choose(int offer) {
-    if (offer >= 0 && offer < static_cast<int>(offers_.size())) chosen_ = offer;
+    if (offer < 0 || offer >= static_cast<int>(offers_.size())) return;
+    chosen_ = offer;
+    open_ = true;
 }
 
 void JobBoard::remove_chosen() {
@@ -43,6 +50,11 @@ JobBoard::Wish JobBoard::take_wish() {
 }
 
 bool JobBoard::press(int code) {
+    const bool mine = code == kDelete || code == kSpace || code == kPageUp || code == kPageDown;
+    if (mine && !open_) {  // nothing is taken or given back unseen
+        open_ = true;
+        return true;
+    }
     if (code == kDelete) {
         wish_ = Wish::Abort;
         return true;
@@ -56,19 +68,25 @@ bool JobBoard::press(int code) {
     return true;
 }
 
+bool JobBoard::covers(Point share) const {
+    if (within(share, kTab)) return true;
+    const int rows = std::min(kShown, static_cast<int>(offers_.size())) + 1;
+    return open_ && (within(share, {kLeft, kTop, kWide, static_cast<float>(rows) * kRow}) ||
+                     within(share, {kWordsLeft, kTop, kWordsWide, kWordsHigh}));
+}
+
 bool JobBoard::click(Point share) {
-    const int count = std::min(kShown, static_cast<int>(offers_.size()));
-    const float top = kTop + kRow;
-    if (share.x >= kLeft && share.x < kLeft + kWide && share.y >= top &&
-        share.y < top + static_cast<float>(count) * kRow) {
-        chosen_ = static_cast<int>((share.y - top) / kRow);
+    if (within(share, kTab)) {
+        open_ = !open_;
         return true;
     }
-    const float button = kTop + kWordsHigh - kButton;
-    if (!count || share.x < kWordsLeft || share.x >= kWordsLeft + kWordsWide || share.y < button ||
-        share.y >= button + kButton)
-        return false;
-    wish_ = Wish::Accept;
+    if (!covers(share)) return false;
+    const int count = std::min(kShown, static_cast<int>(offers_.size()));
+    const float top = kTop + kRow;
+    if (within(share, {kLeft, top, kWide, static_cast<float>(count) * kRow}))
+        chosen_ = static_cast<int>((share.y - top) / kRow);
+    else if (count && within(share, {kWordsLeft, kTop + kWordsHigh - kButton, kWordsWide, kButton}))
+        wish_ = Wish::Accept;
     return true;
 }
 
@@ -76,6 +94,13 @@ void JobBoard::draw(Painter& painter, const std::string& current) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const int size = static_cast<int>(0.026f * h);
     const int count = std::min(kShown, static_cast<int>(offers_.size()));
+    painter.fill({kTab.x * w, kTab.y * h, kTab.w * w, kTab.h * h}, open_ ? kChosenRow : kBack);
+    const std::string title = texts_.name(kChooseText);
+    const int fitted = fitting(painter, title, size, kTab.w * w * 0.92f);
+    painter.text({(kTab.x + kTab.w / 2) * w - painter.text_width(title, fitted) / 2,
+                  (kTab.y + kTab.h / 2) * h - static_cast<float>(fitted) / 2},
+                 title, fitted, open_ ? kText : kDim);
+    if (!open_) return;
     painter.fill({kLeft * w, kTop * h, kWide * w, static_cast<float>(count + 1) * kRow * h}, kBack);
     painter.text({(kLeft + 0.01f) * w, (kTop + 0.008f) * h}, texts_.name(kChooseText), size, kDim);
     for (int i = 0; i < count; ++i) {

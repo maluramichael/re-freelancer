@@ -34,11 +34,15 @@ public:
     // Appends them as they are at `seconds`; the scene points into this cast. Those a film sends away stay out.
     void add(Scene& scene, double seconds, const Lighting& lighting, const SceneView* film = nullptr);
     size_t size() const { return actors_.size(); }
+    // The box around the person given at that index, as last added; false if they were left out or sent away.
+    bool bounds(size_t person, Vec3& low, Vec3& high) const;
 
 private:
     struct Actor {
         std::unique_ptr<Puppet> puppet;
         std::string marker;  // lower case
+        size_t person = 0;   // the index it was given at
+        bool drawn = false;
         Mat4 place;
         std::vector<Cue> cues;  // by time
         double length = 0;      // of the script, then it starts over

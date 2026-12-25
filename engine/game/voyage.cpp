@@ -304,10 +304,7 @@ void Voyage::close_counter() {
 
 void Voyage::open_counter() {
     close_counter();
-    if (visit_ && same_name(visit_->place(), "Bar")) {
-        talk_ = std::make_unique<Talk>(load_patrons(install_, docked_), texts_);
-        open_board();
-    }
+    if (visit_ && same_name(visit_->place(), "Bar")) open_bar();
     if (visit_ && same_name(visit_->place(), "Equipment")) open_dealer(Dealer::Kind::Equipment);
     if (visit_ && same_name(visit_->place(), "ShipDealer")) open_dealer(Dealer::Kind::Ships);
     if (!visit_ || !same_name(visit_->place(), "Trader")) return;
@@ -346,7 +343,10 @@ void Voyage::enter_room(const std::string& room) {
 }
 
 void Voyage::hover(Point share) {
-    if (visit_) visit_->point(share);
+    if (!visit_) return;
+    visit_->point(share);
+    // Nobody is named behind an open board.
+    if (talk_) talk_->point(board_ && board_->covers(share) ? Point{-1, -1} : share, visit_->guest_boxes());
 }
 
 void Voyage::pick(Point share) {
@@ -375,7 +375,7 @@ void Voyage::pick(Point share) {
         act_on_board();
         return;
     }
-    if (talk_ && talk_->click(share)) return;
+    if (talk_ && !visit_->on_button(share) && talk_->click(share, visit_->guest_boxes())) return;
     if (visit_) step(visit_->click(share));
 }
 
@@ -426,7 +426,9 @@ void Voyage::base_key(int code) {
         save();
     } else if (board_ && board_->press(code))
         act_on_board();
-    else if (!talk_ || !talk_->press(code))
+    else if (talk_ && talk_->press(code)) {
+        if (board_) board_->close();  // it would cover the one the keys chose
+    } else
         step(visit_->press(code));
 }
 
@@ -740,9 +742,9 @@ void Voyage::draw_room_hud(Painter& painter) const {
     draw_waiting(painter, 0.045f * h);
     if (trade_) trade_->draw(painter, player_);
     if (dealer_) dealer_->draw(painter, player_);
-    if (talk_) talk_->draw(painter);
     if (board_) board_->draw(painter, job_ ? job_->objective() : "");
     visit_->draw(painter);
+    if (talk_) talk_->draw(painter, visit_->guest_boxes());
     if (story_) story_->draw(painter, view_);
     draw_notice(painter);
 }

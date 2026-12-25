@@ -28,6 +28,9 @@ public:
     bool find(const std::string& name, Mat4& out) const;
     // Appends the person as last posed, each vertex lit by the lights of that group; the scene points into this puppet.
     void draw(Scene& scene, const Mat4& place, const Lighting& lighting, int group);
+    // The box around the person as last drawn, in the space of the scene.
+    Vec3 low() const { return low_; }
+    Vec3 high() const { return high_; }
 
 private:
     struct Part {
@@ -46,6 +49,7 @@ private:
     void join();                               // puts the other parts on the body as it is posed
 
     std::vector<std::unique_ptr<Part>> parts_;  // the body first
+    Vec3 low_, high_;
 };
 
 }  // namespace fl

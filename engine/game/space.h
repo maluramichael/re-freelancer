@@ -83,9 +83,18 @@ public:
     void clear_waypoint();
 
 private:
+    // What the ship was pushed out of in a tick.
+    struct Contact {
+        Vec3 off;        // away from it
+        int thing = -1;  // -1 for a rock
+        bool touched = false;
+    };
+
     Controls steer();
     Vec3 around_obstacles(Vec3 goal) const;
-    void collisions();
+    Contact collisions();
+    void go_around(const Contact& contact);
+    void forget_obstacle();
     void arrive();
     void jump(const SystemObject& gate);
     void start_lane(int ring);
@@ -101,6 +110,12 @@ private:
     int target_ = -1;
     int leaving_ = -1;    // no collision with it until the ship is clear
     bool final_ = false;  // last straight leg into a dock
+    bool detouring_ = false;
+    Vec3 detour_;          // while detouring: flown to before the order goes on
+    int stopped_by_ = -1;  // the thing that made it detour: gone round from then on
+    Vec3 stood_at_;        // where it last moved on from
+    int stood_ = 0;        // ticks against something since then, with the order on
+    int tries_ = 0;        // detours of this order
     LaneRide ride_;
     Permits permits_;
     BrokenRings broken_;

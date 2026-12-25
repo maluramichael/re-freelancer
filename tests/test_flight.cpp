@@ -99,6 +99,26 @@ RE_TEST_DATA(data_autopilot_flies_from_base_to_base) {
     check(other.docked && other.jumps >= 1, "through jump gates to New London");
 }
 
+// From the south-west a shipyard that cannot be targeted lies before the Missouri.
+RE_TEST_DATA(data_the_order_to_dock_gets_past_the_shipyard) {
+    const fl::Install install = fl::open_install(game_dir);
+    fl::Space space(install, fl::load_flight_stats(install, "ge_fighter", "msn_playerloadout"));
+    space.enter("Li01");
+    const int missouri = space.sector().find("Li01_03"), shipyard = space.sector().find("Li01_07_shipyard2");
+    check(missouri >= 0 && shipyard >= 0, "both are in New York");
+    const fl::Vec3 dock = space.sector().things[static_cast<size_t>(missouri)].mount;
+    const fl::Vec3 between = space.sector().things[static_cast<size_t>(shipyard)].object.position;
+    const fl::Vec3 away = fl::normalize(between - dock);
+    space.ship().position = between + away * 3000;
+    space.ship().rotation = fl::heading(away * -1.0f);
+    space.select(missouri);
+    space.order(fl::Order::Dock);
+    for (int i = 0; i < 18000 && space.current_order() == fl::Order::Dock; ++i) space.step({});
+    bool docked = false;
+    for (const fl::SpaceEvent& event : space.take_events()) docked |= event.type == fl::SpaceEvent::Type::Docked;
+    check(docked, "docked at the Missouri");
+}
+
 // A mission locks the maneuver under way (M09 does at the arch and never unlocks): docked, the ship takes orders again.
 RE_TEST_DATA(data_a_locked_dock_order_ends_with_the_dock) {
     fl::Space space(fl::open_install(game_dir),

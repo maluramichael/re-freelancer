@@ -82,7 +82,7 @@ void Story::step_ambient() {
 }
 
 void Story::draw_ambient(Scene& scene) {
-    for (Ambient& ambient : ambient_)
+    for (const Ambient& ambient : ambient_)
         if (ambient.view && here(ambient)) ambient.view->add(scene);
 }
 

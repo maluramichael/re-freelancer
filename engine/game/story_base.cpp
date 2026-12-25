@@ -61,6 +61,7 @@ void Story::add_scene(const std::string& file) {
 void Story::remove_scene(const std::string& file) {
     for (size_t i = scenes_.size(); i-- > 0;) {
         if (!same_name(plain_path(scenes_[i].file), plain_path(file))) continue;
+        played_.erase(scenes_[i].file);
         scenes_.erase(scenes_.begin() + i);
         if (film_ && i == filmed_) end_film();  // its film goes with it
         if (i < filmed_) --filmed_;
@@ -68,11 +69,31 @@ void Story::remove_scene(const std::string& file) {
     offering_ = -1;
 }
 
+bool Story::repeatable(const std::string& file) const {
+    for (const MissionTrigger& trigger : runner_.mission().triggers)
+        for (const MissionCall& action : trigger.actions)
+            if (same_name(action.name, "AddRTC") && action.args.size() > 1 &&
+                same_name(action.args[1].text, "repeatable") &&
+                same_name(plain_path(action.args[0].text), plain_path(file)))
+                return true;
+    return false;
+}
+
+// The original never marks a repeatable script as done (content.dll 0x06eba350): it stays until Act_RemoveRTC, so a
+// declined offer can be asked again. One that plays by itself waits for the next visit of its room (assumed).
+void Story::retire(size_t at) {
+    if (repeatable(scenes_[at].file))
+        played_.insert(scenes_[at].file);
+    else
+        scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(at));
+}
+
 // A script that plays by itself begins once the player stands in its room. Where nobody watches (Voyage::show_films)
 // the films are passed over.
 void Story::play_scenes() {
     for (size_t i = 0; i < scenes_.size(); ++i) {
         const RoomScene& scene = scenes_[i];
+        if (played_.count(scene.file) || (refused_ && scene.offer)) continue;
         if (scene.autoplay && !scene.offer && !scene.start.empty() && voyage_.visit() &&
             same_name(scene.base, docked_) && !same_name(scene.room, room_) &&
             // a counter in another room is no room of its own to wait for
@@ -176,7 +197,7 @@ bool Story::window_waits() const {
 void Story::finish_scene(size_t at) {
     end_film();
     const RoomScene scene = scenes_[at];
-    scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(at));
+    retire(at);
     post(MissionEvent::Type::SceneDone, scene.file);
     if (!scene.relocate.empty()) relocate_player(scene);
 }
@@ -201,7 +222,8 @@ void Story::answer(bool accept) {
 void Story::conclude(size_t at, bool accept) {
     end_film();
     const RoomScene scene = scenes_[at];
-    scenes_.erase(scenes_.begin() + static_cast<std::ptrdiff_t>(at));
+    retire(at);
+    refused_ = !accept;
     post(MissionEvent::Type::OfferAnswered, accept ? "accept" : "reject");
     post(MissionEvent::Type::SceneDone, scene.file);
     Visit* visit = voyage_.visit();

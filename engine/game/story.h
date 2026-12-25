@@ -191,6 +191,8 @@ private:
     bool waited_for(const std::string& person) const;  // a trigger waits for a talk with them here
     void add_scene(const std::string& file);
     void remove_scene(const std::string& file);
+    bool repeatable(const std::string& file) const;  // the mission adds it as "AddRTC = file, repeatable"
+    void retire(size_t at);                          // played or answered: gone, unless it is repeatable
     void add_ambient(const std::string& file, const std::string& room, const std::string& base);
     void remove_ambient(const std::string& file);
     bool here(const Ambient& ambient) const;  // the player stands in its room
@@ -247,6 +249,11 @@ private:
     std::set<std::string> cargo_;         // what the player picked up, lower case
     std::map<std::string, Vec3> wrecks_;  // where ships blew up, by name in lower case
     std::vector<RoomScene> scenes_;
+    // Since the player came into the room: the repeatable scripts that have played, and whether an offer was declined.
+    // Neither one may start by itself again, nor the second offer the mission adds after a "no", before the next visit.
+    // Not in io(): read back, they may play again.
+    std::set<std::string> played_;
+    bool refused_ = false;
     std::vector<Ambient> ambient_;
     std::unique_ptr<SceneView> film_;  // not in io(): read back, the scene begins again
     std::unique_ptr<SceneSound> film_sound_;

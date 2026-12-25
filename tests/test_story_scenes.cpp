@@ -399,6 +399,49 @@ RE_TEST_DATA(data_story_scenes_first_mission_with_films) {
     check(what.empty(), "M01a with its films: " + what);
 }
 
+// The offer of M01a and the second one after a "no" are repeatable room scripts. The mission takes the first one away
+// itself; the second one stays when declined and comes back on the next visit of its room.
+RE_TEST_DATA(data_story_scenes_declined_offer_comes_back) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.begin_mission("M01a", nullptr);
+    // The mission begins in space and puts the player on Manhattan itself.
+    for (int i = 0; i < 60 * 300 && voyage.docked().empty(); ++i) {
+        voyage.advance(kStep);
+        pass_by(voyage);
+    }
+    settle(voyage);
+    voyage.enter_room("Bar");
+    settle(voyage);
+    voyage.story()->choose("juni");
+    settle(voyage);
+    // On a visit of the equipment dealer the offer opens its window; `key` answers it. false: nothing is offered.
+    const auto visit = [&](int key) {
+        voyage.enter_room("Equipment");
+        for (int i = 0; i < 60 && !voyage.story()->paused(); ++i) voyage.advance(kStep);
+        if (!voyage.story()->paused()) return false;
+        voyage.advance(1);
+        voyage.press(key);
+        for (int i = 0; i < 120; ++i) voyage.advance(kStep);
+        return true;
+    };
+    check(visit(kEscape), "Juni makes the offer");
+    for (const char* time : {"once", "twice"}) {
+        check(!voyage.story()->paused(), std::string("declined ") + time + ", not asked again in the same room");
+        voyage.enter_room("Cityscape");
+        settle(voyage);
+        check(visit(kEscape), std::string("asked again after being declined ") + time);
+    }
+    voyage.enter_room("Cityscape");
+    settle(voyage);
+    check(visit(kEnter), "accepted at last");
+    voyage.enter_room("Cityscape");
+    settle(voyage);
+    check(!visit(kEnter), "an accepted offer is gone");
+}
+
 RE_TEST_DATA(data_story_scenes_ambient_cityscape) {
     // It only moves what Manhattan's set moves anyway: nothing more to see.
     check_ambient(game_dir, "li_01_cityscape_gamestart_01", Brings::Nothing);

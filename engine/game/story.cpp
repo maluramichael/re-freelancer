@@ -358,6 +358,8 @@ void Story::watch_place() {
     if (visit->room() != room_) {
         if (!room_.empty()) post(MissionEvent::Type::RoomExit, room_, docked_);
         room_ = visit->room();
+        played_.clear();
+        refused_ = false;
         post(MissionEvent::Type::RoomEnter, room_, docked_);
     }
     visit->set_people(characters());
@@ -418,6 +420,8 @@ void Story::Ambient::io(Archive& a) {
 
 void Story::io(Archive& a, std::uint32_t version) {
     if (a.loading()) {
+        played_.clear();
+        refused_ = false;
         ambient_.clear();
         film_sound_.reset();
         film_.reset();

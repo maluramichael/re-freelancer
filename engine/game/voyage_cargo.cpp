@@ -21,6 +21,11 @@ int Voyage::hold() {
     return hold_;
 }
 
+bool Voyage::click_hud(Point share) {
+    if (!docked_.empty() || window_open() || letterbox_ > 0 || looks_away()) return false;
+    return skirmish_.click(share, space_);
+}
+
 const Catalog& Voyage::catalog() {
     if (!catalog_) catalog_ = std::make_unique<Catalog>(load_catalog(install_, texts_));
     return *catalog_;

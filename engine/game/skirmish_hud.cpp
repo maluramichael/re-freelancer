@@ -1,23 +1,24 @@
-// What the fight puts on the HUD: marks on the other ships, pointers at the screen edge, the contact list and the state
-// of the own ship. The original puts a small mark on everything that can be targeted and lists the contacts its scanner
-// reaches (docs/original.md). Shapes, colours and layout are our own.
+// What the fight puts on the HUD: marks on what the scanner has, pointers at the screen edge, the contact list and the
+// state of the own ship. The original puts a small mark on everything that can be targeted and lists the contacts its
+// scanner reaches, with filter buttons and scrolling (docs/original.md). Shapes, colours and layout are our own.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 
+#include "game/nav_map.h"
 #include "game/skirmish.h"
 
 namespace fl {
 namespace {
 
-constexpr std::uint32_t kHostile = 0xFFFF6050u, kChosen = 0xFFFFD040u, kNeutral = 0xFFC0D8F0u, kFriendly = 0xFF70E090u,
+constexpr std::uint32_t kHostile = 0xFFFF6050u, kChosen = 0xFFFFD040u, kPlain = 0xFFC0D8F0u, kFriendly = 0xFF70E090u,
                         kShieldColor = 0xFF60A0FFu, kHullColor = 0xFFE06040u, kEnergyColor = 0xFF70E090u,
-                        kBack = 0x80203040u;
-constexpr size_t kListRows = 8;  // ponytail: no scrolling and no filters, the nearest rows are what one needs
+                        kBack = 0x80203040u, kLootColor = 0xFFE0C080u;
+constexpr size_t kListRows = 8;
 
 std::uint32_t colour_of(Attitude attitude) {
     if (attitude == Attitude::Hostile) return kHostile;
-    return attitude == Attitude::Friendly ? kFriendly : kNeutral;
+    return attitude == Attitude::Friendly ? kFriendly : kPlain;
 }
 
 void bar(Painter& painter, const Box& box, float share, std::uint32_t color) {
@@ -41,6 +42,48 @@ void frame(Painter& painter, Point at, float half, std::uint32_t color) {
 
 void dot_at(Painter& painter, Point at, float side, std::uint32_t color) {
     painter.fill({at.x - side / 2, at.y - side / 2, side, side}, color);
+}
+
+// A hollow square for a place.
+void box_mark(Painter& painter, Point at, float half, std::uint32_t color) {
+    const float line = std::max(1.0f, half * 0.35f);
+    painter.fill({at.x - half, at.y - half, 2 * half, line}, color);
+    painter.fill({at.x - half, at.y + half - line, 2 * half, line}, color);
+    painter.fill({at.x - half, at.y - half, line, 2 * half}, color);
+    painter.fill({at.x + half - line, at.y - half, line, 2 * half}, color);
+}
+
+// A plus for a crate.
+void plus_mark(Painter& painter, Point at, float half, std::uint32_t color) {
+    const float line = std::max(1.0f, half * 0.6f);
+    painter.fill({at.x - half, at.y - line / 2, 2 * half, line}, color);
+    painter.fill({at.x - line / 2, at.y - half, line, 2 * half}, color);
+}
+
+// Ship: a dot, place: a hollow square, crate: a plus. The same in view, in the list and on the buttons.
+void kind_mark(Painter& painter, Point at, float half, Contact::Kind kind, std::uint32_t color) {
+    if (kind == Contact::Kind::Ship)
+        dot_at(painter, at, 2 * half, color);
+    else if (kind == Contact::Kind::Loot)
+        plus_mark(painter, at, half, color);
+    else
+        box_mark(painter, at, half, color);
+}
+
+// An arrow of three bars for scrolling, `way` -1 up, 1 down.
+void arrow(Painter& painter, const Box& box, float way, std::uint32_t color) {
+    const float step = box.h / 5, middle = box.x + box.w / 2;
+    for (int i = 0; i < 3; ++i) {
+        const float wide = box.w * (0.2f + 0.3f * static_cast<float>(i));
+        const int row = way < 0 ? i : 2 - i;
+        painter.fill({middle - wide / 2, box.y + step * static_cast<float>(1 + row), wide, step}, color);
+    }
+}
+
+// A box in pixels as shares of the picture.
+Box shares(const Painter& painter, const Box& box) {
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    return {box.x / w, box.y / h, box.w / w, box.h / h};
 }
 
 // A chevron of squares at the screen's edge, its tip towards `way` (screen directions, from the middle).
@@ -71,16 +114,36 @@ std::string distance_text(float metres) {
     return text;
 }
 
-std::vector<Contact> Skirmish::contacts() const {
+bool passes(const Contact& contact, ContactFilter filter) {
+    const bool ship = contact.kind == Contact::Kind::Ship, loot = contact.kind == Contact::Kind::Loot;
+    switch (filter) {
+        case ContactFilter::Important:
+            return contact.important;
+        case ContactFilter::Ships:
+            return ship;
+        case ContactFilter::Solars:
+            return !ship && !loot;
+        case ContactFilter::Loot:
+            return loot;
+        case ContactFilter::All:
+            break;
+    }
+    return true;
+}
+
+std::vector<Contact> Skirmish::contacts(const Space& space) const {
     std::vector<Contact> list;
-    const Fighter* own = battle_ ? battle_->find(player_) : nullptr;
+    const ShipSpec* own = own_spec();  // also in a flight that had no fight yet
     if (!own) return list;
     // The original has no limit without a scanner.
-    const float reach = armory_->scanner_range(own->spec);
-    for (const auto& entry : battle_->fighters()) {
+    const float reach = armory().scanner_range(*own);
+    const Vec3 from = space.ship().position;
+    const auto reached = [reach](float distance) { return reach <= 0 || distance <= reach; };
+    static const std::map<int, Fighter> kNoFight;
+    for (const auto& entry : battle_ ? battle_->fighters() : kNoFight) {
         const Fighter& other = entry.second;
-        const float distance = length(other.ship.position - own->ship.position);
-        if (entry.first == player_ || !other.alive || other.cloaked() || (reach > 0 && distance > reach)) continue;
+        const float distance = length(other.ship.position - from);
+        if (entry.first == player_ || !other.alive || other.cloaked() || !reached(distance)) continue;
         Attitude attitude = Attitude::Hostile;
         if (!battle_->hostile(player_, entry.first)) {
             const std::string group = group_of(entry.first);
@@ -88,25 +151,56 @@ std::vector<Contact> Skirmish::contacts() const {
             // A ship that does not shoot at the player is not shown as one that does.
             if (attitude == Attitude::Hostile) attitude = Attitude::Neutral;
         }
-        if (other.spec.type == "solar" && attitude != Attitude::Hostile) continue;
-        list.push_back({entry.first, distance, attitude});
+        const bool solar = other.spec.type == "solar";
+        if (solar && attitude != Attitude::Hostile) continue;
+        list.push_back({solar ? Contact::Kind::Platform : Contact::Kind::Ship, entry.first, distance, attitude, true});
     }
-    std::sort(list.begin(), list.end(), [](const Contact& a, const Contact& b) {
+    const std::vector<Thing>& things = space.sector().things;
+    for (size_t i = 0; i < things.size(); ++i) {
+        const Thing& thing = things[i];
+        const bool waypoint = same_name(thing.type, kWaypoint);
+        if (thing.object.name == 0 && !thing.added) continue;  // what cannot be a target either
+        // Planets and stations are big: what counts is how far their surface is.
+        const float distance = length(thing.object.position - from);
+        if (!waypoint && !reached(distance - thing.radius)) continue;
+        // Assumed for "important": where one can dock or jump, not the many rings of a trade lane.
+        const bool important = waypoint || static_cast<int>(i) == space.target() ||
+                               (thing.dockable && !same_name(thing.type, "TRADELANE_RING"));
+        list.push_back({Contact::Kind::Solar, static_cast<int>(i), distance, Attitude::Neutral, important});
+    }
+    for (const Crate& crate : field_.crates()) {
+        const float distance = length(crate.position - from);
+        if (reached(distance)) list.push_back({Contact::Kind::Loot, crate.id, distance, Attitude::Neutral, false});
+    }
+    std::stable_sort(list.begin(), list.end(), [](const Contact& a, const Contact& b) {
         const bool first = a.attitude == Attitude::Hostile, second = b.attitude == Attitude::Hostile;
         return first != second ? first : a.distance < b.distance;
     });
     return list;
 }
 
-// Small squares on the ships that are no enemies, pointers at the edge for enemies and the target that are out of view.
-void Skirmish::draw_contacts(Painter& painter, const FlightView& view, const std::vector<Contact>& list) const {
+// Small marks on what is no enemy, pointers at the edge for enemies and the target that are out of view.
+void Skirmish::draw_contacts(Painter& painter, const FlightView& view, const Space& space,
+                             const std::vector<Contact>& list) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
-    const ShipState& own = battle_->find(player_)->ship;
+    const ShipState& own = space.ship();
     const Vec3 right = transform_direction(own.rotation, {1, 0, 0}), up = transform_direction(own.rotation, {0, 1, 0});
     for (const Contact& contact : list) {
-        const Vec3 at = battle_->find(contact.ship)->ship.position;
-        const bool chosen = contact.ship == target_, hostile = contact.attitude == Attitude::Hostile;
         float x = 0, y = 0;
+        if (contact.kind == Contact::Kind::Solar) {
+            const Vec3 at = space.sector().things[static_cast<size_t>(contact.id)].object.position;
+            if (view.project(at, x, y))
+                box_mark(painter, {x * w, y * h}, 0.006f * h, contact.id == space.target() ? kChosen : kPlain);
+            continue;
+        }
+        if (contact.kind == Contact::Kind::Loot) {
+            for (const Crate& crate : field_.crates())
+                if (crate.id == contact.id && view.project(crate.position, x, y))
+                    plus_mark(painter, {x * w, y * h}, 0.006f * h, kLootColor);
+            continue;
+        }
+        const Vec3 at = battle_->find(contact.id)->ship.position;
+        const bool chosen = contact.id == target_, hostile = contact.attitude == Attitude::Hostile;
         if (view.project(at, x, y) && x >= 0 && x <= 1 && y >= 0 && y <= 1) {
             if (!hostile) dot_at(painter, {x * w, y * h}, 0.009f * h, colour_of(contact.attitude));
         } else if (hostile || chosen) {
@@ -116,22 +210,107 @@ void Skirmish::draw_contacts(Painter& painter, const FlightView& view, const std
     }
 }
 
-// The contacts on the left, name and distance, enemies first.
-void Skirmish::draw_list(Painter& painter, const Texts& texts, const std::vector<Contact>& list) const {
+std::string Skirmish::contact_name(const Contact& contact, const Space& space, const HudWords& words) const {
+    if (contact.kind == Contact::Kind::Solar)
+        return thing_name(words.texts, space.sector().things[static_cast<size_t>(contact.id)], words.german);
+    if (contact.kind == Contact::Kind::Loot) {
+        for (const Crate& crate : field_.crates()) {
+            if (crate.id != contact.id) continue;
+            const auto ids = loot_table().names.find(crate.item);
+            const std::string name = ids != loot_table().names.end() ? words.texts.name(ids->second) : "";
+            return name.empty() ? crate.item : name;
+        }
+        return "";
+    }
+    const std::string& arch = battle_->find(contact.id)->spec.arch;
+    const std::string name = words.texts.name(armory().name_ids(arch));
+    return name.empty() ? arch : name;
+}
+
+// The filter buttons above the list, the arrows beside them when there are more rows than fit.
+void Skirmish::draw_buttons(Painter& painter, size_t rows) const {
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    const float side = 0.03f * h, step = 0.036f * h;
+    Box box{0.01f * w, 0.26f * h, side, side};
+    for (const ContactFilter filter : {ContactFilter::Important, ContactFilter::Ships, ContactFilter::Solars,
+                                       ContactFilter::Loot, ContactFilter::All}) {
+        const std::uint32_t color = filter == filter_ ? kChosen : kPlain;
+        const Point at{box.x + side / 2, box.y + side / 2};
+        const float half = 0.27f * side, thin = 0.14f * side;
+        painter.fill(box, kBack);
+        if (filter == ContactFilter::Important) {
+            painter.fill({at.x - thin / 2, at.y - half - thin, thin, 2 * half}, color);
+            dot_at(painter, {at.x, at.y + half + thin / 2}, thin, color);
+        } else if (filter == ContactFilter::Ships) {
+            kind_mark(painter, at, half, Contact::Kind::Ship, color);
+        } else if (filter == ContactFilter::Solars) {
+            kind_mark(painter, at, half, Contact::Kind::Solar, color);
+        } else if (filter == ContactFilter::Loot) {
+            kind_mark(painter, at, half, Contact::Kind::Loot, color);
+        } else {
+            for (const float line : {-1.0f, 0.0f, 1.0f})
+                painter.fill({at.x - half, at.y + line * half - thin / 2, 2 * half, thin}, color);
+        }
+        hits_.push_back({shares(painter, box), ListHit::Does::Filter, filter, {}});
+        box.x += step;
+    }
+    if (rows <= kListRows) return;
+    for (const float way : {-1.0f, 1.0f}) {
+        const bool more = way < 0 ? scroll_ > 0 : scroll_ + kListRows < rows;
+        painter.fill(box, kBack);
+        arrow(painter, box, way, more ? kPlain : kBack);
+        hits_.push_back({shares(painter, box), way < 0 ? ListHit::Does::Up : ListHit::Does::Down, filter_, {}});
+        box.x += step;
+    }
+}
+
+// The contacts on the left, mark, name and distance, enemies first.
+void Skirmish::draw_list(Painter& painter, const Space& space, const HudWords& words,
+                         const std::vector<Contact>& list) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const int size = static_cast<int>(0.024f * h);
+    std::vector<Contact> shown;
+    for (const Contact& contact : list)
+        if (passes(contact, filter_)) shown.push_back(contact);
+    scroll_ = std::min(scroll_, shown.size() > kListRows ? shown.size() - kListRows : 0);
+    hits_.clear();
+    draw_buttons(painter, shown.size());
+    const float left = 0.01f * w, row = 0.028f * h;
     float top = 0.3f * h;
-    size_t rows = 0;
-    for (const Contact& contact : list) {
-        const Fighter& ship = *battle_->find(contact.ship);
-        if (ship.spec.type == "solar") continue;
-        if (++rows > kListRows) break;
-        std::string name = texts.name(armory_->name_ids(ship.spec.arch));
-        if (name.empty()) name = ship.spec.arch;
-        painter.text({0.01f * w, top}, name + "  " + distance_text(contact.distance), size,
-                     contact.ship == target_ ? kChosen : colour_of(contact.attitude));
-        top += 0.028f * h;
+    for (size_t i = scroll_; i < shown.size() && i < scroll_ + kListRows; ++i, top += row) {
+        const Contact& contact = shown[i];
+        const bool solar = contact.kind == Contact::Kind::Solar;
+        const bool chosen =
+            solar ? contact.id == space.target() : contact.kind != Contact::Kind::Loot && contact.id == target_;
+        std::uint32_t color = contact.kind == Contact::Kind::Loot ? kLootColor : colour_of(contact.attitude);
+        if (chosen) color = kChosen;
+        kind_mark(painter, {left + 0.008f * h, top + row / 2}, 0.005f * h, contact.kind, color);
+        const std::string text = contact_name(contact, space, words) + "  " + distance_text(contact.distance);
+        painter.text({left + 0.022f * h, top}, text, size, color);
+        hits_.push_back({shares(painter, {left, top, 0.022f * h + painter.text_width(text, size), row}),
+                         ListHit::Does::Row, filter_, contact});
     }
+}
+
+bool Skirmish::click(Point at, Space& space) {
+    for (const ListHit& hit : hits_) {
+        const Box& box = hit.box;
+        if (at.x < box.x || at.x >= box.x + box.w || at.y < box.y || at.y >= box.y + box.h) continue;
+        if (hit.does == ListHit::Does::Filter) {
+            filter_ = hit.filter;
+            scroll_ = 0;
+        } else if (hit.does == ListHit::Does::Up) {
+            if (scroll_ > 0) --scroll_;
+        } else if (hit.does == ListHit::Does::Down) {
+            ++scroll_;  // drawing stops it at the end
+        } else if (hit.contact.kind == Contact::Kind::Solar) {
+            space.select(hit.contact.id);
+        } else if (hit.contact.kind != Contact::Kind::Loot) {
+            target_ = hit.contact.id;
+        }
+        return true;
+    }
+    return false;
 }
 
 void Skirmish::draw_marks(Painter& painter, const FlightView& view, const Space& space) const {
@@ -173,13 +352,14 @@ void Skirmish::draw_own(Painter& painter) const {
     painter.text({left, 0.94f * h}, kits, static_cast<int>(0.024f * h), kShieldColor);
 }
 
-void Skirmish::draw_hud(Painter& painter, const FlightView& view, const Space& space, const Texts& texts) const {
-    if (!battle_ || !battle_->find(player_)) return;
-    const std::vector<Contact> list = contacts();
-    draw_contacts(painter, view, list);
-    draw_marks(painter, view, space);
-    draw_list(painter, texts, list);
-    draw_own(painter);
+void Skirmish::draw_hud(Painter& painter, const FlightView& view, const Space& space, const HudWords& words) const {
+    hits_.clear();
+    const std::vector<Contact> list = contacts(space);
+    draw_contacts(painter, view, space, list);
+    const bool fighting = battle_ && battle_->find(player_);
+    if (fighting) draw_marks(painter, view, space);
+    if (!list.empty()) draw_list(painter, space, words, list);
+    if (fighting) draw_own(painter);
 }
 
 }  // namespace fl

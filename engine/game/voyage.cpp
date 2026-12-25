@@ -771,7 +771,7 @@ void Voyage::draw_hud(Painter& painter) const {
         return;
     }
     draw_target(painter);
-    skirmish_.draw_hud(painter, view_, space_, texts_);
+    skirmish_.draw_hud(painter, view_, space_, {texts_, german_});
     draw_status(painter);
     if (story_) story_->draw(painter, view_);
     if (job_) job_->draw(painter, view_);

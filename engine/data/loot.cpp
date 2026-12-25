@@ -95,6 +95,8 @@ void read_equipment(const Install& install, LootTable& table) {
         ItemKind kind = ItemKind::Equipment;
         if (!kind_of(section.name, kind)) return;
         table.kinds[nickname] = kind;
+        if (const IniEntry* name = find_entry(section, "ids_name"))
+            table.names[nickname] = static_cast<std::uint32_t>(value_at(*name, 0));
         if (lootable_item(section)) table.lootable.insert(nickname);
         const std::string look = lower(text_value(section, "loot_appearance"));
         if (!look.empty()) table.look[nickname] = look;

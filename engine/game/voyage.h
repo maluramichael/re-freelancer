@@ -80,6 +80,8 @@ public:
     // On a base the mouse chooses and takes its buttons; `share` of the picture from the top left.
     void hover(Point share);
     void pick(Point share);  // also on the open map
+    // In flight a click on the contact list of the HUD; false if it was none, so that the mouse fires.
+    bool click_hud(Point share);
     const NavMap& map() const { return map_; }
     bool window_open() const { return map_.open() || hold_list_.open(); }  // the mouse belongs to it
     // Throws so much of the hold out through the cargo bay, as far as it is there; returns how many. Not on a base

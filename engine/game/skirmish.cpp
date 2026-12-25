@@ -24,7 +24,7 @@ Battle& Skirmish::battle() {
     return *battle_;
 }
 
-Armory& Skirmish::armory() {
+Armory& Skirmish::armory() const {
     if (!armory_) armory_ = std::make_unique<Armory>(install_);
     return *armory_;
 }
@@ -34,7 +34,7 @@ BattleView& Skirmish::view() {
     return *view_;
 }
 
-const ShipSpec* Skirmish::own_spec() {
+const ShipSpec* Skirmish::own_spec() const {
     if (const Fighter* own = battle_ ? battle_->find(player_) : nullptr) return &own->spec;
     if (!shown_read_) {
         shown_read_ = true;
@@ -237,7 +237,7 @@ void Skirmish::judge_kills(const std::vector<BattleEvent>& events) {
     }
 }
 
-const LootTable& Skirmish::loot_table() {
+const LootTable& Skirmish::loot_table() const {
     if (!loot_table_) loot_table_ = std::make_unique<LootTable>(load_loot_table(install_));
     return *loot_table_;
 }

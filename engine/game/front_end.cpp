@@ -505,11 +505,12 @@ void FrontEnd::click(int x, int y) {
         end_credits();
     else if (screen_ == Screen::Space) {
         move(x, y);
-        if (voyage_->docked().empty() && !voyage_->window_open())
+        const Point share{static_cast<float>(x) / static_cast<float>(width_),
+                          static_cast<float>(y) / static_cast<float>(height_)};
+        if (!voyage_->docked().empty() || voyage_->window_open())
+            voyage_->pick(share);
+        else if (!voyage_->click_hud(share))
             voyage_->button(true);
-        else
-            voyage_->pick({static_cast<float>(x) / static_cast<float>(width_),
-                           static_cast<float>(y) / static_cast<float>(height_)});
     } else if (screen_ == Screen::Menu && item_at(x, y) >= 0 && items_[item_at(x, y)].enabled) {
         select(item_at(x, y));
         activate();

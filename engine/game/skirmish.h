@@ -32,11 +32,34 @@ struct GunSounds {
     std::vector<std::string> fired, empty, cloaks;
 };
 
-// Another ship as the player's scanner has it.
+// Something the player's scanner has: another ship, a turret platform that shoots at them, a place of the system or a
+// crate.
 struct Contact {
-    int ship = 0;
+    enum class Kind { Ship, Platform, Solar, Loot };
+    Kind kind = Kind::Ship;
+    int id = 0;          // in the battle (ship, platform), the thing of the sector or the crate
     float distance = 0;  // metres
     Attitude attitude = Attitude::Neutral;
+    bool important = false;
+};
+
+// The buttons above the contact list.
+enum class ContactFilter { Important, Ships, Solars, Loot, All };
+bool passes(const Contact& contact, ContactFilter filter);
+
+// What a click on the contact list hits, where it was drawn last (shares of the picture).
+struct ListHit {
+    enum class Does { Filter, Up, Down, Row };
+    Box box;
+    Does does = Does::Row;
+    ContactFilter filter = ContactFilter::Important;  // of a filter button
+    Contact contact;                                  // of a row
+};
+
+// For the names on the HUD.
+struct HudWords {
+    const Texts& texts;
+    bool german;
 };
 
 // "850 m", "2.4 km".
@@ -108,8 +131,8 @@ public:
     // is collected with take_pickups; `room` is what the hold can still take (units of volume), set before.
     void set_room(float room) { room_ = room; }
     std::vector<Pickup> take_pickups();
-    float take_reach();             // of the tractor beam, if it was switched on since the last call, else 0
-    const LootTable& loot_table();  // read with the first ship
+    float take_reach();                   // of the tractor beam, if it was switched on since the last call, else 0
+    const LootTable& loot_table() const;  // read with the first ship
     LootField& loot() { return field_; }
 
     // Reputation: a ship has a faction group (found from its loadout, or named by the mission); a kill by the player
@@ -127,23 +150,32 @@ public:
 
     // `hull`: of the player's ship if it is in the picture, so that its guns are too; they turn towards `aim`.
     void draw(Scene& scene, const Mat4* hull = nullptr, Vec3 aim = {});
-    // Every living ship within the scanner's reach that is not wholly cloaked, enemies first, then the nearest.
-    std::vector<Contact> contacts() const;
-    void draw_hud(Painter& painter, const FlightView& view, const Space& space, const Texts& texts) const;
+    // All within the scanner's reach: living ships that are not wholly cloaked, the places of the system and the
+    // crates; the waypoint of a job from anywhere. Enemies first, then the nearest.
+    std::vector<Contact> contacts(const Space& space) const;
+    void draw_hud(Painter& painter, const FlightView& view, const Space& space, const HudWords& words) const;
+    // A click on the contact list: a filter button, scrolling, or a row, whose ship or place is the target then.
+    // false if it hit nothing of the list.
+    bool click(Point at, Space& space);
+    ContactFilter filter() const { return filter_; }
+    const std::vector<ListHit>& list_hits() const { return hits_; }
     const std::shared_ptr<EffectLibrary>& library() const { return library_; }
     const Battle* fight() const { return battle_.get(); }  // nullptr before there is one
     size_t effects_alive() const { return view_ ? view_->effects_alive() : 0; }
 
 private:
-    Armory& armory();
+    Armory& armory() const;
     BattleView& view();
-    const ShipSpec* own_spec();       // nullptr if it cannot be read
-    void ensure(const Space& space);  // the player takes part
+    const ShipSpec* own_spec() const;  // nullptr if it cannot be read
+    void ensure(const Space& space);   // the player takes part
     void hear(const std::vector<BattleEvent>& events);
     void draw_marks(Painter& painter, const FlightView& view, const Space& space) const;
     void draw_own(Painter& painter) const;
-    void draw_contacts(Painter& painter, const FlightView& view, const std::vector<Contact>& list) const;
-    void draw_list(Painter& painter, const Texts& texts, const std::vector<Contact>& list) const;
+    void draw_contacts(Painter& painter, const FlightView& view, const Space& space,
+                       const std::vector<Contact>& list) const;
+    void draw_list(Painter& painter, const Space& space, const HudWords& words, const std::vector<Contact>& list) const;
+    void draw_buttons(Painter& painter, size_t rows) const;
+    std::string contact_name(const Contact& contact, const Space& space, const HudWords& words) const;
     void leave_loot(const std::vector<BattleEvent>& events);
     void judge_kills(const std::vector<BattleEvent>& events);
     void pull_loot();
@@ -151,12 +183,12 @@ private:
     Install install_;
     std::string ship_, loadout_, system_;
     std::shared_ptr<EffectLibrary> library_;
-    std::unique_ptr<Armory> armory_;  // read with the first ship or shot
-    std::set<int> carried_;           // ships that go through the next change of system
+    mutable std::unique_ptr<Armory> armory_;  // read with the first ship or shot
+    std::set<int> carried_;                   // ships that go through the next change of system
     std::unique_ptr<Battle> battle_;
     std::unique_ptr<BattleView> view_;
-    std::unique_ptr<ShipSpec> shown_;  // of the player's ship before there is a fight
-    bool shown_read_ = false;
+    mutable std::unique_ptr<ShipSpec> shown_;  // of the player's ship before there is a fight
+    mutable bool shown_read_ = false;
     std::vector<BattleEvent> events_;
     GunSounds sounds_;
     int player_ = 0, target_ = 0;
@@ -168,12 +200,15 @@ private:
     Reputation reputation_;
     std::map<int, std::string> groups_;  // of the ships in the battle
     std::set<int> scripted_;             // see follow_script; the fleet says it again after a load
-    std::unique_ptr<LootTable> loot_table_;
+    mutable std::unique_ptr<LootTable> loot_table_;
     LootField field_;
     std::vector<Pickup> picked_;
     float room_ = 0, reached_ = 0;
     int grab_ = 0;      // 1: the nearest crate, 2: every one in reach
     Trigger launches_;  // what keys asked for since the last tick; only the launch members count
+    ContactFilter filter_ = ContactFilter::Important;  // as the original starts
+    mutable size_t scroll_ = 0;                        // the first row shown; drawing keeps it within the list
+    mutable std::vector<ListHit> hits_;
 };
 
 }  // namespace fl

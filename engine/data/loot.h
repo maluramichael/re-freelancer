@@ -38,11 +38,12 @@ struct LootCrate {
 struct LootTable {
     std::map<std::string, LootRule> rules;  // by lower-case nickname of the item
     std::vector<PhantomRule> phantoms;
-    std::set<std::string> lootable;           // equipment with lootable = true
-    std::map<std::string, ItemKind> kinds;    // of every item the equipment files name
-    std::map<std::string, float> volumes;     // the room one unit takes in the hold
-    std::map<std::string, std::string> look;  // item to the nickname of its crate (loot_appearance)
-    std::map<std::string, LootCrate> crates;  // by nickname
+    std::set<std::string> lootable;              // equipment with lootable = true
+    std::map<std::string, ItemKind> kinds;       // of every item the equipment files name
+    std::map<std::string, float> volumes;        // the room one unit takes in the hold
+    std::map<std::string, std::uint32_t> names;  // the text number of its name
+    std::map<std::string, std::string> look;     // item to the nickname of its crate (loot_appearance)
+    std::map<std::string, LootCrate> crates;     // by nickname
 
     ItemKind kind(const std::string& item) const;
     float volume(const std::string& item) const;

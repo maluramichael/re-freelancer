@@ -462,6 +462,23 @@ Both missing parts were built and flown on 2026-12-24 (FRL-6004, Windows, `FREEL
 - With the ship kinds, `data_playthrough` hangs in M01a in all of `FREELANCER_LATE` 0 to 5. The mission goes on when one of the five attackers hits the Rheinland cruiser (`Cnd_ProjHit = r_cruiser`). Their list ranks fighters above capital ships, so they never aim at it, and in our flights they die before a stray shot hits it. The original chooses its candidates with further filters that are not read in full ([original.md](original.md)).
 - The first number alone does not hang M01a.
 
+#### Target choice with the hatred filter, measured
+
+The mission files set `REP_HOSTILE_MAXIMUM` where ships are to go for each other: M01a sets it for the attackers against the cruiser. With the filter of the original (only those hated at -1 while one is in reach, [original.md](original.md)) M01a no longer hangs. Built and flown on 2026-12-25 (FRL-6171, Windows, `FREELANCER_HESITATE` 0 to 5, every flown case of M01a to M13), then taken out again. Missions lost in any of the six flights:
+
+| Build | Lost |
+|---|---|
+| Engine as it is | M07 twice, M09 once |
+| Whole choice: hatred, 5000 m, kind lists, keep or any, both numbers | M05, M06, M07 in all six |
+| The same without the first number | M02, M06, M07 once each, M12 three times |
+| The same, the nearest instead of any | M05 three times, M13 five times |
+| The same, a new choice only when the target is gone | M02 three times, M06 once, M12 twice, M13 once |
+| Engine as it is plus the hatred filter | M03 in all six |
+
+- What loses M05 and M07 is the first number: with it off both are won. It was not measured again with a dearer ship.
+- With the gunnery of the pilot files among computer ships too (burst, pause, cone, and the cone times a random number to the power `gun_fire_accuracy_power_npc`, mostly 3 or 6, as `0x062ea960` does) M03, M05 and M06 are lost in nearly every flight. The friends die, not only the enemies.
+- Not tried: the leader's range, `field_targeting` and the flight from a stronger scene.
+
 What kept M04 from being flown was in the engine:
 
 - **Turrets**: gunboats, cruisers and battleships never fired. They now fire to every side at other warships and at bases, the kind their pilot's list names first (M04: the station), else the nearest. They do not fire at fighters, freighters or the player: when they did, M06, M09, M10 and M12 could not be flown. That is a limit of this engine, not what the original does.

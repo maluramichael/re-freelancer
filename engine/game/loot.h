@@ -52,6 +52,11 @@ public:
     void clear() { crates_.clear(); }
     void io(Archive& a);
     const std::vector<Crate>& crates() const { return crates_; }
+    const Crate* find(int id) const {  // nullptr if it is gone
+        for (const Crate& crate : crates_)
+            if (crate.id == id) return &crate;
+        return nullptr;
+    }
 
 private:
     std::vector<Crate> crates_;

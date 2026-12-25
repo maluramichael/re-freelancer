@@ -26,6 +26,10 @@ void bar(Painter& painter, const Box& box, float share, std::uint32_t color) {
     painter.fill({box.x, box.y, box.w * std::max(0.0f, std::min(1.0f, share)), box.h}, color);
 }
 
+bool reached(float distance, float reach) {
+    return reach <= 0 || distance <= reach;
+}
+
 float share_of(float value, float full) {
     return full > 0 ? value / full : 0;
 }
@@ -60,14 +64,20 @@ void plus_mark(Painter& painter, Point at, float half, std::uint32_t color) {
     painter.fill({at.x - line / 2, at.y - half, line, 2 * half}, color);
 }
 
+struct Mark {
+    Point at;
+    float half;
+    std::uint32_t color;
+};
+
 // Ship: a dot, place: a hollow square, crate: a plus. The same in view, in the list and on the buttons.
-void kind_mark(Painter& painter, Point at, float half, Contact::Kind kind, std::uint32_t color) {
+void kind_mark(Painter& painter, Contact::Kind kind, const Mark& mark) {
     if (kind == Contact::Kind::Ship)
-        dot_at(painter, at, 2 * half, color);
+        dot_at(painter, mark.at, 2 * mark.half, mark.color);
     else if (kind == Contact::Kind::Loot)
-        plus_mark(painter, at, half, color);
+        plus_mark(painter, mark.at, mark.half, mark.color);
     else
-        box_mark(painter, at, half, color);
+        box_mark(painter, mark.at, mark.half, mark.color);
 }
 
 // An arrow of three bars for scrolling, `way` -1 up, 1 down.
@@ -103,6 +113,23 @@ void edge_pointer(Painter& painter, Point way, std::uint32_t color) {
                    color);
 }
 
+// The places of the system that can be a target.
+void add_places(std::vector<Contact>& list, const Space& space, float reach) {
+    const std::vector<Thing>& things = space.sector().things;
+    for (size_t i = 0; i < things.size(); ++i) {
+        const Thing& thing = things[i];
+        const bool waypoint = same_name(thing.type, kWaypoint);
+        if (thing.object.name == 0 && !thing.added) continue;  // what cannot be a target either
+        // Planets and stations are big: what counts is how far their surface is.
+        const float distance = length(thing.object.position - space.ship().position);
+        if (!waypoint && !reached(distance - thing.radius, reach)) continue;
+        // Assumed for "important": where one can dock or jump, not the many rings of a trade lane.
+        const bool important = waypoint || static_cast<int>(i) == space.target() ||
+                               (thing.dockable && !same_name(thing.type, "TRADELANE_RING"));
+        list.push_back({Contact::Kind::Solar, static_cast<int>(i), distance, Attitude::Neutral, important});
+    }
+}
+
 }  // namespace
 
 std::string distance_text(float metres) {
@@ -131,19 +158,12 @@ bool passes(const Contact& contact, ContactFilter filter) {
     return true;
 }
 
-std::vector<Contact> Skirmish::contacts(const Space& space) const {
-    std::vector<Contact> list;
-    const ShipSpec* own = own_spec();  // also in a flight that had no fight yet
-    if (!own) return list;
-    // The original has no limit without a scanner.
-    const float reach = armory().scanner_range(*own);
-    const Vec3 from = space.ship().position;
-    const auto reached = [reach](float distance) { return reach <= 0 || distance <= reach; };
-    static const std::map<int, Fighter> kNoFight;
-    for (const auto& entry : battle_ ? battle_->fighters() : kNoFight) {
+void Skirmish::add_ships(std::vector<Contact>& list, Vec3 from, float reach) const {
+    if (!battle_) return;
+    for (const auto& entry : battle_->fighters()) {
         const Fighter& other = entry.second;
         const float distance = length(other.ship.position - from);
-        if (entry.first == player_ || !other.alive || other.cloaked() || !reached(distance)) continue;
+        if (entry.first == player_ || !other.alive || other.cloaked() || !reached(distance, reach)) continue;
         Attitude attitude = Attitude::Hostile;
         if (!battle_->hostile(player_, entry.first)) {
             const std::string group = group_of(entry.first);
@@ -155,22 +175,21 @@ std::vector<Contact> Skirmish::contacts(const Space& space) const {
         if (solar && attitude != Attitude::Hostile) continue;
         list.push_back({solar ? Contact::Kind::Platform : Contact::Kind::Ship, entry.first, distance, attitude, true});
     }
-    const std::vector<Thing>& things = space.sector().things;
-    for (size_t i = 0; i < things.size(); ++i) {
-        const Thing& thing = things[i];
-        const bool waypoint = same_name(thing.type, kWaypoint);
-        if (thing.object.name == 0 && !thing.added) continue;  // what cannot be a target either
-        // Planets and stations are big: what counts is how far their surface is.
-        const float distance = length(thing.object.position - from);
-        if (!waypoint && !reached(distance - thing.radius)) continue;
-        // Assumed for "important": where one can dock or jump, not the many rings of a trade lane.
-        const bool important = waypoint || static_cast<int>(i) == space.target() ||
-                               (thing.dockable && !same_name(thing.type, "TRADELANE_RING"));
-        list.push_back({Contact::Kind::Solar, static_cast<int>(i), distance, Attitude::Neutral, important});
-    }
+}
+
+std::vector<Contact> Skirmish::contacts(const Space& space) const {
+    std::vector<Contact> list;
+    const ShipSpec* own = own_spec();  // also in a flight that had no fight yet
+    if (!own) return list;
+    // The original has no limit without a scanner.
+    const float reach = armory().scanner_range(*own);
+    const Vec3 from = space.ship().position;
+    add_ships(list, from, reach);
+    add_places(list, space, reach);
     for (const Crate& crate : field_.crates()) {
         const float distance = length(crate.position - from);
-        if (reached(distance)) list.push_back({Contact::Kind::Loot, crate.id, distance, Attitude::Neutral, false});
+        if (reached(distance, reach))
+            list.push_back({Contact::Kind::Loot, crate.id, distance, Attitude::Neutral, false});
     }
     std::stable_sort(list.begin(), list.end(), [](const Contact& a, const Contact& b) {
         const bool first = a.attitude == Attitude::Hostile, second = b.attitude == Attitude::Hostile;
@@ -179,33 +198,38 @@ std::vector<Contact> Skirmish::contacts(const Space& space) const {
     return list;
 }
 
-// Small marks on what is no enemy, pointers at the edge for enemies and the target that are out of view.
+// A dot on a ship in view that is no enemy, a pointer at the edge for an enemy or the target out of view.
+void Skirmish::mark_ship(Painter& painter, const FlightView& view, const ShipState& own, const Contact& contact) const {
+    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
+    const Vec3 at = battle_->find(contact.id)->ship.position;
+    const bool chosen = contact.id == target_, hostile = contact.attitude == Attitude::Hostile;
+    float x = 0, y = 0;
+    if (view.project(at, x, y) && x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+        if (!hostile) dot_at(painter, {x * w, y * h}, 0.009f * h, colour_of(contact.attitude));
+    } else if (hostile || chosen) {
+        const Vec3 to = at - own.position;
+        const Vec3 right = transform_direction(own.rotation, {1, 0, 0}),
+                   up = transform_direction(own.rotation, {0, 1, 0});
+        edge_pointer(painter, {dot(to, right), -dot(to, up)}, chosen ? kChosen : kHostile);
+    }
+}
+
+// Small marks on what the scanner has.
 void Skirmish::draw_contacts(Painter& painter, const FlightView& view, const Space& space,
                              const std::vector<Contact>& list) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
-    const ShipState& own = space.ship();
-    const Vec3 right = transform_direction(own.rotation, {1, 0, 0}), up = transform_direction(own.rotation, {0, 1, 0});
     for (const Contact& contact : list) {
         float x = 0, y = 0;
         if (contact.kind == Contact::Kind::Solar) {
             const Vec3 at = space.sector().things[static_cast<size_t>(contact.id)].object.position;
             if (view.project(at, x, y))
                 box_mark(painter, {x * w, y * h}, 0.006f * h, contact.id == space.target() ? kChosen : kPlain);
-            continue;
-        }
-        if (contact.kind == Contact::Kind::Loot) {
-            for (const Crate& crate : field_.crates())
-                if (crate.id == contact.id && view.project(crate.position, x, y))
-                    plus_mark(painter, {x * w, y * h}, 0.006f * h, kLootColor);
-            continue;
-        }
-        const Vec3 at = battle_->find(contact.id)->ship.position;
-        const bool chosen = contact.id == target_, hostile = contact.attitude == Attitude::Hostile;
-        if (view.project(at, x, y) && x >= 0 && x <= 1 && y >= 0 && y <= 1) {
-            if (!hostile) dot_at(painter, {x * w, y * h}, 0.009f * h, colour_of(contact.attitude));
-        } else if (hostile || chosen) {
-            const Vec3 to = at - own.position;
-            edge_pointer(painter, {dot(to, right), -dot(to, up)}, chosen ? kChosen : kHostile);
+        } else if (contact.kind == Contact::Kind::Loot) {
+            const Crate* crate = field_.find(contact.id);
+            if (crate && view.project(crate->position, x, y))
+                plus_mark(painter, {x * w, y * h}, 0.006f * h, kLootColor);
+        } else {
+            mark_ship(painter, view, space.ship(), contact);
         }
     }
 }
@@ -214,13 +238,11 @@ std::string Skirmish::contact_name(const Contact& contact, const Space& space, c
     if (contact.kind == Contact::Kind::Solar)
         return thing_name(words.texts, space.sector().things[static_cast<size_t>(contact.id)], words.german);
     if (contact.kind == Contact::Kind::Loot) {
-        for (const Crate& crate : field_.crates()) {
-            if (crate.id != contact.id) continue;
-            const auto ids = loot_table().names.find(crate.item);
-            const std::string name = ids != loot_table().names.end() ? words.texts.name(ids->second) : "";
-            return name.empty() ? crate.item : name;
-        }
-        return "";
+        const Crate* crate = field_.find(contact.id);
+        if (!crate) return "";
+        const auto ids = loot_table().names.find(crate->item);
+        const std::string name = ids != loot_table().names.end() ? words.texts.name(ids->second) : "";
+        return name.empty() ? crate->item : name;
     }
     const std::string& arch = battle_->find(contact.id)->spec.arch;
     const std::string name = words.texts.name(armory().name_ids(arch));
@@ -242,11 +264,11 @@ void Skirmish::draw_buttons(Painter& painter, size_t rows) const {
             painter.fill({at.x - thin / 2, at.y - half - thin, thin, 2 * half}, color);
             dot_at(painter, {at.x, at.y + half + thin / 2}, thin, color);
         } else if (filter == ContactFilter::Ships) {
-            kind_mark(painter, at, half, Contact::Kind::Ship, color);
+            kind_mark(painter, Contact::Kind::Ship, {at, half, color});
         } else if (filter == ContactFilter::Solars) {
-            kind_mark(painter, at, half, Contact::Kind::Solar, color);
+            kind_mark(painter, Contact::Kind::Solar, {at, half, color});
         } else if (filter == ContactFilter::Loot) {
-            kind_mark(painter, at, half, Contact::Kind::Loot, color);
+            kind_mark(painter, Contact::Kind::Loot, {at, half, color});
         } else {
             for (const float line : {-1.0f, 0.0f, 1.0f})
                 painter.fill({at.x - half, at.y + line * half - thin / 2, 2 * half, thin}, color);
@@ -284,7 +306,7 @@ void Skirmish::draw_list(Painter& painter, const Space& space, const HudWords& w
             solar ? contact.id == space.target() : contact.kind != Contact::Kind::Loot && contact.id == target_;
         std::uint32_t color = contact.kind == Contact::Kind::Loot ? kLootColor : colour_of(contact.attitude);
         if (chosen) color = kChosen;
-        kind_mark(painter, {left + 0.008f * h, top + row / 2}, 0.005f * h, contact.kind, color);
+        kind_mark(painter, contact.kind, {{left + 0.008f * h, top + row / 2}, 0.005f * h, color});
         const std::string text = contact_name(contact, space, words) + "  " + distance_text(contact.distance);
         painter.text({left + 0.022f * h, top}, text, size, color);
         hits_.push_back({shares(painter, {left, top, 0.022f * h + painter.text_width(text, size), row}),

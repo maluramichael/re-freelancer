@@ -50,7 +50,7 @@ bool passes(const Contact& contact, ContactFilter filter);
 // What a click on the contact list hits, where it was drawn last (shares of the picture).
 struct ListHit {
     enum class Does { Filter, Up, Down, Row };
-    Box box;
+    Box box{};
     Does does = Does::Row;
     ContactFilter filter = ContactFilter::Important;  // of a filter button
     Contact contact;                                  // of a row
@@ -171,6 +171,8 @@ private:
     void hear(const std::vector<BattleEvent>& events);
     void draw_marks(Painter& painter, const FlightView& view, const Space& space) const;
     void draw_own(Painter& painter) const;
+    void add_ships(std::vector<Contact>& list, Vec3 from, float reach) const;
+    void mark_ship(Painter& painter, const FlightView& view, const ShipState& own, const Contact& contact) const;
     void draw_contacts(Painter& painter, const FlightView& view, const Space& space,
                        const std::vector<Contact>& list) const;
     void draw_list(Painter& painter, const Space& space, const HudWords& words, const std::vector<Contact>& list) const;

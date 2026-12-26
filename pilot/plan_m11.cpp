@@ -51,8 +51,20 @@ bool talks(const Autopilot&) {
     return true;
 }
 
+int enemies_around(const Autopilot& pilot, const fl::Vec3& place) {
+    const fl::Battle& battle = pilot.voyage.skirmish().battle();
+    int count = 0;
+    for (const auto& entry : battle.fighters())
+        count += entry.second.alive && entry.second.spec.type != "solar" &&
+                 battle.hostile(pilot.voyage.skirmish().player(), entry.first) &&
+                 fl::length(entry.second.ship.position - place) < 1500;
+    return count;
+}
+
 // M13 asks for the great ship of the nomads ("Cap1") and for the generators of the sphere: the fighters around them
-// grow back, shooting those leads nowhere.
+// grow back, shooting those leads nowhere. Of the generators of the lair (M12) the one with the fewest nomads around
+// comes first, then the nearest: one of them keeps its crowd while the ship waits elsewhere, and whoever dives at it
+// then is shot apart.
 const fl::Fighter* capital(const Autopilot& pilot) {
     const std::string objective = pilot.story().objective();
     std::string prefix;
@@ -62,13 +74,21 @@ const fl::Fighter* capital(const Autopilot& pilot) {
     if (objective == "destroy_generators_again") prefix = "final_generator";
     if (prefix.empty()) return nullptr;
     const fl::Vec3 at = pilot.voyage.space().ship().position;
-    const fl::Fighter* nearest = nullptr;
+    const fl::Fighter* best = nullptr;
+    float least = 0;
     for (const std::string& name : pilot.story().fleet().names()) {
         const fl::Fighter* ship = pilot.story().fleet().fighter(name);
         if (name.rfind(prefix, 0) != 0 || !ship->alive) continue;
-        if (!nearest || fl::length(ship->ship.position - at) < fl::length(nearest->ship.position - at)) nearest = ship;
+        float cost = fl::length(ship->ship.position - at);
+        // one enemy outweighs any distance between two of them
+        if (prefix == "shield_generator")
+            cost += 10000.0f * static_cast<float>(enemies_around(pilot, ship->ship.position));
+        if (!best || cost < least) {
+            best = ship;
+            least = cost;
+        }
     }
-    return nearest;
+    return best;
 }
 
 constexpr float kGunRange = 1200;
@@ -272,16 +292,6 @@ struct Siege {
     bool waits(const Autopilot& pilot);
     bool too_late(const Autopilot& pilot) const;
 };
-
-int enemies_around(const Autopilot& pilot, const fl::Vec3& place) {
-    const fl::Battle& battle = pilot.voyage.skirmish().battle();
-    int count = 0;
-    for (const auto& entry : battle.fighters())
-        count += entry.second.alive && entry.second.spec.type != "solar" &&
-                 battle.hostile(pilot.voyage.skirmish().player(), entry.first) &&
-                 fl::length(entry.second.ship.position - place) < 1500;
-    return count;
-}
 
 bool Siege::waits(const Autopilot& pilot) {
     constexpr double kRecharge = 30;

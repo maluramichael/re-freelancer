@@ -734,7 +734,8 @@ void Voyage::draw_hud(Painter& painter) const {
         draw_room_hud(painter);
         return;
     }
-    if (letterbox_ > 0 || looks_away()) {  // no HUD and no radio window, only what waits for an answer
+    // No HUD and no radio window, only what waits for an answer. A window the player opens in flight stays on top.
+    if (looks_away() || (letterbox_ > 0 && !window_open())) {
         draw_bars(painter, w / h + (kLetterbox - w / h) * letterbox_);
         if (story_) story_->draw_pause(painter);
         return;

@@ -12,8 +12,8 @@ namespace {
 // Cubes of rocks further from the ship than this cannot be touched.
 constexpr float kRockReach = 600;
 
-constexpr float kApproach = 500;     // where the straight leg into a dock begins
-constexpr float kDoorFrom = 900;     // measured in footage of the original: a jump gate starts to open there
+constexpr float kApproach = 500;  // where the straight leg into a dock begins
+constexpr float kDoorFrom = 900;  // measured in footage of the original: a jump gate starts to open there
 // The original holds its launch for launch_coast_time 0.5 s + launch_decel_time 2.5 s (common.dll 0x062b0270).
 constexpr double kLaunchSeconds = 3;
 // Into a base its bars stand for the last 4 s before the landing, measured in footage: this far before the dock.

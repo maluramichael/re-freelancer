@@ -640,13 +640,13 @@ RE_TEST_DATA(data_bars_at_a_launch_and_into_a_base) {
     const fl::Texts texts = fl::load_texts(install);
     const bool german = false;
     fl::Voyage voyage(install, texts, german);
-    const auto pass = [&voyage](double seconds) {
-        for (int i = 0; i < static_cast<int>(seconds * 10 + 0.5); ++i) voyage.advance(0.1);
+    const auto pass = [&voyage](int tenths) {
+        for (int i = 0; i < tenths; ++i) voyage.advance(0.1);
     };
     voyage.launch("Li01_01_Base");
-    pass(1);
+    pass(10);
     check(voyage.letterbox() == 1 && overlay_parts(voyage) == 2, "two bars and no HUD while being launched");
-    pass(3);
+    pass(30);
     check(voyage.letterbox() == 0 && overlay_parts(voyage) > 2, "gone after the launch");
 
     fl::Space& space = voyage.space();

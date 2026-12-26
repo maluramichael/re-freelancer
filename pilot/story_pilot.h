@@ -124,6 +124,16 @@ private:
     void trace() const;
 };
 
+// A mission that failed or cannot be won any more is not the end for a player: the last saved game is loaded, from the
+// text that is in the file.
+struct SavedGame {
+    std::string text;
+    int reloads = 0;
+
+    // Keeps what the voyage saves and lets the pilot load it. It must outlive the pilot's run.
+    void follow(Autopilot& pilot);
+};
+
 // A ship with one kind of gun on every free weapon hardpoint and full stocks of repair kits and batteries.
 struct Purchase {
     const char* package;

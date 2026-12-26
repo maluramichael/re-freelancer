@@ -41,6 +41,11 @@ std::vector<Item> list_folder(const std::string& dir) {
     while (const dirent* entry = readdir(handle)) {
         const std::string name = entry->d_name;
         if (name == "." || name == "..") continue;
+        // The entry says what it is: a stat of each one made every resolve() slow on a network file system (WSL).
+        if (entry->d_type == DT_DIR || entry->d_type == DT_REG) {
+            items.push_back({name, entry->d_type == DT_DIR});
+            continue;
+        }
         struct stat info = {};
         if (stat((dir + "/" + name).c_str(), &info) == 0) items.push_back({name, S_ISDIR(info.st_mode)});
     }

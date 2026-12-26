@@ -87,28 +87,20 @@ Verdict fly_one(const std::string& mission, Autopilot& pilot, const fl::Install&
     return verdict;
 }
 
-// A mission that failed or cannot be won any more is not the end for a player: the last saved game is loaded, from the
-// text that is in the file.
-struct SavedGame {
-    std::string text;
-    int reloads = 0;
-
-    // Keeps what the voyage saves and lets the pilot load it. It must outlive the pilot's run.
-    void follow(Autopilot& pilot) {
-        pilot.voyage.on_save([this](const fl::PlayerState& player) { text = fl::player_text(player); });
-        pilot.reload = [this, &pilot] {
-            constexpr int kMost = 20;
-            if (text.empty() || ++reloads > kMost) return false;
-            std::printf("%6.1f the last saved game is loaded, time %d (mission failed: %d)\n", pilot.time, reloads,
-                        pilot.voyage.story()->runner().outcome_ids());
-            pilot.voyage.load(fl::parse_player(fl::Bytes(text.begin(), text.end())), nullptr);
-            for (int i = 0; i < reloads; ++i) pilot.voyage.advance(0.1);  // nobody goes on at the same moment twice
-            return true;
-        };
-    }
-};
-
 }  // namespace
+
+void SavedGame::follow(Autopilot& pilot) {
+    pilot.voyage.on_save([this](const fl::PlayerState& player) { text = fl::player_text(player); });
+    pilot.reload = [this, &pilot] {
+        constexpr int kMost = 20;
+        if (text.empty() || ++reloads > kMost) return false;
+        std::printf("%6.1f the last saved game is loaded, time %d (mission failed: %d)\n", pilot.time, reloads,
+                    pilot.voyage.story()->runner().outcome_ids());
+        pilot.voyage.load(fl::parse_player(fl::Bytes(text.begin(), text.end())), nullptr);
+        for (int i = 0; i < reloads; ++i) pilot.voyage.advance(0.1);  // nobody goes on at the same moment twice
+        return true;
+    };
+}
 
 bool play_story(const fl::Install& install, Autopilot& pilot, const std::string& last,
                 const std::function<void(const std::string& mission, const Verdict& verdict)>& done) {

@@ -82,7 +82,8 @@ void copy_state(fl::MissionRunner& from, fl::MissionRunner& to) {
 }
 
 // The starter ship dies in these fights: the pilot first buys the Anubis, as the guides advise a player to do after M10
-// (docs/loesungsweg.md), and uses its kits early.
+// (docs/loesungsweg.md), and uses its kits early. Whether M12's lair is left in time is a matter of seconds: as in the
+// whole run, the pilot then loads the save of the launch and flies again.
 void fly_mission(const std::string& game_dir, const char* name) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
@@ -93,7 +94,10 @@ void fly_mission(const std::string& game_dir, const char* name) {
     Autopilot pilot = fltest::pilot_m11_m13(voyage);
     pilot.mend_below = 0.85f;
     pilot.mend_pause = 0.2;
+    fltest::SavedGame saved;
+    saved.follow(pilot);
     fltest::play_through(voyage, pilot, name);
+    voyage.on_save({});
 }
 
 }  // namespace

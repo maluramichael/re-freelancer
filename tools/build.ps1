@@ -40,12 +40,16 @@ if ($Version) {
 	if ($LASTEXITCODE -ne 0) { throw "CMake configure failed" }
 }
 # At most two heavy builds on the machine at a time.
-$gate = [System.Threading.Semaphore]::new(2, 2, "re-build")
-if (-not $gate.WaitOne($BuildTimeout * 1000)) { throw "no free build slot after $BuildTimeout s" }
+# Two slots shared by all re repos, so keep the names. Mutexes, not a semaphore: a semaphore slot is lost for good
+# when its holder is killed before finally runs, the mutex of a dead process passes on as "abandoned" (NFS-6203).
+$slots = [System.Threading.WaitHandle[]]@([System.Threading.Mutex]::new($false, "re-build-slot-1"), [System.Threading.Mutex]::new($false, "re-build-slot-2"))
+try { $slot = [System.Threading.WaitHandle]::WaitAny($slots, $BuildTimeout * 1000) }
+catch [System.Threading.AbandonedMutexException] { $slot = $_.Exception.MutexIndex }   # ours now
+if ($slot -eq [System.Threading.WaitHandle]::WaitTimeout) { $slots | ForEach-Object Dispose; throw "no free build slot after $BuildTimeout s" }
 try {
 	Invoke-Limited "build" $BuildTimeout "cmake" @("--build", $build, "--config", "Release", "--", "/nologo", "/v:minimal", "/m:4", "/p:XPDeprecationWarning=false")
 }
-finally { $null = $gate.Release(); $gate.Dispose() }
+finally { $slots[$slot].ReleaseMutex(); $slots | ForEach-Object Dispose }
 
 New-Item -ItemType Directory -Force $bin | Out-Null
 foreach ($exe in "app/Release/freelancer.exe", "launcher/Release/re-freelancer-launcher.exe", "tests/Release/freelancer_test.exe", "setup/Release/re-freelancer-setup.exe") {

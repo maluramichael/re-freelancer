@@ -33,6 +33,7 @@ struct Settings {
     int sound_volume = 100;
     bool skip_intro = true;      // [game] skip_intro = 0|1
     int mouse_sensitivity = 50;  // [controls] mouse_sensitivity, 10..100: the original's slider
+    bool cheats = false;         // [testing] cheats = 0|1: the teleporter in the options, for testers
 };
 
 Settings read_settings(const IniFile& ini);

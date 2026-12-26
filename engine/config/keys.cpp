@@ -50,6 +50,7 @@ const std::vector<KeyRow> all_rows = {
     {"map", "Map", "Karte", KeyAction::Map, "F6", "keys_other", false},
     {"inventory", "Hold", "Laderaum", KeyAction::Inventory, "F7", "keys_other", false},
     {"cockpit", "Cockpit view", "Cockpitsicht", KeyAction::Cockpit, "Ctrl+V", "keys_other", false},
+    {"menu", "Options menu", "Optionsmenü", KeyAction::Menu, "F10", "keys_other", false},
 };
 
 struct NamedKey {

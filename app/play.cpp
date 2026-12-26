@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -131,6 +132,8 @@ int run(const PlayOptions& options, const Install& install) {
     display.window().set_mode(shown.borderless, shown.width, shown.height);
     int generation = 0;
     FrontEnd front(install, ini, mixer, text_picture);
+    // Unattended, the options stay shut; a test may open them.
+    front.allow_menu(!background || std::getenv("FREELANCER_MENU_TEST"));
     // An unattended run does not touch the player's save either, nor does a game that plays itself.
     if (!background && options.story.empty()) front.set_save_file(options.program + "/autosave.fl");
     choose_films(front, options);

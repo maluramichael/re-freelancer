@@ -148,9 +148,11 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
     if (!room.empty()) enter_room(room);
 }
 
-void Voyage::launch(const std::string& place) {
+void Voyage::launch(const std::string& place, const std::string& in) {
     const auto base = bases_.find(lower(place));
-    const std::string system = base != bases_.end() ? base->second.system : place.substr(0, place.find('_'));
+    const std::string system = base != bases_.end() ? base->second.system
+                               : !in.empty()        ? in
+                                                    : place.substr(0, place.find('_'));
     shut_bay();
     space_.enter(system);
     skirmish_.enter(space_.sector().system);
@@ -281,14 +283,19 @@ void Voyage::land(const std::string& base) {
 }
 
 // The mission under way goes into the save with its last save point; the player's state is the rest.
-void Voyage::save() const {
-    if (!save_) return;
+PlayerState Voyage::carried() const {
     PlayerState state = player_;
     bay_.give_back(state.cargo);
+    if (const Reputation* reputation = skirmish_.known_reputation()) state.reputation = reputation->standing;
+    return state;
+}
+
+void Voyage::save() const {
+    if (!save_) return;
+    PlayerState state = carried();
     state.mission.clear();
     state.resume.clear();
     state.state.clear();
-    if (const Reputation* reputation = skirmish_.known_reputation()) state.reputation = reputation->standing;
     if (job_) state.job = job_->save();
     if (story_ && story_->runner().outcome() == MissionOutcome::Running) {
         state.mission = story_->name();

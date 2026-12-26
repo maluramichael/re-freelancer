@@ -2,6 +2,7 @@
 // Knows no window: keys and the mouse come in, a scene comes out. "New game" starts the first story mission.
 #pragma once
 #include <array>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -53,6 +54,8 @@ public:
     void fly(const FlightStart& start);
     // Where the game is kept: written on landing and launching, read by "load game".
     void set_save_file(const std::string& path);
+    // false: the options never open (a run nobody watches).
+    void allow_menu(bool on) { menu_allowed_ = on; }
     void key(int code);
     void release(int code);
     void button_up();
@@ -69,6 +72,7 @@ public:
     // Counts up when pictures of earlier scenes are gone: a renderer then forgets its textures.
     int generation() const { return generation_ + (voyage_ ? voyage_->generation() : 0); }
     const std::vector<MenuItem>& items() const { return items_; }
+    const re::menu::Menu& options() const { return *options_; }
     int selected() const { return selected_; }
     Voyage* voyage() { return voyage_.get(); }                 // nullptr before the first flight
     const Credits* credits() const { return credits_.get(); }  // only while they roll
@@ -77,6 +81,16 @@ public:
 
 private:
     void build_menu();
+    void build_options();
+    void show_options();  // loads the values and opens the menu
+    // The teleporter of the options (front_teleport.cpp).
+    void fill_teleporter();
+    void teleporter_to_here();
+    void teleporter_entries(std::vector<re::menu::Entry>& entries) const;
+    bool teleporter_changed(const std::string& id, int value);
+    void settle_menu();
+    PlayerState carried() const;
+    void jump(bool to_mission);
     void load_assets(const Install& install);
     void start_film();
     Scene flight(double seconds, float aspect);
@@ -84,8 +98,9 @@ private:
     void end_credits();  // back to the game, which has waited
     void new_game();
     void load_game();
-    void use_volumes(Voyage& voyage) const;      // those of the settings, for its story
-    void start(std::unique_ptr<Voyage> voyage);  // takes the screen with a flight
+    void use_volumes(Voyage& voyage) const;  // those of the settings, for its story
+    // Takes the screen with a flight; one that does not keep writes no saved game.
+    void start(std::unique_ptr<Voyage> voyage, bool keeps = true);
     void end_film();
     void advance_film(double seconds);
     void enter(Screen screen);
@@ -135,6 +150,14 @@ private:
     Image logo_;
     std::vector<MenuItem> items_;
     int selected_ = 0;
+
+    bool menu_allowed_ = true;
+    std::vector<std::string> teleport_missions_, teleport_systems_, teleport_places_;
+    std::vector<const char*> mission_choices_, system_choices_, place_choices_;  // re::menu keeps pointers
+    std::map<std::string, std::string> teleport_labels_;
+    int teleport_kit_ = 0, teleport_mission_ = 0, teleport_system_ = 0, teleport_place_ = 0;
+    bool teleport_stale_ = false;  // the menu shows the places of another system
+    std::string teleport_go_;      // the row that asked for a jump
 
     std::array<std::string, 3> tabs_;  // re::menu keeps pointers to them
     std::unique_ptr<re::menu::Menu> options_;

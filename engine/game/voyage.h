@@ -68,9 +68,9 @@ public:
     void enter_room(const std::string& room);
     void pay(int credits) { player_.money += credits; }
 
-    // Starts at the dock of a base, or in front of an object (its nickname begins with the system's).
-    // Throws std::runtime_error if there is no such place.
-    void launch(const std::string& place);
+    // Starts at the dock of a base, or in front of an object; its system is `in`, else the one its nickname begins
+    // with. Throws std::runtime_error if there is no such place.
+    void launch(const std::string& place, const std::string& in = {});
     // Stands on a base of the system one is in, in the room one lands in.
     void land(const std::string& base);
     // On a base the mouse chooses and takes its buttons; `share` of the picture from the top left.
@@ -97,6 +97,8 @@ public:
     // For the story pilot: its mouse steers and shoots while such a camera looks, a person's does not.
     void fly_through_cameras() { hands_free_ = false; }
     const PlayerState& player() const { return player_; }
+    // The player with all they have now: the hold with what is on its way out, and the standings of the fight.
+    PlayerState carried() const;
     // A saved game: the ship is fitted as the save says (as the first mission has it if the save does not say).
     void set_player(PlayerState player);
     // Goes on with a saved game: at the save point of its mission, else on the base of the save. A mission without a

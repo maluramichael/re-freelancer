@@ -39,7 +39,8 @@ enum class KeyAction {
     MouseFlight,
     Map,
     Inventory,
-    Cockpit
+    Cockpit,
+    Menu  // opens the options
 };
 
 // A key and its modifiers in one number: the virtual key code of Windows in the low byte, then these bits. 0 is none.

@@ -16,7 +16,7 @@ namespace {
 // Virtual key codes, so that the logic also builds without windows.h.
 constexpr int kBackspace = 0x08, kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kControl = 0x11, kEscape = 0x1B,
               kSpace = 0x20, kPageUp = 0x21, kPageDown = 0x22, kLeft = 0x25, kUp = 0x26, kRight = 0x27, kDown = 0x28,
-              kDelete = 0x2E, kF10 = 0x79;
+              kDelete = 0x2E;
 
 // The labels of the original main menu, by their numbers in resources.dll.
 constexpr std::uint32_t kNewGame = 1268, kLoadGame = 1269, kMultiplayer = 1270, kOptions = 1272, kExit = 1273;
@@ -107,6 +107,16 @@ std::string option_label(std::string_view id, bool german) {
                    {"keys_flight", "Flight", "Flug"},
                    {"keys_combat", "Combat", "Kampf"},
                    {"keys_other", "Controls", "Steuerung"},
+                   {"teleporter", "Teleporter", "Teleporter"},
+                   {"tp_kit", "Ship and money", "Schiff und Geld"},
+                   {"kit_carried", "as carried", "wie jetzt"},
+                   {"kit_fresh", "as in a new game", "wie im neuen Spiel"},
+                   {"kit_all", "everything", "alles"},
+                   {"tp_mission", "Mission", "Mission"},
+                   {"tp_go_mission", "Start this mission", "Diese Mission starten"},
+                   {"tp_system", "Star system", "Sternsystem"},
+                   {"tp_place", "Place", "Ort"},
+                   {"tp_go_place", "Go there", "Dorthin springen"},
                    {"windowed", "windowed", "Fenster"},
                    {"borderless", "full screen", "Vollbild"},
                    {"on", "on", "an"},
@@ -142,7 +152,6 @@ void FrontEnd::build_menu() {
     };
     // ponytail: our own option rows know German and English; the data tells which one.
     german_ = names_.name(kNewGame) == "NEUES SPIEL";
-    const bool german = german_;
 
     items_ = {{Screen::Space, name(kNewGame, "NEW GAME"), true},
               {Screen::Menu, name(kLoadGame, "LOAD GAME"), false},  // once there is a save
@@ -158,14 +167,36 @@ void FrontEnd::build_menu() {
     }
 
     tabs_ = {name(kVideo, "VIDEO"), name(kAudio, "AUDIO"), name(kGeneral, "GENERAL")};
+    build_options();
+}
+
+void FrontEnd::build_options() {
+    const bool german = german_;
     re::menu::Hooks hooks;
-    hooks.label = [german](std::string_view id) { return option_label(id, german); };
-    hooks.changed = [this](const char* id, int value) { key_changed(id, value); };
-    hooks.act = [this](const char*) { reset_keys(); };  // the only action row
+    hooks.label = [this, german](std::string_view id) {
+        const auto found = teleport_labels_.find(std::string(id));
+        return found != teleport_labels_.end() ? found->second : option_label(id, german);
+    };
+    hooks.changed = [this](const char* id, int value) {
+        if (!teleporter_changed(id, value)) key_changed(id, value);
+    };
+    hooks.act = [this](const char* id) {
+        if (std::string_view(id) == "reset_keys")
+            reset_keys();
+        else
+            teleport_go_ = id;  // the jump closes the menu: once it is done with the key
+    };
+    // The hint takes a line on every tab: only where the teleporter is.
+    if (settings_.cheats)
+        hooks.hint = [german](std::string_view id) -> std::string {
+            if (id.substr(0, 3) != "tp_") return {};
+            return german ? "Nach einem Sprung wird nicht gespeichert." : "Nothing is saved after a jump.";
+        };
     hooks.key_name = [](int key) { return key_name(key); };
     hooks.key_code = [](std::string_view name) { return key_from_name(std::string(name)); };
     std::vector<re::menu::Entry> entries = option_entries(tabs_[0].c_str(), tabs_[1].c_str(), tabs_[2].c_str());
     for (const re::menu::Entry& entry : key_entries()) entries.push_back(entry);
+    if (settings_.cheats) teleporter_entries(entries);
     options_ = std::make_unique<re::menu::Menu>(std::move(entries), std::move(hooks));
 }
 
@@ -314,14 +345,19 @@ void FrontEnd::load_game() {
     }
 }
 
-void FrontEnd::start(std::unique_ptr<Voyage> voyage) {
-    voyage->on_save([this](const PlayerState& player) {
-        if (save_file_.empty()) return;
-        if (write_player(save_file_, player))
-            items_[kLoadItem].enabled = true;
-        else
-            std::printf("cannot write %s\n", save_file_.c_str());
-    });
+void FrontEnd::start(std::unique_ptr<Voyage> voyage, bool keeps) {
+    if (keeps)
+        voyage->on_save([this](const PlayerState& player) {
+            if (save_file_.empty()) return;
+            if (write_player(save_file_, player))
+                items_[kLoadItem].enabled = true;
+            else
+                std::printf("cannot write %s\n", save_file_.c_str());
+        });
+    // The pictures of an earlier flight are gone. generation() adds the count of its voyage: that one goes in too, or
+    // a new voyage could end on the same number and the renderer would keep the textures of the old one.
+    if (voyage_) generation_ += voyage_->generation();
+    ++generation_;
     voyage_ = std::move(voyage);
     mixer_.drop_held();  // what was left of the flight before
     voyage_->show_films(true);
@@ -329,7 +365,6 @@ void FrontEnd::start(std::unique_ptr<Voyage> voyage) {
     use_volumes(*voyage_);
     use_controls();
     flight_sound_ = std::make_unique<FlightSound>(install_, mixer_);
-    ++generation_;  // the pictures of an earlier flight are gone
     skip_films();
     enter(Screen::Space);
 }
@@ -350,7 +385,18 @@ void FrontEnd::blur() {
 }
 
 void FrontEnd::open_options() {
+    if (!menu_allowed_) return;
     behind_options_ = screen_;
+    if (settings_.cheats) {
+        teleporter_to_here();
+        build_options();
+    }
+    show_options();
+    enter(Screen::Options);
+}
+
+void FrontEnd::show_options() {
+    options_->set_developer(settings_.cheats);
     options_->load({[this](const char* s, const char* k) -> std::optional<std::string> {
                         std::string value = ini_.read(s, k);
                         if (value.empty()) return std::nullopt;
@@ -358,7 +404,6 @@ void FrontEnd::open_options() {
                     },
                     {}});
     options_->open(true);
-    enter(Screen::Options);
 }
 
 void FrontEnd::options_changed() {
@@ -433,13 +478,15 @@ void FrontEnd::options_key(int code) {
     if (code >= '0' && code <= '9') options_->type(static_cast<char>(code));
     for (const auto& key : kKeys)
         if (key.code == code) options_->nav(key.nav);
-    if (code == kF10) options_->close();
-    if (!options_->is_open()) enter(behind_options_);
+    if (keys_.matches(KeyAction::Menu, code, modifiers_)) options_->close();
+    settle_menu();
+    if (screen_ == Screen::Options && !options_->is_open()) enter(behind_options_);
 }
 
 void FrontEnd::key(int code) {
     if (code == kShift) modifiers_ |= kKeyShift;
     if (code == kControl) modifiers_ |= kKeyControl;
+    const bool menu = keys_.matches(KeyAction::Menu, code, modifiers_);
     switch (screen_) {
         case Screen::Film:
             if (code == kEscape || code == kEnter || code == kSpace) end_film();
@@ -447,7 +494,7 @@ void FrontEnd::key(int code) {
         case Screen::Menu:
             if (code == kEscape && voyage_)
                 enter(Screen::Space);
-            else if (code == kF10)
+            else if (menu)
                 open_options();
             else
                 menu_key(code);
@@ -459,7 +506,7 @@ void FrontEnd::key(int code) {
             if (code == kEscape && !voyage_->cancel()) {
                 voyage_->release_all();
                 enter(Screen::Menu);
-            } else if (code == kF10) {
+            } else if (menu) {
                 voyage_->release_all();
                 open_options();
             } else {
@@ -537,7 +584,8 @@ void FrontEnd::click_options(int x, int y) {
             options_->nav(vx < layout.window.x + layout.window.w / 2 ? re::menu::Nav::Left : re::menu::Nav::Right);
     }
     if (hit.area == re::menu::Hit::Area::Outside) options_->close();
-    if (!options_->is_open()) enter(behind_options_);
+    settle_menu();
+    if (screen_ == Screen::Options && !options_->is_open()) enter(behind_options_);
 }
 
 void FrontEnd::draw_menu(Painter& painter) const {

@@ -182,7 +182,7 @@ void Launcher::add_keys() {
     }
 }
 
-// For one start only: passed to the game, never stored.
+// For one start only, passed to the game and never stored; the switch for testers alone stays.
 void Launcher::add_workshop() {
     model.add_page("workshop", "Workshop", true);
     const auto text = [&](const char* group, const char* name, const char* label, const char* help) {
@@ -205,6 +205,12 @@ void Launcher::add_workshop() {
         .in_group(once)
         .with_choices({{"", "As set"}, {"auto", "Automatic"}, {"gdi", "Software (GDI)"}})
         .as_switch("-renderer");
+
+    model.add("workshop", Kind::Check, "cheats", "Teleporter for testers")
+        .with_default("0")
+        .in_group("Testing")
+        .with_help("In the game F10 has a tab that jumps to every mission, system and base.")
+        .stored(kIni, "testing", "cheats");
 
     const char* const look = "Look at one thing";
     text(look, "-system", "Show system", "A star system, Li01 for example.");
@@ -259,6 +265,7 @@ std::optional<std::string> Launcher::read_value(const Control& control, const re
                                                     {"music", std::to_string(s.music_volume)},
                                                     {"sound", std::to_string(s.sound_volume)},
                                                     {"skip_intro", s.skip_intro ? "1" : "0"},
+                                                    {"cheats", s.cheats ? "1" : "0"},
                                                     {"mouse_sensitivity", std::to_string(s.mouse_sensitivity)}};
     return values.at(ref.key);
 }

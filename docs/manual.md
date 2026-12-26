@@ -46,12 +46,22 @@ Workshop also has "Story plays itself up to": give a mission from `M01a` to `M13
 | Ctrl+V | chase camera or cockpit |
 | Enter | launch again after docking |
 | F5, F9 | take and restore a snapshot (developer tool) |
-| F10 | options: window, size, renderer, music, sounds, intro films |
+| F10 | options: window, size, renderer, music, sounds, intro films, keys; also in the main menu, the game stands still |
 | Esc, Enter, Space or a click | skip an intro film |
 | Esc | stop the autopilot, open the menu, close the options |
 | Alt+Enter | window or full screen |
 
-The keys can be changed in the options and in the launcher.
+The keys can be changed in the options and in the launcher, F10 too ("Options menu" under Controls).
+
+## Teleporter for testers
+
+Tick "Teleporter for testers" under Workshop in the launcher (or write `cheats = 1` below `[testing]` in `freelancer.ini`). The options (F10) then have one more tab, Teleporter; Page Up from the first tab goes straight to it.
+
+1. **Ship and money** says what you have after the jump: as carried (in the main menu before the first flight: as your saved game has it), as in a new game, or everything (the dearest ship with the best guns, missiles, repair kits and ten million credits).
+2. **Mission** and "Start this mission" begin any of the story missions `M01a` to `M13`.
+3. **Star system** and **Place** with "Go there" put you into open space at a jump gate, or onto any base of that system.
+
+After a jump nothing is saved, your saved game stays as it was. "Load game" or "New game" in the main menu lead back to a game that saves. The original has no teleporter.
 
 ## Command line
 

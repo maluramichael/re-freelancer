@@ -15,7 +15,7 @@ You do not have to finish anything. Ten minutes at one base or in one fight, loo
 
 ## What the release can play
 
-Release 0.6.0 has all 13 story missions. The test pilot gets through each of them, but the fights of missions 3, 4 and 9 to 13 are very hard for a person: expect to lose your ship and go on from the last save point. Before mission 9 buy the Hawk with a thruster, before missions 11 to 13 the Anubis. There is no mission select yet, you reach a mission by playing up to it. To only watch one, the launcher has "Story plays itself up to" under Workshop.
+Release 0.6.0 has all 13 story missions. The test pilot gets through each of them, but the fights of missions 3, 4 and 9 to 13 are very hard for a person: expect to lose your ship and go on from the last save point. Before mission 9 buy the Hawk with a thruster, before missions 11 to 13 the Anubis. In the release you reach a mission by playing up to it. The source also has a [teleporter](manual.md#teleporter-for-testers) into every mission, system and base, it comes with the next release. To only watch a mission, the launcher has "Story plays itself up to" under Workshop.
 
 The source is ahead of that release, so some things you find may be fixed already. Say which version you played.
 

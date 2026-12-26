@@ -71,6 +71,13 @@ LRESULT Window::on_message(UINT message, WPARAM wparam, LPARAM lparam) {
             events_.push_back({type, 0, static_cast<short>(LOWORD(lparam)), static_cast<short>(HIWORD(lparam))});
             break;
         }
+        case WM_SYSKEYUP:
+            // Handed on, F10 coming up would open the window's own menu, which then takes the arrows and Enter.
+            if (wparam == VK_F10) {
+                events_.push_back({Event::Type::Release, VK_F10, 0, 0});
+                return 0;
+            }
+            break;
         case WM_SYSKEYDOWN:
             // Windows keeps F10 for itself and reports it here; it opens our options.
             if (wparam == VK_F10) {

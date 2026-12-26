@@ -92,6 +92,7 @@ Settings read_settings(const IniFile& ini) {
     s.sound_volume = number_or(ini.read("audio", "sound"), s.sound_volume, 0, 100);
     s.skip_intro = number_or(ini.read("game", "skip_intro"), 1, 0, 1) != 0;
     s.mouse_sensitivity = number_or(ini.read("controls", "mouse_sensitivity"), s.mouse_sensitivity, 10, 100);
+    s.cheats = number_or(ini.read("testing", "cheats"), 0, 0, 1) != 0;
     return s;
 }
 

@@ -73,6 +73,9 @@ RE_TEST(window_alt_enter_and_escape) {
     SendMessageA(window.handle(), WM_SYSKEYDOWN, VK_F10, 0);
     const std::vector<fl::Event> system_key = window.take_events();
     check(system_key.size() == 1 && system_key[0].key == VK_F10, "F10 arrives as a key");
+    SendMessageA(window.handle(), WM_SYSKEYUP, VK_F10, 0);
+    const std::vector<fl::Event> up = window.take_events();
+    check(up.size() == 1 && up[0].type == fl::Event::Type::Release, "and its release opens no window menu");
     SendMessageA(window.handle(), WM_RBUTTONDOWN, 0, MAKELPARAM(30, 40));
     SendMessageA(window.handle(), WM_RBUTTONUP, 0, MAKELPARAM(30, 40));
     const std::vector<fl::Event> right = window.take_events();

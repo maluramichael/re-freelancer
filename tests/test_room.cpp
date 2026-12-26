@@ -7,10 +7,7 @@
 #include <set>
 #include <string>
 
-#include "assets/ini.h"
 #include "core/bmp.h"
-#include "core/files.h"
-#include "core/text.h"
 #include "data/install.h"
 #include "data/room.h"
 #include "data/scenery.h"
@@ -31,6 +28,15 @@ bool inside(const fl::Quad& text, const fl::Quad& panel) {
     const float slack = 0.002f;  // text sits on whole pixels
     return text.left >= std::max(0.0f, panel.left - slack) && text.right <= std::min(1.0f, panel.right + slack) &&
            text.top >= std::max(0.0f, panel.top - slack) && text.bottom <= std::min(1.0f, panel.bottom + slack);
+}
+
+// Loads what a set names and the tables know, each template once.
+void load_models(const fl::Install& install, const std::map<std::string, fl::Archetype>& templates,
+                 const fl::Stage& stage, std::set<std::string>& loaded) {
+    for (const fl::StageModel& model : stage.models) {
+        const auto found = templates.find(model.petal);
+        if (found != templates.end() && loaded.insert(model.petal).second) fl::load_asset(install, found->second);
+    }
 }
 }  // namespace
 
@@ -106,44 +112,22 @@ RE_TEST_DATA(data_rooms_no_ship_hangs_over_manhattan) {
     check(still.empty(), "still in the air:" + still);
 }
 
-// Every template a room set names and the tables know can be loaded: a room does not fail on one.
-RE_TEST_DATA(data_rooms_load_every_model_of_every_set) {
-    const fl::Install install = fl::open_install(game_dir);
-    const std::map<std::string, fl::Archetype> templates = fl::load_templates(install);
-    std::set<std::string> loaded;
-    size_t rooms = 0;
-    for (const fl::DataFile& file : install.data_files) {
-        if (file.key != "universe") continue;
-        for (const fl::IniSection& section : fl::parse_ini(fl::read_file(file.path))) {
-            if (!fl::same_name(section.name, "Base")) continue;
-            // the intro bases name no room files
-            if (fl::resolve(install.data_dir, fl::text_value(section, "file")).empty()) continue;
-            for (const fl::Room& room : fl::load_base_rooms(install, fl::text_value(section, "nickname")).rooms) {
-                if (room.set_script.empty()) continue;
-                ++rooms;
-                for (const fl::StageModel& model : fl::load_stage(install, room).models) {
-                    const auto found = templates.find(model.petal);
-                    if (found != templates.end() && loaded.insert(model.petal).second)
-                        fl::load_asset(install, found->second);
-                }
-            }
-        }
-    }
-    check(rooms > 400, "rooms: " + std::to_string(rooms));
-}
-
 // The mining platforms use a set without a room model, and the three intro bases name no room files: placeholders.
 RE_TEST_DATA(data_rooms_of_every_base_load) {
     const fl::Install install = fl::open_install(game_dir);
     size_t rooms = 0;
     size_t empty = 0;
     std::string broken;
+    const std::map<std::string, fl::Archetype> templates = fl::load_templates(install);
+    std::set<std::string> loaded;
     for (const auto& entry : fl::load_bases(install)) {
         if (entry.first.compare(0, 5, "intro") == 0) continue;
         try {
             for (const fl::Room& room : fl::load_base_rooms(install, entry.first).rooms) {
                 ++rooms;
-                empty += fl::load_stage(install, room).models.empty();
+                const fl::Stage stage = fl::load_stage(install, room);
+                empty += stage.models.empty();
+                load_models(install, templates, stage, loaded);
             }
         } catch (const std::exception& error) {
             broken += " " + entry.first + " (" + error.what() + ")";

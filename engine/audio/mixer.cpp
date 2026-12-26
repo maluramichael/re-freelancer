@@ -55,6 +55,21 @@ void Mixer::stop(int voice) {
                   voices_.end());
 }
 
+void Mixer::hold() {
+    const std::lock_guard<std::mutex> guard(lock_);
+    for (Voice& voice : voices_) voice.held = true;
+}
+
+void Mixer::resume() {
+    const std::lock_guard<std::mutex> guard(lock_);
+    for (Voice& voice : voices_) voice.held = false;
+}
+
+void Mixer::drop_held() {
+    const std::lock_guard<std::mutex> guard(lock_);
+    voices_.erase(std::remove_if(voices_.begin(), voices_.end(), [](const Voice& v) { return v.held; }), voices_.end());
+}
+
 void Mixer::set_sides(int voice, float left, float right) {
     const std::lock_guard<std::mutex> guard(lock_);
     if (Voice* found = find(voice)) found->sides = {left, right};
@@ -112,8 +127,9 @@ void Mixer::mix(std::int16_t* out, size_t frames) {
     std::vector<float> sum(frames * 2, 0.0f);
     {
         const std::lock_guard<std::mutex> guard(lock_);
-        voices_.erase(std::remove_if(voices_.begin(), voices_.end(), [&](Voice& v) { return !add_voice(v, sum); }),
-                      voices_.end());
+        voices_.erase(
+            std::remove_if(voices_.begin(), voices_.end(), [&](Voice& v) { return !v.held && !add_voice(v, sum); }),
+            voices_.end());
     }
     for (size_t i = 0; i < sum.size(); ++i)
         out[i] = static_cast<std::int16_t>(std::min(32767.0f, std::max(-32768.0f, sum[i])));

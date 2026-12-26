@@ -21,6 +21,10 @@ public:
     int open_stream(int rate, int channels, float volume);
     void push(int voice, const std::vector<std::int16_t>& samples);
     void stop(int voice);
+    // The voices there are now stand still until resume(); voices begun afterwards play. drop_held() ends them instead.
+    void hold();
+    void resume();
+    void drop_held();
     void set_volume(int voice, float volume) { set_sides(voice, volume, volume); }
     void set_sides(int voice, float left, float right);  // the volume of each side
     bool playing(int voice) const;
@@ -40,6 +44,7 @@ private:
         size_t taken = 0;  // frames of a stream already played and forgotten
         std::array<float, 2> sides{1.0f, 1.0f};
         bool loop = false;
+        bool held = false;
     };
 
     int add(Voice voice);

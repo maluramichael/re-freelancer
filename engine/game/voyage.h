@@ -58,10 +58,6 @@ public:
     // What the rooms of the bases, and the missions to come, are heard with; nullptr changes nothing that sounds.
     void hear_with(Mixer* mixer);
     const RoomSound* room_sound() const { return room_sound_.get(); }  // nullptr without a mixer
-    // The room falls silent until the flight goes on (the menu).
-    void silence() {
-        if (room_sound_) room_sound_->stop();
-    }
     // true once after the last mission of the story has been won: the credits are due.
     bool take_credits() { return std::exchange(credits_due_, {}); }
     Story* story() { return story_.get(); }  // nullptr without a mission

@@ -13,6 +13,7 @@
 #include "data/people.h"
 #include "data/stage.h"
 #include "data/texts.h"
+#include "game/front_end.h"
 #include "game/scene_run.h"
 #include "game/story.h"
 #include "game/voyage.h"
@@ -141,9 +142,7 @@ void play(fl::Voyage& voyage, int& idle) {
 
 // A new game up to the start of the film in the bar. The one before it, on the landing pad, is skipped; about a minute
 // in space comes first.
-void to_the_bar(fl::Voyage& voyage, fl::Mixer* mixer = nullptr) {
-    voyage.show_films(true);
-    voyage.begin_mission("M01a", mixer);
+void walk_to_bar(fl::Voyage& voyage) {
     int idle = 0;
     for (int i = 0; i < 60 * 200; ++i) {
         play(voyage, idle);
@@ -152,6 +151,12 @@ void to_the_bar(fl::Voyage& voyage, fl::Mixer* mixer = nullptr) {
         voyage.press(' ');
     }
     check(false, "no film in the bar");
+}
+
+void to_the_bar(fl::Voyage& voyage, fl::Mixer* mixer = nullptr) {
+    voyage.show_films(true);
+    voyage.begin_mission("M01a", mixer);
+    walk_to_bar(voyage);
 }
 
 // Steps to that second of the film; false if it ended before.
@@ -411,6 +416,57 @@ RE_TEST_DATA(data_scene_in_the_bar_is_heard) {
     check(mixer.voices() == 2, "the room's two go on: " + std::to_string(mixer.voices()));
 }
 
+// The settings during the first film of the bar (Escape would skip it): silence, then the scene sounds on from where it
+// was, sample for sample as if nobody had looked away. The music is off, the menu's own would be heard.
+RE_TEST_DATA(data_scene_stands_still_in_the_menu) {
+    const fl::Install install = fl::open_install(game_dir);
+    constexpr int kF10 = 0x79, kEscape = 0x1B;
+    constexpr size_t kTickFrames = fl::Mixer::kRate / 60;
+    const auto heard = [&](bool away) {
+        fl::IniFile ini("[audio]\nmusic = 0\n");
+        fl::Mixer mixer;
+        fl::FrontEnd front(install, ini, mixer, [](const std::string&, int) { return fl::Image{}; });
+        front.key(0x0D);  // new game
+        std::vector<std::int16_t> out;
+        if (!front.voyage()) return out;
+        fl::Voyage& voyage = *front.voyage();
+        walk_to_bar(voyage);
+        std::vector<std::int16_t> tick(kTickFrames * 2);
+        while (voyage.story()->film() && voyage.story()->film()->run().time() < 19.8) {
+            voyage.advance(1.0 / 60);
+            mixer.mix(tick.data(), kTickFrames);
+        }
+        if (away) {
+            front.key(kF10);
+            check(front.screen() == fl::Screen::Options, "in the settings");
+            std::vector<std::int16_t> silent(fl::Mixer::kRate * 4, 1);
+            mixer.mix(silent.data(), fl::Mixer::kRate * 2);
+            check(std::all_of(silent.begin(), silent.end(), [](std::int16_t s) { return s == 0; }), "silence");
+            front.key(kEscape);
+            check(front.screen() == fl::Screen::Space, "back");
+        }
+        out.resize(fl::Mixer::kRate);
+        mixer.mix(out.data(), fl::Mixer::kRate / 2);
+        return out;
+    };
+    const std::vector<std::int16_t> seen = heard(false);
+    check(std::any_of(seen.begin(), seen.end(), [](std::int16_t s) { return s != 0; }), "a line is spoken");
+    const std::vector<std::int16_t> again = heard(false), back = heard(true);
+    const auto apart = [&seen](const std::vector<std::int16_t>& other) {
+        size_t count = 0, first = seen.size();
+        int most = 0;
+        for (size_t i = 0; i < seen.size() && i < other.size(); ++i) {
+            if (seen[i] == other[i]) continue;
+            ++count;
+            first = std::min(first, i);
+            most = std::max(most, std::abs(seen[i] - other[i]));
+        }
+        return std::to_string(count) + " differ, first " + std::to_string(first) + ", most " + std::to_string(most);
+    };
+    check(again == seen, "two runs alike: " + apart(again));
+    check(back == seen, "it goes on where it was: " + apart(back));
+}
+
 // The voices of the room are begun once: their numbers in the mixer stay while the scene comes and goes.
 RE_TEST_DATA(data_bar_keeps_its_music_around_the_scene) {
     const fl::Install install = fl::open_install(game_dir);
@@ -435,14 +491,9 @@ RE_TEST_DATA(data_bar_keeps_its_music_around_the_scene) {
     for (int i = 0; i < 60 * 3; ++i) voyage.advance(1.0 / 60);
     check(!voyage.story()->film(), "over");
     same("after it");
-    voyage.silence();
-    check(!mixer.playing(music) && !mixer.playing(ambience), "the menu ends both");
-    voyage.advance(1.0 / 60);
-    const int again = sound.voice(fl::kRoomMusic);
-    check(mixer.playing(again), "back from the menu");
     voyage.launch("Li01_01_Base");
     voyage.advance(1.0 / 60);
-    check(!mixer.playing(again) && sound.voice(fl::kRoomMusic) == 0 && sound.voice(fl::kRoomAmbience) == 0,
+    check(!mixer.playing(music) && sound.voice(fl::kRoomMusic) == 0 && sound.voice(fl::kRoomAmbience) == 0,
           "launching ends both");
 }
 

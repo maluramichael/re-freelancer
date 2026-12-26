@@ -230,13 +230,14 @@ void FrontEnd::skip_films() {
 }
 
 void FrontEnd::enter(Screen screen) {
+    // The world stands still on every other screen, and so do its sounds: scene voices, radio lines, shots.
+    if (screen_ == Screen::Space && screen != Screen::Space) mixer_.hold();
+    if (screen == Screen::Space) mixer_.resume();
     screen_ = screen;
     const bool menu = screen == Screen::Menu || screen == Screen::Options;
     if (menu && !mixer_.playing(music_voice_))
         music_voice_ = mixer_.play(music_, static_cast<float>(settings_.music_volume) / 100.0f, true);
     if (screen == Screen::Space) mixer_.stop(music_voice_);
-    if (screen != Screen::Space && flight_sound_) flight_sound_->silence();
-    if (screen != Screen::Space && voyage_) voyage_->silence();
 }
 
 void FrontEnd::select(int item) {
@@ -322,6 +323,7 @@ void FrontEnd::start(std::unique_ptr<Voyage> voyage) {
             std::printf("cannot write %s\n", save_file_.c_str());
     });
     voyage_ = std::move(voyage);
+    mixer_.drop_held();  // what was left of the flight before
     voyage_->show_films(true);
     voyage_->hear_with(&mixer_);
     use_volumes(*voyage_);

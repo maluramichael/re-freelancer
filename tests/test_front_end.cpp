@@ -120,6 +120,23 @@ RE_TEST(mixer_resamples_loops_and_ends) {
     mixer.push(stream, {50, 60});
     mixer.mix(out.data(), 1);
     check(out[0] == 50 && out[1] == 60, "and goes on with what comes later");
+    mixer.stop(stream);
+
+    const int first = mixer.play(tone, 1.0f, kLoop);
+    mixer.mix(out.data(), 1);
+    mixer.hold();
+    mixer.mix(out.data(), 4);
+    check(out[0] == 0 && out[6] == 0 && mixer.playing(first), "a held voice is silent and stays");
+    const int beside = mixer.play(tone, 1.0f, kLoop);
+    mixer.mix(out.data(), 1);
+    check(out[0] == 1000, "one begun afterwards plays");
+    mixer.stop(beside);
+    mixer.resume();
+    mixer.mix(out.data(), 1);
+    check(out[0] == 1500, "it goes on where it was");
+    mixer.hold();
+    mixer.drop_held();
+    check(!mixer.playing(first) && !mixer.voices(), "dropped");
 }
 
 RE_TEST(wave_rejects_damaged_files) {

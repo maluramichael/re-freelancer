@@ -1,4 +1,4 @@
-# Pictures of the README gallery: name | caption | arguments of freelancer.exe. Taken by tools/shots.ps1.
+# Pictures of the README gallery: name | caption | arguments of freelancer.exe. Taken by tools/shots.py.
 convoy | Story mission 1: pirates attack the convoy | test:data_story_first_mission_flown m01a-mlog_21860
 fight | Guns against a pirate fighter between wrecks | test:data_story_first_mission_flown m01a-mlog_21890
 trader | Commodity trade on a base | test:data_front_end_trades_and_loads trader

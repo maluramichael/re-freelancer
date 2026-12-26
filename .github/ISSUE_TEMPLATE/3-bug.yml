@@ -1,0 +1,58 @@
+name: Crash or bug
+description: It crashes, does not start or gets stuck
+body:
+  - type: markdown
+    attributes:
+      value: Screenshots always help. Please do not attach game files.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you did just before.
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Where
+      placeholder: Mission 3, at the Magellan gate, or a system and base
+    validations:
+      required: false
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or error message
+      description: Remove private paths if there are any.
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or clip
+      description: Drag them in here. Best are two of the same spot, the original and ours.
+  - type: input
+    id: language
+    attributes:
+      label: Language of your game
+      placeholder: German
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the engine
+      description: Bottom left in the launcher.
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Version of your game
+      placeholder: disc 1.0, or patched to 1.1
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: System and controls
+      placeholder: Windows 11, mouse and keyboard

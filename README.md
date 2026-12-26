@@ -1,10 +1,35 @@
+<div align="center">
+
+<img src="docs/images/banner.jpg" alt="Freelancer, open-source engine written in C++" width="100%">
+
 # re-freelancer
 
 <!-- links:start -->
 [![Support me on Ko-fi](https://malura.de/assets/badge/kofi.svg)](https://malura.de/go/kofi?ref=re-freelancer) [![Check out my page](https://malura.de/assets/badge/malura.svg)](https://malura.de/go/site?ref=re-freelancer)
 <!-- links:end -->
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++ for Windows XP and later. It reads the data files of your own copy of the game. It contains no code from the original executables and no game data.
+**An open-source engine for Freelancer (2003), written from scratch in C++.**
+
+Trade, fight and fly the story of Edison Trent through the Sirius sector.<br>
+Bring your own copy of the game, the engine does the rest.
+
+**[Download](https://github.com/maluramichael/re-freelancer/releases/latest)** · [Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Progress](docs/progress.md)
+
+</div>
+
+## Testers wanted
+
+Do you remember how Freelancer felt? Play a mission next to the original and tell us what is off: the handling of the ship, speeds, shields and damage, enemies, prices, or the texts and speech in your language. You need your copy of the game, no code. [How to help with testing](docs/testing.md)
+
+## What you get
+
+- **The story, missions 1 to 13**, with its radio talk, cut scenes and credits, and free play afterwards.
+- **Flight and combat**: mouse and keyboard, chase camera or cockpit, guns, beams, missiles, mines, computer pilots, loot and a tractor beam, standing with the factions.
+- **All star systems**: planets and stations, docking, trade lanes, jump gates and jump holes, asteroid fields, nebulae and a system map.
+- **Bases**: rooms with their people, rumors in the bar, the job board, commodity trade, dealers for equipment and ships.
+- **Modern screens**: high resolutions, widescreen, windowed or fullscreen.
+- **A launcher** with a control for every setting. No admin rights needed.
 
 ## Status
 
@@ -14,103 +39,65 @@ An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++ f
 ![Progress](docs/progress.svg)
 <!-- status:end -->
 
+It is not a finished game. A test pilot that only gives the orders a player has flies the whole campaign to its end ([how](docs/durchspielen.md)), which does not show that a mission is comfortable for a person. Still missing: multiplayer, joystick support, the paid patrols and traffic outside the job board, and more than one save file. Trade lane and cruise speeds are estimates.
+
+## Screenshots
+
 <!-- gallery:start -->
-| | |
-|---|---|
-| ![Story mission 1: pirates attack the convoy](docs/images/convoy.jpg)<br>Story mission 1: pirates attack the convoy | ![Guns against a pirate fighter between wrecks](docs/images/fight.jpg)<br>Guns against a pirate fighter between wrecks |
-| ![Commodity trade on a base](docs/images/trader.jpg)<br>Commodity trade on a base | ![A bar with its guests](docs/images/bar.jpg)<br>A bar with its guests |
-| ![The map of a system, a target chosen on it](docs/images/map.jpg)<br>The map of a system, a target chosen on it | ![The autopilot in a trade lane](docs/images/trade-lane.jpg)<br>The autopilot in a trade lane |
+<table>
+<tr>
+<td width="50%"><img src="docs/images/convoy.jpg" alt="Story mission 1: pirates attack the convoy"><br>Story mission 1: pirates attack the convoy</td>
+<td width="50%"><img src="docs/images/fight.jpg" alt="Guns against a pirate fighter between wrecks"><br>Guns against a pirate fighter between wrecks</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/trader.jpg" alt="Commodity trade on a base"><br>Commodity trade on a base</td>
+<td width="50%"><img src="docs/images/bar.jpg" alt="A bar with its guests"><br>A bar with its guests</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/map.jpg" alt="The map of a system, a target chosen on it"><br>The map of a system, a target chosen on it</td>
+<td width="50%"><img src="docs/images/trade-lane.jpg" alt="The autopilot in a trade lane"><br>The autopilot in a trade lane</td>
+</tr>
+</table>
 <!-- gallery:end -->
 
-The pictures are drawn by this engine from the original game data. The art in them belongs to the rights holders of the game.
+The pictures are drawn by this engine from the original game data.
 
-## What works
+## Get started
 
-- **The story, missions 1 to 13, in one run.** A test autopilot that only gives the orders a player has starts a new game and flies the whole campaign to its end, with the money, the ship and the saved games of that one game, and without any help (0 cheats, 0 skipped parts). On the way it buys a Defender, earns a Hawk by trading and takes the Anubis for the last three missions. Mission 9, the hardest one, is won with that Hawk, a ship and guns sold at level 13 and below (the player is at 16 by then): 12 of 12 flights, though most of them lose the ship several times and go on from the save point. The route, the results of several variants and what is still simpler than in the original: [docs/durchspielen.md](docs/durchspielen.md).
-- **Flight and combat.** Mouse and keyboard, chase camera or cockpit, guns, beams, missiles, mines and countermeasures, computer pilots, loot and a tractor beam, standing with the factions.
-- **Space.** All star systems with their planets and stations, docking, trade lanes, jump gates and jump holes, asteroid fields and nebulae, a map of the system, the game's sounds.
-- **Bases.** Rooms with their people, rumors in the bar, the job board with its random missions between and after the story missions, commodity trade, the dealers for equipment and ships.
-- **Front end.** Intro films, main menu, options, music, save and load.
-- **Launcher and setup**, and drawing with Direct3D 9, Metal or in software.
+1. Download `re-freelancer-setup.exe` from the [latest release](https://github.com/maluramichael/re-freelancer/releases/latest).
+2. Point it to your installed copy of Freelancer.
+3. Start the launcher and press Play.
 
-## What is missing
+It is made for Windows XP and later; an XP machine has not been tried yet. Only the German version 1.0 of the game has been tested. The source is often ahead of the latest release. Everything else is in the [manual](docs/manual.md).
 
-- It is not a finished game. A flight by the test autopilot does not show that a mission is comfortable for a person.
-- Cut scenes play without their light changes.
-- Weapon platforms do not shoot yet.
-- The particle effects of stations and jumps are open.
-- No joystick. The trade lane speed is an estimate.
+## Documentation
 
-## Install
-
-`re-freelancer-setup.exe` installs the engine and its launcher for the current user, without administrator rights. It contains no part of the game: it looks for your installation of Freelancer and asks for the folder if it finds none. It is not signed, so Windows SmartScreen warns on the first start. Uninstalling keeps your save and settings.
-
-Download it from the [releases](https://github.com/maluramichael/re-freelancer/releases) page, or build it with `pwsh -File tools/build-setup.ps1`. The source is often ahead of the latest release.
-
-## Requirements
-
-- To run: your own installation of Freelancer and Windows XP SP3 or later. The executable is checked statically for XP and has not run on a real XP machine yet.
-- macOS (Apple Silicon): you build it yourself. It draws with Metal and plays the films through the FFmpeg libraries of the system, see [docs/macos.md](docs/macos.md).
-- To build: Visual Studio 2022 with "MSVC v141 x86/x64" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later. On macOS: `brew install cmake sdl2 ffmpeg pkgconf`, then `sh tools/build-mac.sh -t`.
-
-## Build and run
-
-```
-pwsh -File tools/build.ps1 -Game "<game folder>"
-.local/bin/freelancer.exe -data "<game folder>"
-```
-
-Without `-data` the program looks for the game in its own folder. `re-freelancer-launcher.exe`, next to it, offers every setting and option as a control and writes `freelancer.ini`. Its window is the shared launcher of the rebuilds ([anvil](https://github.com/maluramichael/anvil)); the picture on the box is a screenshot of a trade lane.
-
-![The launcher](docs/images/launcher.png)
-
-| Key | Effect |
+| Document | What is in it |
 |---|---|
-| Up, Down, Enter or the mouse | choose in the menu |
-| W, S | throttle |
-| A, D | strafe |
-| Shift+W | cruise engines |
-| Tab | thruster |
-| X, Z | reverse, engine kill |
-| Space or left mouse button | steer with the mouse |
-| Right mouse button | fire the guns at the cursor |
-| R | pick the nearest enemy |
-| Q, Shift+Q | missile, torpedo |
-| E, C | mine, countermeasure |
-| B, Shift+B | tractor beam: all crates in reach, the nearest crate |
-| T, Shift+T | next or previous target |
-| F2, F3 | fly to the target, dock with it |
-| F6, then Up, Down or a click | map of the system, choose a target on it |
-| F7, then Up, Down, -, Page Down, Delete or a click | the hold: throw out one, ten or all of what is in it, ammunition and kits too |
-| Ctrl+V | chase camera or cockpit |
-| Enter | launch again after docking |
-| F5, F9 | take and restore a snapshot (developer tool) |
-| F10 | options: window, size, renderer, music, sounds, intro films |
-| Esc, Enter, Space or a click | skip an intro film |
-| Esc | stop the autopilot, open the menu, close the options |
-| Alt+Enter | window or full screen |
+| [Manual](docs/manual.md) | setup, launcher, keys, command line |
+| [Testing](docs/testing.md) | how to help without writing code |
+| [Building](docs/building.md) | tools, tests, folders |
+| [Architecture](docs/architecture.md), [macOS](docs/macos.md) | how the engine is built, development on a Mac |
+| [Campaign](docs/loesungsweg.md), [The original](docs/original.md) | the way through the story, what was read from the original programs |
+| [Formats](docs/formate.md), [Game data](docs/spieldaten.md) | file formats, unpacking (German) |
+| [Sources](docs/quellen.md) | other projects and their licenses (German) |
 
-| Option | Effect |
-|---|---|
-| `-skipintro` | no intro films (also the default setting) |
-| `-skipintro 0` | show the intro films whatever the setting says |
-| `-system <nickname>` | show a star system from `DATA/UNIVERSE/universe.ini` instead of the menu |
-| `-at <nickname>` | look at one object of that system (of `Li01` without `-system`) |
-| `-start <base or object>` | start the flight there |
-| `-autopilot <base>` | let the autopilot fly to that base |
-| `-timefactor <n>` | run the flight n times as fast |
-| `-after <seconds>` | with `-shot`: the picture after that much flight; without `-shot`: end after that time |
-| `-ship <nickname>` | show one ship from `DATA/SHIPS/shiparch.ini` instead |
-| `-renderer gdi` | draw in software, without Direct3D 9 or Metal |
-| `-shot <file.bmp>` | write one picture in 1920x1080 without a window |
-| `-check` | read every data file and report what fails |
+## Contributors
 
-## Architecture
+Playing a mission and writing down what is off counts as much as code. Everyone who helps gets a place here.
 
-Layers, data flow and drawing: [docs/architecture.md](docs/architecture.md).
+AI tools are welcome, for code, texts and research. The same rules hold as without them: you have run it, you can explain it, and the code is written for this engine, not pasted from a decompiler.
 
-## Credits and legal
+<!-- contributors: one <td> per person, GitHub login and what they did (code, testing, translation, research). Ask first. -->
+<table>
+<tr>
+<td align="center"><a href="https://github.com/maluramichael"><img src="https://github.com/maluramichael.png?size=96" width="72" height="72" alt="maluramichael"><br><sub><b>maluramichael</b></sub></a><br><sub>code</sub></td>
+<td align="center"><a href="docs/testing.md"><b>You?</b></a><br><sub>testing, code,<br>translation</sub></td>
+</tr>
+</table>
 
-Format knowledge comes from the community, above all from Librelancer (see `THIRD_PARTY.md` and `docs/quellen.md`).
+## Legal
 
-Freelancer is a trademark of its rights holders. This project is not affiliated with or endorsed by Microsoft or Digital Anvil. Licensed under Apache-2.0, see `LICENSE` and `NOTICE`.
+This repository contains no code from the original programs and no game files; the banner, the launcher pictures and the screenshots show artwork of the original game, which belongs to its rights holders. Freelancer is a trademark of its rights holders. This project is not affiliated with or endorsed by them.
+
+Format knowledge comes from the community, above all from Librelancer, see [THIRD_PARTY.md](THIRD_PARTY.md) and [docs/quellen.md](docs/quellen.md). Licensed under Apache-2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Built on [anvil](https://github.com/maluramichael/anvil).

@@ -1,0 +1,49 @@
+# Building
+
+## Requirements
+
+- Windows: Visual Studio 2022 with "MSVC v141 x86/x64 (14.16)" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later, PowerShell 7, git, [uv](https://docs.astral.sh/uv/) for the Python tools.
+- macOS (Apple Silicon): `brew install cmake sdl2 ffmpeg pkgconf`, details in [macos.md](macos.md).
+- For the tests with game data: your own copy of the game in `.local/game/`, how to unpack it is in [spieldaten.md](spieldaten.md) (German).
+
+## Build and test
+
+```
+pwsh -File tools/build.ps1                    # builds and runs the tests
+pwsh -File tools/build.ps1 -NoTest            # builds only
+pwsh -File tools/build.ps1 -Game <folder>     # another game folder
+sh tools/build-mac.sh -t                      # macOS
+```
+
+Windows builds go to `.local/bin/`: `freelancer.exe`, `re-freelancer-launcher.exe`, `re-freelancer-setup.exe` and `freelancer_test.exe`. Run a part of the tests with `freelancer_test.exe <game folder> <name>`. Cases that need game data are skipped without it.
+
+## Checks
+
+```
+pwsh -File tools/check.ps1 -Full                             # format, lint, AddressSanitizer, leaks
+uv run --no-project python -I tools/sauber.py                # size and duplication of files
+uv run --no-project python -I tools/check_files.py           # no game files or programs
+uv run --no-project python -I tools/progress.py --check      # progress chart fits the feature list
+uv run --no-project python -I tools/shots.py --check         # gallery fits docs/images/shots.txt
+```
+
+On macOS `sh tools/check.sh` takes the place of `check.ps1`.
+
+## Setup and release
+
+`pwsh -File tools/build-setup.ps1 -Version 0.1.0` builds the setup, details in [installer.md](installer.md) (German).
+
+## Layout
+
+| Folder | What is in it |
+|---|---|
+| `engine/` | readers for the game files, renderers, flight, combat, bases, story, menu, sound |
+| `app/` | the program and its command line |
+| `pilot/` | the test pilot that flies the story, for the tests and for `-story` |
+| `launcher/` | what re-freelancer adds to the launcher of [anvil](https://github.com/maluramichael/anvil) |
+| `setup/` | the setup |
+| `tests/` | tests, many of them need the game data |
+| `tools/` | build, checks, progress chart, gallery |
+| `docs/` | notes on the game and the engine |
+
+How the layers fit together: [architecture.md](architecture.md).

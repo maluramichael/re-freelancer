@@ -9,6 +9,8 @@ target_include_directories(freelancer_launcher_model PUBLIC ${CMAKE_CURRENT_SOUR
 target_compile_definitions(freelancer_launcher_model PRIVATE FREELANCER_VERSION="${FREELANCER_VERSION}")
 target_link_libraries(freelancer_launcher_model PUBLIC anvil::launcher_ui freelancer_engine)
 anvil_embed(freelancer_launcher_model freelancer_title art/title.png)
+anvil_embed(freelancer_launcher_model freelancer_lettering art/lettering.png)
+anvil_embed(freelancer_launcher_model freelancer_spine art/spine.png)
 anvil_embed(freelancer_launcher_model freelancer_icon art/icon.png)
 
 add_executable(freelancer_launcher WIN32 main.cpp launcher.rc)

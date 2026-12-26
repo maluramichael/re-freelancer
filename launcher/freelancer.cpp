@@ -6,8 +6,8 @@
 #include "config/settings.h"
 #include "game_check.h"
 
-extern const unsigned char freelancer_title[], freelancer_icon[];
-extern const unsigned int freelancer_title_size, freelancer_icon_size;
+extern const unsigned char freelancer_title[], freelancer_lettering[], freelancer_spine[], freelancer_icon[];
+extern const unsigned int freelancer_title_size, freelancer_lettering_size, freelancer_spine_size, freelancer_icon_size;
 
 namespace fl::launcher {
 
@@ -84,6 +84,8 @@ ui::Theme theme() {
     t.play = ui::rgb(0xC9302C);
     t.on_play = ui::rgb(0xFFFFFF);
     ui::decode_png(freelancer_title, freelancer_title_size, &t.title);
+    ui::decode_png(freelancer_lettering, freelancer_lettering_size, &t.lettering);
+    ui::decode_png(freelancer_spine, freelancer_spine_size, &t.spine);
     ui::decode_png(freelancer_icon, freelancer_icon_size, &t.icon);
     t.name = "re-freelancer";
     t.folder_hint = "Choose the folder with EXE and DATA of your copy of Freelancer.";

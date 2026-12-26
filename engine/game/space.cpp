@@ -25,6 +25,8 @@ constexpr float kBudged = 20;    // a ship that has moved less than this is stan
 constexpr int kPatience = 1200;  // ticks against it, 20 s: shorter stands end by themselves
 constexpr float kAround = 300;   // how far off and aside
 constexpr int kTries = 6;        // after that the order ends, the player has the ship back
+constexpr int kWideAfter = 2;    // side steps that did not help: then the dock is approached from far out
+constexpr float kWide = 1500;    // how far out on its axis, further for the largest stations
 
 float unit(float value) {
     return std::max(-1.0f, std::min(1.0f, value));
@@ -215,7 +217,8 @@ Vec3 Space::around_obstacles(Vec3 goal) const {
     Vec3 result = goal;
     for (const Thing& thing : sector_.things) {
         const bool sun = same_name(thing.type, "SUN");
-        const bool stopped = stopped_by_ >= 0 && &thing == &sector_.things[static_cast<size_t>(stopped_by_)];
+        const bool stopped = (stopped_by_ >= 0 && &thing == &sector_.things[static_cast<size_t>(stopped_by_)]) ||
+                             (wide_ && &thing == &sector_.things[static_cast<size_t>(target_)]);
         if (!stopped && !sun && !same_name(thing.type, "PLANET") && !same_name(thing.type, "STATION")) continue;
         const float keep = std::max(thing.radius, thing.object.atmosphere) * 1.15f + 100;
         const float at = dot(thing.object.position - ship_.position, along);
@@ -231,7 +234,7 @@ Vec3 Space::around_obstacles(Vec3 goal) const {
 }
 
 void Space::forget_obstacle() {
-    detouring_ = false;
+    detouring_ = wide_ = false;
     stopped_by_ = -1;
     stood_ = tries_ = 0;
 }
@@ -256,9 +259,24 @@ void Space::go_around(const Contact& contact) {
     if (tries_ % 2 == 1) aside = cross(off, aside);
     if (tries_ % 4 >= 2) aside = aside * -1.0f;
     ++tries_;
+    wide_ = order_ == Order::Dock && tries_ > kWideAfter;
     detour_ = ship_.position + (off + aside) * kAround;
     detouring_ = true;
     final_ = false;
+}
+
+// Where the order to dock flies to: the start of the straight leg, then the mount.
+Vec3 Space::dock_goal(const Thing& to) {
+    // A lane ring is open to both sides.
+    const bool behind =
+        to.object.dock_with.empty() && to.object.goto_system.empty() && dot(ship_.position - to.mount, to.outward) < 0;
+    const Vec3 start = to.mount + to.outward * (behind ? -kApproach : kApproach);
+    // Once the ship has stood against something, a station is no longer entered from behind: the straight leg would
+    // lead through it. Only then: flights that get through that way stay as they are.
+    const bool behind_station = same_name(to.type, "STATION") && dot(ship_.position - to.mount, to.outward) <= 0;
+    const bool near = length(to.mount - ship_.position) < kApproach * 0.8f && (tries_ == 0 || !behind_station);
+    if (length(start - ship_.position) < 80 || near) final_ = true;
+    return final_ ? to.mount : start;
 }
 
 Controls Space::steer() {
@@ -267,13 +285,11 @@ Controls Space::steer() {
     if (detouring_ && length(detour_ - ship_.position) < 80) detouring_ = false;
     if (detouring_) {
         goal = detour_;
+    } else if (wide_) {
+        goal = to.mount + to.outward * std::max(kWide, to.radius * 1.15f + 300);
+        wide_ = length(goal - ship_.position) > 150;
     } else if (order_ == Order::Dock) {
-        // A lane ring is open to both sides.
-        const bool behind = to.object.dock_with.empty() && to.object.goto_system.empty() &&
-                            dot(ship_.position - to.mount, to.outward) < 0;
-        goal = to.mount + to.outward * (behind ? -kApproach : kApproach);
-        if (length(goal - ship_.position) < 80 || length(to.mount - ship_.position) < kApproach * 0.8f) final_ = true;
-        if (final_) goal = to.mount;
+        goal = dock_goal(to);
     }
     const bool straight = final_ || detouring_;
     const Vec3 way = straight ? goal - ship_.position : around_obstacles(goal) - ship_.position;
@@ -315,7 +331,12 @@ Space::Contact Space::collisions() {
             continue;
         }
         // On the last leg the dock lets the ship in; lane rings are flown through.
-        if ((index == target_ && final_ && order_ == Order::Dock) || same_name(thing.type, "TRADELANE_RING")) continue;
+        // The parts of its station lie across some berths (Ku03_04, Hi02_02): they let the ship in with it.
+        if (final_ && order_ == Order::Dock &&
+            (index == target_ ||
+             same_name(thing.object.parent, sector_.things[static_cast<size_t>(target_)].object.nickname)))
+            continue;
+        if (same_name(thing.type, "TRADELANE_RING")) continue;
         hit(thing, index);
     }
     for (const PlacedRock& rock : rocks_near(sector_, ship_.position, kRockReach)) {

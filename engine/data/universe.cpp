@@ -32,6 +32,7 @@ SystemObject read_object(const IniSection& section) {
     if (const IniEntry* atmosphere = find_entry(section, "atmosphere_range"))
         if (!atmosphere->values.empty()) object.atmosphere = number(atmosphere->values[0]);
     object.dock_with = text_value(section, "dock_with");
+    object.parent = text_value(section, "parent");
     object.prev_ring = text_value(section, "prev_ring");
     object.next_ring = text_value(section, "next_ring");
     object.loadout = lower(text_value(section, "loadout"));

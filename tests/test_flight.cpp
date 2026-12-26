@@ -119,6 +119,36 @@ RE_TEST_DATA(data_the_order_to_dock_gets_past_the_shipyard) {
     check(docked, "docked at the Missouri");
 }
 
+// Docks that were not reached from these sides: parts of the station across both berths (Ku03_04, Hi02_02), a ship
+// behind the station that flew the last leg through it (Li04_05), a module beside the way in (Br01_02).
+RE_TEST_DATA(data_the_order_to_dock_gets_into_docks_behind_their_own_station) {
+    struct Case {
+        const char *system = "", *dock = "";
+        fl::Vec3 side;
+    };
+    const Case cases[] = {{"Ku03", "Ku03_04", {1, 0, 0}},
+                          {"Hi02", "Hi02_02", {1, 0, 0}},
+                          {"Li04", "Li04_05", {1, 0, 0}},
+                          {"Br01", "Br01_02", {-1, 0, 0}}};
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::FlightStats stats = fl::load_flight_stats(install, "ge_fighter", "msn_playerloadout");
+    for (const Case& c : cases) {
+        fl::Space space(install, stats);
+        space.enter(c.system);
+        const int dock = space.sector().find(c.dock);
+        check(dock >= 0, std::string(c.dock) + " is there");
+        if (dock < 0) continue;
+        space.ship().position = space.sector().things[static_cast<size_t>(dock)].mount + c.side * 3000;
+        space.ship().rotation = fl::heading(c.side * -1.0f);
+        space.select(dock);
+        space.order(fl::Order::Dock);
+        for (int i = 0; i < 24000 && space.current_order() == fl::Order::Dock; ++i) space.step({});
+        bool docked = false;
+        for (const fl::SpaceEvent& event : space.take_events()) docked |= event.type == fl::SpaceEvent::Type::Docked;
+        check(docked, std::string("docked at ") + c.dock);
+    }
+}
+
 // A mission locks the maneuver under way (M09 does at the arch and never unlocks): docked, the ship takes orders again.
 RE_TEST_DATA(data_a_locked_dock_order_ends_with_the_dock) {
     fl::Space space(fl::open_install(game_dir),

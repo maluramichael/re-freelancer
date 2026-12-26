@@ -96,6 +96,7 @@ private:
 
     Controls steer();
     Vec3 around_obstacles(Vec3 goal) const;
+    Vec3 dock_goal(const Thing& to);
     Contact collisions();
     void go_around(const Contact& contact);
     void forget_obstacle();
@@ -119,6 +120,7 @@ private:
     int stopped_by_ = -1;  // the thing that made it detour: gone round from then on
     Vec3 stood_at_;        // where it last moved on from
     int stood_ = 0;        // ticks against something since then, with the order on
+    bool wide_ = false;    // the dock is approached from far out on its axis
     int tries_ = 0;        // detours of this order
     LaneRide ride_;
     Permits permits_;

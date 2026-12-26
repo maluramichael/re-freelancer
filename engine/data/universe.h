@@ -20,6 +20,7 @@ struct SystemObject {
     float atmosphere = 0;  // atmosphere_range of planets and suns
     // What can be done there; names as written, "" if not.
     std::string dock_with;                 // the base behind a docking ring or a station
+    std::string parent;                    // the object this is a part of (station modules), "" if none
     std::string goto_system, goto_object;  // where a jump gate or hole leads
     std::string goto_tunnel, jump_effect;  // its [gate_tunnel] and [JumpGateEffect], lower case
     std::string prev_ring, next_ring;      // the chain of a trade lane

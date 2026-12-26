@@ -11,19 +11,6 @@
 namespace fl {
 namespace {
 
-// What a script means by a template: the model of PetalDB.ini, and beside the player also the ships and goods a dealer
-// shows. ponytail: only there. The room sets and films name such things too, but Manhattan's set holds the ships of
-// its traffic, which would hang still in the air without the traffic scripts.
-std::map<std::string, Archetype> templates(const Install& install, bool beside) {
-    std::map<std::string, Archetype> out = beside ? load_props(install) : std::map<std::string, Archetype>();
-    for (const auto& [name, model] : load_petals(install)) {
-        Archetype archetype;
-        archetype.model = model;
-        out[name] = std::move(archetype);
-    }
-    return out;
-}
-
 // The room draws it already.
 bool repeats_set(const SceneEntity& entity, const Stage& set) {
     const std::string look = lower(entity.template_name);
@@ -37,7 +24,7 @@ bool repeats_set(const SceneEntity& entity, const Stage& set) {
 SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role)
     : taken_(std::move(role.taken)), effects_(install) {
     SceneScript script = read_scene_script(parse_script(read_file(path)));
-    const std::map<std::string, Archetype> known = templates(install, role.beside);
+    const std::map<std::string, Archetype> known = load_templates(install);
     for (const SceneEntity& entity : script.entities) {
         if (role.beside && repeats_set(entity, stage)) continue;
         try {

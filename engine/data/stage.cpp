@@ -83,6 +83,12 @@ Stage load_stage(const Install& install, const Room& room) {
     Stage stage;
     take_script(stage, install, room, room.set_script);
     for (const std::string& name : room.ambient) take_script(stage, install, room, name);
+    // The traffic of a city would hang still in the air: of its scripts everything but the ships.
+    for (const std::string& name : room.traffic) {
+        const size_t shown = stage.models.size();
+        take_script(stage, install, room, name);
+        stage.models.resize(shown);
+    }
     return stage;
 }
 

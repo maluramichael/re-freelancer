@@ -38,16 +38,12 @@ Box on_screen(const Mat4& clip, Vec3 low, Vec3 high) {
 
 RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people)
     : stage_(load_stage(install, room)) {
-    const std::map<std::string, std::string> petals = load_petals(install);
+    const std::map<std::string, Archetype> templates = load_templates(install);
     for (const StageModel& model : stage_.models) {
-        const auto petal = petals.find(model.petal);
-        if (petal == petals.end()) continue;  // some templates of the sets have no model
+        const auto found = templates.find(model.petal);
+        if (found == templates.end()) continue;  // some templates of the sets have no model
         std::unique_ptr<Asset>& asset = assets_[model.petal];
-        if (!asset) {
-            Archetype archetype;
-            archetype.model = petal->second;
-            asset = load_asset(install, archetype);
-        }
+        if (!asset) asset = load_asset(install, found->second);
         const auto motion = asset->model.motions.find(room.animation);
         if (motion != asset->model.motions.end() && motion->second.length > 0)
             movers_.push_back({asset.get(), &motion->second, model.world, built_.draws.size()});

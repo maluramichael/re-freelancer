@@ -455,8 +455,7 @@ RE_TEST_DATA(data_story_scenes_ambient_equipment_ship) {
     check_ambient(game_dir, "li_01_equipment_ambi_s005_ship_01", Brings::Things);
     // The fighter, the three carts and the eleven goods on them all have their models.
     const fl::Install install = fl::open_install(game_dir);
-    const std::map<std::string, fl::Archetype> props = fl::load_props(install);
-    const std::map<std::string, std::string> petals = fl::load_petals(install);
+    const std::map<std::string, fl::Archetype> templates = fl::load_templates(install);
     const auto [mission, add] = ambient_line(install, "li_01_equipment_ambi_s005_ship_01");
     const fl::SceneScript script = fl::read_scene_script(
         fl::parse_script(fl::read_file(fl::resolve(install.data_dir, plain_path(add.args[0].text)))));
@@ -464,7 +463,7 @@ RE_TEST_DATA(data_story_scenes_ambient_equipment_ship) {
     for (const fl::SceneEntity& entity : script.entities) {
         if (entity.kind != fl::SceneEntityKind::Model) continue;
         const std::string look = fl::lower(entity.template_name);
-        check(props.count(look) + petals.count(look) > 0, "no model for " + entity.name);
+        check(templates.count(look) > 0, "no model for " + entity.name);
         ++models;
     }
     check(models == 15, "models of the script: " + std::to_string(models));

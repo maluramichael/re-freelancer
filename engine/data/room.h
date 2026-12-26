@@ -21,6 +21,7 @@ struct Room {
     std::string nickname;
     std::string set_script;            // the room itself, relative to DATA
     std::vector<std::string> ambient;  // scripts with light and fog
+    std::vector<std::string> traffic;  // "TRAFFIC_PRIORITY": ships that pass by, only their light is taken
     std::string camera;                // name of a camera in the set
     std::vector<Hotspot> hotspots;
     std::string music, ambience;                     // nicknames of the sounds of the room, "" for none
@@ -38,11 +39,9 @@ struct BaseRooms {
 
 // Throws std::runtime_error for an unknown base.
 BaseRooms load_base_rooms(const Install& install, const std::string& base);
-// DATA/PetalDB.ini: which model a scene means by a template name. By lower-case name, paths relative to DATA.
-std::map<std::string, std::string> load_petals(const Install& install);
-
-// The templates PetalDB.ini does not know: the ships and goods a dealer's script shows (Ships/rtc_shiparch.ini and
-// Equipment/prop_equip.ini). By lower-case name, with their material libraries.
-std::map<std::string, Archetype> load_props(const Install& install);
+// Which model a scene means by a template name: DATA/PetalDB.ini, and for the ships and goods a dealer shows
+// Ships/rtc_shiparch.ini and Equipment/prop_equip.ini, those with their material libraries. By lower-case name, paths
+// relative to DATA. "PlayerShip" is left out: it stands for whatever ship the player flies.
+std::map<std::string, Archetype> load_templates(const Install& install);
 
 }  // namespace fl

@@ -33,10 +33,11 @@ bool plays_once(const IniSection& section, const char* key) {
     return entry && entry->values.size() > 1 && same_name(entry->values[1].text, "oneshot");
 }
 
-// "scene = all, ambient, Scripts\...thn": only the ambient ones are taken, the traffic scenes are not shown yet.
+// "scene = all, ambient, Scripts\...thn[, TRAFFIC_PRIORITY]": the traffic scenes are not played.
 void take_scene(Room& room, const IniEntry& entry) {
-    if (entry.values.size() >= 3 && same_name(entry.values[1].text, "ambient"))
-        room.ambient.push_back(entry.values[2].text);
+    if (entry.values.size() < 3 || !same_name(entry.values[1].text, "ambient")) return;
+    const bool traffic = entry.values.size() > 3 && same_name(entry.values[3].text, "TRAFFIC_PRIORITY");
+    (traffic ? room.traffic : room.ambient).push_back(entry.values[2].text);
 }
 
 void take_section(Room& room, const IniSection& section) {
@@ -81,17 +82,7 @@ BaseRooms load_base_rooms(const Install& install, const std::string& base) {
     return out;
 }
 
-std::map<std::string, std::string> load_petals(const Install& install) {
-    std::map<std::string, std::string> out;
-    for (const IniSection& section : read_data(install, "PetalDB.ini")) {
-        for (const IniEntry& entry : section.entries) {
-            if (entry.values.size() >= 2) out.emplace(lower(entry.values[0].text), entry.values[1].text);
-        }
-    }
-    return out;
-}
-
-std::map<std::string, Archetype> load_props(const Install& install) {
+std::map<std::string, Archetype> load_templates(const Install& install) {
     std::map<std::string, Archetype> out;
     for (const char* file : {"Ships/rtc_shiparch.ini", "Equipment/prop_equip.ini"}) {
         for (const IniSection& section : read_data(install, file)) {
@@ -101,6 +92,16 @@ std::map<std::string, Archetype> load_props(const Install& install) {
                 if (same_name(entry.name, "material_library") && !entry.values.empty())
                     archetype.materials.push_back(entry.values[0].text);
             if (!archetype.model.empty()) out.emplace(lower(text_value(section, "nickname")), std::move(archetype));
+        }
+    }
+    out.erase("playership");
+    // PetalDB.ini has the last word
+    for (const IniSection& section : read_data(install, "PetalDB.ini")) {
+        for (const IniEntry& entry : section.entries) {
+            if (entry.values.size() < 2) continue;
+            Archetype archetype;
+            archetype.model = entry.values[1].text;
+            out[lower(entry.values[0].text)] = std::move(archetype);
         }
     }
     return out;

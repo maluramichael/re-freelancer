@@ -21,7 +21,7 @@ namespace fl {
 struct SceneRole {
     std::set<std::string> taken;  // lower-case names of places whose own people the scene sends away or plays itself
     // It runs next to the player in the room as it is (Act_AddAmbient): what it names of the room's own set
-    // ("Set_...") is not drawn a second time, and the ships and goods a dealer shows are drawn.
+    // ("Set_...") is not drawn a second time.
     bool beside = false;
 };
 

@@ -2,13 +2,18 @@
 #include <algorithm>
 #include <cstdlib>
 #include <map>
+#include <memory>
 #include <random>
 #include <set>
 #include <string>
 
+#include "assets/ini.h"
 #include "core/bmp.h"
+#include "core/files.h"
+#include "core/text.h"
 #include "data/install.h"
 #include "data/room.h"
+#include "data/scenery.h"
 #include "data/stage.h"
 #include "data/universe.h"
 #include "game/room_view.h"
@@ -16,6 +21,7 @@
 #include "game/visit.h"
 #include "platform/text.h"
 #include "re/test.h"
+#include "render/model_scene.h"
 #include "render/soft_renderer.h"
 
 namespace {
@@ -57,6 +63,75 @@ RE_TEST_DATA(data_rooms_of_manhattan_show_something) {
         check(lit * 2 > picture.pixels.size(), room.nickname + " lit pixels: " + std::to_string(lit));
     }
 }
+// The goods on a deck are rtcprop_ templates, which PetalDB.ini does not list.
+RE_TEST_DATA(data_rooms_a_deck_draws_its_goods) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::BaseRooms base = fl::load_base_rooms(install, "Li04_06_Base");
+    const fl::Room* deck = base.room("Deck");
+    check(deck != nullptr, "no deck");
+    if (!deck) return;
+    const std::map<std::string, fl::Archetype> templates = fl::load_templates(install);
+    size_t goods = 0, others = 0;  // things, and the draws of all else
+    std::map<std::string, std::unique_ptr<fl::Asset>> assets;
+    for (const fl::StageModel& model : fl::load_stage(install, *deck).models) {
+        if (model.petal.compare(0, 8, "rtcprop_") == 0) {
+            ++goods;
+            continue;
+        }
+        const auto found = templates.find(model.petal);
+        if (found == templates.end()) continue;
+        std::unique_ptr<fl::Asset>& asset = assets[model.petal];
+        if (!asset) asset = fl::load_asset(install, found->second);
+        fl::Scene scene;
+        fl::add_model(scene, asset->model, asset->materials, model.world);
+        others += scene.draws.size();
+    }
+    fl::RoomView view(install, *deck);
+    const size_t drawn = view.scene(4.0f / 3.0f).draws.size();
+    check(goods > 5 && drawn >= others + goods,
+          std::to_string(drawn) + " drawn, " + std::to_string(others) + " without the " + std::to_string(goods));
+}
+
+// The ships of a city's traffic are in its room files too: not played, they would hang still in the air.
+RE_TEST_DATA(data_rooms_no_ship_hangs_over_manhattan) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::BaseRooms base = fl::load_base_rooms(install, "Li01_01_Base");
+    const fl::Room* city = base.room("Cityscape");
+    check(city != nullptr, "no city");
+    if (!city) return;
+    check(!city->traffic.empty(), "no traffic over Manhattan");
+    std::string still;
+    for (const fl::StageModel& model : fl::load_stage(install, *city).models)
+        if (model.petal.compare(0, 8, "rtcprop_") == 0) still += " " + model.name;
+    check(still.empty(), "still in the air:" + still);
+}
+
+// Every template a room set names and the tables know can be loaded: a room does not fail on one.
+RE_TEST_DATA(data_rooms_load_every_model_of_every_set) {
+    const fl::Install install = fl::open_install(game_dir);
+    const std::map<std::string, fl::Archetype> templates = fl::load_templates(install);
+    std::set<std::string> loaded;
+    size_t rooms = 0;
+    for (const fl::DataFile& file : install.data_files) {
+        if (file.key != "universe") continue;
+        for (const fl::IniSection& section : fl::parse_ini(fl::read_file(file.path))) {
+            if (!fl::same_name(section.name, "Base")) continue;
+            // the intro bases name no room files
+            if (fl::resolve(install.data_dir, fl::text_value(section, "file")).empty()) continue;
+            for (const fl::Room& room : fl::load_base_rooms(install, fl::text_value(section, "nickname")).rooms) {
+                if (room.set_script.empty()) continue;
+                ++rooms;
+                for (const fl::StageModel& model : fl::load_stage(install, room).models) {
+                    const auto found = templates.find(model.petal);
+                    if (found != templates.end() && loaded.insert(model.petal).second)
+                        fl::load_asset(install, found->second);
+                }
+            }
+        }
+    }
+    check(rooms > 400, "rooms: " + std::to_string(rooms));
+}
+
 // The mining platforms use a set without a room model, and the three intro bases name no room files: placeholders.
 RE_TEST_DATA(data_rooms_of_every_base_load) {
     const fl::Install install = fl::open_install(game_dir);

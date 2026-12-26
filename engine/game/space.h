@@ -35,6 +35,10 @@ public:
     void enter(const std::string& system);
     // Puts the ship in front of the dock of that thing, nose away from it.
     void undock(int thing);
+    // The same out of a base one has been at: the ship is being launched for a few seconds.
+    void launch(int thing);
+    // Being launched, or on the last stretch into a base: the original shows its bars then.
+    bool launching_or_docking() const;
 
     // System, ship, order and what the mission forbade, written or read back. The clock goes on. Not the whole: the
     // sector holds what was read from the files.
@@ -121,6 +125,7 @@ private:
     BrokenRings broken_;
     SystemObject last_gate_;
     long long ticks_ = 0;
+    double launched_ = 0;  // the launch under way ends at this time
     std::vector<SpaceEvent> events_;
 };
 

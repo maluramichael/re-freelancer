@@ -14,6 +14,10 @@ constexpr float kRockReach = 600;
 
 constexpr float kApproach = 500;     // where the straight leg into a dock begins
 constexpr float kDoorFrom = 900;     // measured in footage of the original: a jump gate starts to open there
+// The original holds its launch for launch_coast_time 0.5 s + launch_decel_time 2.5 s (common.dll 0x062b0270).
+constexpr double kLaunchSeconds = 3;
+// Into a base its bars stand for the last 4 s before the landing, measured in footage: this far before the dock.
+constexpr float kBarsBefore = 120;
 constexpr float kCruiseFrom = 2500;  // further away the cruise engine pays
 constexpr float kCruiseUntil = 700;
 // An order that has a ship standing against something for this long goes round it.
@@ -49,6 +53,7 @@ void Space::enter(const std::string& system) {
     sector_ = load_sector(install_, system);
     order_ = Order::None;
     target_ = leaving_ = -1;
+    launched_ = 0;
     forget_obstacle();
     ride_ = {};
     broken_.clear();
@@ -74,6 +79,19 @@ void Space::undock(int thing) {
     ship_.throttle = 0.5f;
     order_ = Order::None;
     leaving_ = thing;
+}
+
+void Space::launch(int thing) {
+    undock(thing);
+    launched_ = time() + kLaunchSeconds;
+}
+
+bool Space::launching_or_docking() const {
+    if (time() < launched_) return true;
+    if (order_ != Order::Dock || !final_) return false;
+    const Thing& to = sector_.things[static_cast<size_t>(target_)];
+    return !to.object.dock_with.empty() &&
+           length(to.mount - ship_.position) < to.mount_radius + kShipRadius + kBarsBefore;
 }
 
 bool Space::lets_through(int thing) const {

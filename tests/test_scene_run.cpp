@@ -633,3 +633,31 @@ RE_TEST_DATA(data_scene_camera_of_the_first_mission) {
     unseen.press(0x0D);
     check(unseen.story()->camera(camera), "and takes no key then");
 }
+
+// The original shows its bars for the 3 s of a launch and on the last stretch into a base.
+RE_TEST_DATA(data_bars_at_a_launch_and_into_a_base) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const bool german = false;
+    fl::Voyage voyage(install, texts, german);
+    const auto pass = [&voyage](double seconds) {
+        for (int i = 0; i < static_cast<int>(seconds * 10 + 0.5); ++i) voyage.advance(0.1);
+    };
+    voyage.launch("Li01_01_Base");
+    pass(1);
+    check(voyage.letterbox() == 1 && overlay_parts(voyage) == 2, "two bars and no HUD while being launched");
+    pass(3);
+    check(voyage.letterbox() == 0 && overlay_parts(voyage) > 2, "gone after the launch");
+
+    fl::Space& space = voyage.space();
+    space.select(space.sector().find_base("Li01_01_Base"));
+    space.order(fl::Order::Dock);
+    double flown = 0, barred = 0;
+    for (; flown < 120 && voyage.docked().empty(); flown += 0.1) {
+        voyage.advance(0.1);
+        if (voyage.docked().empty() && voyage.letterbox() > 0) barred += 0.1;
+    }
+    check(!voyage.docked().empty(), "docked");
+    check(barred > 3 && barred < 5.5 && flown > barred + 1,
+          "bars for the last seconds: " + std::to_string(barred) + " of " + std::to_string(flown));
+}

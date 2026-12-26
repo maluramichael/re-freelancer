@@ -162,7 +162,7 @@ void Voyage::launch(const std::string& place) {
         if (story_) story_->open_dock(place);
         const int dock = space_.sector().find_base(place);
         if (dock < 0) throw std::runtime_error("no dock for " + place);
-        space_.undock(dock);
+        space_.launch(dock);
         return;
     }
     const int found = space_.sector().find(place);
@@ -520,7 +520,7 @@ void Voyage::enter_passage() {
 void Voyage::undock() {
     if (story_) story_->open_dock(docked_);  // an Osiris of the mission exists only once one launches from it
     const int dock = space_.sector().find_base(docked_);
-    if (dock >= 0) space_.undock(dock);
+    if (dock >= 0) space_.launch(dock);
     save();
     autosave_point();
     docked_.clear();
@@ -627,7 +627,9 @@ Scene Voyage::show(float aspect) {
 void Voyage::advance(double seconds) {
     clock_ += seconds;
     const float step = static_cast<float>(seconds) * kLetterboxRate;
-    letterbox_ = looks_away() ? std::min(1.0f, letterbox_ + step) : std::max(0.0f, letterbox_ - step);
+    // Bars as the original has them: for a camera of the mission, at a launch, into a base and in a jump tunnel.
+    const bool bars = looks_away() || (docked_.empty() && (passage_left_ > 0 || space_.launching_or_docking()));
+    letterbox_ = bars ? std::min(1.0f, letterbox_ + step) : std::max(0.0f, letterbox_ - step);
     if (passage_left_ > 0) {
         passage_left_ -= seconds;
         passage_time_ += seconds;

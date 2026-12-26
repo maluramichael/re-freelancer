@@ -46,7 +46,7 @@ Space | Chase camera | data_d3d9_matches_software_in_flight
 Space | Cockpit view | data_cockpits_of_all_ships,data_cockpit_view_and_back,render_the_front_layer,data_d3d9_matches_software_in_the_cockpit
 Space | Head-up display | data_front_end_flies
 Space | Collisions | zones_know_what_they_hold,data_autopilot_flies_from_base_to_base
-Space | Docking | data_autopilot_flies_from_base_to_base,data_bars_at_a_launch_and_into_a_base
+Space | Docking | data_autopilot_flies_from_base_to_base
 Space | Trade lanes and jump gates | data_autopilot_flies_from_base_to_base
 Space | Jump holes | data_jump_hole_leads_to_its_system
 Space | Navigation map | data_nav_map_sets_the_target,data_nav_map_docks,data_d3d9_matches_software_in_the_cockpit

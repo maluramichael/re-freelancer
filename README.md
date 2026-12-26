@@ -9,7 +9,7 @@ An own engine for Freelancer (Digital Anvil / Microsoft, 2003), written in C++ f
 ## Status
 
 <!-- status:start -->
-**Features: 79 of 82 (96 %).** Data 14/14, Graphics 12/12, Front end 6/6, Story 13/13, Space 13/13, Bases 11/13, Combat 7/7, Extras 3/4. As of 2026-12-25 20:01, details in [docs/progress.md](docs/progress.md).
+**Features: 80 of 82 (98 %).** Data 14/14, Graphics 12/12, Front end 6/6, Story 13/13, Space 13/13, Bases 12/13, Combat 7/7, Extras 3/4. As of 2026-12-26 17:16, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->

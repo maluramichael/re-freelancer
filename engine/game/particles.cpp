@@ -17,6 +17,7 @@ constexpr float kPi = 3.14159265f;
 constexpr float kDegrees = kPi / 180;
 constexpr std::uint32_t kOne = 2, kInvSourceColor = 4, kSourceAlpha = 5;  // Direct3D blend factors
 constexpr size_t kMaxAlive = 500;                                         // per emitter, if it names no limit
+constexpr float kMostAtOnce = 4000;                                       // particles of one emitter in a step
 constexpr size_t kMaxBoards = 16383;                                      // four vertices each, counted in 16 bits
 constexpr size_t kMaxBeamPoints = 256;
 constexpr size_t kMaxChildren = 32;    // per appearance
@@ -278,13 +279,14 @@ void ParticleSystem::emit(Emitter& emitter, double dt) {
     if (!emitting_) return;
     if (time_ > node.number(kNodeLifeSpan, std::numeric_limits<float>::infinity())) return;
     // Assumed: the initial particles come at once, on top of the steady flow.
-    if (!emitter.started) emitter.owed += node.number(kInitialParticles, 0);
+    // max() first: it turns a NaN from a damaged file into 0, and nothing endless or below 0 stays in `owed`.
+    if (!emitter.started) emitter.owed += std::min(kMostAtOnce, std::max(0.0f, node.number(kInitialParticles, 0)));
     emitter.started = true;
     const float frequency = node.curve(kFrequency, sparam_, static_cast<float>(time_));
-    emitter.owed += std::min(dt, 3.0) * std::max(0.0f, frequency);
+    emitter.owed += std::min(dt, 3.0) * std::min(kMostAtOnce, std::max(0.0f, frequency));
     const float named = std::ceil(node.curve(kMaxParticles, sparam_, static_cast<float>(time_)));
-    const size_t limit = named > 0 ? static_cast<size_t>(std::min(named, 4000.0f)) : kMaxAlive;
-    const auto due = static_cast<size_t>(std::min(emitter.owed, 4000.0));
+    const size_t limit = named > 0 ? static_cast<size_t>(std::min(named, kMostAtOnce)) : kMaxAlive;
+    const auto due = static_cast<size_t>(std::min(emitter.owed, static_cast<double>(kMostAtOnce)));
     emitter.owed -= std::floor(emitter.owed);
     const size_t count = std::min(due, limit > emitter.alive ? limit - emitter.alive : 0);
     // Spread over the step, the oldest first: a beam runs through its particles in this order.

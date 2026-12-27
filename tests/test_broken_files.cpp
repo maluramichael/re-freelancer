@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <limits>
 #include <new>
 #include <random>
 #include <stdexcept>
@@ -17,6 +18,7 @@
 #include "assets/figure.h"
 #include "assets/ini.h"
 #include "assets/material.h"
+#include "assets/mesh.h"
 #include "assets/model.h"
 #include "assets/motion.h"
 #include "assets/sphere.h"
@@ -31,6 +33,7 @@
 #include "data/scene_script.h"
 #include "data/script.h"
 #include "data/texts.h"
+#include "game/particles.h"
 #include "re/test.h"
 
 using re::test::check;
@@ -166,7 +169,11 @@ void read_planet(const fl::Utf& utf) {
 }
 
 void read_effects(const fl::Utf& utf) {
-    fl::parse_effects(utf);
+    const fl::EffectFile file = fl::parse_effects(utf);
+    for (const fl::EffectDef& effect : file.effects) {
+        fl::ParticleSystem system(file, effect, 1);
+        for (int step = 0; step < 10; ++step) system.update(0.1, {}, 0.5f);
+    }
 }
 
 void read_animations(const fl::Utf& utf) {
@@ -274,6 +281,176 @@ Bytes nested_tables(int depth) {
     return chunk;
 }
 
+// The smallest valid file of each kind, so that the cases reach behind the first checks without game data.
+struct Node {
+    std::string name;
+    Bytes data;
+    std::vector<Node> children;  // a folder if not empty
+};
+
+void set(Bytes& bytes, size_t at, std::uint32_t value, size_t width = 4) {
+    std::memcpy(bytes.data() + at, &value, width);
+}
+
+void set_float(Bytes& bytes, size_t at, float value) {
+    std::memcpy(bytes.data() + at, &value, 4);
+}
+
+Bytes utf_file(const std::vector<Node>& top) {
+    constexpr std::uint32_t kHeader = 56, kEntry = 44;
+    Bytes nodes, names{0}, payload;
+    const std::function<std::uint32_t(const Node&)> add = [&](const Node& node) {
+        const auto at = static_cast<std::uint32_t>(nodes.size());
+        nodes.resize(nodes.size() + kEntry);
+        set(nodes, at + 4, static_cast<std::uint32_t>(names.size()));
+        names.insert(names.end(), node.name.begin(), node.name.end());
+        names.push_back(0);
+        set(nodes, at + 8, node.children.empty() ? 0x80u : 0x10u);
+        if (node.children.empty()) {
+            set(nodes, at + 16, static_cast<std::uint32_t>(payload.size()));
+            set(nodes, at + 24, static_cast<std::uint32_t>(node.data.size()));
+            payload.insert(payload.end(), node.data.begin(), node.data.end());
+        }
+        std::uint32_t last = 0;
+        for (const Node& child : node.children) {
+            const std::uint32_t added = add(child);
+            set(nodes, last ? last : at + 16, added);  // the first child, then the next of the one before
+            last = added;
+        }
+        return at;
+    };
+    add({"\\", {}, top});
+    Bytes out = text("UTF ");
+    out.resize(kHeader);
+    set(out, 4, 0x101);
+    set(out, 8, kHeader);
+    set(out, 12, static_cast<std::uint32_t>(nodes.size()));
+    set(out, 20, kEntry);
+    set(out, 24, static_cast<std::uint32_t>(kHeader + nodes.size()));
+    set(out, 32, static_cast<std::uint32_t>(names.size()));
+    set(out, 36, static_cast<std::uint32_t>(kHeader + nodes.size() + names.size()));
+    for (const Bytes* part : {&nodes, &names, &payload}) out.insert(out.end(), part->begin(), part->end());
+    return out;
+}
+
+// One triangle of one material.
+Bytes model_file() {
+    Bytes mesh(16 + 12 + 3 * 2 + 3 * 32);
+    set(mesh, 8, 1, 2);       // groups
+    set(mesh, 10, 3, 2);      // indices
+    set(mesh, 12, 0x112, 2);  // position, normal, one texture place
+    set(mesh, 14, 3, 2);      // vertices
+    set(mesh, 16 + 8, 3, 2);  // indices of the group
+    for (std::uint32_t i = 0; i < 3; ++i) set(mesh, 28 + i * 2, i, 2);
+    Bytes ref(60);
+    set(ref, 4, fl::name_crc("a.vms"));
+    set(ref, 18, 1, 2);
+    return utf_file(
+        {{"VMeshLibrary", {}, {{"a.vms", {}, {{"VMeshData", mesh, {}}}}}}, {"VMeshPart", {}, {{"VMeshRef", ref, {}}}}});
+}
+
+void append_float(Bytes& bytes, float value) {
+    bytes.resize(bytes.size() + 4);
+    set_float(bytes, bytes.size() - 4, value);
+}
+
+void append_word(Bytes& bytes, std::uint32_t value) {
+    bytes.resize(bytes.size() + 2);
+    set(bytes, bytes.size() - 2, value, 2);
+}
+
+// Length, the characters with their zero, padded to an even length.
+void append_name(Bytes& bytes, const std::string& name) {
+    const size_t length = name.size() + 1;
+    append_word(bytes, static_cast<std::uint32_t>(length));
+    bytes.insert(bytes.end(), name.begin(), name.end());
+    bytes.resize(bytes.size() + 1 + (length & 1));
+}
+
+// An emitter that feeds one appearance.
+Bytes effect_file(float at_once) {
+    Bytes nodes;
+    append_float(nodes, 1.1f);
+    append(nodes, 2);
+    for (const char* kind : {"FxCubeEmitter", "FxBasicAppearance"}) {
+        append_name(nodes, kind);
+        append_word(nodes, 0x103);  // text
+        append(nodes, fl::ale_id("Node_Name"));
+        append_name(nodes, kind);
+        append_word(nodes, 0x003);  // float
+        append(nodes, fl::ale_id("Emitter_InitialParticles"));
+        append_float(nodes, at_once);
+        append_word(nodes, 0);
+    }
+    Bytes library;
+    append_float(library, 1.1f);
+    append(library, 1);
+    append_name(library, "effect");
+    library.resize(library.size() + 4 * sizeof(float));
+    append(library, 2);  // parts: flag, node, parent, index
+    for (const std::uint32_t value :
+         {0u, fl::ale_id("FxCubeEmitter"), 0u, 1u, 0u, fl::ale_id("FxBasicAppearance"), 0u, 2u})
+        append(library, value);
+    append(library, 1);  // pairs
+    append(library, 1);
+    append(library, 2);
+    return utf_file({{"ALEffectLib", {}, {{"ALEffectLib", library, {}}}},
+                     {"AlchemyNodeLibrary", {}, {{"AlchemyNodeLibrary", nodes, {}}}}});
+}
+
+// One trigger with one value of each type.
+Bytes ini_file() {
+    const std::string strings("Trigger\0nickname\0", 17);
+    Bytes out = text("BINI");
+    append(out, 1);
+    append(out, 0);  // where the strings begin
+    append_word(out, 0);
+    append_word(out, 1);
+    append_word(out, 8);
+    out.push_back(3);
+    for (const int type : {1, 2, 3}) {
+        out.push_back(static_cast<std::uint8_t>(type));
+        append(out, 0);
+    }
+    set(out, 8, static_cast<std::uint32_t>(out.size()));
+    out.insert(out.end(), strings.begin(), strings.end());
+    return out;
+}
+
+// One hull of one face.
+Bytes sur_file() {
+    Bytes block(48 + 28 + 16 + 16 + 3 * 16);
+    set(block, 32, 48);      // the root node
+    set(block, 48 + 4, 28);  // its hull
+    set(block, 76, 32);      // the points, from the hull
+    set(block, 76 + 8, 4);   // a leaf
+    set(block, 76 + 12, 1, 2);
+    for (std::uint32_t i = 0; i < 3; ++i) set(block, 92 + 4 + i * 4, i, 2);
+    Bytes out = text("vers");
+    for (const std::uint32_t value : {0x40000000u, 1u, 1u, 0x66727573u /* surf */}) append(out, value);
+    append(out, static_cast<std::uint32_t>(block.size()));
+    out.insert(out.end(), block.begin(), block.end());
+    return out;
+}
+
+Bytes tga_file() {
+    Bytes out(18 + 2 * 2 * 4);
+    out[2] = 2;  // true colour
+    set(out, 12, 2, 2);
+    set(out, 14, 2, 2);
+    out[16] = 32;
+    return out;
+}
+
+Bytes dds_file() {
+    Bytes out(128 + 8);
+    std::memcpy(out.data(), "DDS ", 4);
+    set(out, 12, 4);
+    set(out, 16, 4);
+    std::memcpy(out.data() + 84, "DXT1", 4);
+    return out;
+}
+
 bool throws(const std::function<void()>& run) {
     try {
         run();
@@ -318,6 +495,30 @@ RE_TEST(broken_numbers_in_a_save) {
         text("[Player]\nmoney = 1e30\nrank = -1e30\ncargo = gold, 2e9\ncargo = gold, 2e9\n[Story]\nworth_due = nan\n"));
     check(player.money > 0 && player.rank < 0 && player.cargo.at("gold") > 0 && player.worth_due == 0,
           "numbers beyond an int stop at its ends");
+}
+
+RE_TEST(broken_effect_values) {
+    for (const float at_once :
+         {-3.0f, 1e30f, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN()})
+        expect_handled("at once " + std::to_string(at_once), effect_file(at_once), read_utf);
+}
+
+// Needs no game data: the smallest valid files, damaged.
+RE_TEST(broken_small_files) {
+    Bytes pcm = wave(1, 16, 8);
+    pcm.resize(pcm.size() + 8);
+    const struct {
+        const char* name;
+        Bytes bytes;
+        Reader read;
+    } files[] = {{"model", model_file(), read_utf}, {"effect", effect_file(3), read_utf},
+                 {"ini", ini_file(), read_ini},     {"sur", sur_file(), read_sur},
+                 {"tga", tga_file(), read_texture}, {"dds", dds_file(), read_texture},
+                 {"wave", pcm, read_wave},          {"script", nested_tables(3), read_scene}};
+    for (const auto& file : files)
+        read_changed(file.name, file.bytes, {{0, file.bytes.size()}}, rounds(300), file.read);
+    read_model(fl::Utf::parse(files[0].bytes));
+    check(fl::parse_effects(fl::Utf::parse(files[1].bytes)).effects.size() == 1, "the small effect is read");
 }
 
 // Needs no game data: every reader, with its magic in front of zeros, ones or random bytes, in many lengths.

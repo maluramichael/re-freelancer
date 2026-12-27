@@ -105,6 +105,13 @@ const fl::Fighter* battleship_of_the_fleet(const Autopilot& pilot) {
     return there && fl::length(ship->ship.position - at) < kReach ? ship : nullptr;
 }
 
+// Tau-23: fighters wait at the lane. Without a single shield battery left the friends have to clear it.
+bool drained_at_tau23(const Autopilot& pilot) {
+    if (pilot.story().objective() != "mlog_take_the_tradelane_to_the_tau23_gate") return false;
+    const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
+    return own && own->batteries == 0;
+}
+
 bool fleeing(const Autopilot& pilot) {
     const std::string& objective = pilot.story().objective();
     // the depot: not left to the combat autopilot (sinks_the_gunboat)
@@ -117,7 +124,7 @@ bool fleeing(const Autopilot& pilot) {
            objective == "mlog_meet_up_with_the_others_at_the_tau29_hole" ||
            objective == "mlog_take_the_jumphole_to_tau29" ||
            // the rival cheats once the player leads: then his friends are shot at like anybody else
-           racing(pilot);
+           racing(pilot) || drained_at_tau23(pilot);
 }
 
 // While the friends fight: stay with them. Later the way leads on.

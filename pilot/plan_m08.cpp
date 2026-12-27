@@ -240,8 +240,8 @@ void fight_m09(Autopilot& pilot) {
     if (home && ozu) return pilot.fly_to_point(ozu->ship.position, 300.0f);
     // on the way to the arch the story fails a player who comes near it before the patrol is gone
     const fl::Fighter* arch = story.fleet().fighter("generator_1");
-    if (pilot.draws_back({patrol ? 40.0 : 60.0, 5000, patrol ? arch : nullptr})) return;
     if (patrol) {
+        if (pilot.draws_back({40.0, 5000, arch})) return;
         if (arch && fl::length(arch->ship.position - at) < 10500)
             return pilot.fly_to_point(at + fl::normalize(at - arch->ship.position) * 3000, 300.0f);
         pilot.voyage.skirmish().hunt(true);
@@ -249,6 +249,8 @@ void fight_m09(Autopilot& pilot) {
     }
     const fl::Fighter* target = nearest_of(pilot, {"generator_1", "generator_2", "generator_3", "generator_4"});
     if (!target) return;
+    // No drawing back to recharge from here on: the reinforcements come again and again and follow, so it only costs
+    // time and batteries.
     // The battleship beside them is not to be fought (docs/loesungsweg.md). Its turrets reach 1100 m: each generator
     // can be shot from the side turned away from it, just beyond that.
     constexpr float kOutOfReach = 1150;

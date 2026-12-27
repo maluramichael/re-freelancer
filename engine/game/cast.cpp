@@ -77,11 +77,13 @@ std::vector<Layer> Cast::running(const std::vector<Cue>& cues, const std::map<st
 }
 
 void Cast::add(Scene& scene, double seconds, const Lighting& lighting, const SceneView* film) {
+    LitBy by;  // as the scripts of all guests and dealers have it
+    by.ambient = false;
     for (Actor& actor : actors_) {
         actor.drawn = !(film && film->takes(actor.marker));
         if (!actor.drawn) continue;
         actor.puppet->pose(running(actor.cues, motions_, actor.length, seconds), false);
-        actor.puppet->draw(scene, actor.place, lighting, 0);
+        actor.puppet->draw(scene, actor.place, lighting, by);
     }
 }
 

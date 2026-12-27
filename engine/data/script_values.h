@@ -36,7 +36,14 @@ bool operator==(const StageLight& a, const StageLight& b);
 
 struct Lighting {
     std::vector<StageLight> lights;
-    Vec3 ambient;  // 0..1, for every group
+    Vec3 ambient;  // 0..1, for what is LitBy::ambient
+};
+
+// What of a Lighting reaches an entity (freelancer.exe 0x0044ae80).
+struct LitBy {
+    int group = 0;        // "lt_grp"
+    bool ambient = true;  // "LIT_AMBIENT"
+    bool lights = true;   // "LIT_DYNAMIC": the lights of its group, with their own ambient part
 };
 
 // "lightprops". Values a table does not give stay as they are: animations only name what they change.
@@ -49,6 +56,11 @@ std::string text_in(const ScriptValue* table, const char* key);
 
 // Kinds are written as a constant's name or, in other scripts, as its number (docs/formate.md).
 bool is_kind(const ScriptValue* value, const char* name, int number);
+
+// "flags" are names joined by +, or a number.
+bool has_flag(const ScriptValue& table, const char* name, unsigned bit);
+
+LitBy lit_by(const ScriptValue& entity);
 
 // "spatialprops": a place and the turn there.
 Mat4 placed(const ScriptValue* spatial);

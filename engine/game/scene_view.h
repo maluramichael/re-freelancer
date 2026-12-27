@@ -54,7 +54,7 @@ private:
     // A person, an effect or a model of the script.
     void add_entity(const Install& install, const SceneEntity& entity, const std::map<std::string, Archetype>& known);
     void pose(Actor& actor, const std::string& name);
-    int group_of(const std::string& name) const;
+    LitBy lit_by(const std::string& name) const;
 
     std::set<std::string> taken_;
     std::map<std::string, Motion> motions_;

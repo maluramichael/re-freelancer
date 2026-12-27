@@ -14,6 +14,7 @@ struct Material {
     std::string type;     // for example "DcDt": diffuse colour and diffuse texture
     std::string texture;  // diffuse texture, lower case; "" without one
     std::uint32_t color = 0xFFFFFFFFu;
+    std::uint32_t glow = 0;  // "Ec": the light it gives itself, 0 without one
     bool two_sided = false;
 };
 

@@ -17,9 +17,8 @@ void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
     const ScriptValue* type = entity.find("type");
     const std::string name = text_in(&entity, "entity_name");
     const ScriptValue* spatial = entity.find("spatialprops");
-    const int group = static_cast<int>(number_in(&entity, "lt_grp", 0));
     if (is_kind(type, "COMPOUND", 1)) {
-        stage.models.push_back({name, lower(text_in(&entity, "template_name")), placed(spatial), group});
+        stage.models.push_back({name, lower(text_in(&entity, "template_name")), placed(spatial), lit_by(entity)});
     } else if (is_kind(type, "MARKER", 7)) {
         stage.markers[lower(name)] = placed(spatial);
     } else if (is_kind(type, "SCENE", 9)) {
@@ -33,7 +32,7 @@ void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
         light.name = name;
         light.turn = placed(spatial);
         light.position = transform_point(light.turn, {});
-        light.group = group;
+        light.group = lit_by(entity).group;
         take_light(light, entity.find("lightprops"));
         stage.lights.push_back(light);
     }
@@ -92,10 +91,10 @@ Stage load_stage(const Install& install, const Room& room) {
     return stage;
 }
 
-Vec3 light_at(const Lighting& lighting, Vec3 point, Vec3 normal, int group) {
-    Vec3 sum = lighting.ambient;
+Vec3 light_at(const Lighting& lighting, Vec3 point, Vec3 normal, LitBy by) {
+    Vec3 sum = by.ambient ? lighting.ambient : Vec3{};
     for (const StageLight& light : lighting.lights) {
-        if (!light.on || light.group != group) continue;
+        if (!by.lights || !light.on || light.group != by.group) continue;
         const Vec3 aim = normalize(transform_direction(light.turn, light.direction));
         Vec3 towards = aim * -1.0f;
         float strength = 1;

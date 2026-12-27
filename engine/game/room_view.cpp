@@ -48,7 +48,7 @@ RoomView::RoomView(const Install& install, const Room& room, const std::vector<P
         if (motion != asset->model.motions.end() && motion->second.length > 0)
             movers_.push_back({asset.get(), &motion->second, model.world, built_.draws.size()});
         add_model(built_, asset->model, asset->materials, model.world);
-        groups_.resize(built_.draws.size(), model.group);
+        of_.resize(built_.draws.size(), &model);
     }
     lit_.resize(built_.draws.size());
     cast_ = std::make_unique<Cast>(install, stage_, people);
@@ -81,13 +81,15 @@ Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
     scene.view = inverse_rigid(camera.world);
     scene.projection = perspective(half_height * 2, aspect, camera.near_plane, camera.far_plane);
     scene.fog = {argb(stage_.fog.color), stage_.fog.from, stage_.fog.to, 0};
-    const Lighting& lighting = film ? film->run().lighting() : stage_;
+    // A film switches the lights of the room, but its ambient is only for what belongs to its own script.
+    Lighting lighting = film ? film->run().lighting() : stage_;
+    lighting.ambient = stage_.ambient;
     for (size_t i = 0; i < lit_.size(); ++i) {
         Draw& draw = scene.draws[i];
         // ponytail: a part that moves keeps the light of its place at rest
         const Mat4 now = draw.world;
         draw.world = built_.draws[i].world;
-        lit_[i].light(draw, lighting, groups_[i]);
+        lit_[i].light(draw, lighting, of_[i]->lit);
         draw.world = now;
     }
     cast_->add(scene, seconds, lighting, film);

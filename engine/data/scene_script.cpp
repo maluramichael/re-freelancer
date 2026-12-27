@@ -52,14 +52,6 @@ Kind kind_of(const ScriptValue* value, const Constant<Kind> (&table)[N]) {
     return Kind::Other;
 }
 
-// "flags" are names joined by +, or a number.
-bool has_flag(const ScriptValue& table, const char* name, unsigned bit) {
-    const ScriptValue* flags = table.find("flags");
-    if (!flags) return false;
-    if (flags->text.empty()) return (static_cast<unsigned>(flags->number) & bit) != 0;
-    return ("+" + flags->text + "+").find("+" + std::string(name) + "+") != std::string::npos;
-}
-
 // "OPEN, {x,y,z}, {w,x,y,z}, {x,y,z}, ...": a place and a turn for each point.
 std::vector<ScenePathPoint> read_path(const std::string& text) {
     std::vector<float> numbers;
@@ -87,17 +79,17 @@ SceneEntity read_entity(const ScriptValue& value) {
     entity.camera.world = placed(value.find("spatialprops"));
     take_lens(entity.camera, value.find("cameraprops"));
     entity.floor = number_in(value.find("compoundprops"), "floor_height", 0);
-    entity.hidden = text_in(&value, "flags").find("HIDDEN") != std::string::npos;
+    entity.hidden = has_flag(value, "HIDDEN", 16);
     entity.still = lower(text_in(value.find("userprops"), "Priority")).find("monitor_static") == 0;
     entity.sparam = number_in(value.find("psysprops"), "sparam", 0);
     const ScriptValue* user = value.find("userprops");
     entity.anchor = user && user->find("main_object");
     entity.path = read_path(text_in(value.find("pathprops"), "path_data"));
-    entity.group = static_cast<int>(number_in(&value, "lt_grp", 0));
+    entity.lit = lit_by(value);
     if (entity.kind == SceneEntityKind::Light) {
         entity.reference = has_flag(value, "REFERENCE", 1);
         entity.light.name = entity.name;
-        entity.light.group = entity.group;
+        entity.light.group = entity.lit.group;
         take_light(entity.light, value.find("lightprops"));
     }
     if (entity.kind == SceneEntityKind::Scene)

@@ -15,7 +15,7 @@ struct StageModel {
     std::string name;   // of the entity
     std::string petal;  // template name, lower case
     Mat4 world;
-    int group = 0;  // "lt_grp"
+    LitBy lit;
 };
 
 struct StageFog {
@@ -33,8 +33,8 @@ struct Stage : Lighting {
 // Throws std::runtime_error if a script is missing or damaged.
 Stage load_stage(const Install& install, const Room& room);
 
-// The light that reaches a point of a surface of that light group, each channel 0..1.
-Vec3 light_at(const Lighting& lighting, Vec3 point, Vec3 normal, int group = 0);
+// The light that reaches a point of a surface, each channel 0..1.
+Vec3 light_at(const Lighting& lighting, Vec3 point, Vec3 normal, LitBy by = {});
 
 // 0..1 for each part, as the renderers take it.
 std::uint32_t argb(Vec3 colour);

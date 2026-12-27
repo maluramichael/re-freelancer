@@ -32,6 +32,18 @@ bool is_kind(const ScriptValue* value, const char* name, int number) {
     return value->text.empty() ? value->number == number : same_name(value->text, name);
 }
 
+bool has_flag(const ScriptValue& table, const char* name, unsigned bit) {
+    const ScriptValue* flags = table.find("flags");
+    if (!flags) return false;
+    if (flags->text.empty()) return (static_cast<unsigned>(flags->number) & bit) != 0;
+    return ("+" + flags->text + "+").find("+" + std::string(name) + "+") != std::string::npos;
+}
+
+LitBy lit_by(const ScriptValue& entity) {
+    return {static_cast<int>(number_in(&entity, "lt_grp", 0)), has_flag(entity, "LIT_AMBIENT", 2),
+            has_flag(entity, "LIT_DYNAMIC", 4)};
+}
+
 // The rows of "orient" are the entity's own axes: only so do the cameras of the sets stand upright.
 Mat4 placed(const ScriptValue* spatial) {
     Mat4 out = translation(vector_in(spatial, "pos", {}));

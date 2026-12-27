@@ -26,8 +26,8 @@ public:
     void aim(std::vector<Aim> aims);
     // Where a hardpoint or a bone is in that pose, in the space of the person. false if no part has one of that name.
     bool find(const std::string& name, Mat4& out) const;
-    // Appends the person as last posed, each vertex lit by the lights of that group; the scene points into this puppet.
-    void draw(Scene& scene, const Mat4& place, const Lighting& lighting, int group);
+    // Appends the person as last posed, each vertex lit; the scene points into this puppet.
+    void draw(Scene& scene, const Mat4& place, const Lighting& lighting, LitBy by);
     // The box around the person as last drawn, in the space of the scene.
     Vec3 low() const { return low_; }
     Vec3 high() const { return high_; }

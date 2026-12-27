@@ -169,6 +169,18 @@ bool film_to(fl::Voyage& voyage, double seconds) {
     return true;
 }
 
+// 0..255, of what is between the bars above and below a film.
+fl::Vec3 mean_color(const fl::Image& picture) {
+    fl::Vec3 sum;
+    const size_t bar = picture.pixels.size() / 7;
+    for (size_t i = bar; i < picture.pixels.size() - bar; ++i) {
+        const std::uint32_t p = picture.pixels[i];
+        sum = sum + fl::Vec3{static_cast<float>(p >> 16 & 255u), static_cast<float>(p >> 8 & 255u),
+                             static_cast<float>(p & 255u)};
+    }
+    return sum * (1.0f / static_cast<float>(picture.pixels.size() - 2 * bar));
+}
+
 // Which triggers of the mission wait, some seconds later.
 std::string state_after(fl::Voyage& voyage) {
     int idle = 0;
@@ -207,6 +219,10 @@ RE_TEST_DATA(data_scene_in_the_bar_plays_to_its_end) {
     check(film_to(voyage, 21), "at the counter");
     check(near_to({trent().x, 0, 0}, {-0.54f, 0, 0}) && trent().z < 0, "there: " + text(trent()));
     check_camera(run, "Cam_02_Wide_Crane_A", {1.44f, 1.83f, -0.54f});  // on its way from A to B
+    // The barkeeper close up, lit as in a recording of the original: there 48, 42, 40 at this moment.
+    check(film_to(voyage, 46), "listens");
+    const fl::Vec3 mean = mean_color(fl::render_software(voyage.show(16.0f / 9), 320, 180));
+    check(fl::length(mean - fl::Vec3{48, 42, 40}) < 15, "as dark as the original: " + text(mean));
     check(film_to(voyage, 60), "talks");
     check_camera(run, "Cam_11_PCU_Static", {-0.473f, 1.687f, -1.228f});
     check(film_to(voyage, 84), "drinks");
@@ -342,7 +358,7 @@ RE_TEST(scene_run_switches_and_changes_lights) {
     const std::map<std::string, fl::Motion> none;
     fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), none, set);
     const auto at = [&run](int group, fl::Vec3 point = {}) {
-        return fl::light_at(run.lighting(), point, {0, 1, 0}, group);
+        return fl::light_at(run.lighting(), point, {0, 1, 0}, {group, true, true});
     };
     check(near_to(at(3), {0.2f, 0, 0}), "the scene's ambient instead of the set's, the spot off: " + text(at(3)));
     check(run.lighting().lights.size() == 3, "the set's lamp is not added again");
@@ -363,8 +379,8 @@ RE_TEST(scene_run_switches_and_changes_lights) {
     const std::string dark =
         "duration = 1\nentities = { { entity_name = \"Room\", type = SCENE, ambient = { 0, 0, 0 } } }\n";
     const fl::SceneRun quiet(fl::read_scene_script(fl::parse_script(fl::Bytes(dark.begin(), dark.end()))), none, set);
-    check(near_to(quiet.lighting().ambient, {0, 0, 0.1f}),
-          "a black scene leaves the set's: " + text(quiet.lighting().ambient));
+    check(near_to(quiet.lighting().ambient, {0, 0, 0}),
+          "a black scene takes the set's place too: " + text(quiet.lighting().ambient));
 }
 
 namespace {

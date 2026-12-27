@@ -32,6 +32,7 @@ void add_group(Scene& scene, const Placement& place, const MeshGroup& group, con
     if (const Material* material = materials.material(group.material)) {
         draw.texture = materials.texture(material->texture);
         draw.color = material->color;
+        draw.glow = material->glow;
         draw.two_sided = material->two_sided;
         draw.blend = blend_of(material->type);
     }

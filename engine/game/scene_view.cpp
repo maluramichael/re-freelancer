@@ -126,17 +126,16 @@ bool SceneView::find(const std::string& entity, const std::string& part, Mat4& o
     return false;
 }
 
-// What reaches a point from the side of the camera.
-int SceneView::group_of(const std::string& name) const {
+LitBy SceneView::lit_by(const std::string& name) const {
     const SceneEntity* entity = run_->script().entity(name);
-    return entity ? entity->group : 0;
+    return entity ? entity->lit : LitBy{};
 }
 
 void SceneView::add(Scene& scene) {
     for (auto& entry : puppets_) {
         pose(entry.second, entry.first);
         const Mat4 place = run_->world(entry.first);
-        entry.second.puppet->draw(scene, place, run_->lighting(), group_of(entry.first));
+        entry.second.puppet->draw(scene, place, run_->lighting(), lit_by(entry.first));
     }
     for (const auto& entry : models_) {
         const Mat4 place = run_->world(entry.first);
@@ -144,9 +143,8 @@ void SceneView::add(Scene& scene) {
         add_model(scene, entry.second->model, entry.second->materials, place);
         std::vector<LitDraw>& lit = lit_[entry.first];
         lit.resize(scene.draws.size() - first);
-        const int group = group_of(entry.first);
-        for (size_t i = first; i < scene.draws.size(); ++i)
-            lit[i - first].light(scene.draws[i], run_->lighting(), group);
+        const LitBy by = lit_by(entry.first);
+        for (size_t i = first; i < scene.draws.size(); ++i) lit[i - first].light(scene.draws[i], run_->lighting(), by);
     }
     // Last: particles test the depth of what stands and leave none. As in flight, too far away is not drawn.
     const Vec3 eye = transform_point(run_->lens().world, {});

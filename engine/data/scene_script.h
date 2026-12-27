@@ -47,7 +47,7 @@ struct SceneEntity {
     StageCamera camera;  // where the entity is at the start; the rest only counts for a camera
     float floor = 0;     // of a person: the height they stand on
     bool hidden = false;
-    int group = 0;  // "lt_grp": lit by the lights of the same one
+    LitBy lit;
     // Of a light, without its place; of the scene, only its ambient counts.
     StageLight light;
     // Names what is there already: the light of the set, or a sound that is never heard.

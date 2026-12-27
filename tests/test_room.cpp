@@ -11,8 +11,11 @@
 #include "data/install.h"
 #include "data/room.h"
 #include "data/scenery.h"
+#include "data/script.h"
+#include "data/script_values.h"
 #include "data/stage.h"
 #include "data/universe.h"
+#include "game/lit_draw.h"
 #include "game/room_view.h"
 #include "game/talk.h"
 #include "game/visit.h"
@@ -52,6 +55,43 @@ RE_TEST(light_falls_off_and_follows_the_surface) {
     check(std::abs(fl::light_at(stage, {0, 0, 0}, {0, 1, 0}).x - 0.35f) < 0.001f, "a quarter at two meters");
     check(std::abs(fl::light_at(stage, {0, 0, 0}, {0, -1, 0}).x - 0.1f) < 0.001f, "nothing from behind");
     check(std::abs(fl::light_at(stage, {0, -2, 0}, {0, 1, 0}).x - 0.1f) < 0.001f, "nothing beyond the range");
+}
+
+// The flags of an entity say what reaches it, written as names or as a number.
+RE_TEST(light_reaches_what_the_flags_say) {
+    fl::Stage stage;
+    stage.ambient = {0.1f, 0.1f, 0.1f};
+    fl::StageLight sun;
+    sun.color = {0.5f, 0.5f, 0.5f};
+    sun.direction = {0, -1, 0};
+    sun.directional = true;
+    sun.group = 3;
+    stage.lights.push_back(sun);
+    const auto lit = [&stage](const std::string& flags) {
+        const std::string source = "entities = { { lt_grp = 3" + flags + " } }\n";
+        const fl::ScriptValue script = fl::parse_script(fl::Bytes(source.begin(), source.end()));
+        return fl::light_at(stage, {}, {0, 1, 0}, fl::lit_by(script.find("entities")->items[0])).x;
+    };
+    for (const char* flags : {", flags = LIT_DYNAMIC", ", flags = 4", ", flags = HIDDEN + LIT_DYNAMIC"})
+        check(std::abs(lit(flags) - 0.5f) < 0.001f, std::string("only the lights") + flags);
+    for (const char* flags : {", flags = LIT_DYNAMIC + LIT_AMBIENT", ", flags = 6"})
+        check(std::abs(lit(flags) - 0.6f) < 0.001f, std::string("lights and ambient") + flags);
+    for (const char* flags : {", flags = LIT_AMBIENT", ", flags = 2"})
+        check(std::abs(lit(flags) - 0.1f) < 0.001f, std::string("only the ambient") + flags);
+    check(lit("") == 0, "nothing without flags");
+}
+
+RE_TEST(a_material_glows_without_light) {
+    std::vector<fl::Vertex> corners(3);
+    for (fl::Vertex& corner : corners) corner.color = 0xFFFFFFFFu;
+    fl::Draw draw;
+    draw.vertices = corners.data();
+    draw.vertex_count = corners.size();
+    draw.color = 0xFF808080u;
+    draw.glow = 0x00400000u;
+    fl::LitDraw lit;
+    lit.light(draw, fl::Lighting{}, {});
+    check(draw.prelit && draw.vertices[0].color == 0xFF400000u, "its own light alone");
 }
 
 RE_TEST_DATA(data_rooms_of_manhattan_show_something) {

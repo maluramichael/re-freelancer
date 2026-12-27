@@ -22,6 +22,7 @@ struct Draw {
     size_t index_count = 0;
     const Image* texture = nullptr;  // nullptr: the colour alone
     std::uint32_t color = 0xFFFFFFFFu;
+    std::uint32_t glow = 0;     // the material's own light ("Ec"), only rooms and scenes add it
     bool two_sided = false;     // otherwise only counter-clockwise triangles are drawn
     bool backdrop = false;      // sky: no light, no depth, coloured by its vertices, mixed as `blend` says
     bool prelit = false;        // the vertex colours already hold the light (rooms)

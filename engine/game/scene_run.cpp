@@ -121,10 +121,9 @@ SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& moti
 // A light the script only refers to is the set's of that name; any other is added to them.
 void SceneRun::add_lamp(Thing& thing) {
     const SceneEntity& entity = *thing.entity;
-    // A scene's ambient takes the room's place, it does not add to it (measured against the original's bar of
-    // Manhattan). Assumption: a black one leaves the room's.
-    if (entity.kind == SceneEntityKind::Scene && length(entity.light.ambient) > 0)
-        lighting_.ambient = entity.light.ambient;
+    // What belongs to a script takes the ambient of the script's scene, a black one too, and the room's only without
+    // a scene (freelancer.exe 0x0044ae80, 0x00559590).
+    if (entity.kind == SceneEntityKind::Scene) lighting_.ambient = entity.light.ambient;
     if (entity.kind != SceneEntityKind::Light) return;
     const auto named = std::find_if(lighting_.lights.begin(), lighting_.lights.end(),
                                     [&](const StageLight& light) { return same_name(light.name, entity.name); });

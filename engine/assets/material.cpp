@@ -17,9 +17,10 @@ std::string text_of(const UtfNode& node, const char* child) {
     return std::string(reinterpret_cast<const char*>(leaf->data.data), length);
 }
 
-std::uint32_t color_of(const UtfNode& node) {
-    const UtfNode* leaf = node.child("Dc");
-    if (!leaf || leaf->data.size < 12) return 0xFFFFFFFFu;
+// Three floats 0..1, `fallback` without them.
+std::uint32_t color_of(const UtfNode& node, const char* name, std::uint32_t fallback) {
+    const UtfNode* leaf = node.child(name);
+    if (!leaf || leaf->data.size < 12) return fallback;
     std::uint32_t color = 0xFF000000u;
     for (int i = 0; i < 3; ++i) {
         const float value = leaf->data.read<float>(static_cast<size_t>(i) * 4);
@@ -34,7 +35,8 @@ Material read_material(const UtfNode& node) {
     material.name = node.name;
     material.type = text_of(node, "Type");
     material.texture = lower(text_of(node, "Dt_name"));
-    material.color = color_of(node);
+    material.color = color_of(node, "Dc", 0xFFFFFFFFu);
+    material.glow = color_of(node, "Ec", 0) & 0xFFFFFFu;
     material.two_sided = material.type.find("Two") != std::string::npos;
     return material;
 }

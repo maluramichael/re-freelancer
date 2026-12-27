@@ -45,7 +45,7 @@ private:
     Stage stage_;
     std::map<std::string, std::unique_ptr<Asset>> assets_;  // by template name
     std::vector<LitDraw> lit_;                              // per draw
-    std::vector<int> groups_;                               // per draw: its "lt_grp"
+    std::vector<const StageModel*> of_;                     // per draw: the model of the set it belongs to
     Scene built_;                                           // unlit
     std::vector<Mover> movers_;
     std::unique_ptr<Cast> cast_;

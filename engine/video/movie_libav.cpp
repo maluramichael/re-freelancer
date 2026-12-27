@@ -190,7 +190,9 @@ void Movie::Decoder::append_sound(std::vector<std::int16_t>& samples) const {
     const size_t old = samples.size();
     samples.resize(old + static_cast<size_t>(frame.nb_samples) * channels);
     auto* out = reinterpret_cast<std::uint8_t*>(samples.data() + old);
-    const int made = swr_convert(to_pcm.get(), &out, frame.nb_samples, frame.extended_data, frame.nb_samples);
+    // FFmpeg up to 6 takes const uint8_t**, which a uint8_t** does not convert to by itself. FFmpeg 7 takes both.
+    auto* const in = const_cast<const std::uint8_t**>(frame.extended_data);
+    const int made = swr_convert(to_pcm.get(), &out, frame.nb_samples, in, frame.nb_samples);
     samples.resize(old + static_cast<size_t>(std::max(made, 0)) * channels);
 }
 

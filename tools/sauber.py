@@ -15,7 +15,9 @@ Nur Standardbibliothek; Aufruf mit `uv run tools/sauber.py` oder `python -I tool
   sauber.py --update           Basis neu schreiben; Zahlen dürfen nur sinken, --force erlaubt mehr
 
 $Arch, $Folders und $Extensions kommen aus tools/check.ps1 (eine Quelle). clang-tidy braucht dessen Datenbank:
-einmal `pwsh -File tools/check.ps1 -Only tidy -All`, off Windows `sh tools/check.sh`.
+einmal `pwsh -File tools/check.ps1 -Only tidy -All`. On macOS and Linux it is the one of `sh tools/check.sh`.
+There the gate also counts .sauber-basis-posix.json: what clang-tidy finds in code Windows never compiles (*_posix.cpp,
+#else branches in headers). `--only tidy --update` writes it and leaves .sauber-basis.json alone.
 """
 
 from __future__ import annotations
@@ -244,6 +246,7 @@ def text_checks(repo: Path, files: list[str]) -> list[Finding]:
 
 
 WINDOWS = sys.platform == "win32"
+POSIX_BASIS = ".sauber-basis-posix.json"
 DATABASE = ".local/build-check/asan" if WINDOWS else ".local/build-check/posix"
 DATABASE_COMMAND = "pwsh -File tools/check.ps1 -Only tidy -All" if WINDOWS else "sh tools/check.sh"
 TIDY_WHEEL = "clang-tidy==19.1.0.1"  # PyPI, github.com/ssciwr; newest 19.x, Visual Studio 2022 ships 19.1.5
@@ -273,15 +276,22 @@ def find_clang_tidy() -> Path:
 TIDY_LINE = re.compile(r"^(.+?):(\d+):\d+: (?:warning|error): (.+) \[([\w.,-]+)\]$")
 
 
+def befund_config(repo: Path) -> Path:
+    """Die Befundliste des Projekts, sonst die aus dem Playbook neben dem Hauptarbeitsbaum (auch aus einem Worktree)."""
+    config = repo / ".clang-tidy-befund"
+    if config.exists():
+        return config
+    git_dir = git_lines(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")[0]
+    return Path(git_dir).parent.parent / "re-playbook/templates/.clang-tidy-befund"
+
+
 def tidy_checks(repo: Path, cpp_files: list[str], own_files: list[str], arch: str) -> list[Finding]:
     if not cpp_files:
         return []  # Gate ohne geänderte .cpp: keine Datenbank nötig
     database = repo / DATABASE / "compile_commands.json"
     if not database.exists():
         raise SystemExit(f"{database} fehlt: einmal {DATABASE_COMMAND}")
-    config = repo / ".clang-tidy-befund"
-    if not config.exists():
-        config = repo.parent / "re-playbook/templates/.clang-tidy-befund"
+    config = befund_config(repo)
     if not config.exists():
         raise SystemExit(".clang-tidy-befund fehlt (aus re-playbook/templates/ übernehmen)")
 
@@ -340,6 +350,21 @@ def updated_basis(now: Counter[str], basis: dict[str, int], ran_text: bool, ran_
     return dict(sorted({**kept, **now}.items()))
 
 
+def posix_basis(now: Counter[str], basis: dict[str, int]) -> dict[str, int]:
+    """What clang-tidy counts here beyond the basis from Windows."""
+    return {k: n for k, n in sorted(now.items()) if not k.split("|", 1)[1].startswith(TEXT_RULE_PREFIX) and n > basis.get(k, 0)}
+
+
+def update_posix_basis(path: Path, new: dict[str, int], old: dict[str, int], force: bool) -> int:
+    worse = worse_than_basis(Counter(new), old)
+    if worse and path.exists() and not force:
+        print("\n".join(f"  more than {path.name}: {k} ({old.get(k, 0)} -> {new[k]})" for k in worse))
+        return 1
+    path.write_text(json.dumps(new, indent=1) + "\n", encoding="utf-8")
+    print(f"{path.name} written: {len(new)} entries")
+    return 0
+
+
 def report(findings: list[Finding]) -> str:
     out = []
     for file in sorted({f.file for f in findings}):
@@ -393,7 +418,9 @@ def main(argv: list[str] | None = None) -> int:
     findings: list[Finding] = []
     ran_text, ran_tidy = args.only != "tidy", args.only != "text"
     if ran_text:
-        findings += text_checks(repo, targets)
+        # Always read all files: a duplicate of a file that --files does not name counts too, from either side.
+        findings += [f for f in text_checks(repo, sorted({*own_files, *targets}))
+                     if not args.files or f.file in targets or any(f" {t}:" in f.message for t in targets)]
     if ran_tidy:
         cpp = [f for f in targets if f.endswith((".c", ".cpp"))]
         if args.gate and not args.files and (changed := changed_files(repo, args.base)) is not None:
@@ -410,6 +437,12 @@ def main(argv: list[str] | None = None) -> int:
     basis_path = repo / BASIS
     basis = json.loads(basis_path.read_text(encoding="utf-8")) if basis_path.exists() else {}
     now = counts(findings)
+    if not WINDOWS and ran_tidy:
+        posix_path = repo / POSIX_BASIS
+        extra = json.loads(posix_path.read_text(encoding="utf-8")) if posix_path.exists() else {}
+        if args.update:  # the text rules: --only text --update
+            return update_posix_basis(posix_path, posix_basis(now, basis), extra, args.force)
+        basis = {k: max(basis.get(k, 0), extra.get(k, 0)) for k in {**basis, **extra}}
     worse = worse_than_basis(now, basis)
 
     if args.update:

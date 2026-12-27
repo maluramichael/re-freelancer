@@ -5,6 +5,7 @@
 
 #include "assets/ini.h"
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 
 namespace fl {
@@ -32,13 +33,13 @@ std::vector<Ware> load_market(const Install& install, const Texts& texts, const 
     for_each_section(install, "equipment", "Commodity", [&](const IniSection& section) {
         Ware ware;
         ware.nickname = lower(text_value(section, "nickname"));
-        ware.name = texts.name(static_cast<std::uint32_t>(value_of(section, "ids_name", 0)));
-        ware.volume = static_cast<int>(value_of(section, "volume", 1));
+        ware.name = texts.name(static_cast<std::uint32_t>(to_int(value_of(section, "ids_name", 0))));
+        ware.volume = to_int(value_of(section, "volume", 1));
         wares[ware.nickname] = ware;
     });
     for_each_section(install, "goods", "Good", [&](const IniSection& section) {
         const auto ware = wares.find(lower(text_value(section, "nickname")));
-        if (ware != wares.end()) ware->second.price = static_cast<int>(value_of(section, "price", 0));
+        if (ware != wares.end()) ware->second.price = to_int(value_of(section, "price", 0));
     });
     // MarketGood = good, rank, reputation, stock from, stock to, 0 sells / 1 only buys, price factor
     for_each_section(install, "markets", "BaseGood", [&](const IniSection& section) {

@@ -4,6 +4,7 @@
 
 #include "assets/ini.h"
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 
 namespace fl {
@@ -39,8 +40,8 @@ GateTunnel gate_tunnel(const IniSection& section) {
     tunnel.length = value(section, "z_range", tunnel.length);
     tunnel.min_radius = value(section, "min_radius", tunnel.min_radius);
     tunnel.max_radius = value(section, "max_radius", tunnel.max_radius);
-    tunnel.rings = static_cast<int>(value(section, "num_t_steps", static_cast<float>(tunnel.rings)));
-    tunnel.sides = static_cast<int>(value(section, "num_s_steps", static_cast<float>(tunnel.sides)));
+    tunnel.rings = to_int(value(section, "num_t_steps", static_cast<float>(tunnel.rings)));
+    tunnel.sides = to_int(value(section, "num_s_steps", static_cast<float>(tunnel.sides)));
     tunnel.min_rgb = color(section, "min_rgb");
     tunnel.max_rgb = color(section, "max_rgb");
     tunnel.max_speed = value(section, "max_speed", tunnel.max_speed);

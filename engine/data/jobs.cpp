@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <stdexcept>
 
 #include "assets/ini.h"
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 #include "data/fields.h"
 #include "data/universe.h"
@@ -16,6 +18,9 @@ namespace {
 constexpr std::uint32_t kFirstGroupName = 196846;  // ids_name of the first [Group]
 constexpr std::uint32_t kZoneNames = 331680;       // the bare names of the areas
 constexpr std::uint32_t kZoneCount = 142;
+// Far above the files (ranks and offers of one bar): more comes from a damaged file and would fill the memory.
+constexpr size_t kMostRanks = 1000;
+constexpr int kMostOffers = 100;
 constexpr float kCountWeights[] = {0, 3, 9, 6, 2, 1, 1, 1};  // by the number of ships (content.dll 0x06f98780)
 
 std::vector<IniSection> sections(const Install& install, const char* name) {
@@ -32,7 +37,7 @@ float number_at(const IniEntry& entry, size_t i) {
 }
 
 std::uint32_t ids_at(const IniEntry& entry, size_t i) {
-    return static_cast<std::uint32_t>(number_at(entry, i));
+    return static_cast<std::uint32_t>(to_int(number_at(entry, i)));
 }
 
 // "all" stands for no limit: an empty set.
@@ -75,7 +80,7 @@ bool is_false(const IniEntry& entry) {
 
 void read_node_entry(const IniEntry& entry, JobNode& node) {
     const std::string name = lower(entry.name);
-    if (name == "child_node") node.children.push_back(static_cast<int>(number_at(entry, 0)));
+    if (name == "child_node") node.children.push_back(to_int(number_at(entry, 0)));
     if (name == "nickname") node.decision = word_at(entry, 0);
     if (name == "documentation") node.flag = word_at(entry, 0);
     if (name == "implemented") node.implemented = !is_false(entry);
@@ -96,7 +101,7 @@ void read_tree(const Install& install, JobBook& book) {
     for (const IniSection& section : sections(install, "RANDOMMISSIONS/VignetteParams.ini")) {
         const IniEntry* id = find_entry(section, "node_id");
         if (!id) continue;
-        JobNode& node = book.nodes[static_cast<int>(number_at(*id, 0))];
+        JobNode& node = book.nodes[to_int(number_at(*id, 0))];
         for (const IniEntry& entry : section.entries) read_node_entry(entry, node);
     }
 }
@@ -108,7 +113,8 @@ void read_tables(const Install& install, JobBook& book) {
     for (const IniSection& section : sections(install, "RANDOMMISSIONS/NpcRankToDiff.ini"))
         for (const IniEntry& entry : section.entries) {
             if (!same_name(entry.name, "NpcRank")) continue;
-            const auto rank = static_cast<size_t>(std::max(1.0f, number_at(entry, 0)));
+            const auto rank = static_cast<size_t>(std::max(1, to_int(number_at(entry, 0))));
+            if (rank > kMostRanks) throw std::runtime_error("NpcRankToDiff.ini: rank out of range");
             if (book.formation_cost.size() < rank) book.formation_cost.resize(rank);
             for (size_t i = 1; i < entry.values.size(); ++i)
                 book.formation_cost[rank - 1].push_back(number_at(entry, i));
@@ -137,8 +143,7 @@ void read_solars(const Install& install, JobBook& book) {
             solar.low = number_at(*band, 0);
             solar.high = number_at(*band, 1);
         }
-        if (const IniEntry* pilots = find_entry(section, "pilot_choices"))
-            solar.pilots = static_cast<int>(number_at(*pilots, 0));
+        if (const IniEntry* pilots = find_entry(section, "pilot_choices")) solar.pilots = to_int(number_at(*pilots, 0));
         book.solars.push_back(std::move(solar));
     }
 }
@@ -292,8 +297,8 @@ JobBoardData load_job_board(const Install& install, const std::string& base) {
         if (!inside) continue;
         const IniEntry* count = find_entry(section, "num_offers");
         if (count && same_name(section.name, "MVendor")) {
-            board.fewest = static_cast<int>(number_at(*count, 0));
-            board.most = static_cast<int>(number_at(*count, 1));
+            board.fewest = std::min(to_int(number_at(*count, 0)), kMostOffers);
+            board.most = std::min(to_int(number_at(*count, 1)), kMostOffers);
         }
         // mission_type = DestroyMission, difficulty from, to, weight: the one kind the files know
         const IniEntry* kind = find_entry(section, "mission_type");

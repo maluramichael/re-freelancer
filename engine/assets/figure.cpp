@@ -183,7 +183,7 @@ void read_mesh(const UtfNode& mesh, Figure& figure) {
         vertex.v = uv.at(place * 2 + 1);
         figure.vertices.push_back(vertex);
         const int from = first.at(point), size = count.at(point);
-        if (from < 0 || size < 0 || size_t{static_cast<unsigned>(from + size)} > figure.weights.size())
+        if (from < 0 || size < 0 || static_cast<size_t>(from) + static_cast<size_t>(size) > figure.weights.size())
             throw std::runtime_error("point weights outside the chain");
         figure.spans.emplace_back(from, size);
     }

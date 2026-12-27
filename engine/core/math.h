@@ -1,9 +1,18 @@
 // Small vector and matrix math. Right-handed, +Y up, column vectors: p' = M * p, so A * B applies B first.
 // The game's models look along -Z.
 #pragma once
+#include <algorithm>
+#include <climits>
 #include <cmath>
 
 namespace fl {
+
+// For a number from a file: a cast of a value outside the range of int is undefined. NaN is 0, the rest stops at
+// the ends.
+inline int to_int(double value) {
+    if (std::isnan(value)) return 0;
+    return static_cast<int>(std::clamp(value, static_cast<double>(INT_MIN), static_cast<double>(INT_MAX)));
+}
 
 struct Vec3 {
     float x = 0, y = 0, z = 0;

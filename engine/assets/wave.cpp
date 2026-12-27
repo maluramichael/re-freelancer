@@ -45,11 +45,13 @@ Chunks read_chunks(ByteView file) {
     for (size_t at = 12; at + 8 <= file.size;) {
         const auto name = file.read<std::uint32_t>(at);
         const auto size = file.read<std::uint32_t>(at + 4);
-        const ByteView body = file.slice(at + 8, std::min<size_t>(size, file.size - at - 8));
+        const size_t left = file.size - at - 8;
+        const ByteView body = file.slice(at + 8, std::min<size_t>(size, left));
         if (name == tag("fmt ")) chunks.format = body;
         if (name == tag("data")) chunks.data = body;
         if (name == tag("trim")) chunks.trim = body.read<std::uint32_t>(0);
         if (name == tag("fact")) chunks.fact = body.read<std::uint32_t>(0);
+        if (size >= left) break;  // the last one; adding its size could wrap around in 32 bit
         at += 8 + static_cast<size_t>(size) + (size & 1u);
     }
     return chunks;
@@ -58,7 +60,7 @@ Chunks read_chunks(ByteView file) {
 void decode_pcm(ByteView data, int bits, Clip& clip) {
     if (bits == 16) {
         clip.samples.resize(data.size / 2);
-        std::memcpy(clip.samples.data(), data.data, clip.samples.size() * 2);
+        if (!clip.samples.empty()) std::memcpy(clip.samples.data(), data.data, clip.samples.size() * 2);
         return;
     }
     if (bits != 8) throw std::runtime_error("PCM with " + std::to_string(bits) + " bit");

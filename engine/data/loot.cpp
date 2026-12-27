@@ -5,6 +5,7 @@
 
 #include "assets/ini.h"
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 
 namespace fl {
@@ -59,8 +60,8 @@ void read_loot_props(const Install& install, LootTable& table) {
         if (same_name(section.name, "mLootProps")) {
             const IniEntry* entry = find_entry(section, "drop_properties");
             if (!entry || entry->values.size() < 6) continue;
-            table.rules[nickname_of(section)] = {value_at(*entry, 0), static_cast<int>(value_at(*entry, 4)),
-                                                 static_cast<int>(value_at(*entry, 5))};
+            table.rules[nickname_of(section)] = {value_at(*entry, 0), to_int(value_at(*entry, 4)),
+                                                 to_int(value_at(*entry, 5))};
         }
         if (!same_name(section.name, "PhantomLoot")) continue;
         const IniEntry* range = find_entry(section, "toughness_range");
@@ -68,12 +69,12 @@ void read_loot_props(const Install& install, LootTable& table) {
         if (!range || !count || range->values.size() < 2 || count->values.size() < 2) continue;
         PhantomRule rule;
         rule.item = nickname_of(section);
-        rule.level_low = static_cast<int>(value_at(*range, 0));
-        rule.level_high = static_cast<int>(value_at(*range, 1));
+        rule.level_low = to_int(value_at(*range, 0));
+        rule.level_high = to_int(value_at(*range, 1));
         const IniEntry* chance = find_entry(section, "percent_chance");
         rule.percent = chance ? value_at(*chance, 0) : 0;
-        rule.fewest = static_cast<int>(value_at(*count, 0));
-        rule.most = static_cast<int>(value_at(*count, 1));
+        rule.fewest = to_int(value_at(*count, 0));
+        rule.most = to_int(value_at(*count, 1));
         table.phantoms.push_back(rule);
     }
 }
@@ -96,7 +97,7 @@ void read_equipment(const Install& install, LootTable& table) {
         if (!kind_of(section.name, kind)) return;
         table.kinds[nickname] = kind;
         if (const IniEntry* name = find_entry(section, "ids_name"))
-            table.names[nickname] = static_cast<std::uint32_t>(value_at(*name, 0));
+            table.names[nickname] = static_cast<std::uint32_t>(to_int(value_at(*name, 0)));
         if (lootable_item(section)) table.lootable.insert(nickname);
         const std::string look = lower(text_value(section, "loot_appearance"));
         if (!look.empty()) table.look[nickname] = look;
@@ -150,7 +151,9 @@ float Dice::next() {
 
 int Dice::between(int a, int b) {
     const int low = std::min(a, b), high = std::max(a, b);
-    return std::min(high, low + static_cast<int>(next() * static_cast<float>(high - low + 1)));
+    const long long span = static_cast<long long>(high) - low + 1;
+    const long long rolled = low + static_cast<long long>(next() * static_cast<float>(span));
+    return static_cast<int>(std::min<long long>(high, rolled));
 }
 
 namespace {

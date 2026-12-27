@@ -6,6 +6,7 @@
 
 #include "assets/ini.h"
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 
 namespace fl {
@@ -49,7 +50,7 @@ std::uint32_t first_rumor(const IniSection& character) {
         // ponytail: the story does not move yet, so only what is told from its first state on.
         if (same_name(entry.name, "rumor") && entry.values.size() >= 4 &&
             same_name(entry.values[0].text, "base_0_rank"))
-            return static_cast<std::uint32_t>(number(entry.values[3]));
+            return static_cast<std::uint32_t>(to_int(number(entry.values[3])));
     }
     return 0;
 }
@@ -87,7 +88,7 @@ int free_seats(const std::vector<IniSection>& sections, const std::string& room)
     for (const IniSection& section : sections) {
         if (!same_name(section.name, "MRoom") || !same_name(text_value(section, "nickname"), room)) continue;
         const IniEntry* density = find_entry(section, "character_density");
-        if (density && !density->values.empty()) seats = static_cast<int>(number(density->values[0]));
+        if (density && !density->values.empty()) seats = to_int(number(density->values[0]));
         for (const IniEntry& entry : section.entries)
             if (same_name(entry.name, "fixture")) --seats;
     }
@@ -109,7 +110,8 @@ Guest guest_of(const IniSection& npc, const std::map<std::string, std::string>& 
                const std::set<std::string>& female) {
     const IniEntry* name = find_entry(npc, "individual_name");
     return {person_of(npc, parts),
-            {name && !name->values.empty() ? static_cast<std::uint32_t>(number(name->values[0])) : 0, first_rumor(npc)},
+            {name && !name->values.empty() ? static_cast<std::uint32_t>(to_int(number(name->values[0]))) : 0,
+             first_rumor(npc)},
             female.count(lower(text_value(npc, "body"))) > 0};
 }
 

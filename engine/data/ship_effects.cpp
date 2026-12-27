@@ -3,6 +3,7 @@
 #include "assets/ini.h"
 #include "assets/model.h"
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 #include "data/ships.h"
 
@@ -57,7 +58,7 @@ EffectFittings::EffectFittings(const Install& install) : install_(install), load
             const std::string nickname = lower(text_value(section, "nickname"));
             const std::string particles = text_value(section, "particles");
             if (same_name(section.name, "Ship"))
-                nozzles_[nickname] = static_cast<int>(number_or(section, "num_exhaust_nozzles", 0));
+                nozzles_[nickname] = to_int(number_or(section, "num_exhaust_nozzles", 0));
             if (same_name(section.name, "Engine"))
                 engines_[nickname] = {text_value(section, "flame_effect"), text_value(section, "trail_effect"),
                                       text_value(section, "trail_effect_player")};

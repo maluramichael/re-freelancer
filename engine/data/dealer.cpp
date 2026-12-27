@@ -7,6 +7,7 @@
 
 #include "assets/ini.h"
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 
 namespace fl {
@@ -34,7 +35,7 @@ Gear read_gear(const IniSection& section, const Texts& texts) {
     Gear gear;
     gear.nickname = nickname_of(section);
     gear.kind = lower(section.name);
-    gear.name = texts.name(static_cast<std::uint32_t>(value_of(section, "ids_name", 0)));
+    gear.name = texts.name(static_cast<std::uint32_t>(to_int(value_of(section, "ids_name", 0))));
     gear.volume = value_of(section, "volume", gear.kind == "commodity" ? 1.0f : 0.0f);
     if (gear.kind == "gun") gear.fits = lower(text_value(section, "hp_gun_type"));
     if (gear.kind == "shieldgenerator") gear.fits = lower(text_value(section, "hp_type"));
@@ -65,7 +66,7 @@ void read_equipment(const IniSection& section, const std::string& nickname, int 
     const IniEntry* ammo = find_entry(section, "free_ammo");
     if (ammo && ammo->values.size() >= 2) {
         gear->second.free_ammo = lower(ammo->values[0].text);
-        gear->second.free_count = static_cast<int>(number(ammo->values[1]));
+        gear->second.free_count = to_int(number(ammo->values[1]));
     }
 }
 
@@ -78,7 +79,7 @@ void read_package(const IniSection& section, const std::string& nickname, Catalo
         if (!same_name(entry.name, "addon") || entry.values.size() < 2) continue;
         const std::string item = lower(entry.values[0].text);
         const std::string at = lower(entry.values[1].text);
-        const int count = entry.values.size() > 2 ? static_cast<int>(number(entry.values[2])) : 1;
+        const int count = entry.values.size() > 2 ? to_int(number(entry.values[2])) : 1;
         const auto gear = catalog.gear.find(item);
         if (gear != catalog.gear.end() && gear->second.mountable())
             package.fittings.push_back({item, at == "internal" ? std::string() : at});
@@ -92,11 +93,11 @@ void read_package(const IniSection& section, const std::string& nickname, Catalo
 void read_good(const IniSection& section, const Texts& texts, Catalog& catalog, Goods& goods) {
     const std::string kind = lower(text_value(section, "category"));
     const std::string nickname = nickname_of(section);
-    const int price = static_cast<int>(value_of(section, "price", 0));
+    const int price = to_int(value_of(section, "price", 0));
     if (kind == "equipment" || kind == "commodity") {
         read_equipment(section, nickname, price, catalog);
     } else if (kind == "shiphull") {
-        const std::string name = texts.name(static_cast<std::uint32_t>(value_of(section, "ids_name", 0)));
+        const std::string name = texts.name(static_cast<std::uint32_t>(to_int(value_of(section, "ids_name", 0))));
         goods.hulls[nickname] = {lower(text_value(section, "ship")), name, price};
     } else if (kind == "ship") {
         read_package(section, nickname, catalog, goods);
@@ -176,11 +177,11 @@ Catalog load_catalog(const Install& install, const Texts& texts) {
         if (!same_name(section.name, "Ship")) return;
         Hull hull;
         hull.ship = nickname_of(section);
-        hull.hold = static_cast<int>(value_of(section, "hold_size", 0));
-        hull.ship_class = static_cast<int>(value_of(section, "ship_class", 0));
+        hull.hold = to_int(value_of(section, "hold_size", 0));
+        hull.ship_class = to_int(value_of(section, "ship_class", 0));
         hull.hit_points = value_of(section, "hit_pts", 0);
-        hull.repair_limit = static_cast<int>(value_of(section, "nanobot_limit", 0));
-        hull.battery_limit = static_cast<int>(value_of(section, "shield_battery_limit", 0));
+        hull.repair_limit = to_int(value_of(section, "nanobot_limit", 0));
+        hull.battery_limit = to_int(value_of(section, "shield_battery_limit", 0));
         read_slots(section, hull);
         catalog.hulls[hull.ship] = std::move(hull);
     });
@@ -200,8 +201,7 @@ Catalog load_catalog(const Install& install, const Texts& texts) {
         for (const IniSection& section : parse_ini(read_file(scale)))
             for (const IniEntry& entry : section.entries)
                 if (same_name(entry.name, "ptough_graph_pt") && entry.values.size() > 1)
-                    catalog.ranks.emplace_back(static_cast<int>(number(entry.values[0])),
-                                               static_cast<int>(number(entry.values[1])));
+                    catalog.ranks.emplace_back(to_int(number(entry.values[0])), to_int(number(entry.values[1])));
     return catalog;
 }
 
@@ -210,7 +210,7 @@ std::vector<GearOffer> load_gear_offers(const Install& install, const Catalog& c
     for_market_goods(install, base, [&](const IniEntry& entry) {
         const Gear* piece = catalog.find(entry.values[0].text);
         if (!piece || piece->price <= 0 || piece->kind == "commodity") return;  // the trader has those
-        offers.push_back({piece->nickname, priced(piece->price, entry), static_cast<int>(number(entry.values[1])),
+        offers.push_back({piece->nickname, priced(piece->price, entry), to_int(number(entry.values[1])),
                           number(entry.values[2]), number(entry.values[5]) == 0});
     });
     return offers;
@@ -222,8 +222,7 @@ std::vector<ShipOffer> load_ship_offers(const Install& install, const Catalog& c
         const auto package = catalog.packages.find(lower(entry.values[0].text));
         if (package == catalog.packages.end()) return;
         offers.push_back({package->first, priced(catalog.package_price(package->second), entry),
-                          static_cast<int>(number(entry.values[1])), number(entry.values[2]),
-                          number(entry.values[5]) == 0});
+                          to_int(number(entry.values[1])), number(entry.values[2]), number(entry.values[5]) == 0});
     });
     return offers;
 }

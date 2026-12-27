@@ -5,6 +5,8 @@
 
 #include "core/text.h"
 
+#include "core/math.h"
+
 namespace fl {
 namespace {
 

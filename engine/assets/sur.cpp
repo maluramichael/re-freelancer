@@ -93,7 +93,10 @@ std::vector<SurPart> parse_sur(ByteView data) {
                 read_surface(block, part.hulls);
                 at += 4 + size;
             } else if (tag == fourcc("hpid")) {
-                at += 4 + size_t{data.read<std::uint32_t>(at)} * 4;
+                const size_t count = data.read<std::uint32_t>(at);
+                // checked before the sum: in 32 bit it could wrap around to an earlier place
+                if (count > (data.size - at - 4) / 4) throw std::runtime_error("sur list longer than the file");
+                at += 4 + count * 4;
             } else {
                 throw std::runtime_error("unknown sur chunk");
             }

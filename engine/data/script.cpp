@@ -14,6 +14,8 @@ namespace fl {
 namespace {
 
 constexpr int kMaxDepth = 32;
+// The limit of Lua 3.2 for one function. It also bounds how deep tables can sit in each other.
+constexpr size_t kMaxStack = 256;
 
 enum Op : std::uint8_t {
     End = 0,
@@ -124,7 +126,10 @@ public:
 
     // The code starts with the stack size and the parameter count, which a plain chunk does not need.
     ScriptValue run() {
-        for (unsigned op = code_.byte(); op != End; op = code_.byte()) step(static_cast<Op>(op));
+        for (unsigned op = code_.byte(); op != End; op = code_.byte()) {
+            step(static_cast<Op>(op));
+            if (stack_.size() > kMaxStack) throw std::runtime_error("script stack is full");
+        }
         return std::move(globals_);
     }
 

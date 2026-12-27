@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "assets/ini.h"
+#include "core/math.h"
 #include "core/text.h"
 
 namespace fl {
@@ -38,7 +39,7 @@ void parse_story(const IniSection& section, PlayerState& player) {
         const std::string& first = entry.values[0].text;
         if (same_name(entry.name, "mission")) player.mission = first;
         if (same_name(entry.name, "resume")) player.resume = first;
-        if (same_name(entry.name, "worth_due")) player.worth_due = static_cast<int>(number(entry.values[0]));
+        if (same_name(entry.name, "worth_due")) player.worth_due = to_int(number(entry.values[0]));
         if (same_name(entry.name, "done")) player.done.push_back(first);
         if (same_name(entry.name, "state")) parse_hex(first, player.state);
         if (same_name(entry.name, "job")) parse_hex(first, player.job);
@@ -48,20 +49,22 @@ void parse_story(const IniSection& section, PlayerState& player) {
 void parse_player_entry(const IniEntry& entry, PlayerState& player) {
     if (entry.values.empty()) return;
     const IniValue& first = entry.values[0];
-    if (same_name(entry.name, "money")) player.money = static_cast<int>(number(first));
+    if (same_name(entry.name, "money")) player.money = to_int(number(first));
     if (same_name(entry.name, "ship_archetype")) player.ship = first.text;
     // the original's name; a save without it has a whole ship
     if (same_name(entry.name, "base_hull_status"))
         player.hull = number(first) > 0 ? std::min(number(first), 1.0f) : 1.0f;
     if (same_name(entry.name, "base")) player.base = first.text;
-    if (same_name(entry.name, "rank")) player.rank = static_cast<int>(number(first));
+    if (same_name(entry.name, "rank")) player.rank = to_int(number(first));
     // house = standing, group: as the original writes it
     if (same_name(entry.name, "house") && entry.values.size() >= 2)
         player.reputation[lower(entry.values[1].text)] = number(first);
     if (same_name(entry.name, "equip"))
         player.equipment.push_back({lower(first.text), entry.values.size() > 1 ? lower(entry.values[1].text) : ""});
-    if (same_name(entry.name, "cargo") && entry.values.size() >= 2)
-        player.cargo[lower(first.text)] += static_cast<int>(number(entry.values[1]));
+    if (same_name(entry.name, "cargo") && entry.values.size() >= 2) {
+        int& held = player.cargo[lower(first.text)];
+        held = to_int(static_cast<double>(held) + number(entry.values[1]));
+    }
 }
 
 std::string hex_lines(const char* key, const Bytes& bytes) {

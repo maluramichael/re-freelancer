@@ -9,6 +9,7 @@
 #include "assets/ini.h"
 #include "assets/model.h"
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 #include "data/loot.h"
 #include "data/ships.h"
@@ -206,7 +207,7 @@ void Armory::read_loadouts() {
         for (const IniEntry& entry : section.entries) {
             if (entry.values.empty()) continue;
             if (same_name(entry.name, "cargo") && entry.values.size() > 1)
-                fittings.push_back({lower(entry.values[0].text), "", static_cast<int>(number(entry.values[1]))});
+                fittings.push_back({lower(entry.values[0].text), "", to_int(number(entry.values[1]))});
             if (!same_name(entry.name, "equip")) continue;
             const std::string hardpoint = entry.values.size() > 1 ? entry.values[1].text : std::string();
             fittings.push_back({lower(entry.values[0].text), lower(hardpoint)});
@@ -219,7 +220,7 @@ void Armory::read_ships() {
         if (!same_name(section.name, "Ship")) return;
         ships_[nickname_of(section)] = {read_number(section, "hit_pts"), lower(text_value(section, "explosion_arch")),
                                         lower(text_value(section, "type")),
-                                        static_cast<std::uint32_t>(read_number(section, "ids_name"))};
+                                        static_cast<std::uint32_t>(to_int(read_number(section, "ids_name")))};
     });
     listed_sections(install_, "solar", [this](const IniSection& section) {
         if (same_name(section.name, "Solar") && read_number(section, "hit_pts") > 0)

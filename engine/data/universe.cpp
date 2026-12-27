@@ -4,6 +4,7 @@
 
 #include "assets/ini.h"
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 
 namespace fl {
@@ -23,7 +24,7 @@ Vec3 vector_value(const IniSection& section, const char* name) {
 
 std::uint32_t id_value(const IniSection& section, const char* name) {
     const IniEntry* entry = find_entry(section, name);
-    return entry && !entry->values.empty() ? static_cast<std::uint32_t>(number(entry->values[0])) : 0;
+    return entry && !entry->values.empty() ? static_cast<std::uint32_t>(to_int(number(entry->values[0]))) : 0;
 }
 
 SystemObject read_object(const IniSection& section) {

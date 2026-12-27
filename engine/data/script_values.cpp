@@ -35,12 +35,12 @@ bool is_kind(const ScriptValue* value, const char* name, int number) {
 bool has_flag(const ScriptValue& table, const char* name, unsigned bit) {
     const ScriptValue* flags = table.find("flags");
     if (!flags) return false;
-    if (flags->text.empty()) return (static_cast<unsigned>(flags->number) & bit) != 0;
+    if (flags->text.empty()) return (static_cast<unsigned>(to_int(flags->number)) & bit) != 0;
     return ("+" + flags->text + "+").find("+" + std::string(name) + "+") != std::string::npos;
 }
 
 LitBy lit_by(const ScriptValue& entity) {
-    return {static_cast<int>(number_in(&entity, "lt_grp", 0)), has_flag(entity, "LIT_AMBIENT", 2),
+    return {to_int(number_in(&entity, "lt_grp", 0)), has_flag(entity, "LIT_AMBIENT", 2),
             has_flag(entity, "LIT_DYNAMIC", 4)};
 }
 

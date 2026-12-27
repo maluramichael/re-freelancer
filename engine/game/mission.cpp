@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "core/math.h"
 #include "core/text.h"
 #include "game/state_io.h"
 
@@ -550,7 +551,7 @@ void MissionRunner::count(const MissionCall& condition, const MissionEvent& even
         if (!loss_counts(condition, event)) return;
         ++watch.count;
         // Without a count, or with -1: this loss leaves none of them. Losses before the trigger waited do not count.
-        const int wanted = condition.args.size() > 1 ? static_cast<int>(amount(condition, 1)) : -1;
+        const int wanted = condition.args.size() > 1 ? to_int(amount(condition, 1)) : -1;
         watch.happened = watch.happened || (wanted < 0 ? !any_left(word(condition, 0)) : watch.count >= wanted);
     } else if (kind->test == Test::ProjHit && event.type == MissionEvent::Type::Hit) {
         // "target, hits, shooter"

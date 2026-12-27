@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 
+#include "core/math.h"
 #include "core/text.h"
 #include "game/flight.h"
 
@@ -23,7 +24,7 @@ unsigned flags_of(const ScriptValue& props) {
         {"PARENT_CHILD", kParentChild}, {"ORIENTATION_RELATIVE", kOrientationRelative}};
     const ScriptValue* value = props.find("flags");
     if (!value) return 0;
-    if (value->text.empty()) return static_cast<unsigned>(value->number);
+    if (value->text.empty()) return static_cast<unsigned>(to_int(value->number));
     unsigned flags = 0;
     const std::string text = "+" + value->text + "+";
     for (const auto& name : names)
@@ -230,12 +231,12 @@ void SceneRun::begin_reach(const SceneEvent& event, int who) {
     SceneAim& aim = reaching.aim;
     aim.bone = lower(text_in(&event.props, "end_effector"));
     // "count_to_root" counts the joints that turn, the end among them (freelancer.exe 0x0044fa60).
-    aim.above = std::max(0, static_cast<int>(number_in(&event.props, "count_to_root", 1)) - 1);
+    aim.above = std::max(0, to_int(number_in(&event.props, "count_to_root", 1)) - 1);
     aim.front = axis_of(event.props.find("front"), 2);
     aim.up = axis_of(event.props.find("up"), 1);
     // A joint alone cannot come nearer to anything: it faces the target, whatever "move_to" says.
     aim.reach = number_in(&event.props, "move_to", 0) != 0 && aim.above > 0;
-    aim.free = (static_cast<int>(number_in(&event.props, "event_flags", 0)) & 128) != 0;
+    aim.free = (to_int(number_in(&event.props, "event_flags", 0)) & 128) != 0;
     reaching.blend = number_in(&event.props, "transition_duration", 0);
     reaching_.push_back(std::move(reaching));
 }
@@ -332,7 +333,7 @@ void SceneRun::begin_motion(const SceneEvent& event, int who) {
     playing.scale = number_in(&event.props, "time_scale", 1);
     playing.blend = number_in(&event.props, "trans_time", 0);
     playing.weight = number_in(&event.props, "weight", 1);
-    playing.loops = (static_cast<int>(number_in(&event.props, "event_flags", 0)) & kMotionLoops) != 0;
+    playing.loops = (to_int(number_in(&event.props, "event_flags", 0)) & kMotionLoops) != 0;
     // One that moves the same bones and has taken over fully ends the earlier ones for good.
     playing_.push_back(playing);
 }

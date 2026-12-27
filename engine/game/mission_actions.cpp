@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "core/math.h"
 #include "core/text.h"
 #include "data/reputation.h"
 #include "game/mission.h"
@@ -181,7 +182,7 @@ void MissionRunner::deactivate(const MissionCall& action) {
 // "SUCCEED" or "FAIL, text".
 void MissionRunner::finish(const MissionCall& action) {
     outcome_ = same_name(word(action, 0), "SUCCEED") ? MissionOutcome::Succeeded : MissionOutcome::Failed;
-    outcome_ids_ = static_cast<int>(amount(action, 1));
+    outcome_ids_ = to_int(amount(action, 1));
 }
 
 void MissionRunner::start_dialog(const MissionCall& action) {
@@ -396,7 +397,7 @@ void MissionRunner::ether_comm(const MissionCall& action) {
     MissionComm comm;
     comm.ether = true;
     comm.speaker = word(action, 0);
-    comm.name_ids = static_cast<int>(amount(action, 1));
+    comm.name_ids = to_int(amount(action, 1));
     comm.listener = word(action, 2);
     comm.line = word(action, 3);
     comm.costume.reserve(action.args.size());

@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <stdexcept>
 
+#include "core/math.h"
 #include "core/text.h"
 #include "data/reputation.h"
 #include "game/story.h"
@@ -338,13 +339,9 @@ bool Story::loot_act(const MissionAct& act) {
 bool Story::path_act(const MissionAct& act) {
     switch (act.kind) {
         case MissionActKind::ObjectivePath:  // text, text, the thing, its system
-            path_ = MissionObjective{"path",
-                                     "rep_inst",
-                                     text_arg(act, 3),
-                                     static_cast<int>(number_arg(act, 0)),
-                                     static_cast<int>(number_arg(act, 1)),
-                                     {},
-                                     text_arg(act, 2)};
+            path_ = MissionObjective{
+                "path", "rep_inst",      text_arg(act, 3), to_int(number_arg(act, 0)), to_int(number_arg(act, 1)),
+                {},     text_arg(act, 2)};
             show_objective(path_, MissionObjectiveShown::Current);
             return true;
         case MissionActKind::SpawnLoot:
@@ -384,7 +381,7 @@ bool Story::player_act(const MissionAct& act) {
             remove_ambient(text_arg(act, 0));
             return true;
         case MissionActKind::Popup:
-            open_popup(static_cast<int>(number_arg(act, 0)), static_cast<int>(number_arg(act, 1)));
+            open_popup(to_int(number_arg(act, 0)), to_int(number_arg(act, 1)));
             return true;
         case MissionActKind::Save:
             saved_ = text_arg(act, 0);
@@ -392,7 +389,7 @@ bool Story::player_act(const MissionAct& act) {
             voyage_.save();
             return true;
         case MissionActKind::Money:
-            voyage_.pay(static_cast<int>(number_arg(act, 0)));
+            voyage_.pay(to_int(number_arg(act, 0)));
             return true;
         case MissionActKind::SetShip:  // the ship the flight has, or none for the films
             return same_name(text_arg(act, 0), "none") || same_name(text_arg(act, 0), "ge_fighter");
@@ -541,7 +538,7 @@ bool Story::act(const MissionAct& act) {
         case MissionActKind::Debug:
             return true;
         case MissionActKind::EnemyClamp:  // the first of the two numbers is not used, see Battle::choose_again
-            fleet_.clamp_attackers(static_cast<int>(number_arg(act, 1)));
+            fleet_.clamp_attackers(to_int(number_arg(act, 1)));
             return true;
         default:
             return player_act(act);

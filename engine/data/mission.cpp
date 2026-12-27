@@ -3,6 +3,7 @@
 #include <stdexcept>
 
 #include "core/files.h"
+#include "core/math.h"
 #include "core/text.h"
 
 namespace fl {
@@ -17,7 +18,7 @@ float amount(const IniEntry& entry, size_t at) {
 }
 
 int whole(const IniEntry& entry, size_t at) {
-    return static_cast<int>(amount(entry, at));
+    return to_int(amount(entry, at));
 }
 
 // The files write booleans as the words "true" and "false".

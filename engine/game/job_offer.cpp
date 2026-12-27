@@ -170,6 +170,7 @@ struct Walk {
         const auto found = draft.ask.book.nodes.find(id);
         if (found == draft.ask.book.nodes.end() || path.size() > 200 || !allowed(found->second)) return;
         const JobNode& node = found->second;
+        if (std::find(path.begin(), path.end(), &node) != path.end()) return;  // a damaged file: a loop
         const std::set<std::string> before = flags;
         path.push_back(&node);
         if (!node.flag.empty()) flags.insert(node.flag);

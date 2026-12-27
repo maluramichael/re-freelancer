@@ -54,7 +54,7 @@ jobs:
       # Mesa stays loaded to the end, otherwise its leaks have no name in the report and the exceptions do not match.
       - run: LD_PRELOAD="$(ls /usr/lib/x86_64-linux-gnu/libgallium-*.so)" .local/bin-sanitizers/freelancer_test /nonexistent
         env:
-          ASAN_OPTIONS: verify_asan_link_order=0
+          ASAN_OPTIONS: verify_asan_link_order=0:max_allocation_size_mb=1024
           FREELANCER_BACKGROUND: 1
           SDL_VIDEODRIVER: offscreen
           SDL_AUDIODRIVER: dummy

@@ -1,5 +1,6 @@
 // The fuses of the game data: their times, and what of them is seen on a station that goes up.
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 #include "data/combat_data.h"
@@ -49,7 +50,8 @@ RE_TEST_DATA(data_a_station_burns_down) {
         return std::count_if(scene.draws.begin(), scene.draws.end(), [](const fl::Draw& d) { return !d.backdrop; });
     };
     const auto pass = [&](double seconds) {
-        for (double left = seconds; left > 0; left -= fl::kTick) view.update(battle, {});
+        const long ticks = std::lround(seconds / fl::kTick);
+        for (long tick = 0; tick < ticks; ++tick) view.update(battle, {});
     };
     const auto whole = pieces();
     view.burn(id, fuses.at("freeport7_main_fuse1"));

@@ -27,8 +27,8 @@ if [ ! -f "$rules" ]; then echo "pre-push: $rules fehlt (aus re-playbook/templat
 refs=$(cat)
 printf '%s\n' "$refs" | sh "$rules" push "$1" || exit 1
 cd "$(git rev-parse --show-toplevel)" || exit 1
-# check.ps1 needs pwsh and Visual Studio. On macOS tools/check.sh takes the place of check.ps1 (format, the
-# Mac build and its tests with AddressSanitizer) and sauber.py --gate runs in full. Elsewhere only its text rules run.
+# check.ps1 needs pwsh and Visual Studio. On macOS tools/check.sh takes the place of check.ps1 (format, the lint
+# of the changed files, the Mac build and its tests with AddressSanitizer) and sauber.py --gate runs in full. Elsewhere only its text rules run.
 # History, removed code and progress stop the push everywhere (PLY-5689, FRL-5738).
 case $(uname -s) in MINGW* | MSYS* | CYGWIN*) windows=1 mac=0 ;; Darwin) windows=0 mac=1 ;; *) windows=0 mac=0 ;; esac
 [ $windows = 1 ] || echo "pre-push: not Windows, the CI does the steps that need pwsh and Visual Studio (check.ps1)" >&2

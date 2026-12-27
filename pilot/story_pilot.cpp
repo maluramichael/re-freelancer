@@ -382,6 +382,7 @@ void Autopilot::step() {
     // that; this one first flies off to another side, a different one and for a different time after each loss.
     if (voyage.losses() != losses_seen) {
         losses_seen = voyage.losses();
+        std::printf("%7.1f the ship is lost, time %d\n", time, losses_seen);
         if (keeps_up) {
             delayed = false;
         } else {

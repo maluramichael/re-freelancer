@@ -104,6 +104,21 @@ FREELANCER_LATE=0 FREELANCER_BACKGROUND=1 SDL_AUDIODRIVER=dummy .local/bin-mac/f
 | `FREELANCER_PLAY_FROM=M07`, `FREELANCER_PLAY_TO=M09` | flies only this part, from a kept state |
 | `FREELANCER_TRACE=<n>` | writes all ships every n tenths of a second |
 
+### Testing a change of the pilot
+
+A flight that passes says little: a lost ship or a mission that ran out of time loads the save and flies again. What counts is how often the first try succeeds, over several variants. `tools/variants.py` measures that, with four flights at a time at low priority:
+
+```sh
+uv run --no-project python -I tools/variants.py data_story_m12_flown --first-try
+```
+
+From small to large, and only go on when the step before is good:
+
+1. The mission alone with `--first-try`, 8 variants. Such a flight ends as soon as its first try is decided.
+2. If it is worse, read one trace of a lost flight (`--variants 6 --env FREELANCER_TRACE=10`) before changing another number.
+3. The mission from a kept state of a whole run (`FREELANCER_PLAY_FROM`, `FREELANCER_PLAY_TO`), in full. Kept states of different variants can give the same flights; one of each kind is enough.
+4. The whole story with `FREELANCER_LATE` 0 to 5, once, at the end.
+
 A state loaded at the start of a mission does not fly exactly like the whole run, because the ships are numbered anew. A fault found in the whole run is therefore repeated in the whole run.
 
 The table above is from macOS. On Windows (build for XP, v141_xp) the variants 0 to 5 were flown on 2026-12-23 with the code of 8f9f41a: all six reached the success of mission 13, losing 3 to 15 ships each. The flights differ from the ones on macOS.
@@ -115,5 +130,7 @@ M05 and M08 flown alone (`data_story_m05_flown`, `data_story_m08_flown`) start i
 Since the armour of the solars counts (FRL-6071, 2026-12-24) a platform of the Yukawa yard has 23,082 hull instead of 1603, and the first ship does not win M08 any more: 12 of 12 flights lost, also when it took the platforms on at once. `data_story_m08_flown` now flies the Hawk, as the whole run does.
 
 M07 and M09 flown alone lost some variants on 2026-12-25 (FRL-6321: `FREELANCER_HESITATE` 2 and 4, and 3), the same before and after the paid hull repair. Two habits of the pilot were the cause. In M07 it took on the fighters at the Tau-23 lane without a single shield battery left, and every load of the save ended the same way. In M09 it drew back to recharge while it was at the generators, although the reinforcements come again and again and follow. After the fix both win with `FREELANCER_HESITATE` 0 to 11, and `data_playthrough` with `FREELANCER_LATE` 0 to 5 reaches the end in all six, losing 6 to 20 ships (6 to 21 before, Windows, 2026-12-27).
+
+M12 passed in all variants only because the pilot loaded the save when the lair ran out of time (FRL-6339): 6 of 12 flights of `data_story_m12_flown` got through at the first try. The nomads around a generator are a guard that stays until the player comes, so waiting for the wing to thin them out did not help. The pilot now draws them away in passes on the cruise engine, on which nobody hits it (`pilot/siege_m12.cpp`), and no longer turns round to fight in front of the airlock. On macOS on 2026-12-28, M12 from two kept states with `FREELANCER_HESITATE` 0 to 11 took 635 s on average and lost one ship in 24 flights; before, from four kept states, 1306 s and 20 ships in 24 flights. `data_playthrough` with `FREELANCER_LATE` 0 to 5 reaches the end in all six, M12 in 642 s on average (833 s before).
 
 With kits and batteries that run out (FRL-5965), variants 0 to 5 were flown on Windows on 2026-12-24: all six reached the success of mission 13 in 37,700 to 46,710 s of game time, with 34 to 48 jobs, 10 to 39 ships lost and 1 or 2 saved games loaded each. `freelancer -story M13` got through as well. The way is longer mostly because a side job now costs kits, so about twice as many are needed. The pilot had to learn three things: to back off when an ordered flight stands against a hull, to draw back and recharge during the escort of mission 13, and to spend little on side jobs.

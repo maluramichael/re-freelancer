@@ -26,6 +26,8 @@ public:
     // false for a minimised window: there is nothing to draw on.
     bool drawing_area(int& width, int& height) const;
     void draw(const Scene& scene, int width, int height);
+    // Draws as draw() does, at any size, and gives the picture. false while the graphics device is lost.
+    bool capture(const Scene& scene, int width, int height, Image& picture);
     // Call it before pictures of an earlier scene are freed.
     void forget_textures();
 

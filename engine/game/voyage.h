@@ -147,6 +147,9 @@ public:
     void draw_hud(Painter& painter) const;
 
     void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
+    // Called from advance() with the game seconds that have just passed, after every tick: a recording draws there.
+    // The call must change nothing in the flight.
+    void on_time(std::function<void(double)> passed) { passed_ = std::move(passed); }
     Space& space() { return space_; }
     Skirmish& skirmish() { return skirmish_; }             // ships, shots and damage
     const std::string& docked() const { return docked_; }  // the base, "" in flight
@@ -262,6 +265,7 @@ private:
     PlayerState player_;                      // reputation and job stay empty here, see save()
     std::unique_ptr<PlayerState> autosaved_;  // the player of the last launch or jump
     std::function<void(const PlayerState&)> save_;
+    std::function<void(double)> passed_;
     int pictures_ = 0;
     bool films_ = false, passages_ = false;
     bool hands_free_ = true;  // a camera of the mission takes the mouse away

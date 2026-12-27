@@ -197,6 +197,21 @@ void Launcher::add_workshop() {
         .with_range(1, 100000)
         .as_switch("-timefactor");
     text(once, "-story", "Story plays itself up to", "A mission, M01a to M13. A new game, flown by the pilot.");
+    const char* const video = "Video of the story";
+    Control& film = model.add("workshop", Kind::Path, "-showcase-record", "Record into");
+    film.in_group(video)
+        .with_help("The pilot plays the story unseen and it is filmed. Needs ffmpeg in PATH.")
+        .as_switch("-showcase-record");
+    film.path_kind = PathKind::SaveFile;
+    film.filter = "Video|*.mp4";
+    model.add("workshop", Kind::Number, "-showcase-speed", "Speed of the video")
+        .in_group(video)
+        .with_help("Game seconds in a second of video. The whole story takes about 13 hours at 1.")
+        .with_range(1, 1000)
+        .as_switch("-showcase-speed");
+    model.add("workshop", Kind::Check, "-showcase-nomusic", "Without music")
+        .in_group(video)
+        .as_switch("-showcase-nomusic", Form::Flag);
     model.add("workshop", Kind::Choice, "-skipintro", "Intro films this time")
         .in_group(once)
         .with_choices({{"", "As set"}, {"1", "Skip"}, {"0", "Show"}})

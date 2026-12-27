@@ -52,7 +52,8 @@ SoundBank::SoundBank(const Install& install) : data_dir_(install.data_dir) {
         if (nickname.empty() || file.empty()) return;
         const IniEntry* attenuation = find_entry(section, "attenuation");
         sounds_.emplace(nickname, SoundDef{file, attenuation ? value_at(*attenuation, 0) : 0.0f,
-                                           same_name(text_value(section, "type"), "music")});
+                                           same_name(text_value(section, "type"), "music"),
+                                           same_name(text_value(section, "type"), "voice")});
     });
 }
 

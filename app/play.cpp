@@ -18,6 +18,7 @@
 #include "platform/text.h"
 #include "re/background.h"
 #include "render/soft_renderer.h"
+#include "showcase.h"
 
 namespace fl {
 namespace {
@@ -68,14 +69,64 @@ void choose_films(FrontEnd& front, const PlayOptions& options) {
 // Thrown out of the story pilot when the window is closed.
 struct Closed {};
 
-// -story: a new game that the story pilot plays. It steps the voyage itself, a tenth of a second a step; the window
-// shows what it does, at most `time factor` times as fast as a player would see it. What is typed or clicked there is
-// not heard. Returns the exit code: 0 if every mission succeeded.
-int play_by_itself(const PlayOptions& options, const Install& install, Display& display, FrontEnd& front) {
+// A new game at the start of the story, for the story pilot.
+void begin_story(FrontEnd& front) {
     FlightStart start;
     start.mission = "M01a";
     front.fly(start);
     report(front.screen());
+}
+
+// The pilot plays up to that mission and says how each went. Returns the exit code: 0 if every mission succeeded.
+int tell_story(const PlayOptions& options, const Install& install, FrontEnd& front, fltest::Autopilot& pilot) {
+    bool ok = false;
+    try {
+        ok = fltest::play_story(install, pilot, options.story,
+                                [](const std::string& mission, const fltest::Verdict& verdict) {
+                                    std::printf("mission %s: %s (%s)\n", mission.c_str(),
+                                                verdict.ok ? "success" : "FAILED", verdict.what.c_str());
+                                    std::fflush(stdout);
+                                });
+    } catch (const Closed&) {
+        std::printf("story: the window was closed\n");
+    }
+    // A name that is no mission would play to the end and look like success.
+    const std::vector<std::string>& done = front.voyage()->player().done;
+    ok = ok && std::find(done.begin(), done.end(), options.story) != done.end();
+    std::printf("story: %s\n", ok ? "success" : "FAILED");
+    std::fflush(stdout);
+    return ok ? 0 : 1;
+}
+
+// -showcase-record: -story in a hidden window without a sound device, filmed. Its settings are the game's defaults, not
+// those of whoever records.
+int record_story(const PlayOptions& options, const Install& install) {
+    IniFile ini;
+    ini.write("audio", "sound", "40");  // at full volume many sounds at once clip
+    if (options.nomusic) ini.write("audio", "music", "0");
+    Mixer mixer;
+    if (options.speed > 1) mixer.run_ahead();
+    constexpr bool kUnseen = true;
+    Display display(1280, 720, kUnseen, options.renderer == "gdi");
+    FrontEnd front(install, ini, mixer, text_picture);
+    front.allow_menu(false);
+    begin_story(front);
+    fltest::Autopilot pilot(*front.voyage());
+    pilot.shown = [&display] {
+        display.window().pump();
+        display.window().take_events();
+    };
+    Showcase video(options.record, options.speed, display, front, mixer, text_picture);
+    const int result = tell_story(options, install, front, pilot);
+    video.finish();
+    return result;
+}
+
+// -story: a new game that the story pilot plays. It steps the voyage itself, a tenth of a second a step; the window
+// shows what it does, at most `time factor` times as fast as a player would see it. What is typed or clicked there is
+// not heard.
+int play_by_itself(const PlayOptions& options, const Install& install, Display& display, FrontEnd& front) {
+    begin_story(front);
     fltest::Autopilot pilot(*front.voyage());
     const int factor = options.flight.time_factor > 0 ? options.flight.time_factor : 1;
     int generation = 0;
@@ -95,23 +146,7 @@ int play_by_itself(const PlayOptions& options, const Install& install, Display& 
         else
             due = now;  // behind: no catching up
     };
-    bool ok = false;
-    try {
-        ok = fltest::play_story(install, pilot, options.story,
-                                [](const std::string& mission, const fltest::Verdict& verdict) {
-                                    std::printf("mission %s: %s (%s)\n", mission.c_str(),
-                                                verdict.ok ? "success" : "FAILED", verdict.what.c_str());
-                                    std::fflush(stdout);
-                                });
-    } catch (const Closed&) {
-        std::printf("story: the window was closed\n");
-    }
-    // A name that is no mission would play to the end and look like success.
-    const std::vector<std::string>& done = front.voyage()->player().done;
-    ok = ok && std::find(done.begin(), done.end(), options.story) != done.end();
-    std::printf("story: %s\n", ok ? "success" : "FAILED");
-    std::fflush(stdout);
-    return ok ? 0 : 1;
+    return tell_story(options, install, front, pilot);
 }
 
 // -after without -shot: an unattended run ends by itself.
@@ -186,6 +221,7 @@ int shoot(const PlayOptions& options, const Install& install) {
 
 int play(const PlayOptions& options) {
     const Install install = open_install(options.game);
+    if (!options.record.empty()) return record_story(options, install);
     return options.shot.empty() ? run(options, install) : shoot(options, install);
 }
 

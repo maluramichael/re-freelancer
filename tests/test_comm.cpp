@@ -124,6 +124,29 @@ RE_TEST(comm_says_lines_one_after_another) {
     check(!comm.busy() && comm.take_finished().empty(), "nothing is told twice");
 }
 
+// The video of the story runs faster than its sound (-showcase-speed).
+RE_TEST(mixer_run_ahead_neither_cuts_nor_stacks) {
+    const auto line =
+        std::make_shared<const fl::Clip>(fl::Clip{fl::Mixer::kRate, 1, std::vector<std::int16_t>(kBlock, 1000)});
+    const auto other = std::make_shared<const fl::Clip>(*line);
+    fl::Mixer played, ahead;
+    ahead.run_ahead();
+    for (fl::Mixer* mixer : {&played, &ahead}) {
+        const int first = mixer->say(line, 1.0f);
+        const int second = mixer->say(other, 1.0f);
+        mixer->hush(first);
+        const bool fast = mixer == &ahead;
+        check(mixer->playing(first) == fast, "a line is cut only where the sound keeps up");
+        check((second == 0) == fast, "one line at a time where it runs ahead");
+    }
+    constexpr bool kOnce = false, kLoop = true;
+    check(ahead.play(line, 1.0f, kOnce) == 0 && ahead.voices() == 1, "a clip that plays is not begun again");
+    check(ahead.play(line, 1.0f, kLoop) != 0, "a loop is not held back");
+    std::vector<std::int16_t> samples(2 * kBlock);
+    ahead.mix(samples.data(), kBlock);
+    check(ahead.say(other, 1.0f) != 0, "the next line when the one before has ended");
+}
+
 RE_TEST(comm_forgets_what_is_cleared) {
     fl::Voices voices(no_game());
     const fl::Texts texts;

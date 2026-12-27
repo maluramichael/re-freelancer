@@ -158,6 +158,14 @@ RE_TEST(launcher_passes_the_switches_of_one_start) {
     check(rig.value("renderer") == "gdi", "a setting by its section and key");
 }
 
+RE_TEST(launcher_passes_the_switches_of_a_video) {
+    Rig rig({}, {"-set", "-showcase-record=story.mp4", "-set", "-showcase-speed=13", "-set", "-showcase-nomusic=1"});
+    const std::vector<std::string> args = rig.launcher.model.arguments();
+    check(
+        args == std::vector<std::string>{"-showcase-record", "story.mp4", "-showcase-speed", "13", "-showcase-nomusic"},
+        "as the game reads them: " + rig.launcher.command_preview());
+}
+
 RE_TEST(launcher_refuses_what_the_game_would_misread) {
     check(ui::theme_problems(fl::launcher::theme()).empty(), "the colours can be read");
     Rig rig;

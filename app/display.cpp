@@ -46,6 +46,14 @@ void Display::draw(const Scene& scene, int width, int height) {
     window_.present(render_software(scene, width, height));
 }
 
+bool Display::capture(const Scene& scene, int width, int height, Image& picture) {
+#if defined(_WIN32) || defined(__APPLE__)
+    if (card_) return card_->draw(scene, width, height, &picture);
+#endif
+    picture = render_software(scene, width, height);
+    return true;
+}
+
 void Display::forget_textures() {
 #if defined(_WIN32) || defined(__APPLE__)
     if (card_) card_->forget_textures();

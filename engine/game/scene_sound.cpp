@@ -40,13 +40,21 @@ void SceneSound::set_room_levels(const SceneRun& run) {
 }
 
 SceneSound::~SceneSound() {
-    for (const Voice& voice : voices_) mixer_.stop(voice.number);
+    for (const Voice& voice : voices_) end(voice);
+}
+
+void SceneSound::end(const Voice& voice) {
+    voice.speech ? mixer_.hush(voice.number) : mixer_.stop(voice.number);
 }
 
 // Silent until set_level.
 void SceneSound::start(const SceneSounding& what, const std::string& nickname) {
     const double from = number_in(&what.event->props, "start_time", 0) / 1000.0;
-    voices_.push_back({what, nickname, mixer_.play(bank_.clip(nickname), 0, what.event->loops, from)});
+    const SoundDef* known = bank_.find(nickname);
+    const bool speech = known && known->speech && !what.event->loops;
+    const int number = speech ? mixer_.say(bank_.clip(nickname), 0, from)
+                              : mixer_.play(bank_.clip(nickname), 0, what.event->loops, from);
+    voices_.push_back({what, nickname, number, speech});
 }
 
 void SceneSound::set_level(const Voice& voice, const SceneRun& run, float sound, float music) {
@@ -77,7 +85,7 @@ void SceneSound::update(const SceneRun& run, float sound, float music) {
     for (size_t i = voices_.size(); i-- > 0;) {
         const SceneEvent* event = voices_[i].what.event;
         if (std::any_of(now.begin(), now.end(), [&](const SceneSounding& s) { return s.event == event; })) continue;
-        mixer_.stop(voices_[i].number);
+        end(voices_[i]);
         voices_.erase(voices_.begin() + static_cast<std::ptrdiff_t>(i));
     }
     for (const SceneSounding& what : now) {

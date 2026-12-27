@@ -640,6 +640,7 @@ void Voyage::advance(double seconds) {
     if (passage_left_ > 0) {
         passage_left_ -= seconds;
         passage_time_ += seconds;
+        if (passed_) passed_(seconds);
         return;
     }
     if (!docked_.empty()) {
@@ -654,6 +655,7 @@ void Voyage::advance(double seconds) {
         if (docked_.empty()) tick();
         if (story_) story_->tick();
         note_outcome();
+        if (passed_) passed_(kTick);
     }
     follow_on();
     go_on_with_story();

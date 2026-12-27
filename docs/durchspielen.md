@@ -81,6 +81,12 @@ Found by flying the missions one after another. Most of it stays hidden when eac
 
 `freelancer -story <mission>` starts a new game and lets the same pilot (`pilot/`) play it in the window, to the success of that mission (`M13` for the whole story). It prints a line `mission <name>: success` or `FAILED` for each, `story: success` or `story: FAILED` at the end, and exits (code 0 or 1). `-timefactor <n>` is the most it may run faster than real time. In the window nothing typed or clicked is heard, closing it ends the run, and the player's save and ini are left alone. The launcher has it as "Story plays itself up to" (page Workshop); `tools/prove.ps1` runs it in the installed game.
 
+## As a video
+
+`freelancer -data <game folder> -showcase-record <file.mp4> [-showcase-speed <n>] [-showcase-nomusic]` films `-story` (without it the whole story, to `M13`). The window stays hidden and no sound device is opened: the engine draws 1920x1080 and mixes the sound of each of the 60 pictures a second itself; `ffmpeg` in `PATH` writes H.264 and AAC, tagged BT.709. The current mission and objective stand at the top right. The pictures follow the game time the voyage reports after every tick (`Voyage::on_time`), so the flight is the one `-story` flies without a video, line for line in its log.
+
+`-showcase-speed <n>` puts n game seconds into a second of video. The whole story takes 37,700 to 46,710 s of game time, so under an hour of video needs about 13. Above 1 the sound cannot keep up: a radio line or a line of a cut scene is heard to its end and those that come meanwhile are left out, and a sound that is already playing does not start a second time (`Mixer::run_ahead`). `-showcase-nomusic` sets the music volume to 0; in the game's data every piece of music is of `type = music`. The launcher has the three on the page Workshop.
+
 ## Running it
 
 It needs the game data, no window, no sound and about six minutes (six variants side by side on a Mac with 18 cores).

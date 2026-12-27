@@ -5,9 +5,6 @@
 #include <algorithm>
 
 namespace fl {
-namespace {
-constexpr bool kOnce = false;
-}  // namespace
 
 void Comm::start(float volume) {
     said_ = std::move(waiting_.front());
@@ -16,7 +13,7 @@ void Comm::start(float volume) {
     length_ = found.clip ? found.seconds() : kMissingSeconds;
     elapsed_ = 0;
     talking_ = true;
-    if (mixer_) sound_ = mixer_->play(found.clip, volume * found.gain, kOnce);
+    if (mixer_) sound_ = mixer_->say(found.clip, volume * found.gain);
 }
 
 void Comm::update(double seconds, float volume) {
@@ -26,7 +23,7 @@ void Comm::update(double seconds, float volume) {
             talking_ = false;
             finished_.push_back(said_.line);
             // With time running faster than the sound card the rest is cut off.
-            if (mixer_) mixer_->stop(sound_);
+            if (mixer_) mixer_->hush(sound_);
         }
     }
     if (!talking_ && !waiting_.empty()) start(volume);
@@ -39,7 +36,7 @@ std::vector<std::string> Comm::take_finished() {
 }
 
 void Comm::clear() {
-    if (mixer_) mixer_->stop(sound_);
+    if (mixer_) mixer_->hush(sound_);
     waiting_.clear();
     finished_.clear();
     talking_ = false;

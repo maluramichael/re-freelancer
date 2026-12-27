@@ -110,7 +110,8 @@ public:
     }
 
     // What the player can see.
-    const std::string& objective() const { return objective_; }  // its nickname, "" before the first
+    const std::string& objective() const { return objective_; }            // its nickname, "" before the first
+    const std::string& objective_text() const { return objective_text_; }  // as the player reads it
     const MissionObjective* objective_data() const {
         return objective_ == path_.nickname ? &path_ : find_named(runner_.mission().objectives, objective_);
     }

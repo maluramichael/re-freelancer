@@ -1,6 +1,7 @@
 // freelancer [-data <game folder>] [-skipintro [0]] [-renderer auto|gdi] [-shot <file.bmp>] [-check]
 //            [-system <nickname>] [-at <object>] [-ship <nickname>]
 //            [-start <base or object>] [-autopilot <base>] [-timefactor <n>] [-after <seconds>] [-story <mission>]
+//            [-showcase-record <file.mp4>] [-showcase-speed <n>] [-showcase-nomusic]
 // Without switches: the films of the original, then the main menu. Without -data the game folder is the folder of the
 // program if the game lies there, else the one freelancer.ini next to the program names ([game] folder, written by the
 // setup). -start begins flying there, -autopilot lets the ship fly to a base, -timefactor runs the flight faster,
@@ -8,8 +9,10 @@
 // -skipintro 0 shows the films even if the ini leaves them out. -system, -at and -ship show one system or ship instead
 // -story plays a new game by itself: the story pilot (pilot/) flies it to the success of that mission (M01a .. M13),
 // says how each went and the program ends; -timefactor then says how many times faster than real time it may go.
-// (Escape closes). Alt+Enter switches between window and full screen. -shot writes one picture without a window, -check
-// reads the whole installation.
+// -showcase-record films -story (without it the whole story, M13) into an MP4 of 1920x1080, unseen and without a sound
+// device; ffmpeg has to be in PATH. -showcase-speed puts that many game seconds into one of the video,
+// -showcase-nomusic leaves the music out. (Escape closes). Alt+Enter switches between window and full screen. -shot
+// writes one picture without a window, -check reads the whole installation.
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -51,6 +54,9 @@ struct Options {
     fl::FlightStart flight;
     double after = 0;
     std::string story;
+    std::string record;
+    double speed = 1;
+    bool nomusic = false;
 };
 
 std::string folder_of(const std::string& program) {
@@ -75,12 +81,18 @@ void set_flight_option(Options& options, const std::string& name, const std::str
     if (name == "-story") options.story = value;
 }
 
+void set_showcase_option(Options& options, const std::string& name, const std::string& value) {
+    if (name == "-showcase-record") options.record = value;
+    if (name == "-showcase-speed") options.speed = std::atof(value.c_str());
+}
+
 Options read_options(int argc, char** argv) {
     Options options;
     options.program = folder_of(argc > 0 ? argv[0] : "");
     for (int i = 1; i < argc; ++i) {
         const std::string name = argv[i];
         if (name == "-check") options.check = true;
+        if (name == "-showcase-nomusic") options.nomusic = true;
         if (name == "-skipintro") {
             options.play_films = i + 1 < argc && std::string(argv[i + 1]) == "0";
             options.skip_films = !options.play_films;
@@ -88,8 +100,10 @@ Options read_options(int argc, char** argv) {
         if (i + 1 < argc) {
             set_option(options, name, argv[i + 1]);
             set_flight_option(options, name, argv[i + 1]);
+            set_showcase_option(options, name, argv[i + 1]);
         }
     }
+    if (!options.record.empty() && options.story.empty()) options.story = "M13";
     if (options.game.empty()) options.game = fl::default_game_folder(options.program);
     return options;
 }
@@ -128,7 +142,8 @@ int show_system(const Options& options, const fl::Install& install) {
 int show(const Options& options) {
     if (options.ship.empty() && options.system.empty() && options.at.empty())
         return fl::play({options.game, options.program, options.renderer, options.shot, options.skip_films,
-                         options.play_films, options.flight, options.after, options.story});
+                         options.play_films, options.flight, options.after, options.story, options.record,
+                         options.speed, options.nomusic});
     const fl::Install install = fl::open_install(options.game);
     return options.ship.empty() ? show_system(options, install) : show_ship(options, install);
 }

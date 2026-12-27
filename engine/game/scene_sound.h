@@ -35,7 +35,9 @@ private:
         SceneSounding what;
         std::string nickname;
         int number = 0;  // in the mixer, 0 if it cannot be heard
+        bool speech = false;
     };
+    void end(const Voice& voice);
     void start(const SceneSounding& what, const std::string& nickname);
     void set_level(const Voice& voice, const SceneRun& run, float sound, float music);
     void set_room_levels(const SceneRun& run);

@@ -14,6 +14,7 @@ int Mixer::add(Voice voice) {
 
 int Mixer::play(std::shared_ptr<const Clip> clip, float volume, bool loop, double from) {
     if (!clip || !clip->frames()) return 0;
+    if (ahead_ && !loop && plays_once(clip.get())) return 0;
     Voice voice;
     const auto length = static_cast<double>(clip->frames());
     voice.at = std::max(0.0, from) * clip->rate;
@@ -25,6 +26,18 @@ int Mixer::play(std::shared_ptr<const Clip> clip, float volume, bool loop, doubl
     voice.sides = {volume, volume};
     voice.loop = loop;
     return add(std::move(voice));
+}
+
+bool Mixer::plays_once(const Clip* clip) const {
+    const std::lock_guard<std::mutex> guard(lock_);
+    return std::any_of(voices_.begin(), voices_.end(), [&](const Voice& v) { return v.clip.get() == clip && !v.loop; });
+}
+
+int Mixer::say(std::shared_ptr<const Clip> clip, float volume, double from) {
+    if (ahead_ && playing(line_)) return 0;
+    const int voice = play(std::move(clip), volume, false, from);
+    if (voice) line_ = voice;
+    return voice;
 }
 
 int Mixer::open_stream(int rate, int channels, float volume) {

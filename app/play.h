@@ -14,8 +14,11 @@ struct PlayOptions {
     bool skip_films = false;
     bool play_films = false;  // whatever the ini says
     FlightStart flight;
-    double after = 0;   // seconds flown before the picture of -shot; without -shot the program ends after them
-    std::string story;  // plays a new game to the success of this mission by itself (-story), "" for none
+    double after = 0;      // seconds flown before the picture of -shot; without -shot the program ends after them
+    std::string story;     // plays a new game to the success of this mission by itself (-story), "" for none
+    std::string record;    // -showcase-record: the video that -story is filmed into, "" for none
+    double speed = 1;      // -showcase-speed: game seconds in a second of the video
+    bool nomusic = false;  // -showcase-nomusic
 };
 
 // Returns the exit code of the program.

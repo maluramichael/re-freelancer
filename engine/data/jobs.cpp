@@ -106,10 +106,7 @@ void read_tree(const Install& install, JobBook& book) {
     }
 }
 
-void read_tables(const Install& install, JobBook& book) {
-    for (const IniSection& section : sections(install, "RANDOMMISSIONS/Diff2Money.ini"))
-        for (const IniEntry& entry : section.entries)
-            if (same_name(entry.name, "Diff2Money")) book.pay.emplace_back(number_at(entry, 0), number_at(entry, 1));
+void read_formation_cost(const Install& install, JobBook& book) {
     for (const IniSection& section : sections(install, "RANDOMMISSIONS/NpcRankToDiff.ini"))
         for (const IniEntry& entry : section.entries) {
             if (!same_name(entry.name, "NpcRank")) continue;
@@ -119,6 +116,13 @@ void read_tables(const Install& install, JobBook& book) {
             for (size_t i = 1; i < entry.values.size(); ++i)
                 book.formation_cost[rank - 1].push_back(number_at(entry, i));
         }
+}
+
+void read_tables(const Install& install, JobBook& book) {
+    for (const IniSection& section : sections(install, "RANDOMMISSIONS/Diff2Money.ini"))
+        for (const IniEntry& entry : section.entries)
+            if (same_name(entry.name, "Diff2Money")) book.pay.emplace_back(number_at(entry, 0), number_at(entry, 1));
+    read_formation_cost(install, book);
     for (const IniSection& section : sections(install, "MISSIONS/RankDiff.ini"))
         for (const IniEntry& entry : section.entries)
             if (same_name(entry.name, "rank_diff")) book.story.push_back(number_at(entry, 1));

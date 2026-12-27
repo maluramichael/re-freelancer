@@ -94,38 +94,45 @@ int rounds(int normal) {
     return text ? std::atoi(text) : normal;
 }
 
-// Changes one to four values, half of them in the first bytes of a place, where the counts and offsets are. One round
+// A file to damage, and the places in it where that is done.
+struct Sample {
+    std::string name;
+    Bytes bytes;
+    std::vector<Place> places;
+};
+
+Sample whole(const std::string& name, const Bytes& bytes, size_t reach = size_t(-1)) {
+    return {name, bytes, {{0, std::min(reach, bytes.size())}}};
+}
+
+// Changes one to four values, half of them in the first bytes of a place, where the counts and offsets are. One change
 // in eight also cuts the file off.
-void read_changed(const std::string& what, const Bytes& original, const std::vector<Place>& places, int count,
-                  const Reader& read) {
-    if (original.empty() || places.empty()) {
-        check(false, what + ": nothing to change");
+Bytes damaged(const Sample& sample, std::mt19937& random) {
+    Bytes bytes = sample.bytes;
+    for (size_t n = below(random, 4) + 1; n > 0; --n) {
+        const Place& place = sample.places[below(random, sample.places.size())];
+        const size_t reach = below(random, 2) == 0 ? std::min<size_t>(place.size, 0x40) : place.size;
+        change_value(bytes, place.offset + below(random, reach), random);
+    }
+    if (below(random, 8) == 0) bytes.resize(below(random, bytes.size()));
+    return bytes;
+}
+
+void read_changed(const Sample& sample, int count, const Reader& read) {
+    if (sample.bytes.empty() || sample.places.empty()) {
+        check(false, sample.name + ": nothing to change");
         return;
     }
-    read(original);  // the whole file is read: the case changes something that is used
+    read(sample.bytes);  // the whole file is read: the case changes something that is used
     std::mt19937 random(0x1234567u);
-    for (int round = 0; round < count; ++round) {
-        Bytes bytes = original;
-        for (size_t n = below(random, 4) + 1; n > 0; --n) {
-            const Place& place = places[below(random, places.size())];
-            const size_t reach = below(random, 2) == 0 ? std::min<size_t>(place.size, 0x40) : place.size;
-            change_value(bytes, place.offset + below(random, reach), random);
-        }
-        if (below(random, 8) == 0) bytes.resize(below(random, bytes.size()));
-        expect_handled(what + " round " + std::to_string(round), bytes, read);
-    }
+    for (int round = 0; round < count; ++round)
+        expect_handled(sample.name + " round " + std::to_string(round), damaged(sample, random), read);
 }
 
 Bytes game_file(const std::string& game, const std::string& name) {
     const std::string path = fl::resolve(game, name);
     if (path.empty()) throw std::runtime_error("no " + name);
     return fl::read_file(path);
-}
-
-void read_changed_file(const std::string& game, const std::string& name, int count, const Reader& read,
-                       size_t reach = size_t(-1)) {
-    const Bytes bytes = game_file(game, name);
-    read_changed(name, bytes, {{0, std::min(reach, bytes.size())}}, count, read);
 }
 
 // The header, the node list, the names and the data of every leaf of a UTF file: without that nearly every change
@@ -460,6 +467,50 @@ bool throws(const std::function<void()>& run) {
     return false;
 }
 
+// A reader and what a file has to begin with to get past its first check.
+struct Kind {
+    const char* name;
+    Bytes magic;
+    Reader read;
+};
+
+std::vector<Kind> kinds_of_blocks() {
+    Bytes utf = text("UTF ");
+    append(utf, 0x101);
+    Bytes bini = text("BINI");
+    append(bini, 1);
+    Bytes sur = text("vers");
+    append(sur, 0x40000000u);
+    return {{"utf", utf, read_utf},
+            {"ini", bini, read_ini},
+            {"ini text", text("[Trigger]\nact_ = "), read_ini},
+            {"script", {0x1B, 'L', 'u', 'a', 0x32, 0}, read_scene},
+            {"script text", text("entities = {"), read_scene},
+            {"sur", sur, read_sur},
+            {"dll", text("MZ"), read_dll},
+            {"dds", text("DDS "), read_texture},
+            {"tga", {0, 1, 1}, read_texture},
+            {"wave", wave(1, 8, 0x100), read_wave},
+            {"mp3", wave(0x55, 0, 0x100), read_wave},
+            {"save", text("FLS1"), [](const Bytes& b) { fl::parse_player(b); }},
+            {"state", {}, read_state}};
+}
+
+// The magic with `size` bytes behind it, all `fill`, or random ones for -1.
+Bytes block(const Kind& kind, size_t size, int fill, std::mt19937& random) {
+    Bytes bytes = kind.magic;
+    for (size_t i = 0; i < size; ++i) bytes.push_back(static_cast<std::uint8_t>(fill < 0 ? random() : fill));
+    return bytes;
+}
+
+void read_blocks(const Kind& kind, size_t size, std::mt19937& random) {
+    const std::string what = std::string(kind.name) + ", " + std::to_string(size) + " bytes";
+    expect_handled(what + " of zeros", block(kind, size, 0, random), kind.read);
+    expect_handled(what + " of ones", block(kind, size, 0xff, random), kind.read);
+    for (int round = 0; round < rounds(20); ++round)
+        expect_handled(what + " of noise", block(kind, size, -1, random), kind.read);
+}
+
 }  // namespace
 
 // The chunk sizes of these files wrap around in 32 bit: the reader stood still.
@@ -515,53 +566,16 @@ RE_TEST(broken_small_files) {
                  {"ini", ini_file(), read_ini},     {"sur", sur_file(), read_sur},
                  {"tga", tga_file(), read_texture}, {"dds", dds_file(), read_texture},
                  {"wave", pcm, read_wave},          {"script", nested_tables(3), read_scene}};
-    for (const auto& file : files)
-        read_changed(file.name, file.bytes, {{0, file.bytes.size()}}, rounds(300), file.read);
+    for (const auto& file : files) read_changed(whole(file.name, file.bytes), rounds(300), file.read);
     read_model(fl::Utf::parse(files[0].bytes));
     check(fl::parse_effects(fl::Utf::parse(files[1].bytes)).effects.size() == 1, "the small effect is read");
 }
 
 // Needs no game data: every reader, with its magic in front of zeros, ones or random bytes, in many lengths.
 RE_TEST(broken_blocks_of_every_kind) {
-    Bytes utf = text("UTF ");
-    append(utf, 0x101);
-    Bytes bini = text("BINI");
-    append(bini, 1);
-    Bytes sur = text("vers");
-    append(sur, 0x40000000u);
-    const struct {
-        const char* name;
-        Bytes magic;
-        Reader read;
-    } readers[] = {
-        {"utf", utf, read_utf},
-        {"ini", bini, read_ini},
-        {"ini text", text("[Trigger]\nact_ = "), read_ini},
-        {"script", {0x1B, 'L', 'u', 'a', 0x32, 0}, read_scene},
-        {"script text", text("entities = {"), read_scene},
-        {"sur", sur, read_sur},
-        {"dll", text("MZ"), read_dll},
-        {"dds", text("DDS "), read_texture},
-        {"tga", {0, 1, 1}, read_texture},
-        {"wave", wave(1, 8, 0x100), read_wave},
-        {"mp3", wave(0x55, 0, 0x100), read_wave},
-        {"save", text("FLS1"), [](const Bytes& b) { fl::parse_player(b); }},
-        {"state", {}, read_state},
-    };
     std::mt19937 random(0x2468ace1u);
-    for (const auto& reader : readers) {
-        for (const size_t size : {0u, 1u, 4u, 16u, 0x7cu, 0x100u, 0x1000u}) {
-            const std::string what = std::string(reader.name) + ", " + std::to_string(size) + " bytes";
-            for (const int fill : {0, 0xff, -1}) {
-                for (int round = 0; round < (fill < 0 ? rounds(20) : 1); ++round) {
-                    Bytes bytes = reader.magic;
-                    for (size_t i = 0; i < size; ++i)
-                        bytes.push_back(static_cast<std::uint8_t>(fill < 0 ? random() : fill));
-                    expect_handled(what, bytes, reader.read);
-                }
-            }
-        }
-    }
+    for (const Kind& kind : kinds_of_blocks())
+        for (const size_t size : {0u, 1u, 4u, 16u, 0x7cu, 0x100u, 0x1000u}) read_blocks(kind, size, random);
 }
 
 RE_TEST_DATA(broken_models_and_materials) {
@@ -578,16 +592,20 @@ RE_TEST_DATA(broken_models_and_materials) {
     for (const auto& file : files) {
         const Bytes bytes = game_file(game_dir, file.name);
         file.reader(fl::Utf::parse(bytes));  // the whole file is read: the case changes something that is used
-        read_changed(file.name, bytes, utf_places(bytes), rounds(60), read_utf);
+        read_changed({file.name, bytes, utf_places(bytes)}, rounds(60), read_utf);
     }
 }
 
 RE_TEST_DATA(broken_data_files) {
-    read_changed_file(game_dir, "DATA/MISSIONS/M01a/m01a.ini", rounds(100), read_ini);
-    read_changed_file(game_dir, "EXE/NewPlayer.FL", rounds(200), [](const Bytes& b) { fl::parse_player(b); });
-    read_changed_file(game_dir, "DATA/SCRIPTS/BASES/Ambi_Lightning.thn", rounds(200), read_scene);
-    read_changed_file(game_dir, "DATA/SHIPS/LIBERTY/LI_ELITE/li_elite.sur", rounds(200), read_sur);
-    read_changed_file(game_dir, "EXE/NameResources.dll", rounds(30), read_dll, 0x4000);
+    const auto read_save = [](const Bytes& b) { fl::parse_player(b); };
+    const auto sample = [&](const char* name) { return whole(name, game_file(game_dir, name)); };
+    read_changed(sample("DATA/MISSIONS/M01a/m01a.ini"), rounds(100), read_ini);
+    read_changed(sample("EXE/NewPlayer.FL"), rounds(200), read_save);
+    read_changed(sample("DATA/SCRIPTS/BASES/Ambi_Lightning.thn"), rounds(200), read_scene);
+    read_changed(sample("DATA/SHIPS/LIBERTY/LI_ELITE/li_elite.sur"), rounds(200), read_sur);
+    // the headers and the resource directory lie at the front of a large file
+    const std::string dll = "EXE/NameResources.dll";
+    read_changed(whole(dll, game_file(game_dir, dll), 0x4000), rounds(30), read_dll);
 }
 
 // The first file of each kind below DATA, so that no case depends on one name.
@@ -602,6 +620,6 @@ RE_TEST_DATA(broken_pictures_and_sounds) {
                                         [&](const std::string& path) { return fl::extension(path) == kind.extension; });
         if (found == files.end()) continue;
         const Bytes bytes = fl::read_file(*found);
-        read_changed(*found, bytes, {{0, bytes.size()}}, rounds(60), kind.read);
+        read_changed(whole(*found, bytes), rounds(60), kind.read);
     }
 }

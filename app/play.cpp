@@ -116,7 +116,7 @@ int record_story(const PlayOptions& options, const Install& install) {
         display.window().pump();
         display.window().take_events();
     };
-    Showcase video(options.record, options.speed, display, front, mixer, text_picture);
+    Showcase video({options.record, options.speed, display, front, mixer, text_picture});
     const int result = tell_story(options, install, front, pilot);
     video.finish();
     return result;

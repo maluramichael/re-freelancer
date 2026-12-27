@@ -13,11 +13,20 @@
 
 namespace fl {
 
+// What is filmed and with what: the flight `front` is in, `speed` game seconds into one second of video.
+struct ShowcaseSetup {
+    std::string file;
+    double speed;
+    Display& display;
+    FrontEnd& front;
+    Mixer& mixer;
+    TextSource texts;  // for the caption
+};
+
 class Showcase {
 public:
-    // Films the flight `front` is in, `speed` game seconds into one second of video. All must live as long as this.
-    // Throws std::runtime_error if the video cannot be opened.
-    Showcase(const std::string& file, double speed, Display& display, FrontEnd& front, Mixer& mixer, TextSource texts);
+    // All of the setup must live as long as this. Throws std::runtime_error if the video cannot be opened.
+    explicit Showcase(const ShowcaseSetup& setup);
     ~Showcase();
     Showcase(const Showcase&) = delete;
     Showcase& operator=(const Showcase&) = delete;

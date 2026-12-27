@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdio>
 #include <stdexcept>
-#include <utility>
 
 #include "core/clock.h"
 
@@ -16,15 +15,18 @@ constexpr int kLostTries = 1800;  // seconds to wait for a lost graphics device
 
 }  // namespace
 
-Showcase::Showcase(const std::string& file, double speed, Display& display, FrontEnd& front, Mixer& mixer,
-                   TextSource texts)
-    : display_(display), front_(front), mixer_(mixer), captions_(std::move(texts)), step_(std::max(1.0, speed) / kFps) {
+Showcase::Showcase(const ShowcaseSetup& setup)
+    : display_(setup.display),
+      front_(setup.front),
+      mixer_(setup.mixer),
+      captions_(setup.texts),
+      step_(std::max(1.0, setup.speed) / kFps) {
     re::VideoFormat format;
     format.width = kWidth;
     format.height = kHeight;
     format.fps = kFps;
     format.audio_rate = Mixer::kRate;
-    if (!recorder_.open(file, format)) throw std::runtime_error(recorder_.error());
+    if (!recorder_.open(setup.file, format)) throw std::runtime_error(recorder_.error());
     front_.voyage()->play_passages(true);  // as in the window of -story: a jump takes its time
     front_.voyage()->on_time([this](double seconds) { passed(seconds); });
 }

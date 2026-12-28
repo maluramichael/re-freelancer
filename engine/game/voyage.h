@@ -154,7 +154,7 @@ public:
     Skirmish& skirmish() { return skirmish_; }             // ships, shots and damage
     const std::string& docked() const { return docked_; }  // the base, "" in flight
     // For the sounds: the thruster key, and what is chosen on a base (button, person, ware).
-    bool thrusting() const { return keys_.held(KeyAction::Thruster, held_); }
+    bool thrusting() const { return !space_.launching_or_docking() && keys_.held(KeyAction::Thruster, held_); }
     std::array<int, 3> choice() const {
         return {visit_ ? visit_->chosen() : 0, talk_ ? talk_->chosen() : -1,
                 trade_    ? trade_->chosen()

@@ -179,6 +179,7 @@ RE_TEST_DATA(data_voyage_is_heard) {
     sound.update(fl::observe(voyage), 1.0f);
     check(loudness(mixed(mixer, kBlock)) > 0, "launching is heard");
     drain(mixer);
+    while (voyage.space().launching_or_docking()) voyage.advance(0.1);  // the controls are locked
     voyage.press('Z');
     voyage.advance(0.1);
     sound.update(fl::observe(voyage), 1.0f);

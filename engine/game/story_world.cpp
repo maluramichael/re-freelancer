@@ -141,10 +141,9 @@ void Story::place(const std::string& ship, const MissionPlace& place) {
         return;
     }
     formation_.clear();
-    voyage_.space().hold();
     state.cruise = -1;
     state.throttle = 0;
-    voyage_.space().ship() = state;
+    voyage_.space().put(state);
 }
 
 void Story::set_attitude(const std::string& of, const std::string& toward, float attitude) {
@@ -304,6 +303,7 @@ bool Story::maneuver_act(const MissionAct& act) {
             return true;
         case MissionActKind::DockRequest: {  // ponytail: the ship docks at the thing by itself, as if ordered with F3
             Space& space = voyage_.space();
+            if (space.docking()) space.hold();  // the mission may change what the player cannot
             space.select(space.sector().find(text_arg(act, 0)));
             space.order(Order::Dock);
             return space.current_order() == Order::Dock;

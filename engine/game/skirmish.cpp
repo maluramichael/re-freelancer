@@ -119,7 +119,7 @@ void Skirmish::select_enemy() {
 }
 
 void Skirmish::take_over(Space& space, Helm& helm) {
-    if (!fighting()) return;
+    if (!fighting() || space.launching_or_docking()) return;
     const Fighter* chosen = battle_->find(target_);
     if (!chosen || !chosen->alive || !battle_->hostile(player_, target_)) {
         select_enemy();
@@ -289,6 +289,7 @@ float Skirmish::take_reach() {
 void Skirmish::tick(Space& space, const Trigger& trigger) {
     enter(space.sector().system);
     if (view_) view_->tick();
+    if (space.launching_or_docking()) launches_ = {};
     // Without a fight and with the trigger let go there is nothing to do.
     if (!battle_ && !trigger.fire) return;
     try {

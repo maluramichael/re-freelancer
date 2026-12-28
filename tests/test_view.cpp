@@ -132,7 +132,7 @@ double changed(const fl::Image& a, const fl::Image& b) {
 // Ctrl+V puts the eye into the ship: the cockpit is drawn around it, and the same keys lead out again.
 RE_TEST_DATA(data_cockpit_view_and_back) {
     Flying flight(game_dir, "Li01_01_Base");
-    flight.pass(1);
+    flight.pass(4);  // the camera of the dock looks for the first 3 s
     const fl::Image chase = flight.picture("chase");
     check(!flight.front.voyage()->cockpit(), "a flight starts behind the ship");
     flight.front.key('V');

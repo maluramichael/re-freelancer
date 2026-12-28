@@ -239,7 +239,7 @@ RE_TEST_DATA(data_damage_stays_at_a_base_until_paid) {
     fl::PlayerState file;
     voyage.on_save([&](const fl::PlayerState& state) { file = state; });
     voyage.launch("Li01_01_Base");
-    for (int i = 0; i < 20; ++i) voyage.advance(0.1);
+    for (int i = 0; i < 35; ++i) voyage.advance(0.1);
     voyage.skirmish().join(voyage.space());
     voyage.skirmish().battle().heal(voyage.skirmish().player(), -0.5f);
     voyage.press('C');

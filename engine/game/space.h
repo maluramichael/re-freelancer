@@ -1,6 +1,7 @@
 // The player's ship in a system: flying by hand, the orders of the original (goto, dock), trade lanes and jumps.
 // Time comes in the ticks of the flight model.
 #pragma once
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -37,8 +38,12 @@ public:
     void undock(int thing);
     // The same out of a base one has been at: the ship is being launched for a few seconds.
     void launch(int thing);
-    // Being launched, or on the last stretch into a base: the original shows its bars then.
-    bool launching_or_docking() const;
+    // Being launched, or on the last stretch into a base: the original shows its bars then and the player has neither
+    // the ship nor its guns.
+    bool launching_or_docking() const { return launching() || docking(); }
+    bool docking() const;
+    // Where the camera stands that watches this, if the base has one.
+    std::optional<Vec3> port_camera() const;
 
     // System, ship, order and what the mission forbade, written or read back. The clock goes on. Not the whole: the
     // sector holds what was read from the files.
@@ -49,10 +54,12 @@ public:
 
     // A base the mission makes in this system (see add_dock of the sector); nothing if the base has a dock already.
     void add_dock(const SystemObject& object);
-    void select(int thing);      // -1 for none
-    void select_next(int step);  // through the things that can be a target, nearest first
-    void order(Order order);     // Goto or Dock at the target, None to stop
-    void hold();                 // no order, engines back: the ship comes to a rest
+    // While the ship is docking neither its target nor its order can be changed.
+    void select(int thing);           // -1 for none
+    void select_next(int step);       // through the things that can be a target, nearest first
+    void order(Order order);          // Goto or Dock at the target, None to stop
+    void put(const ShipState& ship);  // somewhere else, whatever it was doing
+    void hold();                      // no order, engines back: the ship comes to a rest
     // Gets on the lane beside somebody who does. false while an order cannot be changed.
     bool join(const LaneRide& ride);
 
@@ -94,6 +101,9 @@ private:
         bool touched = false;
     };
 
+    bool launching() const { return time() < launch_.ends; }
+    void slide_out();
+    bool belongs_to(int thing, int dock) const;
     Controls steer();
     Vec3 around_obstacles(Vec3 goal) const;
     Vec3 dock_goal(const Thing& to);
@@ -127,7 +137,11 @@ private:
     BrokenRings broken_;
     SystemObject last_gate_;
     long long ticks_ = 0;
-    double launched_ = 0;  // the launch under way ends at this time
+    struct Launch {
+        double ends = 0;
+        Vec3 goal, way;  // where the ship is let go, and the way it flies there
+        std::optional<Vec3> camera;
+    } launch_;
     std::vector<SpaceEvent> events_;
 };
 

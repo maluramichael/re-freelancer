@@ -40,24 +40,72 @@ float reach(const Thing& thing, const Asset* asset) {
     return length(center) + radius;
 }
 
+std::optional<Mat4> hardpoint(const Asset* asset, const std::string& name) {
+    if (asset)
+        for (const Hardpoint& point : asset->model.hardpoints)
+            if (same_name(point.name, name)) return point.transform;
+    return std::nullopt;
+}
+
+Vec3 place_of(const Thing& thing, const Mat4& point) {
+    return transform_point(thing.world, transform_point(point, {}));
+}
+
+// The hardpoints of the cameras end in the letter of the docking point (freelancer.exe 0x00543f00, 0x00543d50).
+std::optional<Vec3> port_camera(const Thing& thing, const Asset* asset, const std::string& name, size_t port) {
+    const std::optional<Mat4> point = hardpoint(asset, name + static_cast<char>('A' + port));
+    if (!point) return std::nullopt;
+    return place_of(thing, *point);
+}
+
+// Ships are launched from the docking point they dock at, out of a ring from its second one (server.dll 0x06d00830).
+void place_ports(Thing& thing, const Archetype& archetype, const Asset* asset) {
+    size_t port = 0;
+    std::optional<Mat4> point = hardpoint(asset, archetype.docks.front().hardpoint);
+    if (same_name(archetype.type, "DOCKING_RING") && archetype.docks.size() > 1)
+        if (const std::optional<Mat4> second = hardpoint(asset, archetype.docks[1].hardpoint)) {
+            port = 1;
+            point = second;
+        }
+    if (point) {
+        thing.launch_mount = place_of(thing, *point);
+        thing.launch_way = normalize(transform_direction(thing.world, transform_direction(*point, {0, 0, 1})));
+    }
+    thing.dock_camera = port_camera(thing, asset, "HpDockCam", 0);
+    thing.launch_camera = port_camera(thing, asset, "HpLaunchCam", port);
+    if (!thing.launch_camera) thing.launch_camera = port_camera(thing, asset, "HpDockCam", port);
+}
+
+// Two points in front of a berth lead into it. At most stations they lie on the axis of the mount, but a battleship is
+// entered from below. Where they do not lie in one line with the mount (the gas miners) the axis has to do.
+std::optional<Vec3> berth_way(const Thing& thing, const Asset* asset) {
+    const std::optional<Mat4> first = hardpoint(asset, "HpDockPointA01"), second = hardpoint(asset, "HpDockPointA02");
+    if (!first || !second) return std::nullopt;
+    const Vec3 way = normalize(place_of(thing, *first) - thing.mount);
+    if (dot(way, normalize(place_of(thing, *second) - thing.mount)) < 0.9f) return std::nullopt;
+    return way;
+}
+
 // Ships come to a mount along one of its axes, from the side that points away from `from`.
 void place_mount(Thing& thing, const Archetype& archetype, const Asset* asset, Vec3 from) {
     thing.mount = thing.object.position;
     Vec3 axis{0, 0, 1};
     if (!archetype.docks.empty()) {
         thing.mount_radius = archetype.docks.front().radius;
-        if (asset)
-            for (const Hardpoint& point : asset->model.hardpoints)
-                if (same_name(point.name, archetype.docks.front().hardpoint)) {
-                    thing.mount = transform_point(
-                        thing.world, {point.transform.m[0][3], point.transform.m[1][3], point.transform.m[2][3]});
-                    axis = {point.transform.m[0][2], point.transform.m[1][2], point.transform.m[2][2]};
-                }
+        if (const std::optional<Mat4> point = hardpoint(asset, archetype.docks.front().hardpoint)) {
+            thing.mount = place_of(thing, *point);
+            axis = transform_direction(*point, axis);
+        }
     }
     axis = normalize(transform_direction(thing.world, axis));
     // A berth has its door on the side away from the station, wherever the planet is; only a ring looks to the planet.
     if (!archetype.docks.empty() && same_name(archetype.docks.front().kind, "berth")) from = thing.object.position;
     thing.outward = dot(axis, thing.mount - from) < 0 ? axis * -1.0f : axis;
+    thing.launch_mount = thing.mount;
+    thing.launch_way = thing.outward;
+    if (archetype.docks.empty()) return;
+    if (const std::optional<Vec3> way = berth_way(thing, asset)) thing.outward = *way;
+    place_ports(thing, archetype, asset);
 }
 
 Vec3 nearest_planet(const StarSystem& system, const std::map<std::string, Archetype>& archetypes, Vec3 to,

@@ -2,6 +2,7 @@
 #pragma once
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,10 @@ struct Thing {
     Vec3 outward;  // unit vector from the mount to where ships come from
     float mount_radius = 0;
     bool added = false;  // a mission put it in; it has no name of its own and is targeted all the same
+    // Where launched ships come out and to where: a docking ring has a second gate for that.
+    Vec3 launch_mount, launch_way;
+    // Where the cameras stand that watch a ship dock and being launched, world space; not every model has them.
+    std::optional<Vec3> dock_camera, launch_camera;
 };
 
 // One kind of asteroid: what it looks like, and as a thing what it is hit by (its place is set per rock).

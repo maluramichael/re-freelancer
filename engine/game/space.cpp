@@ -15,7 +15,9 @@ constexpr float kRockReach = 600;
 constexpr float kApproach = 500;  // where the straight leg into a dock begins
 constexpr float kDoorFrom = 900;  // measured in footage of the original: a jump gate starts to open there
 // The original holds its launch for launch_coast_time 0.5 s + launch_decel_time 2.5 s (common.dll 0x062b0270).
-constexpr double kLaunchSeconds = 3;
+// A launched ship flies on rails (common.dll 0x062b0560): it brakes to 80 m/s and is let go 150 m before the mount.
+constexpr float kLaunchBrakes = 2.5f, kLaunchCoasts = 0.5f;  // seconds
+constexpr float kLaunchGoal = 150, kLaunchPush = 150;        // metres
 // Into a base its bars stand for the last 4 s before the landing, measured in footage: this far before the dock.
 constexpr float kBarsBefore = 120;
 constexpr float kCruiseFrom = 2500;  // further away the cruise engine pays
@@ -47,15 +49,17 @@ void Space::io(Archive& a) {
     if (a.loading() && !same_name(system, sector_.system)) enter(system);
     a(ship_, order_, target_, leaving_, final_, ride_, permits_, broken_);
     if (a.loading()) forget_obstacle();
-    if (a.loading() && target_ >= static_cast<int>(sector_.things.size()))
-        select(-1);  // a mission's dock: it is added anew
+    if (a.loading() && target_ >= static_cast<int>(sector_.things.size())) {  // a mission's dock: it is added anew
+        target_ = -1;
+        if (order_ != Order::Lane) order_ = Order::None;
+    }
 }
 
 void Space::enter(const std::string& system) {
     sector_ = load_sector(install_, system);
     order_ = Order::None;
     target_ = leaving_ = -1;
-    launched_ = 0;
+    launch_ = {};
     forget_obstacle();
     ride_ = {};
     broken_.clear();
@@ -85,15 +89,34 @@ void Space::undock(int thing) {
 
 void Space::launch(int thing) {
     undock(thing);
-    launched_ = time() + kLaunchSeconds;
+    const Thing& from = sector_.things.at(static_cast<size_t>(thing));
+    // An airlock lets ships out on the side undock() found.
+    const Vec3 way = same_name(from.type, "AIRLOCK_GATE") ? forward_of(ship_) : from.launch_way;
+    launch_ = {time() + kLaunchBrakes + kLaunchCoasts, from.launch_mount + way * kLaunchGoal, way, from.launch_camera};
+    ship_.rotation = heading(way);
+    ship_.throttle = 1;
+    slide_out();
 }
 
-bool Space::launching_or_docking() const {
-    if (time() < launched_) return true;
+void Space::slide_out() {
+    const float left = std::max(0.0f, static_cast<float>(launch_.ends - time()));
+    const float braking = std::max(0.0f, left - kLaunchCoasts) / kLaunchBrakes;
+    const float back = kExitSpeed * left + kLaunchPush * braking * braking;
+    ship_.position = launch_.goal - launch_.way * back;
+    ship_.velocity = launch_.way * (kExitSpeed + 2 * kLaunchPush * braking / kLaunchBrakes);
+}
+
+bool Space::docking() const {
     if (order_ != Order::Dock || !final_) return false;
     const Thing& to = sector_.things[static_cast<size_t>(target_)];
     return !to.object.dock_with.empty() &&
            length(to.mount - ship_.position) < to.mount_radius + kShipRadius + kBarsBefore;
+}
+
+std::optional<Vec3> Space::port_camera() const {
+    if (launching()) return launch_.camera;
+    if (docking()) return sector_.things[static_cast<size_t>(target_)].dock_camera;
+    return std::nullopt;
 }
 
 bool Space::lets_through(int thing) const {
@@ -108,6 +131,7 @@ void Space::add_dock(const SystemObject& object) {
 }
 
 void Space::select(int thing) {
+    if (docking()) return;
     target_ = thing >= 0 && thing < static_cast<int>(sector_.things.size()) ? thing : -1;
     if (order_ != Order::Lane) order_ = Order::None;
 }
@@ -127,7 +151,7 @@ void Space::select_next(int step) {
 }
 
 void Space::order(Order order) {
-    if (order_ == Order::Lane || permits_.maneuvers_locked) return;  // a lane is left at its end
+    if (order_ == Order::Lane || permits_.maneuvers_locked || docking()) return;  // a lane is left at its end
     if (target_ < 0) order = Order::None;
     if (order == Order::Dock) {
         const Thing& thing = sector_.things[static_cast<size_t>(target_)];
@@ -160,7 +184,15 @@ void Space::add_dock(const std::string& nickname, const std::string& base, Vec3 
                 length(side) > 1 ? normalize(side) : Vec3{0, 0, 1},
                 kRadius,
                 true};
+    thing.launch_mount = thing.mount;
+    thing.launch_way = thing.outward;
     sector_.things.push_back(std::move(thing));
+}
+
+void Space::put(const ShipState& ship) {
+    hold();
+    launch_ = {};
+    ship_ = ship;
 }
 
 void Space::set_waypoint(Vec3 position) {
@@ -315,8 +347,17 @@ Controls Space::steer() {
     return controls;
 }
 
+// The parts of a station lie across some berths (Ku03_04, Hi02_02): they let a ship in and out with it.
+bool Space::belongs_to(int thing, int dock) const {
+    const auto object = [&](int index) -> const SystemObject& {
+        return sector_.things[static_cast<size_t>(index)].object;
+    };
+    return thing == dock || same_name(object(thing).parent, object(dock).nickname);
+}
+
 Space::Contact Space::collisions() {
     Contact contact;
+    bool inside = false;  // still between the walls of the dock it comes from
     const auto hit = [&](const Thing& thing, int index) {
         const Vec3 before = ship_.position;
         if (!collide(thing, kShipRadius, ship_.position, ship_.velocity)) return;
@@ -326,19 +367,16 @@ Space::Contact Space::collisions() {
     for (size_t i = 0; i < sector_.things.size(); ++i) {
         const Thing& thing = sector_.things[i];
         const int index = static_cast<int>(i);
-        if (index == leaving_) {
-            if (length(ship_.position - thing.object.position) > thing.radius + kShipRadius) leaving_ = -1;
+        if (leaving_ >= 0 && belongs_to(index, leaving_)) {
+            if (length(ship_.position - thing.object.position) <= thing.radius + kShipRadius) inside = true;
             continue;
         }
         // On the last leg the dock lets the ship in; lane rings are flown through.
-        // The parts of its station lie across some berths (Ku03_04, Hi02_02): they let the ship in with it.
-        if (final_ && order_ == Order::Dock &&
-            (index == target_ ||
-             same_name(thing.object.parent, sector_.things[static_cast<size_t>(target_)].object.nickname)))
-            continue;
+        if (final_ && order_ == Order::Dock && belongs_to(index, target_)) continue;
         if (same_name(thing.type, "TRADELANE_RING")) continue;
         hit(thing, index);
     }
+    if (!inside) leaving_ = -1;
     for (const PlacedRock& rock : rocks_near(sector_, ship_.position, kRockReach)) {
         if (length(ship_.position - rock.position) > rock.kind->thing.radius + kShipRadius) continue;
         Thing thing = rock.kind->thing;
@@ -428,7 +466,12 @@ void Space::step(const Controls& player) {
         go_on();
         return;
     }
-    if (order_ != Order::None && steers(player) && !permits_.maneuvers_locked) order_ = Order::None;
+    if (launch_.ends > 0) {  // an order given meanwhile begins afterwards
+        slide_out();
+        if (!launching()) launch_ = {};
+        return;
+    }
+    if (order_ != Order::None && steers(player) && !permits_.maneuvers_locked && !docking()) order_ = Order::None;
     const Controls controls = order_ == Order::None ? player : steer();
     fly(ship_, controls, stats_);
     const Contact contact = collisions();

@@ -44,6 +44,7 @@ Story | A ship lost before the first save point begins the mission again | data_
 Space | Star systems with their objects | data_all_systems_load,data_system_picture
 Space | Flight with mouse and keyboard | flight_speeds_of_the_starting_ship,flight_turns_the_way_of_the_stick,data_front_end_flies
 Space | Chase camera | data_d3d9_matches_software_in_flight
+Space | Launch and docking: cameras of the docks, controls locked, launch on rails | data_cameras_of_a_dock_watch_the_ship,data_controls_are_locked_at_a_launch_and_into_a_base,data_launch_flies_out_on_rails,data_bars_at_a_launch_and_into_a_base
 Space | Cockpit view | data_cockpits_of_all_ships,data_cockpit_view_and_back,render_the_front_layer,data_d3d9_matches_software_in_the_cockpit
 Space | Head-up display | data_front_end_flies
 Space | Collisions | zones_know_what_they_hold,data_autopilot_flies_from_base_to_base

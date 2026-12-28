@@ -109,6 +109,7 @@ RE_TEST_DATA(data_flight_follows_the_bindings) {
     keys.set(row_of("engine_kill"), 'K');
     keys.set(row_of("thruster"), 'B');
     voyage.set_controls(keys, 50);
+    while (voyage.space().launching_or_docking()) voyage.advance(0.1);  // the controls are locked
     voyage.press('Z');
     voyage.advance(0.1);
     check(!fl::observe(voyage).drifting && !voyage.thrusting(), "the old key does nothing");

@@ -387,8 +387,8 @@ void Voyage::press(int code) {
     if (code == kF5) snapshot_ = {true, space_.sector().system, space_.ship(), space_.target()};
     if (code == kF9 && snapshot_.taken) {
         if (!same_name(snapshot_.system, space_.sector().system)) space_.enter(snapshot_.system);
+        space_.put(snapshot_.ship);
         space_.select(snapshot_.target);
-        space_.ship() = snapshot_.ship;
         docked_.clear();
         visit_.reset();
         close_counter();
@@ -460,13 +460,15 @@ bool Voyage::cancel() {
         hold_list_.show(false);
         return true;
     }
-    const bool busy = pilot_ || (space_.current_order() != Order::None && space_.current_order() != Order::Lane);
+    const Order order = space_.current_order();
+    const bool busy = pilot_ || (order != Order::None && order != Order::Lane && !space_.docking());
     pilot_.reset();
     space_.order(Order::None);
     return busy;
 }
 
 Controls Voyage::controls() const {
+    if (space_.launching_or_docking()) return {};
     const auto down = [this](KeyAction action) { return keys_.held(action, held_); };
     Controls controls = once_;
     controls.throttle = (down(KeyAction::ThrottleUp) ? 1.0f : 0.0f) - (down(KeyAction::ThrottleDown) ? 1.0f : 0.0f);
@@ -539,7 +541,8 @@ void Voyage::undock() {
 
 Trigger Voyage::trigger() const {
     Trigger trigger;
-    trigger.fire = !window_open() && !(hands_free_ && looks_away()) && keys_.held(KeyAction::Fire, held_);
+    const bool hands = !(hands_free_ && looks_away()) && !space_.launching_or_docking();
+    trigger.fire = hands && !window_open() && keys_.held(KeyAction::Fire, held_);
     trigger.aim = view_.aim_point(space_, {pointer_x_, pointer_y_}, skirmish_.aim_distance(space_));
     return trigger;
 }
@@ -622,10 +625,14 @@ Scene Voyage::show(float aspect) {
         effects_.draw_passage(scene, passage_effect_, hull, passage_time_);
         return scene;
     }
-    StageCamera away;  // a camera of the mission looks instead of the ship's own
-    const bool scripted = films_ && story_ && story_->camera(away);
-    const bool inside = view_.inside() && !scripted;
-    Scene scene = view_.show(space_, aspect, bay_.door(), scripted ? &away : nullptr);
+    StageCamera away;  // a camera of the mission or of a dock looks instead of the ship's own
+    bool elsewhere = films_ && story_ && story_->camera(away);
+    if (const std::optional<Vec3> port = space_.port_camera(); port && !elsewhere) {
+        away = watching(*port, space_.ship().position);
+        elsewhere = true;
+    }
+    const bool inside = view_.inside() && !elsewhere;
+    Scene scene = view_.show(space_, aspect, bay_.door(), elsewhere ? &away : nullptr);
     skirmish_.draw(scene, inside ? nullptr : &hull, trigger().aim);
     effects_.draw(scene, space_, inside);
     return scene;

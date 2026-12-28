@@ -118,6 +118,14 @@ void FlightView::add_sun(Scene& scene, const Space& space, Vec3 eye) const {
     }
 }
 
+StageCamera watching(Vec3 from, Vec3 ship) {
+    StageCamera camera;
+    camera.half_width_degrees = 35;  // as every plain camera of the engine (0x0051b2f0)
+    camera.world = translation(from);
+    if (length(ship - from) > 1) camera.world = translation(from) * heading(ship - from);
+    return camera;
+}
+
 Vec3 FlightView::eye_of(const Space& space) const {
     const ShipState& ship = space.ship();
     if (inside_) return transform_point(translation(ship.position) * ship.rotation, cockpit_->eye());

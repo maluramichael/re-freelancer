@@ -37,6 +37,7 @@ private:
     void set_state(const Scene& scene, int width, int height);
     void set_fog(const Draw& item, const Fog& fog);
     void draw_one(const Draw& item);
+    void add_glow(DWORD stage, const Image* image);
     void draw_overlay(const Scene& scene, int width, int height);
     bool read_back(int width, int height, Image& picture);
 

@@ -163,6 +163,21 @@ RE_TEST(metal_and_software_are_equal_where_they_can_be) {
     equal("a texture with new contents", overlay);
 }
 
+RE_TEST(metal_draws_what_glows_by_itself) {
+    Card gpu;
+    if (!gpu.renderer) return;
+    fl::Image checker{32, 32, {}};
+    for (std::uint32_t i = 0; i < 32 * 32; ++i) checker.pixels.push_back(i % 2 ? 0xFF2060C0u : 0xFF604020u | i);
+    const Panel lamp({130, 20, 250, 60}, 0.5f), windows({16, 24, 48, 56}, 0.5f);
+    const fl::Scene scene = fl::test::glowing_scene(lamp, windows, checker);
+    fl::Image card;
+    check(gpu.renderer->draw(scene, 256, 256, &card), "drawn and read back");
+    check(share_off(card, fl::render_software(scene, 256, 256), 0) == 0, "as the software renderer has it");
+    const auto at = [&card](size_t x, size_t y) { return card.pixels[y * 256 + x] & 0xFFFFFFu; };
+    check(at(190, 40) == 0x403010u, "without light the colour of the glow alone");
+    check(at(32, 40) == (checker.pixels[16 * 32 + 16] & 0xFFFFFFu), "and the texture that glows alone");
+}
+
 // On a Retina screen sizes and mouse positions are pixels as soon as the card draws.
 RE_TEST(metal_window_counts_in_pixels) {
     fl::Window window("test", 640, 480, kHidden);

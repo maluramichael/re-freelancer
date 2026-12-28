@@ -128,6 +128,27 @@ RE_TEST(d3d9_and_software_are_equal_where_they_can_be) {
     check(share_off(card, fl::render_software(faded, 256, 256), 1) == 0, "half cloaked: at most one level off");
 }
 
+RE_TEST(d3d9_draws_what_glows_by_itself) {
+    const fl::Window window("test", 256, 256, kHidden);
+    std::string why;
+    const auto renderer = fl::D3d9Renderer::create(window.handle(), why);
+    if (!renderer) {
+        std::printf("     no comparison: %s\n", why.c_str());
+        return;
+    }
+    fl::Image checker{32, 32, {}};
+    for (std::uint32_t i = 0; i < 32 * 32; ++i) checker.pixels.push_back(i % 2 ? 0xFF2060C0u : 0xFF604020u | i);
+    const Panel lamp({130, 20, 250, 60}, 0.5f), windows({16, 24, 48, 56}, 0.5f);
+    const fl::Scene scene = fl::test::glowing_scene(lamp, windows, checker);
+    fl::Image card;
+    check(renderer->draw(scene, 256, 256, &card), "drawn and read back");
+    // A card may round between two texture stages.
+    check(share_off(card, fl::render_software(scene, 256, 256), 1) == 0, "at most one level off");
+    const auto at = [&card](size_t x, size_t y) { return card.pixels[y * 256 + x] & 0xFFFFFFu; };
+    check(at(190, 40) == 0x403010u, "without light the colour of the glow alone");
+    check(at(32, 40) == (checker.pixels[16 * 32 + 16] & 0xFFFFFFu), "and the texture that glows alone");
+}
+
 // Direct3D 9 draws nearly the same picture as the software renderer. Without a device there is nothing to compare.
 RE_TEST_DATA(data_d3d9_matches_software) {
     const fl::ShipArch arch = fl::find_ship(fl::open_install(game_dir), "li_fighter");

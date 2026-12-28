@@ -136,8 +136,13 @@ void D3d9Renderer::set_state(const Scene& scene, int width, int height) {
     device_->SetRenderState(D3DRS_DITHERENABLE, FALSE);
     device_->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
     device_->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-    device_->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
-    device_->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    for (DWORD stage = 0; stage < 3; ++stage) {
+        device_->SetSamplerState(stage, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+        device_->SetSamplerState(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+        device_->SetSamplerState(stage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+        device_->SetSamplerState(stage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+        device_->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, 0);  // a vertex has one pair for all textures
+    }
     device_->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
     device_->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESS);
 
@@ -149,8 +154,6 @@ void D3d9Renderer::set_state(const Scene& scene, int width, int height) {
     device_->SetLight(0, &light);
     device_->LightEnable(0, TRUE);
 
-    device_->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-    device_->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
     device_->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     device_->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     device_->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
@@ -176,10 +179,27 @@ void D3d9Renderer::set_fog(const Draw& item, const Fog& fog) {
     device_->SetRenderState(D3DRS_FOGEND, bits);
 }
 
+// The texture that glows is added in the first free stage: a stage behind one that is off does nothing.
+void D3d9Renderer::add_glow(DWORD stage, const Image* image) {
+    IDirect3DTexture9* handle = texture(image);
+    if (!handle) {
+        if (stage == 2) device_->SetTextureStageState(stage, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        return;
+    }
+    device_->SetTexture(stage, handle);
+    device_->SetTextureStageState(stage, D3DTSS_COLOROP, D3DTOP_ADD);
+    device_->SetTextureStageState(stage, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    device_->SetTextureStageState(stage, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    device_->SetTextureStageState(stage, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    device_->SetTextureStageState(stage, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
+    if (stage == 1) device_->SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+}
+
 // ponytail: the vertices go to the card with every draw. Vertex buffers once whole systems are on screen (wave 3).
 void D3d9Renderer::draw_one(const Draw& item) {
     D3DMATERIAL9 material{};
     material.Diffuse = material.Ambient = to_color(item.color);
+    material.Emissive = to_color(item.glow);
     device_->SetMaterial(&material);
     device_->SetTexture(0, texture(item.texture));
     // Without a texture the colour alone.
@@ -199,6 +219,7 @@ void D3d9Renderer::draw_one(const Draw& item) {
     device_->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
     device_->SetTextureStageState(1, D3DTSS_ALPHAOP, coloured ? D3DTOP_SELECTARG1 : D3DTOP_DISABLE);
     device_->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
+    add_glow(coloured ? 2 : 1, item.backdrop ? nullptr : item.glow_texture);
     device_->SetRenderState(D3DRS_ZWRITEENABLE, item.backdrop ? FALSE : TRUE);
     device_->SetRenderState(D3DRS_ALPHABLENDENABLE,
                             faded || (item.backdrop && item.blend != Blend::None) ? TRUE : FALSE);

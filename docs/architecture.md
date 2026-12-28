@@ -48,7 +48,8 @@ The software renderer does what the card does, so that the pictures are as close
 - one rounding to 8 bit at the end of a pixel; a backdrop is rounded before it is blended
 - bilinear weights in steps of 1/256
 - ambient light in 8 bit, as `D3DRS_AMBIENT` takes it
-- texture times colour, then fog; vertex colours are cut together with the triangle at the near plane
+- the material's own light (`Draw::glow`) is added to the light of a corner, which ends at white there; a texture that glows (`Draw::glow_texture`) is added after the first texture
+- texture times colour, what glows, then fog; vertex colours are cut together with the triangle at the near plane
 - on the Direct3D side: the material colour of an unlit draw comes in through a second texture stage, because the card ignores the material without light
 
 `tests/test_display.cpp` asks for exact equality (no pixel off) for flat triangles and textures shown one texel to one pixel. Scenes from the game data may differ: by one level in up to 15 % of the pixels (measured: 0.7 to 10.7 %, most in flight where sky layers are blended over each other), by more than one level in up to 0.3 % (measured up to 0.24 %), by more than 12 levels in up to 0.01 % (measured up to 0.006 %, along the thin edges of small far geometry).

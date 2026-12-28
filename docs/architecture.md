@@ -75,6 +75,7 @@ Exact equality in those scenes is not reachable with the fixed function pipeline
 | `game/sector` | one system as a place: things with docks and collision hulls, fields, kinds of rock |
 | `game/field` | the rocks around a place: a field's cube repeated on a grid, the same every time |
 | `game/space` | the player's ship in a sector: orders (goto, dock), trade lanes, jumps, collisions, events |
+| `game/way_round` | a way past the collision hulls of a sector, for an order to dock that has the ship standing against something |
 | `game/lane` | riding a trade lane, ring by ring; the same for the player and for other ships |
 | `game/permits` | what a mission forbids: docking, lanes, maneuvers |
 | `game/pilot` | the autopilot: a route across systems, given as the orders a player would give |

@@ -15,8 +15,6 @@
 
 namespace fl {
 
-constexpr float kShipRadius = 12;  // ponytail: the ship collides as a ball, its own hull when fights need it
-
 class Archive;
 
 enum class Order { None, Goto, Dock, Lane };
@@ -104,11 +102,13 @@ private:
     bool launching() const { return time() < launch_.ends; }
     void slide_out();
     bool belongs_to(int thing, int dock) const;
+    int door_of(int thing) const;
     Controls steer();
     Vec3 around_obstacles(Vec3 goal) const;
     Vec3 dock_goal(const Thing& to);
     Contact collisions();
     void go_around(const Contact& contact);
+    bool plan_way();
     void forget_obstacle();
     void arrive();
     void jump(const SystemObject& gate);
@@ -126,12 +126,15 @@ private:
     int leaving_ = -1;    // no collision with it until the ship is clear
     bool final_ = false;  // last straight leg into a dock
     bool detouring_ = false;
-    Vec3 detour_;          // while detouring: flown to before the order goes on
-    int stopped_by_ = -1;  // the thing that made it detour: gone round from then on
-    Vec3 stood_at_;        // where it last moved on from
-    int stood_ = 0;        // ticks against something since then, with the order on
-    bool wide_ = false;    // the dock is approached from far out on its axis
-    int tries_ = 0;        // detours of this order
+    Vec3 detour_;            // while detouring: flown to before the order goes on
+    std::vector<Vec3> way_;  // round everything to the start of the last leg, the next point last
+    int stopped_by_ = -1;    // the thing that made it detour: gone round from then on
+    Vec3 stood_at_;          // where it last moved on from
+    int stood_ = 0;          // ticks against something since then, with the order on
+    Vec3 rubbed_at_;         // the same for a ship that slides to and fro, over a longer stretch and time
+    int rubbed_ = 0;
+    bool wide_ = false;  // the dock is approached from far out on its axis
+    int tries_ = 0;      // detours of this order
     LaneRide ride_;
     Permits permits_;
     BrokenRings broken_;

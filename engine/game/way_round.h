@@ -1,0 +1,15 @@
+// A way past everything solid between two places of a sector, for an order that has the ship standing against
+// something.
+#pragma once
+#include <functional>
+#include <vector>
+
+#include "game/sector.h"
+
+namespace fl {
+
+// The points to fly to one after another, the last one is `to`; empty if none was found or `to` lies in a wall. What
+// `open` says yes to (by index) is not in the way. Rocks of asteroid fields are not looked at.
+std::vector<Vec3> way_round(const Sector& sector, Vec3 from, Vec3 to, const std::function<bool(int)>& open);
+
+}  // namespace fl

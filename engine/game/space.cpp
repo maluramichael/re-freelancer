@@ -5,6 +5,7 @@
 
 #include "core/text.h"
 #include "game/state_io.h"
+#include "game/way_round.h"
 
 namespace fl {
 namespace {
@@ -25,6 +26,9 @@ constexpr float kCruiseUntil = 700;
 // An order that has a ship standing against something for this long goes round it.
 constexpr float kBudged = 20;    // a ship that has moved less than this is standing
 constexpr int kPatience = 1200;  // ticks against it, 20 s: shorter stands end by themselves
+constexpr float kRubbed = 100;   // to and fro within this far is no way on either
+constexpr int kRubs = 3600;      // ticks against something meanwhile, 60 s
+constexpr float kTurnsAt = 25;   // so close to a point of a way round, else the ship cuts the corner into the wall
 constexpr float kAround = 300;   // how far off and aside
 constexpr int kTries = 6;        // after that the order ends, the player has the ship back
 constexpr int kWideAfter = 2;    // side steps that did not help: then the dock is approached from far out
@@ -150,10 +154,20 @@ void Space::select_next(int step) {
     select(near[static_cast<size_t>(((at + step) % count + count) % count)].second);
 }
 
+// The rock a station stands on (Ku07_02_Asteroid) leads into the same base but has no docking point of its own.
+int Space::door_of(int thing) const {
+    const Thing& part = sector_.things[static_cast<size_t>(thing)];
+    const int station = part.mount_radius > 0 || part.object.parent.empty() ? -1 : sector_.find(part.object.parent);
+    if (station < 0) return thing;
+    const Thing& whole = sector_.things[static_cast<size_t>(station)];
+    return whole.dockable && same_name(whole.object.dock_with, part.object.dock_with) ? station : thing;
+}
+
 void Space::order(Order order) {
     if (order_ == Order::Lane || permits_.maneuvers_locked || docking()) return;  // a lane is left at its end
     if (target_ < 0) order = Order::None;
     if (order == Order::Dock) {
+        target_ = door_of(target_);
         const Thing& thing = sector_.things[static_cast<size_t>(target_)];
         const bool dock = !thing.object.dock_with.empty() || !thing.object.goto_system.empty();
         const bool allowed = permits_.dock_maneuver && (!dock || permits_.may_dock(thing.object.nickname));
@@ -267,8 +281,28 @@ Vec3 Space::around_obstacles(Vec3 goal) const {
 
 void Space::forget_obstacle() {
     detouring_ = wide_ = false;
+    way_.clear();
     stopped_by_ = -1;
-    stood_ = tries_ = 0;
+    stood_ = rubbed_ = tries_ = 0;
+}
+
+// Finds a way through everything solid to the start of the last leg. false if there is none.
+bool Space::plan_way() {
+    const Thing& to = sector_.things[static_cast<size_t>(target_)];
+    const auto ring = [&](int thing) {
+        return same_name(sector_.things[static_cast<size_t>(thing)].type, "TRADELANE_RING");
+    };
+    way_ = way_round(sector_, ship_.position, to.mount + to.outward * kApproach, ring);
+    // An airlock joins two places that are closed to each other, the ship may be in the one behind it.
+    if (way_.empty() && same_name(to.type, "AIRLOCK_GATE"))
+        way_ = way_round(sector_, ship_.position, to.mount - to.outward * kApproach, ring);
+    if (way_.empty()) return false;
+    std::reverse(way_.begin(), way_.end());
+    detour_ = way_.back();
+    way_.pop_back();
+    detouring_ = true;
+    final_ = wide_ = false;
+    return true;
 }
 
 // The original pushes its ships sideways past whatever is in the way (CNudgeEngine). Ours flies off what has stopped it
@@ -279,6 +313,11 @@ void Space::go_around(const Contact& contact) {
         return;
     }
     if (contact.thing != target_) stopped_by_ = contact.thing;
+    way_.clear();
+    if (order_ == Order::Dock && contact.thing >= 0 && plan_way()) {
+        ++tries_;
+        return;
+    }
     const Vec3 off = contact.off;
     const Vec3 to = sector_.things[static_cast<size_t>(target_)].object.position - ship_.position;
     Vec3 aside = to - off * dot(to, off);
@@ -314,7 +353,13 @@ Vec3 Space::dock_goal(const Thing& to) {
 Controls Space::steer() {
     const Thing& to = sector_.things[static_cast<size_t>(target_)];
     Vec3 goal = to.object.position;
-    if (detouring_ && length(detour_ - ship_.position) < 80) detouring_ = false;
+    if (detouring_ && length(detour_ - ship_.position) < (way_.empty() ? 80 : kTurnsAt)) {
+        detouring_ = !way_.empty();
+        if (detouring_) {
+            detour_ = way_.back();
+            way_.pop_back();
+        }
+    }
     if (detouring_) {
         goal = detour_;
     } else if (wide_) {
@@ -477,11 +522,18 @@ void Space::step(const Controls& player) {
     const Contact contact = collisions();
     if (order_ == Order::None) return;
     // Turning on the spot does not touch: only moving on starts the patience anew, sliding along a thing included.
-    if (length(ship_.position - stood_at_) >= kBudged) {
-        stood_at_ = ship_.position;
-        stood_ = 0;
-    } else if (contact.touched && ++stood_ >= kPatience) {
-        stood_ = 0;
+    const auto stands = [&](Vec3& at, int& ticks, float budged, int patience) {
+        if (length(ship_.position - at) >= budged) {
+            at = ship_.position;
+            ticks = 0;
+        } else if (contact.touched) {
+            ++ticks;
+        }
+        return ticks >= patience;
+    };
+    const bool stood = stands(stood_at_, stood_, kBudged, kPatience);
+    if (stands(rubbed_at_, rubbed_, kRubbed, kRubs) || stood) {
+        stood_ = rubbed_ = 0;
         go_around(contact);
         if (order_ == Order::None) return;
     }

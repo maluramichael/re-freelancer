@@ -15,6 +15,7 @@
 
 namespace fl {
 
+constexpr float kShipRadius = 12;  // ponytail: the ship collides as a ball, its own hull when fights need it
 constexpr const char* kWaypoint = "WAYPOINT";  // nickname and type of the place a job leads to
 
 struct Thing {

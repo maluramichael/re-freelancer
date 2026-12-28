@@ -314,7 +314,8 @@ void Space::go_around(const Contact& contact) {
     }
     if (contact.thing != target_) stopped_by_ = contact.thing;
     way_.clear();
-    if (order_ == Order::Dock && contact.thing >= 0 && plan_way()) {
+    // Only after a side step that did not help: it is enough at most docks, and flights with it stay as they are.
+    if (order_ == Order::Dock && contact.thing >= 0 && tries_ > 0 && plan_way()) {
         ++tries_;
         return;
     }

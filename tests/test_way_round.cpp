@@ -1,9 +1,12 @@
 // The order to dock where the straight way ends at a wall, and the way out of berths behind parts of their station.
+#include <optional>
 #include <string>
 
 #include "data/flight_stats.h"
 #include "data/install.h"
+#include "game/combat_pilot.h"
 #include "game/flight.h"
+#include "game/formation_way.h"
 #include "game/space.h"
 #include "game/way_round.h"
 #include "re/test.h"
@@ -117,4 +120,27 @@ RE_TEST(way_round_a_planet) {
     check(clear, "past the planet, not through it");
     check(fl::way_round(sector, from, {500, 0, 0}, closed).empty(), "no way into the planet");
     check(fl::way_round(sector, from, to, [](int) { return true; }).size() == 1, "straight on past what is open");
+}
+
+// Above California Minor, where M03 has the player join Walker: ships are launched from the far gate of the ring, the
+// straight way to the wing leads through it.
+RE_TEST_DATA(data_a_ship_joins_a_wing_behind_a_docking_ring) {
+    Approach ship(game_dir, "Li02", "Li02_02_dock_ring");
+    if (ship.dock < 0) return;
+    fl::Space& space = ship.space;
+    space.launch(ship.dock);
+    while (space.launching_or_docking()) space.step({});
+    const fl::Vec3 offset{60, 30, 150};
+    fl::ShipState leader;
+    leader.position = {5924, 0, 48057};
+    leader.rotation = fl::heading({-1, 0, -0.06f});
+    const fl::Vec3 place = leader.position + fl::transform_direction(leader.rotation, offset);
+    fl::FormationWay way;
+    for (int i = 0; i < 120 * 60; ++i) {
+        const std::optional<fl::Vec3> point = way.next(space.sector(), space.ship().position, place);
+        space.step(point ? fl::fly_towards(space.ship(), space.stats(), *point, 0)
+                         : fl::keep_station(space.ship(), space.stats(), leader, offset));
+    }
+    const float off = fl::length(place - space.ship().position);
+    check(off < 100, "it reaches its place, " + std::to_string(off) + " m off");
 }

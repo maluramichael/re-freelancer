@@ -16,6 +16,7 @@
 #include "game/comm.h"
 #include "game/fleet.h"
 #include "game/flight_view.h"
+#include "game/formation_way.h"
 #include "game/mission.h"
 #include "game/scene_sound.h"
 #include "game/scene_view.h"
@@ -272,6 +273,7 @@ private:
     std::string objective_, objective_text_;
     std::string picked_, formation_;
     std::vector<std::string> brought_;  // the ships that came through a gate with the player, for the arrival event
+    FormationWay formation_way_;        // not saved: it is found anew
     bool leader_rode_ = false;
     MissionObjective path_;                    // set by NNPath
     std::map<std::string, float> reputation_;  // by faction, as the mission sets it for the player

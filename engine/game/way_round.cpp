@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 #include <queue>
 #include <unordered_map>
 
@@ -170,6 +171,10 @@ std::vector<Vec3> way_round(const Sector& sector, Vec3 from, Vec3 to, const std:
         if (!way.empty()) return straighten(walls, from, way, grid.ball);
     }
     return {};
+}
+
+bool way_is_free(const Sector& sector, Vec3 from, Vec3 to, const std::function<bool(int)>& open) {
+    return Walls(sector, from, to, open).leaves(to, std::end(kGrids)[-1].ball);
 }
 
 }  // namespace fl

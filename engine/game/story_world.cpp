@@ -121,6 +121,7 @@ void Story::give_orders(const std::string& ship, const MissionOrderList& orders)
             if (order.kind == MissionOrderKind::Follow && fleet_.fighter(order.target)) {
                 voyage_.space().hold();
                 formation_ = order.target;
+                formation_way_.forget();
                 leader_rode_ = false;
             }
     }

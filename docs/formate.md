@@ -344,7 +344,7 @@ Code: `engine/game/story*.cpp` (Ablauf, Welt, Basis, Anzeige) und `engine/game/f
 - Befehle ohne Dauer (`MakeNewFormation`, `BreakFormation`, `Follow`, `StayInRange`, `SetPriority`) wirken sofort bei `GiveObjList`, auch wenn gleich eine neue Liste kommt. Eine neue Liste hebt `StayInRange` auf.
 - `Dock` auf einen Ring: der zweite Name gibt nur die Richtung an.
 - Wer einem Schiff folgt, steigt im selben Augenblick wie dieses in die Handelsroute, egal wie weit er weg ist.
-- Formationen nach `DATA/MISSIONS/formations.ini`; der Spieler fliegt an einem festen Platz neben dem Führer.
+- Formationen nach `DATA/MISSIONS/formations.ini`; der Spieler fliegt an einem festen Platz neben dem Führer. Further than 200 m from that place the ship looks once a second whether the straight way (3000 m ahead) is free of collision hulls; if not, it flies a way round them (`game/formation_way`, FRL-6721), rocks of a field not included. The original flies an order to go to the leader first, see [original.md](original.md); that ours does so for a moving leader too is our own rule.
 - Die Ausrichtung eines Schiffs steht als Quaternion in der Reihenfolge w, x, y, z.
 - Raumskripte (`AddRTC`) gelten ohne Zuschauer sofort als gespielt. Die Kamerafahrten im All (`CallThorn`, `StaticCam`, `RevertCam`) laufen immer mit, auch ohne Zuschauer.
 

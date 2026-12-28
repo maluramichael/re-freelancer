@@ -172,6 +172,7 @@ void Story::form_up() {
     if (!permits.formation_maneuver || permits.maneuvers_locked || !fleet_.fighter(picked_)) return;
     voyage_.space().order(Order::None);
     formation_ = picked_;
+    formation_way_.forget();
     leader_rode_ = false;
     post(MissionEvent::Type::Maneuver, "formation", formation_);
 }
@@ -191,7 +192,11 @@ void Story::take_over(Helm& helm) {
     const bool rides = fleet_.riding(formation_, ride);
     if (rides && !leader_rode_) space.join(ride);
     leader_rode_ = rides;
-    if (space.current_order() == Order::None)
+    if (space.current_order() != Order::None) return;
+    const Vec3 place = leader->ship.position + transform_direction(leader->ship.rotation, kWingPlace);
+    if (const std::optional<Vec3> point = formation_way_.next(space.sector(), space.ship().position, place))
+        helm.controls = fly_towards(space.ship(), space.stats(), *point, 0);
+    else
         helm.controls = keep_station(space.ship(), space.stats(), leader->ship, kWingPlace);
 }
 
@@ -411,6 +416,7 @@ void Story::io(Archive& a, std::uint32_t version) {
         film_sound_.reset();
         film_.reset();
         end_camera();
+        formation_way_.forget();
     }
     a(solars_, docks_, loot_, cargo_, wrecks_, scenes_, popups_, offering_, objective_, objective_text_, picked_,
       formation_, brought_, leader_rode_, path_, reputation_, saved_, docked_, room_, started_);

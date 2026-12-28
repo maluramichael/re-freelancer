@@ -308,14 +308,21 @@ void check_ambient(const std::string& game_dir, const std::string& name, Brings 
 
 }  // namespace
 
-FL_LONG_FLIGHT(data_story_scenes_on_bases) {
+// The room scripts go to the cases below by their number, so that the runner spreads them over its processes: one case
+// with all of them took longer than the rest of the suite together.
+namespace {
+
+constexpr size_t kRoomParts = 8;
+
+void play_room_part(const std::string& game_dir, size_t part) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
     std::string wrong;
     const auto rooms = named(install, "AddRTC");
     check(rooms.size() > 60, "room scripts of the missions: " + std::to_string(rooms.size()));
-    for (const auto& [mission, file] : rooms) {
+    for (size_t i = part; i < rooms.size(); i += kRoomParts) {
+        const auto& [mission, file] = rooms[i];
         RoomFile scene = read_room_file(install, file);
         scene.mission = mission;
         for (const bool skip : {false, true}) {
@@ -325,6 +332,48 @@ FL_LONG_FLIGHT(data_story_scenes_on_bases) {
         }
     }
     check(wrong.empty(), "not played as the room script says:" + wrong);
+}
+
+}  // namespace
+
+FL_LONG_FLIGHT(data_story_scenes_on_bases_part0) {
+    play_room_part(game_dir, 0);
+}
+FL_LONG_FLIGHT(data_story_scenes_on_bases_part1) {
+    play_room_part(game_dir, 1);
+}
+FL_LONG_FLIGHT(data_story_scenes_on_bases_part2) {
+    play_room_part(game_dir, 2);
+}
+FL_LONG_FLIGHT(data_story_scenes_on_bases_part3) {
+    play_room_part(game_dir, 3);
+}
+FL_LONG_FLIGHT(data_story_scenes_on_bases_part4) {
+    play_room_part(game_dir, 4);
+}
+FL_LONG_FLIGHT(data_story_scenes_on_bases_part5) {
+    play_room_part(game_dir, 5);
+}
+FL_LONG_FLIGHT(data_story_scenes_on_bases_part6) {
+    play_room_part(game_dir, 6);
+}
+FL_LONG_FLIGHT(data_story_scenes_on_bases_part7) {
+    play_room_part(game_dir, 7);
+}
+
+// A script is in no part when a part is missing above or kRoomParts is not the number of them.
+RE_TEST(data_story_scenes_on_bases_cover) {
+    const std::string prefix = "data_story_scenes_on_bases_part";
+    size_t registered = 0;
+    for (const re::test::Entry& entry : re::test::registry())
+        if (std::string(entry.name).rfind(prefix, 0) == 0) ++registered;
+#ifdef FREELANCER_CHECK_BUILD
+    constexpr bool kCheckBuild = true;  // FL_LONG_FLIGHT registers nothing there
+#else
+    constexpr bool kCheckBuild = false;
+#endif
+    check(kCheckBuild || registered == kRoomParts,
+          std::to_string(registered) + " room parts registered for " + std::to_string(kRoomParts));
 }
 
 // Where the mission hangs a camera script is its business; here each one hangs on a place.

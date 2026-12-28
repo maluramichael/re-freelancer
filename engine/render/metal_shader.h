@@ -22,6 +22,7 @@ struct DrawParams {
     float4 world[3];  // rows
     float4 light;     // towards the light; w: share of the directional light
     float4 color;     // 0..255
+    float4 glow;      // 0..255, the material's own light; w: 1 with a texture that glows
     float4 fog_color; // 0..255
     float4 size;      // of the target; z: ambient light; w: share of the fog on the backdrop
     float4 fog;       // from, to; z: opacity, 0..255
@@ -30,8 +31,7 @@ struct DrawParams {
 struct Varying {
     float4 position [[position]];
     float2 uv;
-    float light;
-    float4 color;
+    float4 color;  // of the vertex, or the light times the colour of the draw
 };
 
 static float4 unpacked(uint argb) {
@@ -56,14 +56,14 @@ vertex Varying scene_vertex(uint id [[vertex_id]], const device VertexIn* in [[b
     out.position = clip;
     out.uv = v.uv;
     out.color = unpacked(v.color) / 255.0f;
-    out.light = 1;
     if (!p.flags.y) {
         float3 normal;
         for (int i = 0; i < 3; ++i) normal[i] = p.world[i].x * n.x + p.world[i].y * n.y + p.world[i].z * n.z;
         const float len = sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
         if (len > 0) normal *= 1.0f / len;
         const float facing = normal.x * p.light.x + normal.y * p.light.y + normal.z * p.light.z;
-        out.light = min(1.0f, p.size.z + p.light.w * max(0.0f, facing));
+        const float lit = min(1.0f, p.size.z + p.light.w * max(0.0f, facing));
+        out.color.rgb = min(1.0f, p.color.rgb / 255.0f * lit + p.glow.rgb / 255.0f);
     }
     return out;
 }
@@ -90,30 +90,32 @@ static float4 sample_at(texture2d<float> t, float2 uv) {
     return upper * (1 - f.y) + lower * f.y;
 }
 
-// Texture times colour, then fog. `away`: the colour of the fog, `share`: how much of it.
-static float3 shaded(Varying in, float3 colour, float3 away, float share, constant DrawParams& p) {
-    float3 lit = min(colour * p.color.rgb / 255.0f * in.light, 255.0f);
-    if (p.flags.y) lit *= clamp(in.color.rgb, 0.0f, 1.0f);
+// Texture times colour, what glows, then fog. `away`: the colour of the fog, `share`: how much of it.
+static float3 shaded(Varying in, float3 colour, float3 glow, float3 away, float share, constant DrawParams& p) {
+    if (p.flags.y) colour = colour * p.color.rgb / 255.0f;  // the light of a corner holds it already
+    const float3 lit = min(colour * clamp(in.color.rgb, 0.0f, 1.0f) + glow, 255.0f);
     return lit + (away - lit) * clamp(share, 0.0f, 1.0f);
 }
 
 // 0..255, whole numbers. A function of its own: one fragment function must not call another.
-static float3 solid_color(Varying in, constant DrawParams& p, texture2d<float> tex) {
+static float3 solid_color(Varying in, constant DrawParams& p, texture2d<float> tex, texture2d<float> glowing) {
     const float4 colour = p.flags.x ? sample_at(tex, in.uv) : float4(255);
     // position.w holds 1/w: the distance along the view
     const float share = p.flags.z ? (1.0f / in.position.w - p.fog.x) / (p.fog.y - p.fog.x) : 0.0f;
-    return floor(shaded(in, colour.rgb, p.fog_color.rgb, share, p) + 0.5f);
+    const float3 glow = p.glow.w > 0 ? sample_at(glowing, in.uv).rgb : float3(0);
+    return floor(shaded(in, colour.rgb, glow, p.fog_color.rgb, share, p) + 0.5f);
 }
 
 fragment float4 solid_fragment(Varying in [[stage_in]], constant DrawParams& p [[buffer(1)]],
-                               texture2d<float> tex [[texture(0)]]) {
-    return float4(solid_color(in, p, tex) / 255.0f, 1.0f);
+                               texture2d<float> tex [[texture(0)]], texture2d<float> glowing [[texture(1)]]) {
+    return float4(solid_color(in, p, tex, glowing) / 255.0f, 1.0f);
 }
 
 // A solid draw that is mixed over what is there.
 fragment float4 faded_fragment(Varying in [[stage_in]], float4 target [[color(0)]],
-                               constant DrawParams& p [[buffer(1)]], texture2d<float> tex [[texture(0)]]) {
-    const uint3 top = uint3(solid_color(in, p, tex));
+                               constant DrawParams& p [[buffer(1)]], texture2d<float> tex [[texture(0)]],
+                               texture2d<float> glowing [[texture(1)]]) {
+    const uint3 top = uint3(solid_color(in, p, tex, glowing));
     const uint3 below = uint3(target.rgb * 255.0f + 0.5f);
     const uint alpha = uint(p.fog.z);
     return float4(float3((top * alpha + below * (255 - alpha) + 127) / 255) / 255.0f, 1.0f);
@@ -123,7 +125,8 @@ fragment float4 backdrop_fragment(Varying in [[stage_in]], float4 target [[color
                                   constant DrawParams& p [[buffer(1)]], texture2d<float> tex [[texture(0)]]) {
     const float4 colour = p.flags.x ? sample_at(tex, in.uv) : float4(255);
     const bool adds = p.flags.w == 2;
-    const uint3 top = uint3(shaded(in, colour.rgb, adds ? float3(0) : p.fog_color.rgb, p.size.w, p) + 0.5f);
+    const float3 away = adds ? float3(0) : p.fog_color.rgb;
+    const uint3 top = uint3(shaded(in, colour.rgb, float3(0), away, p.size.w, p) + 0.5f);
     const uint alpha = uint(colour.a * clamp(in.color.a, 0.0f, 1.0f) + 0.5f);
     const uint3 below = uint3(target.rgb * 255.0f + 0.5f);
     uint3 out = top;

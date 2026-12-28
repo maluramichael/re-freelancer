@@ -15,8 +15,7 @@ struct Corner {
     float z = 0;         // depth 0..1
     float inverse_w = 0;
     float u = 0, v = 0;                             // both divided by w
-    float light = 0;                                // divided by w
-    float red = 1, green = 1, blue = 1, alpha = 1;  // of the vertex, divided by w
+    float red = 1, green = 1, blue = 1, alpha = 1;  // of the vertex or of its light, divided by w
 };
 
 struct Target {
@@ -86,7 +85,7 @@ struct Spot {
     }
 };
 
-// In the order of Direct3D 9: texture times colour, then fog, then over what is there.
+// In the order of Direct3D 9: texture times colour, the texture that glows, then fog, then over what is there.
 void paint(Target& target, const Draw& draw, const Spot& spot, size_t index) {
     const float z = spot.mix(&Corner::z);
     if (z >= target.depth[index] || z < 0) return;
@@ -95,7 +94,10 @@ void paint(Target& target, const Draw& draw, const Spot& spot, size_t index) {
     const auto part = [&](float Corner::* field) { return std::clamp(value(field), 0.0f, 1.0f); };
     Colour colour =
         draw.texture ? sample(*draw.texture, value(&Corner::u), value(&Corner::v)) : Colour{255, 255, 255, 255};
-    const float light = value(&Corner::light);
+    const bool unlit = draw.backdrop || draw.prelit;
+    const Colour glow = draw.glow_texture && !draw.backdrop
+                            ? sample(*draw.glow_texture, value(&Corner::u), value(&Corner::v))
+                            : Colour{};
     const Fog& fog = target.fog;
     float share = 0;  // of the fog colour
     // distance is that along the view, as Direct3D's vertex fog has it
@@ -104,8 +106,8 @@ void paint(Target& target, const Draw& draw, const Spot& spot, size_t index) {
     share = std::clamp(share, 0.0f, 1.0f);
     constexpr float Corner::* kChannels[3] = {&Corner::blue, &Corner::green, &Corner::red};
     for (int i = 0; i < 3; ++i) {
-        float lit = std::min(colour[i] * channel(draw.color, i) / 255.0f * light, 255.0f);
-        if (draw.backdrop || draw.prelit) lit *= part(kChannels[i]);
+        if (unlit) colour[i] = colour[i] * channel(draw.color, i) / 255.0f;  // the light of a corner holds it already
+        const float lit = std::min(colour[i] * part(kChannels[i]) + glow[i], 255.0f);
         const float away = draw.backdrop && draw.blend == Blend::Add ? 0.0f : channel(fog.color, i);
         colour[i] = lit + (away - lit) * share;
     }
@@ -160,8 +162,8 @@ void fill(Target& target, const Draw& draw, const Corner (&c)[3], double area) {
 // A vertex in clip space, where a triangle can still be cut at the near plane.
 struct ClipVertex {
     float x = 0, y = 0, z = 0, w = 1;
-    float u = 0, v = 0, light = 0;
-    std::uint32_t color = 0xFFFFFFFFu;
+    float u = 0, v = 0;
+    Colour color{};  // 0..1: of the vertex, or the light times the colour of the draw
 };
 
 struct Projector {
@@ -174,12 +176,16 @@ struct Projector {
         const float(&m)[4][4] = to_clip.m;
         const Vec3 moved = transform_point(to_clip, p);
         const float w = m[3][0] * p.x + m[3][1] * p.y + m[3][2] * p.z + m[3][3];
+        ClipVertex out{moved.x, moved.y, moved.z, w, vertex.u, vertex.v, {}};
+        for (int i = 0; i < 4; ++i) out.color[i] = channel(vertex.color, i) / 255.0f;
+        if (draw.backdrop || draw.prelit) return out;
         const Vec3 normal = normalize(transform_direction(draw.world, vertex.normal));
         // Direct3D 9 takes the ambient light as a colour, so in 8 bit
         const float ambient = std::round(scene.ambient * 255.0f) / 255.0f;
         const float lit = std::min(1.0f, ambient + (1 - scene.ambient) * std::max(0.0f, dot(normal, scene.to_light)));
-        return {moved.x,     moved.y, moved.z, w, vertex.u, vertex.v, draw.backdrop || draw.prelit ? 1.0f : lit,
-                vertex.color};
+        for (int i = 0; i < 3; ++i)
+            out.color[i] = std::min(1.0f, channel(draw.color, i) / 255.0f * lit + channel(draw.glow, i) / 255.0f);
+        return out;
     }
 
     Corner corner(const ClipVertex& v) const {
@@ -193,14 +199,10 @@ struct Projector {
         out.z = v.z * out.inverse_w;
         out.u = v.u * out.inverse_w;
         out.v = v.v * out.inverse_w;
-        out.light = v.light * out.inverse_w;
-        const auto channel = [&](int shift) {
-            return static_cast<float>((v.color >> shift) & 255u) / 255.0f * out.inverse_w;
-        };
-        out.alpha = channel(24);
-        out.red = channel(16);
-        out.green = channel(8);
-        out.blue = channel(0);
+        out.blue = v.color[0] * out.inverse_w;
+        out.green = v.color[1] * out.inverse_w;
+        out.red = v.color[2] * out.inverse_w;
+        out.alpha = v.color[3] * out.inverse_w;
         return out;
     }
 };
@@ -208,9 +210,8 @@ struct Projector {
 ClipVertex between(const ClipVertex& a, const ClipVertex& b, float share) {
     const auto mix = [share](float from, float to) { return from + (to - from) * share; };
     Colour color{};
-    for (int i = 0; i < 4; ++i) color[i] = mix(channel(a.color, i), channel(b.color, i));
-    return {mix(a.x, b.x), mix(a.y, b.y), mix(a.z, b.z),         mix(a.w, b.w),
-            mix(a.u, b.u), mix(a.v, b.v), mix(a.light, b.light), packed(color)};
+    for (int i = 0; i < 4; ++i) color[i] = mix(a.color[i], b.color[i]);
+    return {mix(a.x, b.x), mix(a.y, b.y), mix(a.z, b.z), mix(a.w, b.w), mix(a.u, b.u), mix(a.v, b.v), color};
 }
 
 // The part of a triangle in front of the near plane (z >= 0): nothing, three or four corners.

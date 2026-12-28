@@ -63,6 +63,28 @@ RE_TEST(render_light_depth_and_culling) {
 }
 
 // A 4x4 DXT1 block with one colour, and a 2x1 TGA stored bottom-up with a palette.
+// "Ec" counts before the texture and "Et" after it, both without light.
+RE_TEST(render_materials_that_glow) {
+    const Triangle triangle(-3);
+    const fl::Image grey{1, 1, {0xFF808080u}}, lamps{1, 1, {0xFF102030u}};
+    fl::Scene scene;
+    scene.projection = fl::perspective(1.0f, 1.0f, 0.1f, 100.0f);
+    scene.to_light = {0, 0, -1};
+    scene.ambient = 0;
+    scene.draws = {triangle.draw(0xFFFFFFFFu)};
+    fl::Draw& draw = scene.draws[0];
+    draw.glow = 0x00406080u;
+    check(middle(fl::render_software(scene, 64, 64)) == 0xFF406080u, "no light: its own colour");
+    draw.texture = &grey;
+    check(middle(fl::render_software(scene, 64, 64)) == 0xFF203040u, "times the texture");
+    draw.glow_texture = &lamps;
+    check(middle(fl::render_software(scene, 64, 64)) == 0xFF305070u, "and the texture that glows on top");
+    scene.to_light = {0, 0, 1};
+    check(middle(fl::render_software(scene, 64, 64)) == 0xFF90A0B0u, "light and glow end at white before the texture");
+    draw.backdrop = true;
+    check(middle(fl::render_software(scene, 64, 64)) == 0xFF808080u, "the sky takes neither");
+}
+
 RE_TEST(texture_decodes_dds_and_tga) {
     fl::Bytes dds(128 + 8, 0);
     const char magic[] = "DDS ";

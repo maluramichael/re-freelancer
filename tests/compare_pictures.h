@@ -59,4 +59,22 @@ struct Panel {
     }
 };
 
+// What a material gives itself, without light: its colour alone, before the texture, and a texture over both.
+inline fl::Scene glowing_scene(const Panel& panel, const Panel& windows, const fl::Image& texture) {
+    fl::Scene scene;
+    scene.ambient = 0;
+    scene.to_light = {0, 0, -1};  // the panels face away from it
+    for (const Panel* one : {&panel, &windows}) {
+        scene.draws.push_back(one->draw(0xFFFFFFFFu));
+        scene.draws.back().prelit = false;
+    }
+    scene.draws[0].glow = 0x00403010u;
+    scene.draws[1].glow_texture = &texture;
+    scene.draws.push_back(windows.draw(0xFF406080u));  // of a room: its light is in the corners
+    for (fl::Draw* one : {&scene.draws[1], &scene.draws[2]}) one->texture = &texture;
+    scene.draws[2].glow_texture = &texture;
+    scene.draws[2].world.m[1][3] = -1;  // lower half
+    return scene;
+}
+
 }  // namespace fl::test

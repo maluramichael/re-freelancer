@@ -13,6 +13,7 @@ How the original does something is looked up in a private Ghidra repository, `re
 | What | Where | Status |
 |---|---|---|
 | Name CRC of meshes and materials: lower-case, sign-extending table (`name_crc` in the engine) | `dacom.dll` `0x065b60f0` `NameCrc32`, export `DACOM_CRC::GetCRC32` | read from the code |
+| Light a material gives itself: the class of the `DcDt` types (also with `Ec`, `OcOt`, `Two`) puts `Ec` into the emissive colour of the Direct3D material, so it counts before the texture. The class of `DcDtEt` knows no `Ec`: its second texture `Et` is added (`D3DTOP_ADD`) after light and first texture. `[MaterialMap]` in `dacom.ini` sends `DcDtEcEt` to `DcDtEt`, and every material named `detailmap_*` to a class with `Ec` and without `Et` | `shading.dll` `0x06ebd410`, `0x06ebd8b0`, `0x06eb5db0`, `0x06eb61e0`, `0x06eb4990` | read from the code; the lit windows of a battleship and of Fort Bush seen in footage |
 | Game id of a nickname (voice line nodes) | `common.dll` `0x0630d1f0` `CFLIDMaker::CreateStaticID`, export `CreateID` | read from the code |
 | Savegame cipher (`FLS1`), the same call encrypts and decrypts | `server.dll` `0x06d48b60` `FlsCipher` | read from the code |
 | Character file: load, create, save | `server.dll` `0x06d4a5d0`, `0x06d4b790`, `0x06d4ccd0` | assumption, from callers |

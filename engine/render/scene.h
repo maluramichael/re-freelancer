@@ -20,9 +20,10 @@ struct Draw {
     size_t vertex_count = 0;
     const std::uint16_t* indices = nullptr;
     size_t index_count = 0;
-    const Image* texture = nullptr;  // nullptr: the colour alone
+    const Image* texture = nullptr;       // nullptr: the colour alone
+    const Image* glow_texture = nullptr;  // added after light, colour and texture, before the fog; not for a backdrop
     std::uint32_t color = 0xFFFFFFFFu;
-    std::uint32_t glow = 0;     // the material's own light ("Ec"), only rooms and scenes add it
+    std::uint32_t glow = 0;     // the material's own light, added to what reaches a corner; not if prelit or a backdrop
     bool two_sided = false;     // otherwise only counter-clockwise triangles are drawn
     bool backdrop = false;      // sky: no light, no depth, coloured by its vertices, mixed as `blend` says
     bool prelit = false;        // the vertex colours already hold the light (rooms)

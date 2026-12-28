@@ -32,6 +32,7 @@ struct DrawParams {
     float world[3][4];
     float light[4];
     float color[4];
+    float glow[4];
     float fog_color[4];
     float size[4];
     float fog[4];
@@ -106,7 +107,7 @@ bool drawable(const Draw& draw) {
     return draw.index_count >= 3 && draw.vertex_count > 0;
 }
 
-DrawParams params_of(const Draw& draw, const Scene& scene, int width, int height, bool textured) {
+DrawParams params_of(const Draw& draw, const Scene& scene, int width, int height, bool textured, bool glows) {
     DrawParams p{};
     const Mat4 clip = clip_matrix(scene.projection, scene.view, draw.world);
     std::memcpy(p.clip, clip.m, sizeof(p.clip));
@@ -116,6 +117,8 @@ DrawParams params_of(const Draw& draw, const Scene& scene, int width, int height
     p.light[2] = scene.to_light.z;
     p.light[3] = 1 - scene.ambient;
     put_color(p.color, draw.color);
+    put_color(p.glow, draw.glow);
+    p.glow[3] = glows ? 1.0f : 0.0f;
     put_color(p.fog_color, scene.fog.color);
     p.size[0] = static_cast<float>(width);
     p.size[1] = static_cast<float>(height);
@@ -284,7 +287,10 @@ void MetalRenderer::Device::update(const Image* image, id<MTLBlitCommandEncoder>
 
 void MetalRenderer::Device::update_textures(const Scene& scene, id<MTLCommandBuffer> commands) {
     id<MTLBlitCommandEncoder> copy = [commands blitCommandEncoder];
-    for (const Draw& draw : scene.draws) update(draw.texture, copy);
+    for (const Draw& draw : scene.draws) {
+        update(draw.texture, copy);
+        update(draw.glow_texture, copy);
+    }
     for (const Quad& quad : scene.overlay) update(quad.texture, copy);
     [copy endEncoding];
 }
@@ -335,8 +341,9 @@ id<MTLRenderCommandEncoder> MetalRenderer::Device::draw_world(id<MTLCommandBuffe
         in_front = in_front || draw.front;
         if (!drawable(draw)) continue;
         id<MTLTexture> picture = texture(draw.texture);
+        id<MTLTexture> glow = texture(draw.glow_texture);
         const DrawParams p = params_of(draw, scene, static_cast<int>(target.width),
-                                       static_cast<int>(target.height), picture != nil);
+                                       static_cast<int>(target.height), picture != nil, glow != nil);
         const bool mixed = opacity_level(draw.opacity) < 255;
         [encoder setRenderPipelineState:draw.backdrop ? backdrop : mixed ? faded : solid];
         [encoder setDepthStencilState:draw.backdrop ? depth_test : depth_write];
@@ -345,6 +352,7 @@ id<MTLRenderCommandEncoder> MetalRenderer::Device::draw_world(id<MTLCommandBuffe
         [encoder setVertexBytes:&p length:sizeof(p) atIndex:1];
         [encoder setFragmentBytes:&p length:sizeof(p) atIndex:1];
         [encoder setFragmentTexture:picture ? picture : white atIndex:0];
+        [encoder setFragmentTexture:glow ? glow : white atIndex:1];
         [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                             indexCount:draw.index_count / 3 * 3
                              indexType:MTLIndexTypeUInt16

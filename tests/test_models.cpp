@@ -15,6 +15,7 @@
 #include "re/test.h"
 #include "render/model_scene.h"
 #include "render/soft_renderer.h"
+#include "render/system_scene.h"
 
 namespace {
 
@@ -212,4 +213,26 @@ RE_TEST_DATA(data_far_station_draws_a_lower_level) {
     check(nearby > middle && middle > distant && distant > 0, "a lower level the farther it is");
     check(triangles(60000, fov) == 0, "not drawn beyond its last range");
     check(triangles(20000, fov / 10) == nearby, "a zoom shows the fine level again");
+}
+
+// A type with "Et" adds its texture and leaves "Ec" out, all others the other way round.
+RE_TEST_DATA(data_windows_of_stations_glow) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Scenery scenery = fl::load_scenery(install, fl::load_system(install, "Li01"));
+    const fl::Body& missouri = scenery.bodies.at(fl::focus_body(scenery, "Li01_03"));
+    fl::Scene scene;
+    fl::add_model(scene, missouri.asset->model, missouri.asset->materials, missouri.world);
+    size_t windows = 0;
+    for (const fl::Draw& draw : scene.draws) windows += draw.glow_texture ? 1 : 0;
+    check(windows > 0, "the battleship Missouri has lit windows: " + std::to_string(windows));
+    size_t glowing = 0;
+    for (const fl::Body& body : scenery.bodies)
+        for (const auto& entry : body.asset->materials.materials) {
+            const fl::Material& material = entry.second;
+            glowing += material.glow != 0 ? 1 : 0;
+            if (material.glow_texture.empty()) continue;
+            check(material.glow == 0 && body.asset->materials.texture(material.glow_texture) != nullptr,
+                  material.name + " glows by " + material.glow_texture);
+        }
+    check(glowing > 0, "and other materials by their colour");
 }

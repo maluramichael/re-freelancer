@@ -36,7 +36,12 @@ Material read_material(const UtfNode& node) {
     material.type = text_of(node, "Type");
     material.texture = lower(text_of(node, "Dt_name"));
     material.color = color_of(node, "Dc", 0xFFFFFFFFu);
-    material.glow = color_of(node, "Ec", 0) & 0xFFFFFFu;
+    // The original draws a type with "Et" by a class that knows no "Ec" (shading.dll 0x06eb5db0, DcDtEcEt by the map in
+    // dacom.ini), and one with "Bt" by a class that knows no "Et" (0x06eb4990).
+    if (material.type.find("Et") != std::string::npos && material.type.find("Bt") == std::string::npos)
+        material.glow_texture = lower(text_of(node, "Et_name"));
+    else
+        material.glow = color_of(node, "Ec", 0) & 0xFFFFFFu;
     material.two_sided = material.type.find("Two") != std::string::npos;
     return material;
 }

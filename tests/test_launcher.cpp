@@ -13,6 +13,7 @@
 #include "config/settings.h"
 #include "core/files.h"
 #include "freelancer.h"
+#include "game/story.h"
 #include "re/launcher/system.h"
 #include "re/test.h"
 
@@ -156,6 +157,18 @@ RE_TEST(launcher_passes_the_switches_of_one_start) {
     check(args == std::vector<std::string>{"-timefactor", "1000", "-story", "M01a", "-skipintro", "0"},
           "as tools/prove.ps1 starts it: " + rig.launcher.command_preview());
     check(rig.value("renderer") == "gdi", "a setting by its section and key");
+}
+
+RE_TEST(launcher_starts_in_a_mission) {
+    Rig rig({}, {"-set", "-mission=M09"});
+    check(rig.launcher.model.arguments() == std::vector<std::string>{"-mission", "M09"},
+          "as the game reads it: " + rig.launcher.command_preview());
+    // Every mission of the story, in its order, behind the entry for none.
+    const std::vector<Choice>& choices = rig.launcher.model.find("-mission")->choices;
+    std::string expected = "M01a";
+    for (size_t i = 1; i < choices.size(); ++i, expected = fl::next_mission(expected))
+        check(choices[i].value == expected, "the entry for " + expected + ": " + choices[i].value);
+    check(expected.empty(), "none is missing");
 }
 
 RE_TEST(launcher_passes_the_switches_of_a_video) {

@@ -221,6 +221,25 @@ void Launcher::add_workshop() {
         .with_choices({{"", "As set"}, {"auto", "Automatic"}, {"gdi", "Software (GDI)"}})
         .as_switch("-renderer");
 
+    model.add("workshop", Kind::Choice, "-mission", "Start in mission")
+        .in_group("Testing")
+        .with_help("For one start: you play from there, with a ship and money that fit. Nothing is saved.")
+        .with_choices({{"", "No, main menu"},
+                       {"M01a", "1 Unsettling Developments"},
+                       {"M01b", "1 Second part"},
+                       {"M02", "2 Hunt Down Ashcroft"},
+                       {"M03", "3 Expose the Traitor"},
+                       {"M04", "4 Escape from New York"},
+                       {"M05", "5 Find Dr. Sinclair"},
+                       {"M06", "6 Unsafe at Any Speed"},
+                       {"M07", "7 The Search for Kress"},
+                       {"M08", "8 Capture Tekagi's Transport"},
+                       {"M09", "9 Retrieve the Proteus Tome"},
+                       {"M10", "10 Into the Lion's Den"},
+                       {"M11", "11 Free President Jacobi"},
+                       {"M12", "12 On the Edge of Victory and Defeat"},
+                       {"M13", "13 The Trouble with Nomads"}})
+        .as_switch("-mission");
     model.add("workshop", Kind::Check, "cheats", "Teleporter for testers")
         .with_default("0")
         .in_group("Testing")

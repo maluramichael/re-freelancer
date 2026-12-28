@@ -10,6 +10,7 @@
 #include "data/install.h"
 #include "data/save.h"
 #include "data/texts.h"
+#include "game/story_kit.h"
 #include "game/voyage.h"
 #include "re/test.h"
 #include "story_test.h"
@@ -31,7 +32,14 @@ std::string state_file(const std::string& mission) {
 void keep_state(const fl::Voyage& voyage, const std::string& mission) {
     if (state_file(mission).empty()) return;
     std::ofstream(state_file(mission)) << (voyage.docked().empty() ? "space" : "base") << "\n"
-                                       << fl::player_text(voyage.player());
+                                       << fl::player_text(voyage.carried());  // with the standings
+}
+
+// Without a folder of kept states: as the switch -mission begins it.
+void begin_with_kit(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage,
+                    const std::string& mission) {
+    voyage.set_player(fl::story_kit(install, voyage.carried(), fl::load_catalog(install, texts), mission));
+    voyage.begin_mission(mission, nullptr);
 }
 
 void begin_at(fl::Voyage& voyage, const std::string& mission) {
@@ -56,7 +64,12 @@ FL_LONG_FLIGHT(data_playthrough) {
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
     const std::string from = setting("FREELANCER_PLAY_FROM");
-    from.empty() ? voyage.begin_mission("M01a", nullptr) : begin_at(voyage, from);
+    if (from.empty())
+        voyage.begin_mission("M01a", nullptr);
+    else if (state_file(from).empty())
+        begin_with_kit(install, texts, voyage, from);
+    else
+        begin_at(voyage, from);
     fltest::Autopilot pilot(voyage);
     fltest::play_story(install, pilot, setting("FREELANCER_PLAY_TO"),
                        [&](const std::string&, const fltest::Verdict& verdict) {

@@ -63,6 +63,10 @@ Tick "Teleporter for testers" under Workshop in the launcher (or write `cheats =
 
 After a jump nothing is saved, your saved game stays as it was. "Load game" or "New game" in the main menu lead back to a game that saves. The original has no teleporter.
 
+## Start in a mission
+
+"Start in mission" under Workshop in the launcher (`-mission <mission>`) lets you play from the start of any story mission, with a ship and money that fit it. It counts for one start, and nothing is saved: your saved game stays as it was. More in [testing.md](testing.md#start-in-a-mission).
+
 ## Command line
 
 Without `-data` the program looks for the game in its own folder, then in the folder `freelancer.ini` names.
@@ -77,6 +81,7 @@ Without `-data` the program looks for the game in its own folder, then in the fo
 | `-start <base or object>` | start the flight there |
 | `-autopilot <base>` | let the autopilot fly to that base |
 | `-story <mission>` | a new game that the test pilot flies up to that mission |
+| `-mission <mission>` | you take over at the start of that mission (`M01a`, `M01b`, `M02` to `M13`), nothing is saved |
 | `-timefactor <n>` | run the flight n times as fast |
 | `-after <seconds>` | with `-shot`: the picture after that much flight; without `-shot`: end after that time |
 | `-ship <nickname>` | show one ship from `DATA/SHIPS/shiparch.ini` instead |

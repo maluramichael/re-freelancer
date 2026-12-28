@@ -149,7 +149,7 @@ void fill_up(Autopilot& pilot, const std::string& item) {
     std::printf("%d of %s\n", held(pilot, item), item.c_str());
 }
 
-int missing_worth(const Autopilot& pilot, const fl::Catalog& catalog, const Outfit& outfit) {
+int missing_worth(const Autopilot& pilot, const fl::Catalog& catalog, const fl::Outfit& outfit) {
     const auto price = [&](const char* item) {
         const fl::Gear* gear = catalog.find(item);
         return gear ? gear->price : 0;
@@ -158,7 +158,7 @@ int missing_worth(const Autopilot& pilot, const fl::Catalog& catalog, const Outf
            (carries(pilot, outfit.thruster) ? 0 : price(outfit.thruster));
 }
 
-bool fit_out(Autopilot& pilot, const fl::Catalog& catalog, const Outfit& outfit) {
+bool fit_out(Autopilot& pilot, const fl::Catalog& catalog, const fl::Outfit& outfit) {
     if (!walk_to(pilot, "Equipment")) return false;
     while (free_gun_places(pilot, catalog) > 0 && buy_and_mount(pilot, outfit.gun)) continue;
     if (!carries(pilot, outfit.thruster)) buy_and_mount(pilot, outfit.thruster);
@@ -183,14 +183,14 @@ void restock(Autopilot& pilot) {
     fill_up(pilot, "ge_s_battery_01");
 }
 
-bool change_ship(Autopilot& pilot, const fl::Catalog& catalog, const Outfit& outfit) {
+bool change_ship(Autopilot& pilot, const fl::Catalog& catalog, const fl::Outfit& outfit) {
     if (!buy_package(pilot, outfit.package)) return false;
     fit_out(pilot, catalog, outfit);
     return true;
 }
 
 bool earn(Autopilot& pilot, const fl::Install& install, const fl::Catalog& catalog, const Errand& errand) {
-    const Outfit& outfit = errand.outfit;
+    const fl::Outfit& outfit = errand.outfit;
     const fl::Package& package = catalog.packages.at(outfit.package);
     const double start = pilot.time;
     int trips = 0;

@@ -406,25 +406,10 @@ std::string waiting(const fl::MissionRunner& runner) {
 
 }  // namespace
 
-void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage, const Purchase& purchase) {
-    const fl::Catalog catalog = fl::load_catalog(install, texts);
+void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage, const fl::Outfit& outfit) {
     fl::PlayerState player = fl::load_new_player(install);
     player.reputation.clear();  // the standings earned so far stay
-    const fl::Package& package = catalog.packages.at(purchase.package);
-    player.ship = package.ship;
-    player.equipment = package.fittings;
-    player.cargo = package.hold;
-    const fl::Hull* hull = catalog.hull(player.ship);
-    for (const fl::Slot& slot : hull->slots) {
-        bool used = false;
-        for (const fl::Mounted& m : player.equipment) used = used || m.hardpoint == slot.hardpoint;
-        if (!used && slot.hardpoint.find("hpweapon") == 0) player.equipment.push_back({purchase.gun, slot.hardpoint});
-        if (!used && *purchase.thruster && slot.hardpoint.find("hpthruster") == 0)
-            player.equipment.push_back({purchase.thruster, slot.hardpoint});
-    }
-    player.cargo["ge_s_repair_01"] = hull->repair_limit;
-    player.cargo["ge_s_battery_01"] = hull->battery_limit;
-    voyage.set_player(player);
+    voyage.set_player(fl::with_outfit(std::move(player), fl::load_catalog(install, texts), outfit));
 }
 
 std::string current(const fl::Voyage& voyage) {

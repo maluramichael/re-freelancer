@@ -57,7 +57,7 @@ void report(Screen screen) {
 
 // Does the command line ask for a flight instead of the menu?
 bool flies(const PlayOptions& options) {
-    return !options.flight.place.empty() || !options.flight.autopilot.empty();
+    return !options.flight.place.empty() || !options.flight.autopilot.empty() || !options.flight.from_mission.empty();
 }
 
 // What -skipintro says about the films, over the ini.

@@ -9,6 +9,7 @@
 #include "core/text.h"
 #include "data/universe.h"
 #include "game/front_end.h"
+#include "game/story_kit.h"
 #include "game/teleport.h"
 
 namespace fl {
@@ -164,6 +165,15 @@ void FrontEnd::jump(bool to_mission) {
         std::printf("cannot jump: %s\n", error.what());
     }
     std::fflush(stdout);
+}
+
+// The switch -mission: like a jump it writes no saved game, so that of the player stays as it was.
+void FrontEnd::take_over(const std::string& mission, int time_factor) {
+    auto voyage = std::make_unique<Voyage>(install_, names_, german_);
+    voyage->set_player(story_kit(install_, voyage->carried(), load_catalog(install_, names_), mission));
+    voyage->begin_mission(mission, &mixer_);
+    voyage->set_time_factor(time_factor);
+    start(std::move(voyage), false);
 }
 
 }  // namespace fl

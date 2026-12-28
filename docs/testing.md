@@ -15,9 +15,23 @@ You do not have to finish anything. Ten minutes at one base or in one fight, loo
 
 ## What the release can play
 
-Release 0.6.0 has all 13 story missions. The test pilot gets through each of them, but the fights of missions 3, 4 and 9 to 13 are very hard for a person: expect to lose your ship and go on from the last save point. Before mission 9 buy the Hawk with a thruster, before missions 11 to 13 the Anubis. In the release you reach a mission by playing up to it. The source also has a [teleporter](manual.md#teleporter-for-testers) into every mission, system and base, it comes with the next release. To only watch a mission, the launcher has "Story plays itself up to" under Workshop.
+Release 0.6.0 has all 13 story missions. The test pilot gets through each of them, but the fights of missions 3, 4 and 9 to 13 are very hard for a person: expect to lose your ship and go on from the last save point. Before mission 9 buy the Hawk with a thruster, before missions 11 to 13 the Anubis. In the release you reach a mission by playing up to it. The next release and the source can [start in any mission](#start-in-a-mission). To only watch a mission, the launcher has "Story plays itself up to" under Workshop.
 
 The source is ahead of that release, so some things you find may be fixed already. Say which version you played.
+
+## Start in a mission
+
+Comes with the next release, the source has it now. You need not play missions 1 to 8 to compare mission 9:
+
+1. Open the launcher, page Workshop, group Testing.
+2. Choose the mission at "Start in mission" and press Play. Without the launcher: `freelancer -mission M09` (`M01a`, `M01b`, `M02` to `M13`).
+3. You play from the first moment of that mission, by hand. If you win it, the story goes on with the next one.
+
+You get the ship, the guns and about the money a player has there, with full repair kits and shield batteries: up to mission 2 the first ship, then the Defender, for missions 8 to 10 the Hawk with a thruster, from mission 11 the Anubis. The factions feel about you as the story has it by then: Liberty hunts you after mission 4, Kusari after mission 8. If you lose the ship, you go on from the last save point of the mission as always.
+
+**Your saved game stays as it was.** Nothing is saved in such a game, so what you reach in it is gone when you close it. The choice counts for one start.
+
+To jump around while the game runs, also to any system and base, there is the [teleporter](manual.md#teleporter-for-testers).
 
 ## Missions
 

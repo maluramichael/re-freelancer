@@ -310,6 +310,10 @@ void FrontEnd::new_game() {
 }
 
 void FrontEnd::fly(const FlightStart& start) {
+    if (!start.from_mission.empty()) {
+        take_over(start.from_mission, start.time_factor);
+        return;
+    }
     auto voyage = std::make_unique<Voyage>(install_, names_, german_);
     if (!start.mission.empty()) {
         voyage->begin_mission(start.mission, nullptr);

@@ -1,6 +1,7 @@
 // freelancer [-data <game folder>] [-skipintro [0]] [-renderer auto|gdi] [-shot <file.bmp>] [-check]
 //            [-system <nickname>] [-at <object>] [-ship <nickname>]
 //            [-start <base or object>] [-autopilot <base>] [-timefactor <n>] [-after <seconds>] [-story <mission>]
+//            [-mission <mission>]
 //            [-showcase-record <file.mp4>] [-showcase-speed <n>] [-showcase-nomusic]
 // Without switches: the films of the original, then the main menu. Without -data the game folder is the folder of the
 // program if the game lies there, else the one freelancer.ini next to the program names ([game] folder, written by the
@@ -9,6 +10,7 @@
 // -skipintro 0 shows the films even if the ini leaves them out. -system, -at and -ship show one system or ship instead
 // -story plays a new game by itself: the story pilot (pilot/) flies it to the success of that mission (M01a .. M13),
 // says how each went and the program ends; -timefactor then says how many times faster than real time it may go.
+// -mission lets the player take over at the start of that mission, with a ship and money that fit it; nothing is saved.
 // -showcase-record films -story (without it the whole story, M13) into an MP4 of 1920x1080, unseen and without a sound
 // device; ffmpeg has to be in PATH. -showcase-speed puts that many game seconds into one of the video,
 // -showcase-nomusic leaves the music out. (Escape closes). Alt+Enter switches between window and full screen. -shot
@@ -79,6 +81,7 @@ void set_flight_option(Options& options, const std::string& name, const std::str
     if (name == "-timefactor") options.flight.time_factor = std::atoi(value.c_str());
     if (name == "-after") options.after = std::atof(value.c_str());
     if (name == "-story") options.story = value;
+    if (name == "-mission") options.flight.from_mission = value;
 }
 
 void set_showcase_option(Options& options, const std::string& name, const std::string& value) {

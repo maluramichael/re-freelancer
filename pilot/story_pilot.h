@@ -11,6 +11,7 @@
 
 #include "data/install.h"
 #include "data/texts.h"
+#include "game/story_kit.h"
 #include "game/voyage.h"
 
 namespace fltest {
@@ -134,17 +135,8 @@ struct SavedGame {
     void follow(Autopilot& pilot);
 };
 
-// A ship with one kind of gun on every free weapon hardpoint and full stocks of repair kits and batteries.
-struct Purchase {
-    const char* package;
-    const char* gun;
-    const char* thruster;  // "" for none
-};
-// The Anubis: the Osiris sells it from level 16 for 1000 credits, and the gun from the same level.
-constexpr Purchase kAnubis = {"oe_package", "fc_or_gun02_mark02", ""};
-// The Hawk with guns from the same dealers on Kyushu, about 121,000 credits: what the whole run flies in M08 to M10.
-constexpr Purchase kHawkShip = {"bhe_package", "ku_gun01_mark01", "ge_s_thruster_03"};
-void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage, const Purchase& purchase);
+// Puts the player into that ship with full stocks, without paying.
+void buy_ship(const fl::Install& install, const fl::Texts& texts, fl::Voyage& voyage, const fl::Outfit& outfit);
 
 // With FREELANCER_PICTURES=<folder> what the player sees now is written there.
 void picture_of(fl::Voyage& voyage, const std::string& name);

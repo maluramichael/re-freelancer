@@ -89,7 +89,7 @@ void fly_mission(const std::string& game_dir, const char* name) {
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
-    fltest::buy_ship(install, texts, voyage, fltest::kAnubis);
+    fltest::buy_ship(install, texts, voyage, fl::kAnubis);
     voyage.begin_mission(name, nullptr);
     Autopilot pilot = fltest::pilot_m11_m13(voyage);
     pilot.mend_below = 0.85f;
@@ -136,7 +136,7 @@ FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
     const fl::Texts texts = fl::load_texts(install);
     constexpr bool kGerman = false;
     fl::Voyage voyage(install, texts, kGerman);
-    fltest::buy_ship(install, texts, voyage, fltest::kAnubis);
+    fltest::buy_ship(install, texts, voyage, fl::kAnubis);
     voyage.begin_mission("M12", nullptr);
     Autopilot pilot = fltest::pilot_m11_m13(voyage);
     pilot.mend_below = 0.85f;

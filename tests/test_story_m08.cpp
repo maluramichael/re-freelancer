@@ -41,7 +41,7 @@ void fly_mission(const std::string& game_dir, const char* name) {
     fl::Voyage voyage(install, texts, kGerman);
     // The Hawk for all three, as the whole campaign does: with the starting ship the armoured platforms of M08 outlast
     // the friends who are to be saved.
-    fltest::buy_ship(install, texts, voyage, fltest::kHawkShip);
+    fltest::buy_ship(install, texts, voyage, fl::kHawk);
     voyage.begin_mission(name, nullptr);
     Autopilot pilot = fltest::pilot_m08_m10(voyage);
     pilot.pictures = name;

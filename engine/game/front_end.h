@@ -31,6 +31,8 @@ struct FlightStart {
     int time_factor = 1;
     // Begins this story mission instead, for the story pilot: silent radio, the keys as without an ini.
     std::string mission;
+    // Begins this story mission for the player, with the ship and the money of the way there (game/story_kit.h).
+    std::string from_mission;
 };
 
 struct MenuItem {
@@ -50,7 +52,8 @@ public:
     void skip_films();
     // Starts the films even if the ini skips them (-skipintro 0).
     void play_films();
-    // Leaves films and menu behind. Throws std::runtime_error for an unknown place or base.
+    // Leaves films and menu behind. Throws std::runtime_error for an unknown place, base or
+    // mission.
     void fly(const FlightStart& start);
     // Where the game is kept: written on landing and launching, read by "load game".
     void set_save_file(const std::string& path);
@@ -91,6 +94,7 @@ private:
     void settle_menu();
     PlayerState carried() const;
     void jump(bool to_mission);
+    void take_over(const std::string& mission, int time_factor);  // FlightStart::from_mission
     void load_assets(const Install& install);
     void start_film();
     Scene flight(double seconds, float aspect);

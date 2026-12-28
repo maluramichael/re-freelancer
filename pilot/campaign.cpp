@@ -56,12 +56,17 @@ void take_offer(Autopilot& pilot) {
 // 11 at the Osiris. "" or what did not work out.
 std::string shop_before(const std::string& mission, Autopilot& pilot, const fl::Install& install,
                         const fl::Catalog& catalog) {
-    if (mission == "M03" && !change_ship(pilot, catalog, kDefender)) return "the Defender is not bought";
-    if (mission == "M08" && !earn(pilot, install, catalog, {kHawk, kSidearms, "Ku03_01_base"}))
+    const auto owns = [&](const fl::Outfit& outfit) {
+        return fl::same_name(pilot.voyage.player().ship, catalog.packages.at(outfit.package).ship);
+    };
+    if (mission == "M03" && !owns(fl::kDefender) && !change_ship(pilot, catalog, fl::kDefender))
+        return "the Defender is not bought";
+    if (mission == "M08" && !earn(pilot, install, catalog, {fl::kHawk, kSidearms, "Ku03_01_base"}))
         return "the ship for the missions 8 to 10 is not earned";
     // The offer of mission 11 is made at once, in a room that is left for good with the first step to the counter.
     if (mission == "M11") take_offer(pilot);
-    if (mission == "M11" && !change_ship(pilot, catalog, kAnubisOutfit)) return "the Anubis is not bought";
+    if (mission == "M11" && !owns(fl::kAnubis) && !change_ship(pilot, catalog, fl::kAnubis))
+        return "the Anubis is not bought";
     return "";
 }
 

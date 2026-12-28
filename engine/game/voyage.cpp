@@ -621,7 +621,7 @@ void Voyage::tick() {
 }
 
 Scene Voyage::show(float aspect) {
-    if (visit_) return show_room(aspect);
+    if (visit_) return show_room(*visit_, aspect);
     const Mat4 hull = translation(space_.ship().position) * space_.ship().rotation;
     if (passage_left_ > 0) {
         Scene scene = view_.ship_alone(space_, aspect);

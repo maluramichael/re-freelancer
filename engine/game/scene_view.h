@@ -44,7 +44,8 @@ public:
     // Whether the script has taken the player's ship from its place in the room, and where its feet are then.
     bool has_ship() const { return !ship_name_.empty(); }
     Mat4 ship_place() const { return run_->world(ship_name_); }
-    // The script is over and its props stay where they are. Its people and effects go, and the ship is the room's again.
+    // The script is over and its props stay where they are. Its people and effects go, and the ship is the room's
+    // again.
     void leave_props();
     size_t people() const { return puppets_.size(); }
     size_t particles() const;  // alive

@@ -15,7 +15,6 @@ constexpr int kBackspace = 0x08, kEnter = 0x0D, kEscape = 0x1B, kF4 = 0x73;
 // The two buttons of a window, in shares of the picture.
 constexpr float kButtonTop = 0.70f, kButtonHigh = 0.065f, kAccept = 0.33f, kReject = 0.53f, kButtonWide = 0.14f;
 
-
 bool on_button(Point share, float left) {
     return share.x >= left && share.x < left + kButtonWide && share.y >= kButtonTop &&
            share.y < kButtonTop + kButtonHigh;

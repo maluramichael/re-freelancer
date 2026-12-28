@@ -85,7 +85,8 @@ Scene Visit::scene(float aspect, double seconds, SceneView* film) {
 void Visit::start_entrance(Mixer* mixer) {
     entrance_waits_ = false;
     try {
-        entrance_ = std::make_unique<RoomEntrance>(install_, stage(), room_data()->entrance, ship_, mixer);
+        entrance_ = std::make_unique<RoomEntrance>(install_, stage(), room_data()->entrance, ship_);
+        if (mixer) entrance_->hear_with(install_, *mixer);
     } catch (const std::exception& error) {  // a room without it is still a room
         std::printf("room %s: %s\n", room_.c_str(), error.what());
     }

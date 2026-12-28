@@ -18,13 +18,14 @@ std::string path_of(const Install& install, const std::string& script) {
 }  // namespace
 
 RoomEntrance::RoomEntrance(const Install& install, const Stage& stage, const std::string& script,
-                           std::shared_ptr<const OwnShip> ship, Mixer* mixer)
-    : view_(install, stage, path_of(install, script), SceneRole{{}, false, std::move(ship)}) {
-    if (!mixer) return;
+                           std::shared_ptr<const OwnShip> ship)
+    : view_(install, stage, path_of(install, script), SceneRole{{}, false, std::move(ship)}) {}
+
+void RoomEntrance::hear_with(const Install& install, Mixer& mixer) {
     try {
-        sound_ = std::make_unique<SceneSound>(install, view_.run(), *mixer);
+        sound_ = std::make_unique<SceneSound>(install, view_.run(), mixer);
     } catch (const std::exception& error) {  // a silent scene is still a scene
-        std::printf("%s without sound: %s\n", script.c_str(), error.what());
+        std::printf("entrance of a room without sound: %s\n", error.what());
     }
 }
 

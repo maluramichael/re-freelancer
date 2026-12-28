@@ -15,10 +15,12 @@ namespace fl {
 
 class RoomEntrance {
 public:
-    // `script` as the room names it, the stage is that of the room. Without a mixer it is silent. Throws
-    // std::runtime_error if the script cannot be read.
+    // `script` as the room names it, the stage is that of the room. Throws std::runtime_error if the script cannot be
+    // read.
     RoomEntrance(const Install& install, const Stage& stage, const std::string& script,
-                 std::shared_ptr<const OwnShip> ship, Mixer* mixer);
+                 std::shared_ptr<const OwnShip> ship);
+
+    void hear_with(const Install& install, Mixer& mixer);  // silent without
 
     void step(float sound, float music);  // one kTick; the volumes are 0..1
     void finish();                        // everything is where the script would have left it

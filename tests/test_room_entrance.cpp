@@ -1,4 +1,5 @@
-// What a room plays as the player comes in: at an equipment dealer the ship floats in and carts bring goods, which stay.
+// What a room plays as the player comes in: at an equipment dealer the ship floats in and carts bring goods, which
+// stay.
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -43,12 +44,17 @@ size_t draws_of(const fl::Scene& scene, const fl::Asset& ship) {
     return count;
 }
 
+enum class Films { Shown, PassedOver };
+constexpr bool kGerman = false;
+
 struct Game {
     fl::Install install;
     fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage{install, texts, false};
+    fl::Voyage voyage{install, texts, kGerman};
 
-    Game(const std::string& folder, bool films) : install(fl::open_install(folder)) { voyage.show_films(films); }
+    Game(const std::string& folder, Films films) : install(fl::open_install(folder)) {
+        voyage.show_films(films == Films::Shown);
+    }
 
     fl::RoomEntrance* enter() {
         voyage.land(kBase);
@@ -70,7 +76,7 @@ struct Game {
 }  // namespace
 
 RE_TEST_DATA(data_room_entrance_brings_the_goods_and_leaves_them) {
-    Game game(game_dir, true);
+    Game game(game_dir, Films::Shown);
     fl::Voyage& voyage = game.voyage;
     fl::RoomEntrance* entrance = game.enter();
     check(entrance && voyage.film() == entrance->film() && voyage.film(), "nothing plays at the dealer");
@@ -102,7 +108,7 @@ RE_TEST_DATA(data_room_entrance_brings_the_goods_and_leaves_them) {
 }
 
 RE_TEST_DATA(data_room_entrance_is_skipped_by_a_key) {
-    Game game(game_dir, true);
+    Game game(game_dir, Films::Shown);
     fl::Voyage& voyage = game.voyage;
     if (!game.enter()) return check(false, "nothing plays at the dealer");
     voyage.press(' ');
@@ -118,7 +124,7 @@ RE_TEST_DATA(data_room_entrance_is_skipped_by_a_key) {
 
 // Such a window stops the time of the mission: the scene behind it must not take the keys that close it.
 RE_TEST_DATA(data_room_entrance_leaves_the_keys_to_a_window) {
-    Game game(game_dir, true);
+    Game game(game_dir, Films::Shown);
     fl::Voyage& voyage = game.voyage;
     voyage.begin_mission("M01b", nullptr);
     voyage.land(kBase);
@@ -142,7 +148,7 @@ RE_TEST_DATA(data_room_entrance_leaves_the_keys_to_a_window) {
 }
 
 RE_TEST_DATA(data_room_entrance_is_passed_over_where_nobody_watches) {
-    Game game(game_dir, false);
+    Game game(game_dir, Films::PassedOver);
     const fl::RoomEntrance* entrance = game.enter();
     check(entrance && !game.voyage.film(), "the goods stand there at once");
 }
@@ -159,7 +165,7 @@ RE_TEST_DATA(data_room_entrance_of_every_base) {
         for (const fl::Room& room : known.rooms) {
             if (room.entrance.empty()) continue;
             ++rooms;
-            fl::RoomEntrance entrance(install, fl::load_stage(install, room), room.entrance, ship, nullptr);
+            fl::RoomEntrance entrance(install, fl::load_stage(install, room), room.entrance, ship);
             const bool takes_ship = entrance.film()->has_ship();
             entrance.finish();
             fl::Scene goods;

@@ -61,7 +61,7 @@ Write simple, direct code that reads from top to bottom, and leave every place y
 
 ## Conventions
 
-- Base branch `master`. Commit only your own files by path (`git add <paths>`). No merge commits, no force push.
+- Base branch `master`. Commit only your own files by path (`git add <paths>`). No merge commits, no force push. The one exception is a contributor's pull request: its commits keep their SHAs, and if `master` moved on, `master` is merged into the pull request's branch.
 - Python only through `uv run --no-project python -I`.
 - Docs in `docs/`, code comments and commit messages in English, no em dashes. README, LICENSE and THIRD_PARTY.md are English. Some older documents are German.
 - The original behaviour is the default or stays selectable. An improvement is an option.

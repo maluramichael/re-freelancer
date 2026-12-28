@@ -127,6 +127,7 @@ public:
     // them.
     void draw_ambient(Scene& scene);
     // The one of that script while it plays, else nullptr.
+    bool ambient_here() const;  // one belongs to the room the player stands in
     const SceneView* ambient(const std::string& file) const;
     // What the mission looks through in place of the flight's own camera (Act_CallThorn, Act_StaticCam); false:
     // nothing. It runs whether anybody watches or not, and the player cannot be hurt meanwhile.

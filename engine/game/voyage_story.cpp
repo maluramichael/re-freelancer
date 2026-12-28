@@ -95,8 +95,40 @@ void Voyage::park_ship() {
     ++pictures_;
 }
 
+SceneView* Voyage::film() const {
+    if (story_ && story_->film()) return story_->film();
+    return visit_ && visit_->entrance() ? visit_->entrance()->film() : nullptr;
+}
+
+bool Voyage::skip_film() {
+    if (story_ && story_->skip_film()) return true;
+    if (!visit_ || !visit_->entrance() || !visit_->entrance()->skip()) return false;
+    if (!film()) ++pictures_;
+    return true;
+}
+
+// Once a tick. The original leaves it out where a scene of the story is about to begin, and for a player without a ship
+// (freelancer.exe 0x0044a540). That is so in M01a, whose own script stands ship and goods there. Where nobody watches
+// (show_films) the carts stand there at once, as in the original with its option to skip the transitions.
+void Voyage::tick_entrance() {
+    if (!visit_) return;
+    const bool taken = story_ && (story_->film() || story_->ambient_here());
+    if (visit_->entrance_waits()) {
+        if (taken) return visit_->pass_entrance();
+        visit_->start_entrance(films_ ? mixer_ : nullptr);
+        ++pictures_;
+    }
+    RoomEntrance* entrance = visit_->entrance();
+    if (!entrance || !entrance->film()) return;
+    if (taken || !films_)
+        entrance->finish();
+    else
+        entrance->step(volume_, music_volume_);
+    if (!entrance->film()) ++pictures_;
+}
+
 Scene Voyage::show_room(float aspect) {
-    Scene scene = visit_->scene(aspect, room_time_, story_ ? story_->film() : nullptr);
+    Scene scene = visit_->scene(aspect, room_time_, film());
     if (story_) story_->draw_ambient(scene);
     return scene;
 }

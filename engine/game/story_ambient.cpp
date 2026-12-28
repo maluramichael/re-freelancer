@@ -87,6 +87,10 @@ void Story::draw_ambient(Scene& scene) {
         if (ambient.view && here(ambient)) ambient.view->add(scene);
 }
 
+bool Story::ambient_here() const {
+    return std::any_of(ambient_.begin(), ambient_.end(), [this](const Ambient& ambient) { return here(ambient); });
+}
+
 const SceneView* Story::ambient(const std::string& file) const {
     for (const Ambient& ambient : ambient_)
         if (same_script(ambient.file, file)) return ambient.view.get();

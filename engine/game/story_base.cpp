@@ -15,7 +15,6 @@ constexpr int kBackspace = 0x08, kEnter = 0x0D, kEscape = 0x1B, kF4 = 0x73;
 // The two buttons of a window, in shares of the picture.
 constexpr float kButtonTop = 0.70f, kButtonHigh = 0.065f, kAccept = 0.33f, kReject = 0.53f, kButtonWide = 0.14f;
 
-constexpr double kNoSkip = 0.5;  // seconds
 
 bool on_button(Point share, float left) {
     return share.x >= left && share.x < left + kButtonWide && share.y >= kButtonTop &&
@@ -156,7 +155,6 @@ void Story::end_film() {
     voyage_.pictures_changed();
 }
 
-// The first moments take no key: the one that led into the room may still be held and repeat.
 bool Story::skip_film() {
     if (!film_ || offering_ >= 0) return false;
     if (film_->run().time() >= kNoSkip) film_over();

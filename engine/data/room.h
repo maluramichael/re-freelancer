@@ -25,6 +25,7 @@ struct Room {
     std::string set_script;            // the room itself, relative to DATA
     std::vector<std::string> ambient;  // scripts with light and fog
     std::vector<std::string> traffic;  // "TRAFFIC_PRIORITY": ships that pass by, only their light is taken
+    std::string entrance;              // "goodscart_script": played as the player comes in, "" for none
     std::string camera;                // name of a camera in the set
     std::string ship_place;            // the marker of the set on which the player's ship stands, "" for none
     std::vector<Hotspot> hotspots;

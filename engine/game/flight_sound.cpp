@@ -30,7 +30,7 @@ FlightState observe(Voyage& voyage) {
     state.boosting = voyage.thrusting();
     state.guns = voyage.skirmish().take_sounds();
     state.bay = voyage.take_bay_sounds();
-    state.film = voyage.story() && voyage.story()->film();
+    state.film = voyage.film() != nullptr;
     state.pictures = voyage.generation();
     state.money = voyage.player().money;
     state.choice = voyage.choice();

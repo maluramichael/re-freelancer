@@ -331,7 +331,7 @@ void Voyage::hover(Point share) {
 }
 
 void Voyage::pick(Point share) {
-    if (story_ && story_->skip_film()) return;
+    if (skip_film()) return;
     if (story_ && (visit_ || !window_open()) && story_->click(share)) return;
     if (!visit_ && hold_list_.open()) {
         Drop out;
@@ -366,7 +366,7 @@ void Voyage::fly_to(const std::string& base) {
 }
 
 void Voyage::press(int code) {
-    if (story_ && story_->skip_film()) return;
+    if (skip_film()) return;
     // Story and Skirmish know their keys by the defaults; they are told the one that belongs to what was pressed.
     const int relayed = keys_.relay(code, KeyBindings::modifiers(held_));
     if (story_ && relayed && story_->press(relayed & kKeyCode)) return;
@@ -456,7 +456,7 @@ void Voyage::button(bool down) {
 }
 
 bool Voyage::cancel() {
-    if (story_ && story_->skip_film()) return true;
+    if (skip_film()) return true;
     if (story_ && story_->cancel()) return true;
     if (films_ && story_ && story_->skip_camera()) return true;
     if (window_open()) {
@@ -665,6 +665,7 @@ void Voyage::advance(double seconds) {
         if (story_ && story_->halted()) break;
         if (docked_.empty()) tick();
         if (story_) story_->tick();
+        tick_entrance();
         note_outcome();
         if (passed_) passed_(kTick);
     }
@@ -730,9 +731,9 @@ std::string Voyage::key_hint() const {
 }
 
 void Voyage::draw_room_hud(Painter& painter) const {
-    if (story_ && story_->film()) {
-        draw_bars(painter, story_->film()->run().lens().aspect);
-        if (story_->paused()) story_->draw(painter, view_);  // the window of an offer over its scene
+    if (const SceneView* playing = film()) {
+        draw_bars(painter, playing->run().lens().aspect);
+        if (story_ && story_->paused()) story_->draw(painter, view_);  // the window of an offer over its scene
         return;
     }
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());

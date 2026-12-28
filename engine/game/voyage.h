@@ -92,6 +92,9 @@ public:
     // Whether the scenes of the story on a base are played; without it, as at the start, they are over at once.
     void show_films(bool shown) { films_ = shown; }
     bool shows_films() const { return films_; }
+    // What plays in the room one stands in and looks with its own camera: a film of the story, or what the room plays
+    // as one comes in. nullptr without.
+    SceneView* film() const;
     // How far the bars of a camera of the mission are in the picture, 0..1. While they are, there is no HUD.
     float letterbox() const { return letterbox_; }
     // For the story pilot: its mouse steers and shoots while such a camera looks, a person's does not.
@@ -203,6 +206,8 @@ private:
     void tick_job();
     void settle_job();  // a finished one is paid, a lost one costs standing
     void load_job(const Bytes& saved);
+    void tick_entrance();
+    bool skip_film();  // of film(); false if none plays
     void sound_room(double seconds);               // the music and the ambience of the room one stands in
     Scene show_room(float aspect);                 // with the scenes that run or play there
     void leave_story();                            // the mission under way is over: how it left the groups stays

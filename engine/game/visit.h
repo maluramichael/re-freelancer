@@ -8,6 +8,7 @@
 
 #include "data/install.h"
 #include "data/room.h"
+#include "game/room_entrance.h"
 #include "game/room_view.h"
 #include "ui/painter.h"
 
@@ -20,11 +21,17 @@ public:
     // Throws std::runtime_error if the base or its start room cannot be loaded.
     Visit(const Install& install, const std::string& base, bool german);
 
-    Scene scene(float aspect, double seconds, SceneView* film = nullptr) { return view_->scene(aspect, seconds, film); }
+    Scene scene(float aspect, double seconds, SceneView* film = nullptr);
     const Stage& stage() const { return view_->stage(); }  // of the room, until one leaves it
     // The ship the player flies, from now on in every room.
     void set_ship(std::shared_ptr<const OwnShip> ship);
     const std::shared_ptr<const OwnShip>& ship() const { return ship_; }
+    // What the room plays as one comes in. It waits from entering a room that has such a script until it is started or
+    // passed over; entrance() is nullptr before and in rooms without.
+    bool entrance_waits() const { return entrance_waits_; }
+    void start_entrance(Mixer* mixer);
+    void pass_entrance() { entrance_waits_ = false; }
+    RoomEntrance* entrance() const { return entrance_.get(); }
     void draw(Painter& painter) const;
     // Left and right choose, Enter takes the chosen button, digits take theirs at once (Windows key codes).
     Step press(int code);
@@ -72,6 +79,8 @@ private:
     std::string room_, counter_;
     std::shared_ptr<const OwnShip> ship_;
     std::unique_ptr<RoomView> view_;
+    std::unique_ptr<RoomEntrance> entrance_;
+    bool entrance_waits_ = false;
     std::vector<Button> buttons_;
     size_t chosen_ = 0;
     std::vector<std::string> people_;

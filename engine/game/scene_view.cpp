@@ -108,6 +108,14 @@ void SceneView::step() {
     }
 }
 
+void SceneView::leave_props() {
+    puppets_.clear();
+    glows_.clear();
+    models_.erase(ship_name_);
+    lit_.erase(ship_name_);
+    ship_name_.clear();
+}
+
 size_t SceneView::particles() const {
     size_t count = 0;
     for (const auto& entry : glows_)

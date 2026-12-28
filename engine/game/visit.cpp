@@ -48,6 +48,8 @@ void Visit::enter(const Room& room, const std::string& counter) {
     if (!view_ || !same_name(room.nickname, room_)) {
         view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname));
         view_->set_ship(ship_);
+        entrance_.reset();
+        entrance_waits_ = !room.entrance.empty();
         if (same_name(room.nickname, "Bar"))
             view_->seat(install_,
                         seat_guests(load_crowd(install_, base_, room.nickname), view_->stage().markers, random_));
@@ -72,6 +74,21 @@ void Visit::enter(const Room& room, const std::string& counter) {
     repair_.clear();
     offers_repair_ = std::any_of(room.hotspots.begin(), room.hotspots.end(),
                                  [](const Hotspot& h) { return same_name(h.behavior, "Repair"); });
+}
+
+Scene Visit::scene(float aspect, double seconds, SceneView* film) {
+    Scene scene = view_->scene(aspect, seconds, film);
+    if (entrance_ && !entrance_->film()) entrance_->add(scene);
+    return scene;
+}
+
+void Visit::start_entrance(Mixer* mixer) {
+    entrance_waits_ = false;
+    try {
+        entrance_ = std::make_unique<RoomEntrance>(install_, stage(), room_data()->entrance, ship_, mixer);
+    } catch (const std::exception& error) {  // a room without it is still a room
+        std::printf("room %s: %s\n", room_.c_str(), error.what());
+    }
 }
 
 void Visit::set_ship(std::shared_ptr<const OwnShip> ship) {

@@ -18,6 +18,9 @@
 
 namespace fl {
 
+// The first moments of a scene take no key: the one that led into the room may still be held and repeat.
+constexpr double kNoSkip = 0.5;  // seconds
+
 // What a script takes the place of in its room.
 struct SceneRole {
     std::set<std::string> taken;  // lower-case names of places whose own people the scene sends away or plays itself
@@ -41,6 +44,8 @@ public:
     // Whether the script has taken the player's ship from its place in the room, and where its feet are then.
     bool has_ship() const { return !ship_name_.empty(); }
     Mat4 ship_place() const { return run_->world(ship_name_); }
+    // The script is over and its props stay where they are. Its people and effects go, and the ship is the room's again.
+    void leave_props();
     size_t people() const { return puppets_.size(); }
     size_t particles() const;  // alive
     // Where a hardpoint or a bone of an entity is now, in its own space. false if it has none of that name.

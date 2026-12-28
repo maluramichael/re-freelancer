@@ -102,6 +102,7 @@ SceneView* Voyage::film() const {
 
 bool Voyage::skip_film() {
     if (story_ && story_->skip_film()) return true;
+    if (story_ && story_->paused()) return false;  // time stands still behind its window, which needs the keys
     if (!visit_ || !visit_->entrance() || !visit_->entrance()->skip()) return false;
     if (!film()) ++pictures_;
     return true;

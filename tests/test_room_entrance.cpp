@@ -8,6 +8,7 @@
 #include "core/bmp.h"
 #include "core/text.h"
 #include "data/install.h"
+#include "data/mission.h"
 #include "data/room.h"
 #include "data/ships.h"
 #include "data/texts.h"
@@ -24,6 +25,7 @@ using re::test::check;
 
 constexpr float kWide = 16.0f / 9;
 constexpr double kStep = 1.0 / 60;
+constexpr int kEnter = 0x0D;
 constexpr const char* kBase = "Li01_01_Base";
 
 void picture(const fl::Scene& scene, const std::string& name) {
@@ -112,6 +114,31 @@ RE_TEST_DATA(data_room_entrance_is_skipped_by_a_key) {
     fl::Scene goods;
     voyage.visit()->entrance()->add(goods);
     check(goods.draws.size() > 10, "the goods stand there after skipping");
+}
+
+// Such a window stops the time of the mission: the scene behind it must not take the keys that close it.
+RE_TEST_DATA(data_room_entrance_leaves_the_keys_to_a_window) {
+    Game game(game_dir, true);
+    fl::Voyage& voyage = game.voyage;
+    voyage.begin_mission("M01b", nullptr);
+    voyage.land(kBase);
+    for (int i = 0; i < 60 * 5; ++i) {  // what the mission has in store there
+        voyage.advance(kStep);
+        if (voyage.story()->paused() || voyage.film()) voyage.press(kEnter);
+    }
+    voyage.enter_room("Equipment");
+    voyage.advance(kStep * 2);
+    check(voyage.film() && !voyage.story()->film(), "nothing plays at the dealer");
+    fl::MissionAct window;
+    window.kind = fl::MissionActKind::Popup;
+    fl::IniValue text;
+    text.text = "21893";
+    window.args = {text, text};
+    voyage.story()->act(window);
+    check(voyage.story()->paused(), "no window");
+    voyage.press(kEnter);
+    check(!voyage.story()->paused(), "the window does not close");
+    check(voyage.film() != nullptr, "the key ended the scene too");
 }
 
 RE_TEST_DATA(data_room_entrance_is_passed_over_where_nobody_watches) {

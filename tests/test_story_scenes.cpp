@@ -271,10 +271,12 @@ void check_ambient(const std::string& game_dir, const std::string& name, Brings 
     voyage.land(base);
     voyage.enter_room(room);
     settle(voyage);
+    // Comes in with the script there: the room then leaves out its own entrance, as on the visits compared below.
+    voyage.story()->act(add);
     voyage.land(base);
     voyage.enter_room(room);
     settle(voyage);
-    voyage.story()->act(remove);  // should the mission have it there by itself
+    voyage.story()->act(remove);
     wait(voyage, 3);
     const auto heard = [&] { return Heard{voyage.show(16.0f / 9).draws.size(), mixer.voices()}; };
     const Heard before = heard();

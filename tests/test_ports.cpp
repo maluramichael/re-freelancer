@@ -52,25 +52,27 @@ void meddle(fl::Voyage& voyage) {
     }
 }
 
+enum class Hands { Off, On };
+
 struct Flight {
     std::vector<fl::Vec3> places;  // while the bars stand, one per tenth of a second
     bool fired = false;
 };
 
 // The launch from a base and the next three seconds under the player's hands, or without them.
-Flight launch(const fl::Install& install, const fl::Texts& texts, bool hands) {
+Flight launch(const fl::Install& install, const fl::Texts& texts, Hands hands) {
     fl::Voyage voyage(install, texts, kGerman);
     voyage.launch("Li01_01_Base");
-    if (hands) hold_everything(voyage);
+    if (hands == Hands::On) hold_everything(voyage);
     Flight flight;
     while (voyage.space().launching_or_docking()) {
-        if (hands) check(!voyage.thrusting(), "no thruster to be heard");
+        if (hands == Hands::On) check(!voyage.thrusting(), "no thruster to be heard");
         voyage.advance(0.1);
         if (!voyage.space().launching_or_docking()) break;  // the lock ended within this tenth
         flight.places.push_back(voyage.space().ship().position);
         flight.fired |= voyage.skirmish().player() != 0 && !voyage.skirmish().battle().shots().empty();
     }
-    if (hands) {
+    if (hands == Hands::On) {
         const fl::Vec3 nose = fl::forward_of(voyage.space().ship());
         for (int i = 0; i < 10; ++i) voyage.advance(0.1);
         check(fl::dot(nose, fl::forward_of(voyage.space().ship())) < 0.95f, "afterwards the ship obeys");
@@ -79,19 +81,18 @@ Flight launch(const fl::Install& install, const fl::Texts& texts, bool hands) {
     return flight;
 }
 
-Flight dock(const fl::Install& install, const fl::Texts& texts, bool hands) {
+Flight dock(const fl::Install& install, const fl::Texts& texts, Hands hands) {
     fl::Voyage voyage(install, texts, kGerman);
     voyage.launch("Li01_01_Base");
     fl::Space& space = voyage.space();
     const int base = space.sector().find_base("Li01_01_Base");
     space.select(base);
     space.order(fl::Order::Dock);
-    for (int i = 0; i < 3000 && !(space.current_order() == fl::Order::Dock && space.docking()); ++i)
-        voyage.advance(0.1);
-    if (hands) hold_everything(voyage);
+    for (int i = 0; i < 3000 && !space.docking(); ++i) voyage.advance(0.1);
+    if (hands == Hands::On) hold_everything(voyage);
     Flight flight;
     for (int i = 0; i < 300 && voyage.docked().empty(); ++i) {
-        if (hands) {
+        if (hands == Hands::On) {
             meddle(voyage);
             check(!voyage.cancel(), "nothing to stop");
             check(space.target() == base && space.current_order() == fl::Order::Dock, "target and order stay");
@@ -118,8 +119,8 @@ void check_same(const Flight& free, const Flight& held, const std::string& what)
 RE_TEST_DATA(data_controls_are_locked_at_a_launch_and_into_a_base) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    check_same(launch(install, texts, false), launch(install, texts, true), "the launch");
-    check_same(dock(install, texts, false), dock(install, texts, true), "the landing");
+    check_same(launch(install, texts, Hands::Off), launch(install, texts, Hands::On), "the launch");
+    check_same(dock(install, texts, Hands::Off), dock(install, texts, Hands::On), "the landing");
 }
 
 RE_TEST_DATA(data_cameras_of_a_dock_watch_the_ship) {

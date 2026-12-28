@@ -61,13 +61,13 @@ void ahead_of_the_convoy(Autopilot& pilot) {
 
 // The way from the gate ships are launched from to the wing leads through the ring, and a ship in formation does not
 // fly around anything: a player who stands against it backs off and joins again from above.
-bool off_the_ring(Autopilot& pilot) {
+void join_walker(Autopilot& pilot) {
     const fl::ShipState& ship = pilot.voyage.space().ship();
-    if (pilot.story().formation().empty() || ship.cruise < 0 || fl::length(ship.velocity) > 5) return false;
+    const bool stands = ship.cruise >= 0 && fl::length(ship.velocity) <= 5;
+    if (pilot.story().formation().empty() || !stands) return pilot.fly_with("walker");
     pilot.voyage.cancel();
     pilot.aside = ship.position + fl::transform_direction(ship.rotation, {0, 0.5f, 1}) * 3000.0f;
     pilot.aside_until = pilot.time + 15;
-    return true;
 }
 
 void m03_fly(Autopilot& pilot) {
@@ -99,7 +99,7 @@ void m03_fly(Autopilot& pilot) {
         const bool open = pilot.voyage.space().permits().may_dock("Li02_02_dock_ring");
         pilot.order_to("Li02_02_dock_ring", open ? kF3 : fltest::kF2);
     } else if (objective == "mlog_join_up_with_walker") {
-        if (!off_the_ring(pilot)) pilot.fly_with("walker");
+        join_walker(pilot);
     } else if (objective == "mlog_respond_to_distress_call" || objective == "mlog_protect_willard_station") {
         // The enemies come to the station and are fought there.
         pilot.fly_to_point(objective_at(pilot, "mlog_respond_to_distress_call"), kWatch);

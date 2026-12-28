@@ -15,14 +15,18 @@ namespace {
 // A ship on its own in a system, 3000 m from the mount of a dock on one side, or anywhere.
 struct Approach {
     fl::Space space;
-    int dock = -1;
+    int dock;
 
     Approach(const std::string& game_dir, const std::string& system, const std::string& name)
         : space(fl::open_install(game_dir),
-                fl::load_flight_stats(fl::open_install(game_dir), "ge_fighter", "msn_playerloadout")) {
-        space.enter(system);
-        dock = space.sector().find(name);
+                fl::load_flight_stats(fl::open_install(game_dir), "ge_fighter", "msn_playerloadout")),
+          dock(enter(system, name)) {
         check(dock >= 0, name + " is there");
+    }
+
+    int enter(const std::string& system, const std::string& name) {
+        space.enter(system);
+        return space.sector().find(name);
     }
 
     void come_from(fl::Vec3 side) {
@@ -76,7 +80,7 @@ RE_TEST_DATA(data_the_order_to_dock_leads_out_of_the_core_of_the_lair) {
 
 // Modules lie across both berths: a launched ship that only flies on gets out, without any order.
 RE_TEST_DATA(data_a_launch_gets_out_past_the_modules_across_the_berth) {
-    const char* berths[][2] = {{"Ku03", "Ku03_04"}, {"Hi02", "Hi02_02"}};
+    const char* const berths[][2] = {{"Ku03", "Ku03_04"}, {"Hi02", "Hi02_02"}};
     for (const auto& berth : berths) {
         Approach ship(game_dir, berth[0], berth[1]);
         if (ship.dock < 0) return;

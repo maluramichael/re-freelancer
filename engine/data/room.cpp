@@ -54,6 +54,8 @@ void take_section(Room& room, const IniSection& section) {
         room.ambience_once = plays_once(section, "ambient");
     } else if (same_name(section.name, "Camera")) {
         room.camera = text_value(section, "name");
+    } else if (same_name(section.name, "PlayerShipPlacement")) {
+        room.ship_place = lower(text_value(section, "name"));
     } else if (same_name(section.name, "Hotspot")) {
         room.hotspots.push_back({text_value(section, "name"), text_value(section, "behavior"),
                                  text_value(section, "room_switch"), text_value(section, "set_virtual_room")});
@@ -94,7 +96,7 @@ std::map<std::string, Archetype> load_templates(const Install& install) {
             if (!archetype.model.empty()) out.emplace(lower(text_value(section, "nickname")), std::move(archetype));
         }
     }
-    out.erase("playership");
+    out.erase(kPlayerShip);
     // PetalDB.ini has the last word
     for (const IniSection& section : read_data(install, "PetalDB.ini")) {
         for (const IniEntry& entry : section.entries) {

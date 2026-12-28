@@ -10,6 +10,7 @@
 #include "data/stage.h"
 #include "game/cast.h"
 #include "game/lit_draw.h"
+#include "game/own_ship.h"
 #include "game/scene_view.h"
 #include "render/scene.h"
 #include "ui/painter.h"
@@ -26,6 +27,8 @@ public:
     Scene scene(float aspect, double seconds = 0, SceneView* film = nullptr);
     const Stage& stage() const { return stage_; }
     size_t people() const { return cast_->size(); }
+    // The ship the player flies: it stands on its place, if the room has one, while no film has taken it.
+    void set_ship(std::shared_ptr<const OwnShip> ship) { ship_ = std::move(ship); }
 
     // Who is there beside the fixtures, each with a place of this set; those who cannot be shown are left out.
     void seat(const Install& install, const std::vector<Guest>& guests);
@@ -42,12 +45,17 @@ private:
         size_t first = 0;
     };
 
+    void add_ship(Scene& scene, const Lighting& lighting);
+
     Stage stage_;
     std::map<std::string, std::unique_ptr<Asset>> assets_;  // by template name
     std::vector<LitDraw> lit_;                              // per draw
     std::vector<const StageModel*> of_;                     // per draw: the model of the set it belongs to
     Scene built_;                                           // unlit
     std::vector<Mover> movers_;
+    std::shared_ptr<const OwnShip> ship_;
+    const Mat4* berth_ = nullptr;    // in stage_: the place of the ship, nullptr if the room has none
+    std::vector<LitDraw> ship_lit_;  // per draw of the ship
     std::unique_ptr<Cast> cast_;
     std::unique_ptr<Cast> crowd_;  // the guests
     std::vector<Guest> guests_;

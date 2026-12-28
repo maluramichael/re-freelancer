@@ -92,7 +92,10 @@ void Voyage::refit() {
     if (key == fitted_) return;
     try {
         space_.set_stats(load_flight_stats(install_, player_.ship, equipment));
-        if (!same_name(view_ship_, player_.ship)) view_ = FlightView(install_, player_.ship);
+        if (!same_name(view_ship_, player_.ship)) {
+            view_ = FlightView(install_, player_.ship);
+            park_ship();
+        }
         view_ship_ = player_.ship;
         skirmish_.refit(player_.ship, player_.equipment, player_.cargo);
         skirmish_.set_hull(player_.hull);
@@ -268,6 +271,7 @@ void Voyage::land(const std::string& base) {
     ++pictures_;
     try {
         visit_ = std::make_unique<Visit>(install_, base, german_);
+        park_ship();
     } catch (const std::exception& error) {
         std::printf("rooms of %s: %s\n", base.c_str(), error.what());
         visit_.reset();

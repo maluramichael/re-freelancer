@@ -10,6 +10,9 @@
 
 namespace fl {
 
+// The template by which rooms and scenes name the ship the player flies, lower case.
+constexpr const char* kPlayerShip = "playership";
+
 struct Hotspot {
     std::string label;     // the IDS_ name of the button
     std::string behavior;  // "ExitDoor", "VirtualRoom", "Repair", "NewsVendor" ...
@@ -23,6 +26,7 @@ struct Room {
     std::vector<std::string> ambient;  // scripts with light and fog
     std::vector<std::string> traffic;  // "TRAFFIC_PRIORITY": ships that pass by, only their light is taken
     std::string camera;                // name of a camera in the set
+    std::string ship_place;            // the marker of the set on which the player's ship stands, "" for none
     std::vector<Hotspot> hotspots;
     std::string music, ambience;                     // nicknames of the sounds of the room, "" for none
     bool music_once = false, ambience_once = false;  // "oneshot": played once, not over and over
@@ -41,7 +45,7 @@ struct BaseRooms {
 BaseRooms load_base_rooms(const Install& install, const std::string& base);
 // Which model a scene means by a template name: DATA/PetalDB.ini, and for the ships and goods a dealer shows
 // Ships/rtc_shiparch.ini and Equipment/prop_equip.ini, those with their material libraries. By lower-case name, paths
-// relative to DATA. "PlayerShip" is left out: it stands for whatever ship the player flies.
+// relative to DATA. kPlayerShip is left out: its entry is a placeholder.
 std::map<std::string, Archetype> load_templates(const Install& install);
 
 }  // namespace fl

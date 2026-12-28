@@ -9,6 +9,7 @@ namespace fl {
 namespace {
 
 constexpr float kDegrees = 3.14159265f / 180.0f;
+constexpr int kShipLights = 3;  // the light group of the ship on its place (freelancer.exe 0x00447120)
 
 // The part of the picture a box of the scene covers, in shares of it; no width if none or if it is behind the eye.
 Box on_screen(const Mat4& clip, Vec3 low, Vec3 high) {
@@ -51,6 +52,8 @@ RoomView::RoomView(const Install& install, const Room& room, const std::vector<P
         of_.resize(built_.draws.size(), &model);
     }
     lit_.resize(built_.draws.size());
+    const auto berth = stage_.markers.find(room.ship_place);
+    if (berth != stage_.markers.end()) berth_ = &berth->second;
     cast_ = std::make_unique<Cast>(install, stage_, people);
 }
 
@@ -61,6 +64,16 @@ void RoomView::seat(const Install& install, const std::vector<Guest>& guests) {
     crowd_ = std::make_unique<Cast>(install, stage_, people);
     guests_ = guests;
     boxes_.assign(guests.size(), {0, 0, 0, 0});
+}
+
+void RoomView::add_ship(Scene& scene, const Lighting& lighting) {
+    if (!ship_ || !berth_) return;
+    const size_t first = scene.draws.size();
+    add_model(scene, ship_->asset->model, ship_->asset->materials, *berth_ * ship_->seat);
+    ship_lit_.resize(scene.draws.size() - first);
+    LitBy by;
+    by.group = kShipLights;
+    for (size_t i = 0; i < ship_lit_.size(); ++i) ship_lit_[i].light(scene.draws[first + i], lighting, by);
 }
 
 Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
@@ -92,6 +105,7 @@ Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
         lit_[i].light(draw, lighting, of_[i]->lit);
         draw.world = now;
     }
+    if (!film || !film->has_ship()) add_ship(scene, lighting);
     cast_->add(scene, seconds, lighting, film);
     if (crowd_) {
         crowd_->add(scene, seconds, lighting, film);

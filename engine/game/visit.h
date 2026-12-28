@@ -22,6 +22,9 @@ public:
 
     Scene scene(float aspect, double seconds, SceneView* film = nullptr) { return view_->scene(aspect, seconds, film); }
     const Stage& stage() const { return view_->stage(); }  // of the room, until one leaves it
+    // The ship the player flies, from now on in every room.
+    void set_ship(std::shared_ptr<const OwnShip> ship);
+    const std::shared_ptr<const OwnShip>& ship() const { return ship_; }
     void draw(Painter& painter) const;
     // Left and right choose, Enter takes the chosen button, digits take theirs at once (Windows key codes).
     Step press(int code);
@@ -67,6 +70,7 @@ private:
     bool german_;
     BaseRooms rooms_;
     std::string room_, counter_;
+    std::shared_ptr<const OwnShip> ship_;
     std::unique_ptr<RoomView> view_;
     std::vector<Button> buttons_;
     size_t chosen_ = 0;

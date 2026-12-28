@@ -47,6 +47,7 @@ Visit::Visit(const Install& install, const std::string& base, bool german)
 void Visit::enter(const Room& room, const std::string& counter) {
     if (!view_ || !same_name(room.nickname, room_)) {
         view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname));
+        view_->set_ship(ship_);
         if (same_name(room.nickname, "Bar"))
             view_->seat(install_,
                         seat_guests(load_crowd(install_, base_, room.nickname), view_->stage().markers, random_));
@@ -71,6 +72,11 @@ void Visit::enter(const Room& room, const std::string& counter) {
     repair_.clear();
     offers_repair_ = std::any_of(room.hotspots.begin(), room.hotspots.end(),
                                  [](const Hotspot& h) { return same_name(h.behavior, "Repair"); });
+}
+
+void Visit::set_ship(std::shared_ptr<const OwnShip> ship) {
+    ship_ = std::move(ship);
+    view_->set_ship(ship_);
 }
 
 const Room* Visit::room_with(const std::string& counter) const {

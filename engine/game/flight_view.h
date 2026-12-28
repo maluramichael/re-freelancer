@@ -34,6 +34,7 @@ public:
     Scene show(const Space& space, float aspect, double bay_door = 0, const StageCamera* camera = nullptr);
     Scene ship_alone(const Space& space, float aspect);  // in the tunnel between two systems
     const Bay& bay() const { return bay_; }              // of the ship
+    const std::shared_ptr<const Asset>& ship() const { return ship_; }
 
     // The point of the world about `distance` metres from the ship on the ray through the mouse cursor. The cursor is
     // measured from the middle of the picture in halves of its height.
@@ -48,7 +49,7 @@ private:
     void add_sun(Scene& scene, const Space& space, Vec3 eye) const;
 
     Install install_;
-    std::unique_ptr<Asset> ship_;
+    std::shared_ptr<const Asset> ship_;
     Bay bay_;
     std::unique_ptr<Cockpit> cockpit_;
     bool inside_ = false;

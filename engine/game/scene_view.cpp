@@ -22,7 +22,7 @@ bool repeats_set(const SceneEntity& entity, const Stage& set) {
 }  // namespace
 
 SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role)
-    : taken_(std::move(role.taken)), effects_(install) {
+    : taken_(std::move(role.taken)), ship_(std::move(role.ship)), effects_(install) {
     SceneScript script = read_scene_script(parse_script(read_file(path)));
     const std::map<std::string, Archetype> known = load_templates(install);
     for (const SceneEntity& entity : script.entities) {
@@ -51,6 +51,12 @@ void SceneView::add_entity(const Install& install, const SceneEntity& entity,
     }
     if (entity.kind == SceneEntityKind::Effect)
         if (EffectAsset* asset = effects_.find(look)) glows_[name].asset = asset;
+    // Hidden or not: the original draws it either way, s006x lands with a ship marked so (freelancer.exe 0x0044ed90).
+    if (entity.kind == SceneEntityKind::Model && look == kPlayerShip && ship_) {
+        ship_name_ = name;
+        models_[name] = ship_->asset.get();
+        return;
+    }
     const auto found = known.find(look);
     if (entity.kind != SceneEntityKind::Model || entity.hidden || found == known.end()) return;
     std::unique_ptr<Asset>& asset = props_[look];
@@ -120,7 +126,7 @@ bool SceneView::find(const std::string& entity, const std::string& part, Mat4& o
     if (model == models_.end()) return false;
     for (const Hardpoint& hardpoint : model->second->model.hardpoints) {
         if (!same_name(hardpoint.name, part)) continue;
-        out = hardpoint.transform;
+        out = seat_of(name) * hardpoint.transform;
         return true;
     }
     return false;
@@ -138,7 +144,7 @@ void SceneView::add(Scene& scene) {
         entry.second.puppet->draw(scene, place, run_->lighting(), lit_by(entry.first));
     }
     for (const auto& entry : models_) {
-        const Mat4 place = run_->world(entry.first);
+        const Mat4 place = run_->world(entry.first) * seat_of(entry.first);
         const size_t first = scene.draws.size();
         add_model(scene, entry.second->model, entry.second->materials, place);
         std::vector<LitDraw>& lit = lit_[entry.first];

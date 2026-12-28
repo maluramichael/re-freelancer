@@ -89,6 +89,12 @@ void Voyage::hear_with(Mixer* mixer) {
     }
 }
 
+void Voyage::park_ship() {
+    if (!visit_) return;
+    visit_->set_ship(own_ship(view_.ship()));
+    ++pictures_;
+}
+
 Scene Voyage::show_room(float aspect) {
     Scene scene = visit_->scene(aspect, room_time_, story_ ? story_->film() : nullptr);
     if (story_) story_->draw_ambient(scene);

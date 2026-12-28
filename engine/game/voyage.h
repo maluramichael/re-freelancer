@@ -106,6 +106,7 @@ public:
     void load(const PlayerState& player, Mixer* mixer);
     // The ship of the player as the flight and the fight have it; call after the equipment or the ship changed.
     void refit();
+    void park_ship();  // the ship as it is now into the rooms of the base
     void take_standings();
     // The dealer of this room of the base, nullptr if it has none.
     Dealer* dealer() { return dealer_.get(); }

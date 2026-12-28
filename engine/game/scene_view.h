@@ -11,6 +11,7 @@
 #include "data/stage.h"
 #include "game/effect_library.h"
 #include "game/lit_draw.h"
+#include "game/own_ship.h"
 #include "game/puppet.h"
 #include "game/scene_run.h"
 #include "render/scene.h"
@@ -23,6 +24,7 @@ struct SceneRole {
     // It runs next to the player in the room as it is (Act_AddAmbient): what it names of the room's own set
     // ("Set_...") is not drawn a second time.
     bool beside = false;
+    std::shared_ptr<const OwnShip> ship;  // of the player
 };
 
 class SceneView {
@@ -36,6 +38,9 @@ public:
     bool takes(const std::string& marker) const { return taken_.count(marker) > 0; }
     // Appends its people and props; the scene points into this view.
     void add(Scene& scene);
+    // Whether the script has taken the player's ship from its place in the room, and where its feet are then.
+    bool has_ship() const { return !ship_name_.empty(); }
+    Mat4 ship_place() const { return run_->world(ship_name_); }
     size_t people() const { return puppets_.size(); }
     size_t particles() const;  // alive
     // Where a hardpoint or a bone of an entity is now, in its own space. false if it has none of that name.
@@ -55,8 +60,11 @@ private:
     void add_entity(const Install& install, const SceneEntity& entity, const std::map<std::string, Archetype>& known);
     void pose(Actor& actor, const std::string& name);
     LitBy lit_by(const std::string& name) const;
+    Mat4 seat_of(const std::string& name) const { return name == ship_name_ ? ship_->seat : Mat4{}; }
 
     std::set<std::string> taken_;
+    std::shared_ptr<const OwnShip> ship_;
+    std::string ship_name_;  // the lower-case name of its entity, "" if the script has none
     std::map<std::string, Motion> motions_;
     std::map<std::string, Actor> puppets_;                 // by the lower-case name of the entity
     std::map<std::string, std::unique_ptr<Asset>> props_;  // by template

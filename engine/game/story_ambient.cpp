@@ -57,7 +57,8 @@ void Story::stop(Ambient& ambient) {
 void Story::start(Ambient& ambient) {
     try {
         const std::string path = resolve(install_.data_dir, plain_path(ambient.file));
-        ambient.view = std::make_unique<SceneView>(install_, voyage_.visit()->stage(), path, SceneRole{{}, true});
+        ambient.view =
+            std::make_unique<SceneView>(install_, voyage_.visit()->stage(), path, SceneRole{{}, true, nullptr});
         ambient.length = whole_length(ambient.view->run().script());
         voyage_.pictures_changed();
         if (mixer_) ambient.sound = std::make_unique<SceneSound>(install_, ambient.view->run(), *mixer_);

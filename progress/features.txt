@@ -50,6 +50,7 @@ Space | Cockpit view | data_cockpits_of_all_ships,data_cockpit_view_and_back,ren
 Space | Head-up display | data_front_end_flies
 Space | Collisions | zones_know_what_they_hold,data_autopilot_flies_from_base_to_base
 Space | Docking | data_autopilot_flies_from_base_to_base,data_the_order_to_dock_gets_into_docks_behind_their_own_station,data_the_order_to_dock_at_the_rock_of_a_station_leads_to_the_station,data_the_order_to_dock_finds_its_way_round_what_it_stands_against,data_the_order_to_dock_leads_out_of_the_core_of_the_lair,data_a_launch_gets_out_past_the_modules_across_the_berth
+Space | Formation flight goes round what is in the way | data_a_ship_joins_a_wing_behind_a_docking_ring
 Space | Trade lanes and jump gates | data_autopilot_flies_from_base_to_base
 Space | Jump holes | data_jump_hole_leads_to_its_system
 Space | Navigation map | data_nav_map_sets_the_target,data_nav_map_docks,data_d3d9_matches_software_in_the_cockpit

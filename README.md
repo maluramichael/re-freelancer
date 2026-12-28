@@ -34,7 +34,7 @@ Do you remember how Freelancer felt? Play a mission next to the original and tel
 ## Status
 
 <!-- status:start -->
-**Features: 81 of 86 (94 %).** Data 14/14, Graphics 12/12, Front end 7/7, Story 13/14, Space 13/14, Bases 12/14, Combat 7/7, Extras 3/4. As of 2026-12-26 22:09, details in [docs/progress.md](docs/progress.md).
+**Features: 81 of 87 (93 %).** Data 14/14, Graphics 12/12, Front end 7/7, Story 13/14, Space 13/14, Bases 12/15, Combat 7/7, Extras 3/4. As of 2026-12-26 22:09, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->

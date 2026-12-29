@@ -511,6 +511,13 @@ void read_blocks(const Kind& kind, size_t size, std::mt19937& random) {
         expect_handled(what + " of noise", block(kind, size, -1, random), kind.read);
 }
 
+// Plain samples are format 1, MP3 is 0x55: the two have decoders of their own.
+bool is_wave_of(const Bytes& bytes, std::uint8_t format) {
+    const std::string name = "fmt ";
+    const auto at = std::search(bytes.begin(), bytes.end(), name.begin(), name.end());
+    return bytes.end() - at > 8 && at[8] == format;
+}
+
 }  // namespace
 
 // The chunk sizes of these files wrap around in 32 bit: the reader stood still.
@@ -606,13 +613,6 @@ RE_TEST_DATA(broken_data_files) {
     // the headers and the resource directory lie at the front of a large file
     const std::string dll = "EXE/NameResources.dll";
     read_changed(whole(dll, game_file(game_dir, dll), 0x4000), rounds(30), read_dll);
-}
-
-// Plain samples are format 1, MP3 is 0x55: the two have decoders of their own.
-bool is_wave_of(const Bytes& bytes, std::uint8_t format) {
-    const std::string name = "fmt ";
-    const auto at = std::search(bytes.begin(), bytes.end(), name.begin(), name.end());
-    return bytes.end() - at > 8 && at[8] == format;
 }
 
 // The first file of each kind below DATA, so that no case depends on one name.

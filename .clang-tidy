@@ -20,7 +20,7 @@ Checks: >
   -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling
 WarningsAsErrors: '*'
 # Die Ordnerliste muss zum Projekt passen, wie FOLDERS in tools/check.py.
-HeaderFilterRegex: '[\\/](engine|app|pilot|tests)[\\/]'
+HeaderFilterRegex: '[\\/](engine|app|launcher|pilot|setup|tests)[\\/]'
 # Fremdcode (anvil third_party/lua): Funde in seinen Headern nicht melden (HANDBUCH.md Abschnitt 36).
 ExcludeHeaderFilterRegex: '[\\/]third_party[\\/]'
 # MSVC-Header: offsetof ist sonst für clang in static_assert kein konstanter Ausdruck.

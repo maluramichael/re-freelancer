@@ -125,6 +125,7 @@ private:
     void on_base();
     bool skips_entrance();
     void in_space();
+    void fly_aside();
     void mend();
     void picture(const std::string& name) const;
     void log();

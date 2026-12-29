@@ -377,6 +377,16 @@ void Autopilot::take_plans(const Autopilot& other) {
     pictures = other.pictures;
 }
 
+void Autopilot::fly_aside() {
+    mend();
+    voyage.skirmish().hunt(false);
+    fly_to_point(aside, 100);
+    if (!back_out) return;
+    // Under fire: no turn at rest, and no waiting at rest for the cruise engine.
+    voyage.release('S');
+    voyage.press('W');
+}
+
 void Autopilot::step() {
     // With FREELANCER_LATE=<n> the first order in space comes n tenths of a second later: every fight runs differently.
     const char* late = std::getenv("FREELANCER_LATE");
@@ -403,13 +413,7 @@ void Autopilot::step() {
         aside_until = 0;
         in_space();
     } else {
-        mend();
-        voyage.skirmish().hunt(false);
-        fly_to_point(aside, 100);
-        if (back_out) {  // under fire: no turn at rest, and no waiting at rest for the cruise engine
-            voyage.release('S');
-            voyage.press('W');
-        }
+        fly_aside();
     }
     voyage.advance(0.1);
     // A loss puts everything back as it was saved: played the same way again it ends the same way. A player does not do

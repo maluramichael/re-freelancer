@@ -104,10 +104,11 @@ RE_TEST(dealer_hold_is_the_limit_for_what_has_volume) {
     fl::Catalog heavy = shop();
     heavy.gear["gold"] = {"gold", "Test Gold", "commodity", "", false, 10, 2, "", 0};
     player.cargo["gold"] = 2;
-    check(fl::buy_gear(player, heavy, {{"kit", 10, 0, -1, true}}, {"kit", 5}) == fl::Refusal::None &&
-              player.cargo["kit"] == 2,
+    // Named: gcc 16 takes a temporary list here for a dangling pointer.
+    const std::vector<fl::GearOffer> kits{{"kit", 10, 0, -1, true}};
+    check(fl::buy_gear(player, heavy, kits, {"kit", 5}) == fl::Refusal::None && player.cargo["kit"] == 2,
           "of six units four are taken by the gold, two are left");
-    check(fl::buy_gear(player, heavy, {{"kit", 10, 0, -1, true}}, {"kit", 1}) == fl::Refusal::Room, "then it is full");
+    check(fl::buy_gear(player, heavy, kits, {"kit", 1}) == fl::Refusal::Room, "then it is full");
 }
 
 RE_TEST(dealer_selling_gives_three_tenths_for_what_was_owned) {

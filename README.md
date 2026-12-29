@@ -32,7 +32,7 @@ Bring your own copy of the game, the engine does the rest.
 - **All star systems**: planets and stations, docking, trade lanes, jump gates and jump holes, asteroid fields, nebulae and a system map.
 - **Bases**: rooms with their people, rumors in the bar, the job board, commodity trade, dealers for equipment and ships.
 - **Modern screens**: high resolutions, widescreen, windowed or fullscreen.
-- **A launcher** with a control for every setting. No admin rights needed.
+- **A launcher** with a control for every setting, on Windows, macOS and Linux. No admin rights needed.
 
 ## Status
 
@@ -89,7 +89,9 @@ The pictures are drawn by this engine from the original game data.
 2. Point it to your installed copy of Freelancer.
 3. Start the launcher and press Play.
 
-It is made for Windows XP and later; an XP machine has not been tried yet. Only the German version 1.0 of the game has been tested. The source is often ahead of the latest release. Everything else is in the [manual](docs/manual.md).
+For macOS and Linux there is no download yet, you build it yourself ([macOS](docs/macos.md), [Linux](docs/linux.md)). On Linux it has not been tried on a visible desktop.
+
+The download is made for Windows XP and later; an XP machine has not been tried yet. Only the German version 1.0 of the game has been tested. The source is often ahead of the latest release. Everything else is in the [manual](docs/manual.md).
 
 ## Documentation
 
@@ -98,7 +100,7 @@ It is made for Windows XP and later; an XP machine has not been tried yet. Only 
 | [Manual](docs/manual.md) | setup, launcher, keys, command line |
 | [Testing](docs/testing.md) | how to help without writing code |
 | [Building](docs/building.md) | tools, tests, folders |
-| [Architecture](docs/architecture.md), [macOS](docs/macos.md) | how the engine is built, development on a Mac |
+| [Architecture](docs/architecture.md), [macOS](docs/macos.md), [Linux](docs/linux.md) | how the engine is built, the Mac and the Linux build |
 | [Campaign](docs/loesungsweg.md), [The original](docs/original.md) | the way through the story, what was read from the original programs |
 | [Formats](docs/formate.md), [Game data](docs/spieldaten.md) | file formats, unpacking (German) |
 | [Sources](docs/quellen.md) | other projects and their licenses (German) |

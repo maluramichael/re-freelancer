@@ -10,6 +10,7 @@
 | [durchspielen.md](durchspielen.md) | the whole story flown in one run by the test pilot: route, ships, money, variants, what is simpler than in the original (English) |
 | [architecture.md](architecture.md) | Schichten und Datenfluss (englisch) |
 | [macos.md](macos.md) | native macOS build: build, run, test, known gaps (English) |
+| [linux.md](linux.md) | native Linux build: build, start, what is tested (English) |
 | [installer.md](installer.md) | Setup: Ablauf, Spielordner, Testschalter, Release |
 
 ## Plan in Wellen

@@ -1,6 +1,6 @@
 # For coding agents
 
-re-freelancer is a new engine in C++ for Freelancer (2003), for Windows XP and later and natively for macOS on Apple Silicon, never through Wine. It reads the data files of the player's own copy and rebuilds the game. It takes no code from the original programs, has no hooks and loads no original DLL. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
+re-freelancer is a new engine in C++ for Freelancer (2003), for Windows XP and later and natively for macOS on Apple Silicon and for Linux, never through Wine. It reads the data files of the player's own copy and rebuilds the game. It takes no code from the original programs, has no hooks and loads no original DLL. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
 
 ## Hard limits
 
@@ -18,6 +18,7 @@ re-freelancer is a new engine in C++ for Freelancer (2003), for Windows XP and l
 |---|---|
 | Windows | `uv run --no-project python -I tools/build.py` (Visual Studio 2022, `-A Win32 -T v141_xp`) builds into `.local/bin/` and runs the tests |
 | macOS | `sh tools/build-mac.sh -t` builds into `.local/bin-mac/` and runs the tests ([docs/macos.md](docs/macos.md)) |
+| Linux | `sh tools/build-linux.sh -t` builds into `.local/bin-linux/` and runs the tests ([docs/linux.md](docs/linux.md)) |
 | Before a pull request | Windows `uv run --no-project python -I tools/check.py --full` (format, lint, AddressSanitizer, leaks), macOS `sh tools/check.sh`; everywhere `uv run --no-project python -I tools/check_files.py` and `tools/sauber.py` |
 
 Requirements: [docs/building.md](docs/building.md). The game goes to `.local/game/` (`DATA`, `EXE`, `DLLS`), how to unpack it is in [docs/spieldaten.md](docs/spieldaten.md). Tests that need game data skip themselves without it, so "passed" with many skipped cases says little about the game: report the number of skipped cases. The full run with data flies whole missions and takes long; run the tests of your module first (`freelancer_test <game folder> <name>`).

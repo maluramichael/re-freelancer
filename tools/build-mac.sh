@@ -1,15 +1,21 @@
 #!/bin/sh
-# Builds the engine natively on macOS with clang and SDL2 (docs/macos.md) into .local/bin-mac.
+# Builds the engine natively on macOS with clang and SDL2 (docs/macos.md) into .local/bin-mac, on Linux (docs/linux.md,
+# as tools/build-linux.sh) into .local/bin-linux.
 #   sh tools/build-mac.sh [-t [filter]]    -t runs freelancer_test afterwards, hidden and silent: every case in a process
 #                                          of its own, several at once. With a filter only the cases whose name has it.
 # Game data: FREELANCER_GAME_DIR, else .local/game, else ~/Games/freelancer. Without any those cases are skipped.
 # JOBS=<n> sets how many compile or test at once. ANVIL_DIR=<path> takes a local checkout of anvil.
-# Needs: brew install cmake sdl2 ffmpeg pkgconf (without the last two the game skips its films)
+# Needs on macOS: brew install cmake sdl2 ffmpeg pkgconf (without the last two the game skips its films)
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
-build="$root/.local/build-mac"
-bin="$root/.local/bin-mac"
-jobs=${JOBS:-$(($(sysctl -n hw.ncpu) * 2 / 3))}
+case $(uname -s) in
+  Darwin) system=mac cores=$(sysctl -n hw.ncpu) ;;
+  *) system=linux cores=$(nproc) ;;
+esac
+build="$root/.local/build-$system"
+bin="$root/.local/bin-$system"
+jobs=${JOBS:-$((cores * 2 / 3))}
+[ "$jobs" -gt 0 ] || jobs=1
 
 cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$bin" \
   ${ANVIL_DIR:+"-DFETCHCONTENT_SOURCE_DIR_ANVIL=$ANVIL_DIR"} > /dev/null
@@ -31,6 +37,8 @@ sed -nE 's/^(RE_TEST|RE_TEST_DATA|FL_LONG_FLIGHT)\(([a-z0-9_]+)\).*/\2/p' "$root
   { grep -e "${2:-}" || true; } | sort > "$logs/cases.txt"
 [ -s "$logs/cases.txt" ] || { echo "build-mac.sh: no case has \"${2:-}\" in its name" >&2; exit 1; }
 export FREELANCER_BACKGROUND=1 SDL_AUDIODRIVER=dummy
+# The window tests of SDL need a screen, a virtual one: over SSH there is none, and none of the player's is touched.
+if [ $system = linux ]; then export SDL_VIDEODRIVER=offscreen; fi
 # shellcheck disable=SC2016  # expanded by the inner shell
 nice xargs -P "$jobs" -n 1 sh -c '
   if "$0/freelancer_test" "$1" "$3" > "$2/$3.log" 2>&1; then exit 0; fi

@@ -1,8 +1,5 @@
 // The launcher: a control for every switch and every entry of freelancer.ini (playbook section 11), the ini file as the
-// engine reads it, and the keys under the names the engine stores. A Windows program, so are its tests.
-#ifdef _WIN32
-#include <windows.h>
-
+// engine reads it, and the keys under the names the engine stores. The model runs without a window, on every system.
 #include <algorithm>
 #include <chrono>
 #include <string>
@@ -208,4 +205,3 @@ RE_TEST_DATA(data_launcher_shows_the_check_of_the_installation) {
     check(launcher.model.value("report").find("data files listed") != std::string::npos,
           launcher.model.value("report"));
 }
-#endif

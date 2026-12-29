@@ -4,7 +4,7 @@
 
 Your own installed copy of Freelancer (the folder with `EXE` and `DATA`) and Windows XP SP3 or later. The engine only reads your copy. The programs are checked for XP but have not run on a real XP machine yet. So far only the German version 1.0 of the game has been tested.
 
-On a Mac with Apple Silicon you build the engine yourself, see [macos.md](macos.md).
+On a Mac with Apple Silicon and on Linux you build the engine yourself, see [macos.md](macos.md) and [linux.md](linux.md). The launcher is there too.
 
 ## Install
 

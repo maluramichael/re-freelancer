@@ -4,13 +4,11 @@ add_executable(freelancer_test ${FREELANCER_TEST_SOURCES})
 target_sources(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR}/app/game_folder.cpp)
 target_include_directories(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(freelancer_test PRIVATE freelancer_pilot)
-if(WIN32 OR APPLE)  # the launcher brings game_check.cpp along
-  target_link_libraries(freelancer_test PRIVATE freelancer_launcher_model)
-else()
-  target_sources(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR}/setup/game_check.cpp)
-endif()
-# The start test runs the real program.
-add_dependencies(freelancer_test freelancer)
+# The model of the launcher brings setup/game_check.cpp along.
+target_link_libraries(freelancer_test PRIVATE freelancer_launcher_model)
+# The start tests run the real programs. The launcher ones look for both beside the test: one
+# CMAKE_RUNTIME_OUTPUT_DIRECTORY, as the build scripts set it.
+add_dependencies(freelancer_test freelancer freelancer_launcher)
 target_compile_definitions(freelancer_test PRIVATE FREELANCER_EXE="$<TARGET_FILE:freelancer>")
 # Test frame of anvil: memory limit, background mode, time limit per case. Data file marking a game folder.
 re_test_main(freelancer_test FREELANCER EXE/Freelancer.ini)

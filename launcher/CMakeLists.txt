@@ -1,7 +1,3 @@
-if(NOT WIN32 AND NOT APPLE)
-  return()
-endif()
-
 # What the launcher adds to the one of anvil, as a library so that tests have it.
 add_library(freelancer_launcher_model STATIC freelancer.cpp freelancer.h ${CMAKE_SOURCE_DIR}/setup/game_check.cpp)
 target_include_directories(freelancer_launcher_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}

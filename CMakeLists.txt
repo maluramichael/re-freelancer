@@ -1,4 +1,5 @@
-# Own engine for Freelancer, Windows XP and macOS (Apple Silicon, native). Build: uv run --no-project python -I tools/build.py
+# Own engine for Freelancer, Windows XP, macOS (Apple Silicon, native) and Linux. Build: uv run --no-project python -I
+# tools/build.py (Windows), sh tools/build-mac.sh (macOS, docs/macos.md), sh tools/build-linux.sh (Linux, docs/linux.md).
 # Windows: Visual Studio 2022, toolset v141_xp (C++17, Windows SDK 7.1A, XP SP3 as minimum), layout like re-gruntz.
 cmake_minimum_required(VERSION 3.20)
 project(freelancer LANGUAGES CXX)

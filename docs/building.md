@@ -4,6 +4,7 @@
 
 - Windows: Visual Studio 2022 with "MSVC v141 x86/x64 (14.16)" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later, git, [uv](https://docs.astral.sh/uv/) for the Python tools.
 - macOS (Apple Silicon): `brew install cmake sdl2 ffmpeg pkgconf`, details in [macos.md](macos.md).
+- Linux: CMake, git, a C++17 compiler, SDL2, FreeType and fontconfig, details in [linux.md](linux.md).
 - For the tests with game data: your own copy of the game in `.local/game/`, how to unpack it is in [spieldaten.md](spieldaten.md) (German).
 
 ## Build and test
@@ -13,6 +14,7 @@ uv run --no-project python -I tools/build.py              # builds and runs the 
 uv run --no-project python -I tools/build.py --no-test    # builds only
 uv run --no-project python -I tools/build.py --game <folder>  # another game folder
 sh tools/build-mac.sh -t                      # macOS
+sh tools/build-linux.sh -t                    # Linux
 ```
 
 Windows builds go to `.local/bin/`: `freelancer.exe`, `re-freelancer-launcher.exe`, `re-freelancer-setup.exe` and `freelancer_test.exe`. Run a part of the tests with `freelancer_test.exe <game folder> <name>`. Cases that need game data are skipped without it.
@@ -27,7 +29,7 @@ uv run --no-project python -I tools/progress.py --check      # progress chart fi
 uv run --no-project python -I tools/shots.py --check         # gallery fits docs/images/shots.txt
 ```
 
-On macOS `sh tools/check.sh` takes the place of `check.py`.
+On macOS and Linux `sh tools/check.sh` takes the place of `check.py`.
 
 ## Setup and release
 

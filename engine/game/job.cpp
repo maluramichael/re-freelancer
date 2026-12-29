@@ -26,8 +26,9 @@ constexpr std::uint32_t kBack = 0xC0101828u, kText = 0xFFFFFFFFu, kMark = 0xFFFF
 
 float distance_to_line(Vec3 point, Vec3 from, Vec3 to) {
     const Vec3 way = to - from;
-    const float far = dot(way, way);
-    const float share = far > 0 ? std::max(0.0f, std::min(1.0f, dot(point - from, way) / far)) : 0;
+    const float length_squared = dot(way, way);
+    const float share =
+        length_squared > 0 ? std::max(0.0f, std::min(1.0f, dot(point - from, way) / length_squared)) : 0;
     return length(from + way * share - point);
 }
 

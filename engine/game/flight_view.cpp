@@ -111,8 +111,8 @@ void FlightView::add_sun(Scene& scene, const Space& space, Vec3 eye) const {
         if (!same_name(thing.type, "SUN")) continue;
         float x = 0, y = 0;
         if (!project(thing.object.position, x, y) || hidden(space, eye, thing.object.position)) continue;
-        const float far = std::max(1.0f, length(thing.object.position - eye));
-        const float high = std::max(0.08f, std::min(2.0f, 4 * thing.radius / far));
+        const float distance = std::max(1.0f, length(thing.object.position - eye));
+        const float high = std::max(0.08f, std::min(2.0f, 4 * thing.radius / distance));
         const float wide = high / aspect_;
         scene.overlay.push_back({x - wide / 2, y - high / 2, x + wide / 2, y + high / 2, &glow_, 0xFFFFE6B0u});
     }

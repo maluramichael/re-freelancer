@@ -41,7 +41,7 @@ ShipState Story::placed(const MissionSpawn& spawn) const {
     const MissionPlace& place = spawn.place;
     const Sector& sector = voyage_.space().sector();
     const int dock = spawn.ship->arrival.empty() ? -1 : sector.find(spawn.ship->arrival);
-    const MissionNear& near =
+    const MissionNear& beside =
         spawn.ship->near_to.thing.empty() && spawn.formation ? spawn.formation->near_to : spawn.ship->near_to;
     Vec3 at;
     if (place.placed) {
@@ -49,8 +49,8 @@ ShipState Story::placed(const MissionSpawn& spawn) const {
     } else if (dock >= 0) {
         const Thing& thing = sector.things[static_cast<size_t>(dock)];
         state.position = thing.object.position + aside_of(spawn.nickname) * (thing.radius + kOutOfTheDock);
-    } else if (!near.thing.empty() && position(near.thing, at)) {
-        state.position = at + aside_of(spawn.nickname) * ((near.least + near.most) / 2);
+    } else if (!beside.thing.empty() && position(beside.thing, at)) {
+        state.position = at + aside_of(spawn.nickname) * ((beside.least + beside.most) / 2);
     }
     const MissionTurn& turn = place.turn;
     if (place.turned) state.rotation = from_quaternion(turn.w, turn.x, turn.y, turn.z);

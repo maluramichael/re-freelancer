@@ -141,17 +141,17 @@ void Space::select(int thing) {
 }
 
 void Space::select_next(int step) {
-    std::vector<std::pair<float, int>> near;
+    std::vector<std::pair<float, int>> by_distance;
     for (size_t i = 0; i < sector_.things.size(); ++i)
         if (sector_.things[i].object.name != 0 || sector_.things[i].added)
-            near.emplace_back(length(sector_.things[i].object.position - ship_.position), static_cast<int>(i));
-    const int count = static_cast<int>(near.size());
+            by_distance.emplace_back(length(sector_.things[i].object.position - ship_.position), static_cast<int>(i));
+    const int count = static_cast<int>(by_distance.size());
     if (count <= 0) return;
-    std::sort(near.begin(), near.end());
+    std::sort(by_distance.begin(), by_distance.end());
     int at = step > 0 ? -1 : 0;
     for (int i = 0; i < count; ++i)
-        if (near[static_cast<size_t>(i)].second == target_) at = i;
-    select(near[static_cast<size_t>(((at + step) % count + count) % count)].second);
+        if (by_distance[static_cast<size_t>(i)].second == target_) at = i;
+    select(by_distance[static_cast<size_t>(((at + step) % count + count) % count)].second);
 }
 
 // The rock a station stands on (Ku07_02_Asteroid) leads into the same base but has no docking point of its own.
@@ -256,10 +256,10 @@ std::vector<SpaceEvent> Space::take_events() {
 // One detour point beside the first thing in the way: a planet, sun or station, or what has stopped the order.
 Vec3 Space::around_obstacles(Vec3 goal) const {
     const Vec3 way = goal - ship_.position;
-    const float far = length(way);
-    if (far < 1) return goal;
-    const Vec3 along = way * (1 / far);
-    float first = far;
+    const float distance = length(way);
+    if (distance < 1) return goal;
+    const Vec3 along = way * (1 / distance);
+    float first = distance;
     Vec3 result = goal;
     for (const Thing& thing : sector_.things) {
         const bool sun = same_name(thing.type, "SUN");
@@ -346,8 +346,8 @@ Vec3 Space::dock_goal(const Thing& to) {
     // Once the ship has stood against something, a station is no longer entered from behind: the straight leg would
     // lead through it. Only then: flights that get through that way stay as they are.
     const bool behind_station = same_name(to.type, "STATION") && dot(ship_.position - to.mount, to.outward) <= 0;
-    const bool near = length(to.mount - ship_.position) < kApproach * 0.8f && (tries_ == 0 || !behind_station);
-    if (length(start - ship_.position) < 80 || near) final_ = true;
+    const bool close = length(to.mount - ship_.position) < kApproach * 0.8f && (tries_ == 0 || !behind_station);
+    if (length(start - ship_.position) < 80 || close) final_ = true;
     return final_ ? to.mount : start;
 }
 

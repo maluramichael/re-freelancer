@@ -99,8 +99,8 @@ Box shares(const Painter& painter, const Box& box) {
 // A chevron of squares at the screen's edge, its tip towards `way` (screen directions, from the middle).
 void edge_pointer(Painter& painter, Point way, std::uint32_t color) {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
-    const float far = std::sqrt(way.x * way.x + way.y * way.y);
-    const Point d = far > 0 ? Point{way.x / far, way.y / far} : Point{0, 1};  // dead astern points down
+    const float distance = std::sqrt(way.x * way.x + way.y * way.y);
+    const Point d = distance > 0 ? Point{way.x / distance, way.y / distance} : Point{0, 1};  // dead astern points down
     const float margin = 0.03f * h, side = std::max(2.0f, 0.007f * h);
     const float reach_x = d.x != 0 ? (0.5f * w - margin) / std::fabs(d.x) : 1e9f;
     const float reach_y = d.y != 0 ? (0.5f * h - margin) / std::fabs(d.y) : 1e9f;

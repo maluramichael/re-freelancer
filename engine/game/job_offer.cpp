@@ -307,16 +307,16 @@ void write_texts(Draft& draft, const Path& path, Dice& dice) {
 // place in the original's code was not followed.
 std::string pick_hostile(const JobAsk& ask, const std::string& group, const JobZone& zone, Dice& dice) {
     const Faction* client = ask.factions.find(group);
-    std::vector<std::string> near, all;
+    std::vector<std::string> in_system, all;
     if (!client) return "";
     for (const auto& toward : client->toward) {
         const JobGroup* enemy = ask.book.group(toward.first);
         if (toward.second > kEnemies || !enemy || enemy->fighters.empty()) continue;
         if (enemy->lawful ? !zone.lawful : !zone.unlawful) continue;
         all.push_back(toward.first);
-        if (ask.places.groups.count(toward.first)) near.push_back(toward.first);
+        if (ask.places.groups.count(toward.first)) in_system.push_back(toward.first);
     }
-    const std::string* found = any(near.empty() ? all : near, dice);
+    const std::string* found = any(in_system.empty() ? all : in_system, dice);
     return found ? *found : std::string();
 }
 

@@ -39,13 +39,13 @@ void fill_cube(const Sector& sector, const AsteroidField& field, Vec3 middle, st
 std::vector<PlacedRock> rocks_near(const Sector& sector, Vec3 at, float reach) {
     std::vector<PlacedRock> out;
     for (const AsteroidField& field : sector.fields.asteroids) {
-        const float far = std::min(reach, field.fill);
-        const Span span(at, far, field.cube);
+        const float radius = std::min(reach, field.fill);
+        const Span span(at, radius, field.cube);
         for (int x = span.low[0]; x <= span.high[0]; ++x)
             for (int y = span.low[1]; y <= span.high[1]; ++y)
                 for (int z = span.low[2]; z <= span.high[2]; ++z) {
                     const Vec3 middle = Vec3{x + 0.5f, y + 0.5f, z + 0.5f} * field.cube;
-                    if (length(middle - at) > far || !field.region.holds(middle) || chance(x, y, z) < field.empty)
+                    if (length(middle - at) > radius || !field.region.holds(middle) || chance(x, y, z) < field.empty)
                         continue;
                     fill_cube(sector, field, middle, out);
                 }

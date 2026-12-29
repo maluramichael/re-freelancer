@@ -89,8 +89,8 @@ bool on_the_list(const Preferences& prefers, const std::string& type) {
 // How far along the segment (0..1) it comes within `radius` of the origin, -1 if it does not.
 float enters(Vec3 from, Vec3 to, float radius) {
     const Vec3 way = to - from;
-    const float far = dot(way, way);
-    const float at = far > 0 ? std::max(0.0f, std::min(1.0f, -dot(from, way) / far)) : 0.0f;
+    const float length_squared = dot(way, way);
+    const float at = length_squared > 0 ? std::max(0.0f, std::min(1.0f, -dot(from, way) / length_squared)) : 0.0f;
     return length(from + way * at) <= radius ? at : -1;
 }
 
@@ -376,14 +376,14 @@ int Battle::nearest_of(int id, const std::string& type, float reach) const {
     const Fighter* own = find(id);
     if (!own) return 0;
     int best = 0;
-    float near = reach;
+    float best_distance = reach;
     for (const auto& entry : fighters_) {
         if (!entry.second.alive || !hostile(id, entry.first)) continue;
         if (!type.empty() && type != "anything" && entry.second.spec.type != type) continue;
         const float distance = length(entry.second.ship.position - own->ship.position);
-        if (best ? distance >= near : distance > near) continue;
+        if (best ? distance >= best_distance : distance > best_distance) continue;
         best = entry.first;
-        near = distance;
+        best_distance = distance;
     }
     return best;
 }
@@ -395,13 +395,13 @@ int Battle::nearest_enemy(int id) const {
 // ponytail: of the preferences only this much is read: a transport waits while there is something its list ranks
 // higher. Following the whole list got Juni killed in M05 and kept M07 from ending (FRL-5259).
 int Battle::pick_enemy(int id) const {
-    const int near = nearest_enemy(id);
-    if (!near || find(near)->spec.type != "transport") return near;
+    const int nearest = nearest_enemy(id);
+    if (!nearest || find(nearest)->spec.type != "transport") return nearest;
     for (const auto& wanted : find(id)->prefers) {
         if (wanted.first == "transport") break;
         if (const int found = nearest_of(id, wanted.first, wanted.second)) return found;
     }
-    return near;
+    return nearest;
 }
 
 std::vector<BattleEvent> Battle::take_events() {
@@ -473,12 +473,12 @@ Helm Battle::think(int id, Fighter& own) const {
     if (own.orders.task == Task::Goto) {
         const float arrive = own.orders.arrive;
         helm.controls = fly_towards(own.ship, own.spec.flight, own.orders.point, arrive);
-        const float far = length(own.orders.point - own.ship.position);
-        if (!own.orders.cruise && far > arrive) {
+        const float distance = length(own.orders.point - own.ship.position);
+        if (!own.orders.cruise && distance > arrive) {
             helm.controls.toggle_cruise = own.ship.cruise >= 0;  // off
             helm.controls.throttle = 1;
         }
-        if (far <= arrive) own.orders = {};
+        if (distance <= arrive) own.orders = {};
         return helm;
     }
     if (own.orders.task == Task::Formation) {
@@ -514,10 +514,10 @@ void Battle::man_turrets(int id, Fighter& own) const {
     if (!target) return;
     float reach = 0, speed = 0;
     for (const GunMount& mount : own.spec.guns) {
-        const float far = mount.gun.muzzle_velocity * static_cast<float>(mount.gun.lifetime);
-        if (mount.gun.kind != Weapon::Gun || far <= reach) continue;
+        const float range = mount.gun.muzzle_velocity * static_cast<float>(mount.gun.lifetime);
+        if (mount.gun.kind != Weapon::Gun || range <= reach) continue;
         speed = mount.gun.muzzle_velocity;
-        reach = far;
+        reach = range;
     }
     if (length(target->ship.position - own.ship.position) - target->spec.radius > reach) return;
     own.helm.trigger.fire = true;

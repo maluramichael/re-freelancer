@@ -45,14 +45,14 @@ int Battle::lock_for(int id, const Fighter& own, const GunArch& gun) const {
         length(chosen->ship.position - own.ship.position) <= gun.seek_range)
         return own.helm.trigger.target;
     int best = 0;
-    float near = 0;
+    float best_distance = 0;
     for (const auto& entry : fighters_) {
         const Vec3 way = entry.second.ship.position - own.ship.position;
         const float distance = length(way);
         if (!entry.second.alive || !hostile(id, entry.first) || distance > gun.seek_range || distance <= 0) continue;
-        if (dot(way, nose) < std::cos(gun.seek_cone) * distance || (best && distance >= near)) continue;
+        if (dot(way, nose) < std::cos(gun.seek_cone) * distance || (best && distance >= best_distance)) continue;
         best = entry.first;
-        near = distance;
+        best_distance = distance;
     }
     return best;
 }
@@ -73,12 +73,12 @@ void Battle::steer_mine(Shot& shot) {
     const GunArch& gun = shot.gun;
     shot.velocity = shot.velocity * std::exp(-gun.drag * static_cast<float>(kTick));
     int prey = 0;
-    float near = gun.mine_seek;
+    float best_distance = gun.mine_seek;
     for (const auto& entry : fighters_) {
         const float distance = length(entry.second.ship.position - shot.position);
-        if (!entry.second.alive || !hostile(shot.owner, entry.first) || distance >= near) continue;
+        if (!entry.second.alive || !hostile(shot.owner, entry.first) || distance >= best_distance) continue;
         prey = entry.first;
-        near = distance;
+        best_distance = distance;
     }
     if (!prey) return;
     shot.velocity = shot.velocity + normalize(find(prey)->ship.position - shot.position) * (gun.mine_accel * kTick);
@@ -123,14 +123,14 @@ void Battle::steer(Shot& shot) {
 int Battle::near_victim(const Shot& shot, Vec3 at) const {
     const bool armed = shot.kind == Weapon::Mine && shot.age >= shot.gun.safe_time;
     int best = 0;
-    float near = 0;
+    float best_distance = 0;
     for (const auto& entry : fighters_) {
         const Fighter& ship = entry.second;
         if (!ship.alive || (!hostile(shot.owner, entry.first) && (!armed || entry.first != shot.owner))) continue;
         const float distance = length(ship.ship.position - at) - ship.spec.radius;
-        if (distance > shot.gun.fuse || (best && distance >= near)) continue;
+        if (distance > shot.gun.fuse || (best && distance >= best_distance)) continue;
         best = entry.first;
-        near = distance;
+        best_distance = distance;
     }
     return best;
 }

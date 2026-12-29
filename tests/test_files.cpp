@@ -20,10 +20,12 @@ using re::test::check;
 
 constexpr const char* kFolder = "freelancer-test-files";
 
-// A folder that has not changed for a while: only its listing is kept (engine/core/files.cpp).
-void age_folder() {
+// A folder that has not changed for a while: only its listing is kept (engine/core/files.cpp). Two calls need two times:
+// Linux stamps a change only to the tick, so a time set back to the same value would leave the folder looking unchanged.
+void age_folder(int hours) {
 #ifndef _WIN32
-    const timeval old[2] = {{std::time(nullptr) - 3600, 0}, {std::time(nullptr) - 3600, 0}};
+    const time_t then = std::time(nullptr) - static_cast<time_t>(hours) * 3600;
+    const timeval old[2] = {{then, 0}, {then, 0}};
     check(utimes(kFolder, old) == 0, "the time of the folder is set back");
 #endif
 }
@@ -42,12 +44,12 @@ RE_TEST(resolve_sees_what_was_added_and_removed) {
 #endif
     std::remove("freelancer-test-files/Later.ini");
     write("First.ini");
-    age_folder();
+    age_folder(2);
     check(!fl::resolve(kFolder, "first.INI").empty(), "found whatever the case");
     check(fl::resolve(kFolder, "later.ini").empty(), "not there yet");
     write("Later.ini");
     check(fl::resolve(kFolder, "later.ini") == std::string(kFolder) + "/Later.ini", "an added file is found");
-    age_folder();
+    age_folder(1);
     check(!fl::resolve(kFolder, "later.ini").empty(), "listed again");
     std::remove("freelancer-test-files/Later.ini");
     check(fl::resolve(kFolder, "later.ini").empty(), "a removed file is gone");

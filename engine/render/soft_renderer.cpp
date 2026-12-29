@@ -136,8 +136,8 @@ void paint(Target& target, const Paint& constant, const Spot& spot, size_t index
     const float distance = 1.0f / spot.mix(&Corner::inverse_w);
     const auto value = [&](float Corner::* field) { return spot.mix(field) * distance; };
     const auto part = [&](float Corner::* field) { return std::clamp(value(field), 0.0f, 1.0f); };
-    Colour colour = constant.texture ? sample(*constant.texture, value(&Corner::u), value(&Corner::v))
-                                     : Colour{255, 255, 255, 255};
+    Colour colour =
+        constant.texture ? sample(*constant.texture, value(&Corner::u), value(&Corner::v)) : Colour{255, 255, 255, 255};
     const Colour glow = constant.glow ? sample(*constant.glow, value(&Corner::u), value(&Corner::v)) : Colour{};
     const Fog& fog = target.fog;
     float share = 0;  // of the fog colour

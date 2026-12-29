@@ -83,8 +83,8 @@ ui::KeyInput key(const char* name, int code, bool shift = false) {
 }  // namespace
 
 RE_TEST(launcher_every_switch_has_a_control) {
-    std::vector<std::string> switches = quoted_after(source("app/main.cpp"), "name == \"");
-    check(switches.size() >= 12, "switches found in app/main.cpp");
+    std::vector<std::string> switches = quoted_after(source("app/options.cpp"), "Switch{\"");
+    check(switches.size() >= 12, "switches found in app/options.cpp");
     Rig rig;
     for (const Control& control : rig.launcher.model.controls())
         check(!control.has_arg || std::count(switches.begin(), switches.end(), control.arg.name),

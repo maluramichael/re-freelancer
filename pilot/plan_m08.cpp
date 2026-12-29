@@ -277,9 +277,13 @@ void fly_m09(Autopilot& pilot) {
     const bool nearby = pilot.objective_place(place) && fl::length(place - pilot.voyage.space().ship().position) < 800;
     if (through && (nearby || objective == "path"))  // the story allows the dock order only close up
         pilot.order_to(data->target, kF3);
-    else if (through && pilot.objective_place(place))
+    else if (through && pilot.objective_place(place)) {
         pilot.fly_to_point(place, 500.0f);
-    else if (pilot.objective_place(place))
+        if (objective == "mlog_dock_with_arch") {  // the reinforcements still follow: no turn at rest
+            pilot.voyage.release('S');
+            pilot.voyage.press('W');
+        }
+    } else if (pilot.objective_place(place))
         pilot.fly_to_point(place, 300.0f);
 }
 

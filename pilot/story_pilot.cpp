@@ -11,6 +11,7 @@
 #include "data/save.h"
 #include "data/universe.h"
 #include "game/combat_pilot.h"
+#include "game/way_round.h"
 #include "platform/text.h"
 #include "render/soft_renderer.h"
 #include "story_market.h"
@@ -236,10 +237,10 @@ void Autopilot::strike(const fl::Fighter& target, fl::Vec3 guard, float reach) {
     const bool behind = fl::dot(fl::normalize(at - guard), away) < 0.9f;  // not yet on that side
     if (distant < 200 || fl::length(at - guard) < reach || behind) past = true;
     if (past && fl::length(start - at) < 200) past = false;
-    fly_to_point(past ? next : target.ship.position, 0.0f);
+    fly_to_point(past ? round_the_walls(next) : target.ship.position, 0.0f);
     voyage.press('W');
     if (fl::length(at - guard) < reach + 1000) voyage.press(kTab);
-    if (!past && distant < 800) voyage.press(kRightButton);
+    if (!past && distant < 1000) voyage.press(kRightButton);
 }
 
 fl::Vec3 Autopilot::round_the_guard(fl::Vec3 there, fl::Vec3 guard, float reach) const {
@@ -249,6 +250,21 @@ fl::Vec3 Autopilot::round_the_guard(fl::Vec3 there, fl::Vec3 guard, float reach)
     const fl::Vec3 out = at + way * along - guard;
     if (fl::length(out) >= reach) return there;
     return guard + (fl::length(out) > 1 ? fl::normalize(out) : fl::Vec3{0, 1, 0}) * (reach * 1.3f);
+}
+
+fl::Vec3 Autopilot::round_the_walls(fl::Vec3 there) {
+    constexpr double kLook = 1;
+    constexpr float kReached = 40;
+    const fl::Vec3 at = voyage.space().ship().position;
+    if (time - walls_seen >= kLook) {
+        const fl::Sector& sector = voyage.space().sector();
+        const auto nothing_open = [](int) { return false; };
+        walls_seen = time;
+        detour.clear();
+        if (!fl::way_is_free(sector, at, there, nothing_open)) detour = fl::way_round(sector, at, there, nothing_open);
+    }
+    while (!detour.empty() && fl::length(detour.front() - at) < kReached) detour.erase(detour.begin());
+    return detour.empty() ? there : detour.front();
 }
 
 void Autopilot::fire_from(fl::Vec3 spot, const fl::Fighter& target) {
@@ -315,10 +331,12 @@ void Autopilot::trace() const {
     if (std::llround(time * 10) % pause != 0) return;
     const fl::Vec3 at = voyage.space().ship().position;
     const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
-    std::printf("   t=%.1f player %.0f+%.0f kits %d/%d (%.0f %.0f %.0f) speed %.0f cruise %d order %d target %d |",
-                time, own ? own->hull : 0, own ? own->shield : 0, own ? own->repairs : 0, own ? own->batteries : 0,
-                at.x, at.y, at.z, fl::length(voyage.space().ship().velocity), voyage.space().ship().cruise >= 0,
-                static_cast<int>(voyage.space().current_order()), voyage.space().target());
+    std::printf(
+        "   t=%.1f player %.0f+%.0f kits %d/%d (%.0f %.0f %.0f) speed %.0f throttle %.2f cruise %d order %d target %d "
+        "|",
+        time, own ? own->hull : 0, own ? own->shield : 0, own ? own->repairs : 0, own ? own->batteries : 0, at.x, at.y,
+        at.z, fl::length(voyage.space().ship().velocity), voyage.space().ship().throttle,
+        voyage.space().ship().cruise >= 0, static_cast<int>(voyage.space().current_order()), voyage.space().target());
     for (const std::string& name : story().fleet().names()) {
         const fl::Fighter* ship = story().fleet().fighter(name);
         std::printf(" %s %.0f/%.0f d%.0f", name.c_str(), ship->hull, ship->spec.hull,
@@ -388,6 +406,10 @@ void Autopilot::step() {
         mend();
         voyage.skirmish().hunt(false);
         fly_to_point(aside, 100);
+        if (back_out) {  // under fire: no turn at rest, and no waiting at rest for the cruise engine
+            voyage.release('S');
+            voyage.press('W');
+        }
     }
     voyage.advance(0.1);
     // A loss puts everything back as it was saved: played the same way again it ends the same way. A player does not do

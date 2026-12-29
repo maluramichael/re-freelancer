@@ -111,7 +111,12 @@ struct Autopilot {
     void fire_from(fl::Vec3 spot, const fl::Fighter& target);
     // The next point on the way there that leads round the reach of a battleship.
     fl::Vec3 round_the_guard(fl::Vec3 there, fl::Vec3 guard, float reach) const;
-    void break_the_circle();  // for a plan that hunts by itself; in_space() does it for the other fights
+    // The next point on the way there that leads round a station: a ship that flies against one stands still under
+    // fire.
+    fl::Vec3 round_the_walls(fl::Vec3 there);
+    std::vector<fl::Vec3> detour;  // round a wall, the next point first; empty while the straight way is free
+    double walls_seen = -1;        // when the pilot last looked for walls
+    void break_the_circle();       // for a plan that hunts by itself; in_space() does it for the other fights
     void step();
     // Goes on with the plans of another pilot; what the hands hold and the clock stay.
     void take_plans(const Autopilot& other);

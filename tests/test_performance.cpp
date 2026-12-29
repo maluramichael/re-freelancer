@@ -38,7 +38,8 @@ RE_TEST(performance_display_lies_over_the_scene_only_when_allowed) {
     overlay.display().set_allowed(false);  // test runs, recordings, the story pilot
     overlay.add_to(scene, 1920, 1080);
     check(scene.overlay.empty(), "not allowed: nothing, whatever the ini says");
-    check(!overlay.display().key(kF11, true), "and the key does nothing");
+    constexpr bool kControlHeld = true;
+    check(!overlay.display().key(kF11, kControlHeld), "and the key does nothing");
 
     overlay.display().set_allowed(true);
     overlay.add_to(scene, 1920, 1080);

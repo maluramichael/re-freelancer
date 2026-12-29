@@ -1,3 +1,10 @@
+> [!WARNING]
+> **Brand new and barely tested.** We are pushing hard to get this playable, so expect bugs, crashes and things that feel wrong.
+>
+> **How far can you play?** Probably the whole story, missions 1 to 13. Our test pilot gets through all of them, but missions 3, 4 and 9 to 13 are still really hard for a human. No multiplayer yet.
+>
+> **Testers and helpers wanted.** Do you remember how Freelancer felt? Play a mission next to the original and tell us what is off: the handling of the ship, speeds, shields and damage, enemies, prices, or the texts and speech in your language. You need your copy of the game, no code. [How to help with testing](https://github.com/maluramichael/re-freelancer/blob/master/docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-freelancer).
+
 re-freelancer, a new engine for Freelancer (2003). It is an early version: the story missions are in up to the thirteenth, but several of them are very hard and the game is not finished.
 
 **What you need**
@@ -47,3 +54,5 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 - To change the game folder, choose another one in the launcher and press "Save".
 - Your save (`autosave.fl`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
 - Folder names with characters outside your Windows code page are not supported.
+
+Freelancer is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de).

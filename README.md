@@ -14,7 +14,7 @@
 Trade, fight and fly the story of Edison Trent through the Sirius sector.<br>
 Bring your own copy of the game, the engine does the rest.
 
-**[Download](https://github.com/maluramichael/re-freelancer/releases/latest)** · [Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Progress](docs/progress.md)
+**[Download](https://github.com/maluramichael/re-freelancer/releases/latest)** · [Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Progress](docs/progress.md) · [All our games](https://games.devnetik.de)
 
 </div>
 
@@ -23,11 +23,7 @@ Bring your own copy of the game, the engine does the rest.
 >
 > **How far can you play?** Probably the whole story, missions 1 to 13. Our test pilot gets through all of them, but missions 3, 4 and 9 to 13 are still really hard for a human. No multiplayer yet.
 >
-> **We need testers and helpers.** [Play a bit and tell us what breaks](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-freelancer).
-
-## Testers wanted
-
-Do you remember how Freelancer felt? Play a mission next to the original and tell us what is off: the handling of the ship, speeds, shields and damage, enemies, prices, or the texts and speech in your language. You need your copy of the game, no code. [How to help with testing](docs/testing.md)
+> **Testers and helpers wanted.** Do you remember how Freelancer felt? Play a mission next to the original and tell us what is off: the handling of the ship, speeds, shields and damage, enemies, prices, or the texts and speech in your language. You need your copy of the game, no code. [How to help with testing](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-freelancer).
 
 ## What you get
 
@@ -41,12 +37,30 @@ Do you remember how Freelancer felt? Play a mission next to the original and tel
 ## Status
 
 <!-- status:start -->
-**Features: 80 of 89 (90 %).** Data 14/14, Graphics 12/12, Front end 7/8, Story 13/14, Space 12/15, Bases 12/15, Combat 7/7, Extras 3/4. As of 2026-12-26 22:09, details in [docs/progress.md](docs/progress.md).
+**80 of 89 known features tested.** As of 26 Dec 2026, details in [docs/progress.md](docs/progress.md).
 
-![Progress](docs/progress.svg)
+<p align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.svg">
+<img src="docs/progress.svg" alt="80 of 89 known features tested" width="100%">
+</picture>
+</p>
 <!-- status:end -->
 
-The numbers count features with a passing test, not how close the game feels to the original. The test pilot only gives the orders a player has ([how it flies the campaign](docs/durchspielen.md)). Besides multiplayer these are still missing: joystick support, the paid patrols and traffic outside the job board, and more than one save file. Trade lane and cruise speeds are estimates.
+Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
+
+Still missing: multiplayer, joystick support, the paid patrols and traffic outside the job board, and more than one save file. Trade lane and cruise speeds are estimates. The test pilot only gives the orders a player has ([how it flies the campaign](docs/durchspielen.md)).
+
+## Your ideas wanted
+
+This is our own engine, so we can build whatever we want. Tell us what you would love to see, on [Discord](https://malura.de/go/discord?ref=re-freelancer) or as an [issue](https://github.com/maluramichael/re-freelancer/issues/new/choose). No idea is too weird.
+
+The goal: as close to the original as we can get, with cool extras you can switch on if you like, and everything open to extend. What we are aiming for:
+
+- **Mods**: change and extend the game without touching the engine.
+- **Modern systems**: today's screens, controls and hardware.
+- **Quality of life**: the small things you always missed back then.
+- **Runs everywhere**: from Windows XP up to current Windows, plus Linux and macOS.
 
 ## Screenshots
 
@@ -102,6 +116,10 @@ AI tools are welcome, for code, texts and research. The same rules hold as witho
 <td align="center"><a href="docs/testing.md"><b>You?</b></a><br><sub>testing, code,<br>translation</sub></td>
 </tr>
 </table>
+
+## More games
+
+Freelancer is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de).
 
 ## Legal
 

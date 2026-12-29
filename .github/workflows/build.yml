@@ -1,6 +1,6 @@
 # Builds engine and setup on every push of code, runs the checks and tests without game data and attaches the setup;
-# a tag v* (tools/release.ps1) makes a GitHub release. After the template of the playbook (section 13).
-# tools/build-setup.ps1 builds the same locally.
+# a tag v* (tools/release.py) makes a GitHub release. After the template of the playbook (section 13).
+# tools/build_setup.py builds the same locally.
 name: build
 
 on:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0  # check.ps1 compares with the state before the push
+          fetch-depth: 0  # check.py compares with the state before the push
 
       - name: Progress chart matches the feature list
         run: python -I tools/progress.py --check
@@ -56,8 +56,8 @@ jobs:
           $base = $env:BEFORE
           git cat-file -e "$base^{commit}" 2>$null
           if (-not $base -or $LASTEXITCODE -ne 0) { $base = "HEAD~1" }
-          pwsh -File tools/check.ps1 -Full -Base $base
-          if ($LASTEXITCODE -ne 0) { throw "tools/check.ps1 failed" }
+          python -I tools/check.py --full --base $base
+          if ($LASTEXITCODE -ne 0) { throw "tools/check.py failed" }
 
       # Version: "1.2.3" for the tag v1.2.3, else "dev-<commit>". No game data here: the tests that need it are skipped
       # and the trial of the setup only checks that it refuses a folder without the game.
@@ -65,8 +65,8 @@ jobs:
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
-          pwsh -File tools/build-setup.ps1 -Version $version
-          if ($LASTEXITCODE -ne 0) { throw "tools/build-setup.ps1 failed" }
+          python -I tools/build_setup.py --version $version
+          if ($LASTEXITCODE -ne 0) { throw "tools/build_setup.py failed" }
 
       # The setup with the programs inside it.
       - name: Runs on Windows XP

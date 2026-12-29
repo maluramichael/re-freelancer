@@ -1,2 +1,2 @@
-// Icon of freelancer.exe (tools/make-icon.ps1).
+// Icon of freelancer.exe (tools/make_icon.py).
 1 ICON "freelancer.ico"

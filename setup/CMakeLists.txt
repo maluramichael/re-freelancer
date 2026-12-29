@@ -21,7 +21,7 @@ add_executable(freelancer_setup WIN32 setup.cpp installer.cpp installer.h game_c
                setup.rc setup.manifest window_picture.cpp window_picture.h
                "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc")
 add_dependencies(freelancer_setup freelancer freelancer_launcher)
-# setup.rc already holds the manifest; Ninja (tools/check.ps1) would embed it twice.
+# setup.rc already holds the manifest; Ninja (tools/check.py) would embed it twice.
 set_source_files_properties(setup.manifest PROPERTIES HEADER_FILE_ONLY ON)
 set_target_properties(freelancer_setup PROPERTIES OUTPUT_NAME re-freelancer-setup
                       LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO")

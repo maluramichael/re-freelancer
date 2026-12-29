@@ -341,7 +341,7 @@ void Launcher::finished(const std::string& id) {
     view().refresh();
 }
 
-// Unattended, the launcher does not wait for the game: a script watches the game itself (tools/prove.ps1), and a story
+// Unattended, the launcher does not wait for the game: a script watches the game itself (tools/prove.py), and a story
 // that plays itself runs longer than the launcher would wait.
 RunResult Launcher::run_engine(const Run& r) {
     Run started = r;

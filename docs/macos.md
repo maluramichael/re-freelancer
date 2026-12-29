@@ -64,7 +64,7 @@ Checked on 2026-12-23 with FFmpeg 9.0.2: 302, 450 and 6608 pictures, 10.08, 16.2
 
 ## Checks before a push
 
-On a Mac `.githooks/pre-push` runs `tools/check.sh` in place of `tools/check.ps1`: format of all files, the build with AddressSanitizer, clang-tidy with the rules of `.clang-tidy` over the changed `.cpp`, and the tests without game data as on Windows. After that `tools/sauber.py --gate` runs in full. clang-format and clang-tidy come from PyPI through `uvx` in fixed versions. A few checks that give false alarms on macOS are off (`TIDY_OFF` in `check.sh`); these, the leak check, the gallery and the 32-bit build run in the CI.
+On a Mac `.githooks/pre-push` runs `tools/check.sh` in place of `tools/check.py`: format of all files, the build with AddressSanitizer, clang-tidy with the rules of `.clang-tidy` over the changed `.cpp`, and the tests without game data as on Windows. After that `tools/sauber.py --gate` runs in full. clang-format and clang-tidy come from PyPI through `uvx` in fixed versions. A few checks that give false alarms on macOS are off (`TIDY_OFF` in `check.sh`); these, the leak check, the gallery and the 32-bit build run in the CI.
 
 ## Same result as on Windows
 

@@ -1,2 +1,2 @@
-// Icon of re-freelancer-launcher.exe (tools/make-icon.ps1).
+// Icon of re-freelancer-launcher.exe (tools/make_icon.py).
 1 ICON "../app/freelancer.ico"

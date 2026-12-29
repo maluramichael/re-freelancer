@@ -31,9 +31,9 @@ Der Code 2 (unbekannte Fassung) kommt nicht vor: Die Engine führt nichts aus de
 
 | Befehl | Wirkung |
 |---|---|
-| `pwsh -File tools/build-setup.ps1 -Version 0.1.0 [-Full]` | baut alles, Tests ohne Spieldaten (mit `-Full` auch mit), probt das Setup |
-| `pwsh -File tools/setup-test.ps1 [-Game <ordner>]` | nur die Probe des gebauten Setups |
-| `pwsh -File tools/release.ps1 -Version 0.1.0 [-DryRun]` | setzt das Tag `v0.1.0` und pusht es; `.github/workflows/build.yml` baut daraus das GitHub-Release mit dem Text aus `tools/release-notes.md` |
+| `uv run --no-project python -I tools/build_setup.py --version 0.1.0 [--full]` | baut alles, Tests ohne Spieldaten (mit `--full` auch mit), probt das Setup |
+| `uv run --no-project python -I tools/setup_test.py [--game <ordner>]` | nur die Probe des gebauten Setups |
+| `uv run --no-project python -I tools/release.py 0.1.0 [--dry-run]` | setzt das Tag `v0.1.0` und pusht es; `.github/workflows/build.yml` baut daraus das GitHub-Release mit dem Text aus `tools/release-notes.md` |
 
 `tools/release-notes.md` gehört vor jedem Release auf den neuen Stand.
 
@@ -47,13 +47,13 @@ Aus Git Bash vorher `MSYS_NO_PATHCONV=1` setzen, sonst werden `/S`, `/game` und 
 
 ## Icon
 
-`app/freelancer.ico`, eigener Entwurf (`tools/make-icon.ps1`: "F" auf dunklem Petrol mit dem roten "re"-Abzeichen der re-Projekte), als Ressource 1 in Engine, Launcher und Setup.
+`app/freelancer.ico`, eigener Entwurf (`tools/make_icon.py`: "F" auf dunklem Petrol mit dem roten "re"-Abzeichen der re-Projekte), als Ressource 1 in Engine, Launcher und Setup.
 
 ## Checked and open
 
 Checked on Windows 11:
 
-- `tools/build-setup.ps1 -Version 0.1.0 -Full`: setup test with `/testroot` (an empty folder is refused, install, the installed program finds the game without `-data` and reaches the main menu, with the counter-check without ini, uninstall without leftovers, save and changed ini stay) and `tools/xp_check.py` over setup, program and launcher.
-- `tools/prove.ps1`: build, install into an empty folder, Play in the installed launcher (`-play`), the flight autopilot docks in the same system and in another one, the installed game plays the story from New Game by itself (`-story`, see [durchspielen.md](durchspielen.md)), uninstall. Log in `.local/prove.log`.
+- `tools/build_setup.py --version 0.1.0 --full`: setup test with `/testroot` (an empty folder is refused, install, the installed program finds the game without `-data` and reaches the main menu, with the counter-check without ini, uninstall without leftovers, save and changed ini stay) and `tools/xp_check.py` over setup, program and launcher.
+- `tools/prove.py`: build, install into an empty folder, Play in the installed launcher (`-play`), the flight autopilot docks in the same system and in another one, the installed game plays the story from New Game by itself (`-story`, see [durchspielen.md](durchspielen.md)), uninstall. Log in `.local/prove.log`.
 
 Not checked: install into the real user profile (without `/testroot`), buttons and message boxes by hand, the entry in the Windows settings, the registry value `AppPath` on an installation made by the original setup, start on Windows XP, the GitHub workflow run.

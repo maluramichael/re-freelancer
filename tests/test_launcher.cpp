@@ -155,7 +155,7 @@ RE_TEST(launcher_passes_the_switches_of_one_start) {
                  "display.renderer=gdi"});
     const std::vector<std::string> args = rig.launcher.model.arguments();
     check(args == std::vector<std::string>{"-timefactor", "1000", "-story", "M01a", "-skipintro", "0"},
-          "as tools/prove.ps1 starts it: " + rig.launcher.command_preview());
+          "as tools/prove.py starts it: " + rig.launcher.command_preview());
     check(rig.value("renderer") == "gdi", "a setting by its section and key");
 }
 

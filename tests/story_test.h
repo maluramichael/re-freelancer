@@ -5,7 +5,7 @@
 #include "re/test.h"
 #include "story_pilot.h"
 
-// A case that flies one of M03 to M13, or more than two missions. The check builds (tools/check.ps1, ASan and debug
+// A case that flies one of M03 to M13, or more than two missions. The check builds (tools/check.py, ASan and debug
 // heap) do not register it: a single flight takes longer there than the time limit of a case. The stand-in cases run
 // the same missions there. ponytail: all or nothing; give a short flight back to the check builds if one is found that
 // fits the limit. NOLINTBEGIN(cppcoreguidelines-macro-usage): registers a case like RE_TEST_DATA, no function can do

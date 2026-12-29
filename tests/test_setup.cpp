@@ -1,5 +1,5 @@
 // The parts of the setup without a window, and how the installed program finds the game (docs/installer.md). The whole
-// round of installing, starting and removing is tools/setup-test.ps1.
+// round of installing, starting and removing is tools/setup_test.py.
 #include <string>
 
 #include "app/game_folder.h"

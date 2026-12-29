@@ -190,7 +190,7 @@ int run(const PlayOptions& options, const Install& install) {
             display.window().set_mode(settings.borderless, settings.width, settings.height);
         shown = settings;
         if (front.screen() != reported) report(reported = front.screen());
-        // The base the player is at, for logs and tools/prove.ps1.
+        // The base the player is at, for logs and tools/prove.py.
         if (front.voyage() && front.voyage()->docked() != docked) {
             docked = front.voyage()->docked();
             std::printf("docked: %s\n", docked.empty() ? "-" : docked.c_str());

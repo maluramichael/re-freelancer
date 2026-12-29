@@ -1,14 +1,14 @@
-# Own engine for Freelancer, Windows XP and macOS (Apple Silicon, native). Build: pwsh -File tools/build.ps1
+# Own engine for Freelancer, Windows XP and macOS (Apple Silicon, native). Build: uv run --no-project python -I tools/build.py
 # Windows: Visual Studio 2022, toolset v141_xp (C++17, Windows SDK 7.1A, XP SP3 as minimum), layout like re-gruntz.
 cmake_minimum_required(VERSION 3.20)
 project(freelancer LANGUAGES CXX)
 
-# RE_CHECK: check builds of tools/check.ps1 (Ninja, v143), see cmake/ReCheck.cmake.
+# RE_CHECK: check builds of tools/check.py (Ninja, v143), see cmake/ReCheck.cmake.
 if(WIN32 AND NOT RE_CHECK AND (NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4))
-  message(FATAL_ERROR "Configure with -A Win32 -T v141_xp only (tools/build.ps1)")
+  message(FATAL_ERROR "Configure with -A Win32 -T v141_xp only (tools/build.py)")
 endif()
 
-# Version of the setup and its Apps entry; tools/build.ps1 -Version sets it.
+# Version of the setup and its Apps entry; tools/build.py --version sets it.
 set(FREELANCER_VERSION "0.1.0-dev" CACHE STRING "Version number of re-freelancer")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -32,7 +32,7 @@ else()
 endif()
 
 # Shared code of the rebuilds: anvil (https://github.com/maluramichael/anvil), always on a fixed tag.
-# Raise it with: uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "pwsh -File tools/build.ps1"
+# Raise it with: uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "uv run --no-project python -I tools/build.py"
 include(FetchContent)
 FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.9.3)
 set(ANVIL_BUILD_TESTS OFF)

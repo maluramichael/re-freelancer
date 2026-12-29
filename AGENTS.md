@@ -16,9 +16,9 @@ re-freelancer is a new engine in C++ for Freelancer (2003), for Windows XP and l
 
 | System | Command |
 |---|---|
-| Windows | `pwsh -File tools/build.ps1` (Visual Studio 2022, `-A Win32 -T v141_xp`) builds into `.local/bin/` and runs the tests |
+| Windows | `uv run --no-project python -I tools/build.py` (Visual Studio 2022, `-A Win32 -T v141_xp`) builds into `.local/bin/` and runs the tests |
 | macOS | `sh tools/build-mac.sh -t` builds into `.local/bin-mac/` and runs the tests ([docs/macos.md](docs/macos.md)) |
-| Before a pull request | Windows `pwsh -File tools/check.ps1 -Full` (format, lint, AddressSanitizer, leaks), macOS `sh tools/check.sh`; everywhere `uv run --no-project python -I tools/check_files.py` and `tools/sauber.py` |
+| Before a pull request | Windows `uv run --no-project python -I tools/check.py --full` (format, lint, AddressSanitizer, leaks), macOS `sh tools/check.sh`; everywhere `uv run --no-project python -I tools/check_files.py` and `tools/sauber.py` |
 
 Requirements: [docs/building.md](docs/building.md). The game goes to `.local/game/` (`DATA`, `EXE`, `DLLS`), how to unpack it is in [docs/spieldaten.md](docs/spieldaten.md). Tests that need game data skip themselves without it, so "passed" with many skipped cases says little about the game: report the number of skipped cases. The full run with data flies whole missions and takes long; run the tests of your module first (`freelancer_test <game folder> <name>`).
 

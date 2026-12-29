@@ -49,9 +49,7 @@ void Voyage::start_story(const std::string& mission) {
     save();
 }
 
-// The last mission says how every group feels about the player from then on; so do those before a free flight.
 void Voyage::leave_story() {
-    for (const auto& standing : story_->reputation()) skirmish_.reputation().standing[standing.first] = standing.second;
     story_->finish();
     story_.reset();
 }

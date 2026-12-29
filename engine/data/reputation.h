@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "assets/ini.h"
 #include "data/install.h"
 
 namespace fl {
@@ -41,6 +42,10 @@ enum class Attitude { Hostile, Neutral, Friendly };
 // Standings run from -1 to 1. Assumed: hostile at or below -0.6, friendly at or above 0.6 (the files' own values for
 // enemies and friends are -0.65 and 0.65).
 Attitude attitude_of(float standing);
+
+// How a mission file writes a standing: a number, or a word such as REP_HOSTILE_MAXIMUM (content.dll 0x06ec9530).
+// Returns false for any other word, then `out` is 0.
+bool standing_of(const IniValue& value, float& out);
 
 struct Reputation {
     std::map<std::string, float> standing;  // by group, what is missing is 0

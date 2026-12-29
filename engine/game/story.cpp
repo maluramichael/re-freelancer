@@ -16,7 +16,7 @@ namespace {
 constexpr Vec3 kWingPlace{60, 30, 150};
 constexpr float kPickUp = 150;  // how close the ship has to come to loot to take it
 // Of the saved state; a new one whenever an io() list changes, older saves then go on from their trigger alone.
-constexpr std::uint32_t kStateVersion = 7;  // 7: the ambient scripts
+constexpr std::uint32_t kStateVersion = 8;  // 7: the ambient scripts, 8: no standings
 constexpr std::uint32_t kOldestRead = 6;
 
 bool steers(const Controls& controls) {
@@ -418,13 +418,17 @@ void Story::io(Archive& a, std::uint32_t version) {
         end_camera();
         formation_way_.forget();
     }
+    std::map<std::string, float> standings;  // up to version 7: what SetRep had set, for the end of the mission
     a(solars_, docks_, loot_, cargo_, wrecks_, scenes_, popups_, offering_, objective_, objective_text_, picked_,
-      formation_, brought_, leader_rode_, path_, reputation_, saved_, docked_, room_, started_);
+      formation_, brought_, leader_rode_, path_);
+    if (version < 8) a(standings);
+    a(saved_, docked_, room_, started_);
     if (version >= 7) a(ambient_);
     runner_.io(a);
     fleet_.io(a);
     comm_.io(a);
     voyage_.io(a);  // last: read, it writes the save
+    for (const auto& standing : standings) voyage_.skirmish().reputation().standing[standing.first] = standing.second;
 }
 
 void Story::keep() {

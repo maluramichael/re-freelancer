@@ -354,7 +354,7 @@ Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet;
 
 - M01a nennt fünf Trigger, die es nicht gibt, M01b einen (belegt). Der Ablauf übergeht sie und führt sie in `dangling()`.
 - M01a definiert drei Schiffe und eine Formation zweimal (belegt). Dass die erste Definition gilt, ist angenommen.
-- Die Zahlen zu `REP_FRIEND_MAXIMUM` bis `REP_HOSTILE_MAXIMUM` (1 bis -1) sind gesetzt, nicht gemessen.
+- Die Zahlen zu `REP_FRIEND_MAXIMUM` bis `REP_HOSTILE_MAXIMUM` (1 bis -1) stammen aus `content.dll` `0x06ec9530` ([original.md](original.md)).
 - Pfade stehen mit einem oder zwei Backslashes darin (belegt).
 
 ### M01b und M02 im Spiel
@@ -368,7 +368,7 @@ Es fehlt: von der Mission gesetzte Stationen und Wracks werden nicht gezeichnet;
 - Plattformen und Basen der Mission (`MsnSolar` mit Trefferpunkten) sind Ziele ohne Flug (`Armory::solar_spec`, `Skirmish::add_solar`); mit einem `loadout` feuern ihre Türme (`Battle::shoot_turrets`). `NNObjective ... History` löscht das aktuelle Ziel.
 - `PlayerCanTradelane(false, A, B)`: Einsteigen ist nur bei A erlaubt, und die Fahrt muss an B enden, dem folgenden Ring oder dem Ende der Strecke (`Space::ride_ends_at`).
 - Beim Sprung in ein anderes System bleiben die Schiffe, die ein wartender `NPCSystemEnter` nennt, beim Spieler und kommen neben ihm heraus (`Story::leave_system`, `Skirmish::carry`); alle anderen Schiffe der Mission bleiben zurück. Das Original macht es vermutlich anders.
-- `SetOrient`: Quaternion w, x, y, z. `NNPath` zeigt ein Ziel an einem Punkt (`rep_inst`). `SetRep` merkt sich den Wert nur im Speicher.
+- `SetOrient`: Quaternion w, x, y, z. `NNPath` zeigt ein Ziel an einem Punkt (`rep_inst`). `SetRep` setzt sofort, wie die Gruppe zum Spieler steht, als Zahl oder als Wort (`REP_...`); der Wert bleibt über das Ende der Mission hinaus. Für andere Schiffe (Juni, von Claussen) tut es nichts.
 - Beute (`MsnLoot`, `SpawnLoot`) liegt als Punkt im Raum und wird aufgenommen, wenn der Spieler auf 150 m herankommt oder sie mit dem Traktorstrahl auf dessen Reichweite holt (`LootAcquired`, angenommen). Wo sie liegt: am Ort, an dem das genannte Schiff zerstört wurde. Einen Laderaum gibt es nicht, `RemoveCargo` nimmt sie nur aus dem Merker.
 - Raumskript mit `start_room`, das sich nicht betreten lässt (Filmorte): läuft sofort und endet im Raum von `relocate_player` (M02: `s011x` in Li01_03).
 - Befehl `Idle` hält ein Schiff an; für `Player` hält er das Schiff des Spielers an.
@@ -652,7 +652,7 @@ Read by `data/jobs`, played by `game/job_offer` and `game/job` (FRL-5752). Addre
 - Assumed: 60 seconds to come back, enemies appear from 5,000 m, the hostile faction and the zone, and that cargo to be destroyed may also be taken on board. The number of the map square uses 34 km per square divided by `NavMapScale`.
 - The turrets of the stations and platforms fire, with a pilot that suits the difficulty ([original.md](original.md), "Turrets of a station"). Limits: reinforcements come once, jobs lie in the system of their base, and patrons in the bar offer none.
 
-**Between two missions** that wait for money, the save names no mission and has `worth_due` in `[Story]`, the worth the next one waits for. **After M13** the story ends: the `SetRep` lines of its last triggers become the player's standings, the save has no mission any more. A new game starts with the standings of the `house` lines of `EXE/NewPlayer.FL`; in a save, `house = standing, faction` in `[Player]` holds them, `job = hex` the job taken. A job goes on at its way to the waypoint after a load, or on the way back if the cargo was on board.
+**Between two missions** that wait for money, the save names no mission and has `worth_due` in `[Story]`, the worth the next one waits for. **After M13** the story ends: the standings stay as the `SetRep` lines of its last triggers set them, the save has no mission any more. A new game starts with the standings of the `house` lines of `EXE/NewPlayer.FL`; in a save, `house = standing, faction` in `[Player]` holds them, `job = hex` the job taken. A job goes on at its way to the waypoint after a load, or on the way back if the cargo was on board.
 
 ## Levels of detail
 

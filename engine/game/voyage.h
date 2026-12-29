@@ -210,7 +210,7 @@ private:
     bool skip_film();                              // of film(); false if none plays
     void sound_room(double seconds);               // the music and the ambience of the room one stands in
     Scene show_room(Visit& visit, float aspect);   // with the scenes that run or play there
-    void leave_story();                            // the mission under way is over: how it left the groups stays
+    void leave_story();                            // the mission under way is over
     void start_story(const std::string& mission);  // where the player is
     // The mission that waits, once the player is worth enough and has no job; after the story the rank.
     void go_on_with_story();

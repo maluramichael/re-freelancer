@@ -32,14 +32,14 @@ struct Expected {
     bool liberty_hunts, kusari_hunts;
 };
 // The ships of docs/durchspielen.md: the first one, the Defender, the Hawk and the Anubis. The standings as in a flight
-// of the whole story.
+// of the whole story: M12 begins with SetRep = Player, li_n_grp, REP_FRIEND_MAXIMUM.
 constexpr Expected kExpected[] = {{"M01a", "ge_fighter", 500, false, false}, {"M01b", "ge_fighter", 1000, false, false},
                                   {"M02", "ge_fighter", 3500, false, false}, {"M03", "li_elite", 1000, false, false},
                                   {"M04", "li_elite", 7000, false, false},   {"M05", "li_elite", 10000, true, false},
                                   {"M06", "li_elite", 16000, true, false},   {"M07", "li_elite", 16000, true, false},
                                   {"M08", "bh_elite", 1000, true, false},    {"M09", "bh_elite", 1000, true, true},
                                   {"M10", "bh_elite", 1000, true, true},     {"M11", "or_elite", 1000, true, true},
-                                  {"M12", "or_elite", 1000, true, true},     {"M13", "or_elite", 1000, true, true}};
+                                  {"M12", "or_elite", 1000, true, true},     {"M13", "or_elite", 1000, false, true}};
 
 std::string text_of(const std::string& path) {
     const fl::Bytes bytes = fl::read_file(path);

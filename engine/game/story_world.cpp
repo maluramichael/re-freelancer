@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "core/text.h"
+#include "data/reputation.h"
 #include "game/story.h"
 #include "game/voyage.h"
 
@@ -351,12 +352,21 @@ bool Story::path_act(const MissionAct& act) {
             return loot_act(act);
         case MissionActKind::OfferHack:  // the offers of this game are open as long as the scene is there
             return true;
-        case MissionActKind::Reputation:  // who, faction, share
-            if (same_name(text_arg(act, 0), "Player")) reputation_[lower(text_arg(act, 1))] = number_arg(act, 2);
-            return true;
+        case MissionActKind::Reputation:
+            return set_standing(act);
         default:
             return false;
     }
+}
+
+// "who, faction, standing": holds from this moment on, not from the end of the mission (content.dll 0x06ec97e0).
+// Assumed to matter for the player alone: M04 and M10 also set it for Juni and von Claussen.
+bool Story::set_standing(const MissionAct& act) {
+    float standing = 0;
+    if (act.args.size() < 3 || !standing_of(act.args[2], standing)) return false;
+    if (same_name(text_arg(act, 0), "Player"))
+        voyage_.skirmish().reputation().standing[lower(text_arg(act, 1))] = standing;
+    return true;
 }
 
 bool Story::player_act(const MissionAct& act) {

@@ -111,6 +111,44 @@ RE_TEST_DATA(data_factions_of_the_files) {
     check(moved == 54, "and every other group's by its empathy rate");
 }
 
+// The numbers of content.dll 0x06ec9530.
+RE_TEST(standing_words_of_the_mission_files) {
+    const auto of = [](const char* word) {
+        fl::IniValue value;
+        value.text = word;
+        float standing = 9;
+        return fl::standing_of(value, standing) ? standing : 9;
+    };
+    check(of("REP_HOSTILE_MAXIMUM") == -1 && of("REP_HOSTILE_THRESHOLD") == -0.6f, "hostile");
+    check(of("REP_NEUTRAL_HOSTILE") == -0.2f && of("rep_neutral") == 0 && of("REP_NEUTRAL_FRIENDLY") == 0.2f,
+          "neutral");
+    check(of("REP_FRIEND_THRESHOLD") == 0.6f && of("REP_FRIEND_MAXIMUM") == 1, "friendly");
+    check(of("-0.65") == -0.65f && of("REP_NONSENSE") == 9, "a number is one, another word is refused");
+}
+
+// SetRep holds at once and stays when the next mission follows without a free flight: M10 sets a word at its beginning
+// and a number at its end, then M11 begins.
+RE_TEST_DATA(data_standings_last_from_mission_to_mission) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kEnglish);
+    fl::PlayerState saved;
+    voyage.on_save([&](const fl::PlayerState& state) { saved = state; });
+    const auto standing = [&](const char* group) { return voyage.skirmish().reputation().of(group); };
+    voyage.skirmish().reputation().standing["fc_bd_grp"] = 0;
+    voyage.begin_mission("M10", nullptr);
+    voyage.advance(1);
+    check(standing("fc_bd_grp") == 0.6f, "REP_FRIEND_THRESHOLD, while the mission runs");
+    voyage.resume_mission("M10", "mission_completed", nullptr);
+    voyage.launch("Li04_01_base");
+    check(standing("fc_n_grp") != -0.9f, "not yet");
+    voyage.land("Li04_06_base");
+    for (int i = 0; i < 100 && voyage.story()->name() != "M11"; ++i) voyage.advance(0.1);
+    check(voyage.story()->name() == "M11", "M11 follows at once");
+    check(standing("fc_n_grp") == -0.9f && standing("fc_bd_grp") == 0.6f, "with the standings of M10");
+    check(saved.reputation["fc_n_grp"] == -0.9f, "which are in the save");
+}
+
 // EXE/NewPlayer.FL gives its own standings, not those of a citizen of Liberty: they are in place from the first
 // moment and go into the first save.
 RE_TEST_DATA(data_new_game_has_the_standings_of_the_file) {

@@ -7,6 +7,7 @@
 
 #include "core/text.h"
 #include "data/mission.h"
+#include "data/reputation.h"
 #include "game/story.h"
 
 namespace fl {
@@ -34,27 +35,15 @@ std::string word(const MissionCall& call, size_t at) {
     return at < call.args.size() ? call.args[at].text : std::string();
 }
 
-bool does(const MissionTrigger& trigger, const char* action, const std::string& what) {
-    return std::any_of(trigger.actions.begin(), trigger.actions.end(), [&](const MissionCall& call) {
-        return same_name(call.name, action) && same_name(word(call, 0), what);
-    });
-}
-
-// What a won mission makes of the standings: the SetRep lines of the trigger that ends it well and of the one that
-// calls that (missions 2 and 8 have them there), read as Story reads them.
+// What a won mission makes of the standings: all its SetRep lines, read as Story reads them. The triggers stand in the
+// files in the order of the plot, so the last line for a faction is the one that lasts.
 void take_standings(PlayerState& player, const Mission& mission) {
-    std::vector<std::string> ends;
+    float standing = 0;
     for (const MissionTrigger& trigger : mission.triggers)
-        if (does(trigger, "ChangeState", "SUCCEED")) ends.push_back(trigger.nickname);
-    for (const MissionTrigger& trigger : mission.triggers) {
-        if (std::none_of(ends.begin(), ends.end(), [&](const std::string& end) {
-                return same_name(trigger.nickname, end) || does(trigger, "ActTrig", end);
-            }))
-            continue;
         for (const MissionCall& action : trigger.actions)
-            if (same_name(action.name, "SetRep") && same_name(word(action, 0), "Player") && action.args.size() > 2)
-                player.reputation[lower(word(action, 1))] = number(action.args[2]);
-    }
+            if (same_name(action.name, "SetRep") && same_name(word(action, 0), "Player") && action.args.size() > 2 &&
+                standing_of(action.args[2], standing))
+                player.reputation[lower(word(action, 1))] = standing;
 }
 
 bool begins_with(const std::string& text, const char* start) {

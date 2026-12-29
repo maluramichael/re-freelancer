@@ -72,8 +72,6 @@ public:
     float volume() const { return volume_; }
     // The mission is over for the game: its ships go and what it forbade is allowed again.
     void finish();
-    // How the groups shall feel about the player, as far as the mission said it.
-    const std::map<std::string, float>& reputation() const { return reputation_; }
     void set_german(bool german) { german_ = german; }
     float music_volume() const { return music_volume_; }
     // What the scene that plays says about the music and the ambience of the room, nullptr without one.
@@ -183,6 +181,7 @@ private:
     bool player_act(const MissionAct& act);
     bool maneuver_act(const MissionAct& act);
     bool path_act(const MissionAct& act);
+    bool set_standing(const MissionAct& act);
     bool loot_act(const MissionAct& act);
     bool camera_act(const MissionAct& act);
     void play_camera(const MissionAct& act);
@@ -275,12 +274,11 @@ private:
     std::vector<std::string> brought_;  // the ships that came through a gate with the player, for the arrival event
     FormationWay formation_way_;        // not saved: it is found anew
     bool leader_rode_ = false;
-    MissionObjective path_;                    // set by NNPath
-    std::map<std::string, float> reputation_;  // by faction, as the mission sets it for the player
-    std::string saved_;                        // the trigger to go back to
-    Bytes back_;                               // the mission as it was when it saved
-    bool keep_due_ = false;                    // it saved in this tick
-    std::string land_;                         // the base the mission puts the player on
+    MissionObjective path_;  // set by NNPath
+    std::string saved_;      // the trigger to go back to
+    Bytes back_;             // the mission as it was when it saved
+    bool keep_due_ = false;  // it saved in this tick
+    std::string land_;       // the base the mission puts the player on
     std::string docked_, room_;
     bool started_ = false;
     MissionRunner runner_;  // last: it works on the rest

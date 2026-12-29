@@ -2,7 +2,6 @@
 
 #include <algorithm>
 
-#include "assets/ini.h"
 #include "core/files.h"
 #include "core/text.h"
 
@@ -81,6 +80,24 @@ FactionBook load_factions(const Install& install) {
 Attitude attitude_of(float standing) {
     if (standing <= kHostile + kSlack) return Attitude::Hostile;
     return standing >= kFriendly - kSlack ? Attitude::Friendly : Attitude::Neutral;
+}
+
+bool standing_of(const IniValue& value, float& out) {
+    struct Level {
+        const char* name;
+        float value;
+    };
+    static const Level levels[] = {{"REP_FRIEND_MAXIMUM", 1.0f},   {"REP_FRIEND_THRESHOLD", 0.6f},
+                                   {"REP_NEUTRAL_FRIENDLY", 0.2f}, {"REP_NEUTRAL", 0.0f},
+                                   {"REP_NEUTRAL_HOSTILE", -0.2f}, {"REP_HOSTILE_THRESHOLD", -0.6f},
+                                   {"REP_HOSTILE_MAXIMUM", -1.0f}};
+    for (const Level& level : levels)
+        if (same_name(value.text, level.name)) {
+            out = level.value;
+            return true;
+        }
+    out = number(value);
+    return value.type != IniValue::Type::String || value.text.find_first_not_of("-.0123456789") == std::string::npos;
 }
 
 float Reputation::of(const std::string& group) const {

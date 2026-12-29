@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "core/text.h"
+#include "data/reputation.h"
 #include "game/mission.h"
 
 namespace fl {
@@ -99,25 +100,6 @@ const ActKind* act_kind(const std::string& name) {
     for (const ActKind& kind : kActs)
         if (same_name(name, kind.name)) return &kind;
     return nullptr;
-}
-
-// The words for how one sees another; the values behind them are assumed.
-bool attitude_of(const IniValue& value, float& out) {
-    struct Level {
-        const char* name;
-        float value;
-    };
-    static const Level levels[] = {{"REP_FRIEND_MAXIMUM", 1.0f},   {"REP_FRIEND_THRESHOLD", 0.6f},
-                                   {"REP_NEUTRAL_FRIENDLY", 0.3f}, {"REP_NEUTRAL", 0.0f},
-                                   {"REP_NEUTRAL_HOSTILE", -0.3f}, {"REP_HOSTILE_THRESHOLD", -0.6f},
-                                   {"REP_HOSTILE_MAXIMUM", -1.0f}};
-    for (const Level& level : levels)
-        if (same_name(value.text, level.name)) {
-            out = level.value;
-            return true;
-        }
-    out = number(value);
-    return value.type != IniValue::Type::String || value.text.find_first_not_of("-.0123456789") == std::string::npos;
 }
 
 }  // namespace
@@ -370,7 +352,7 @@ void MissionRunner::give_behavior(const MissionCall& action) {
 bool MissionRunner::vibe_met(const MissionCall& condition) {
     float level = 0;
     const bool equal = same_name(word(condition, 3), "eq");
-    if (!attitude_of(condition.args.size() > 2 ? condition.args[2] : IniValue(), level) ||
+    if (!standing_of(condition.args.size() > 2 ? condition.args[2] : IniValue(), level) ||
         (!equal && !word(condition, 3).empty())) {
         unknown_.insert("WatchVibe " + word(condition, 2) + " " + word(condition, 3));
         return false;
@@ -388,7 +370,7 @@ bool MissionRunner::vibe_met(const MissionCall& condition) {
 
 void MissionRunner::set_attitudes(const MissionCall& action) {
     float attitude = 0;
-    if (action.args.size() < 3 || !attitude_of(action.args[2], attitude)) {
+    if (action.args.size() < 3 || !standing_of(action.args[2], attitude)) {
         unknown_.insert("attitude " + word(action, 2));
         return;
     }

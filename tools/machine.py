@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
+import signal
 import subprocess
 import sys
 import time
@@ -121,7 +123,10 @@ def limited(command: list, seconds: float, **popen) -> int | None:
 
 
 def kill_tree(pid: int) -> None:
-    subprocess.run(["taskkill", "/t", "/f", "/pid", str(pid)], capture_output=True)
+    if WINDOWS:
+        subprocess.run(["taskkill", "/t", "/f", "/pid", str(pid)], capture_output=True)
+    else:
+        os.kill(pid, signal.SIGKILL)  # only the process itself
 
 
 def build_slot():

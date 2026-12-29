@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import struct
 import subprocess
@@ -29,6 +30,7 @@ import machine
 import prove
 import release
 import setup_test
+import test_cases
 
 try:
     import make_icon
@@ -83,12 +85,50 @@ class Check(unittest.TestCase):
         self.assertEqual(check.leak_problem("x\nleaks: 0 bytes in 3 measurements\n"), "")
         self.assertIn("5 bytes", check.leak_problem("leaks: 5 bytes in 3 measurements\n"))
         self.assertIn("nothing", check.leak_problem("all tests passed\n"))
+        # a line for each process, a skipped case measures nothing
+        lines = "leaks: 2 bytes in 1 measurements\nleaks: 3 bytes in 1 measurements\nleaks: 0 bytes in 0 measurements\n"
+        self.assertIn("5 bytes", check.leak_problem(lines))
 
     def test_settings_are_lines_that_check_sh_can_read(self):
         text = (TOOLS / "check.py").read_text(encoding="utf-8")
         for name in ("ARCH", "FOLDERS", "EXTENSIONS", "TEST_EXE", "BACKGROUND_ENV", "DATA_ENV", "BUILD_TARGET", "TIDY_SKIP"):
             self.assertRegex(text, rf'(?m)^{name} = "', name)
         self.assertRegex(text, r"(?m)^TEST_ARGS = \[")
+
+
+# Stands in for freelancer_test: --list, else <game folder> =<case>.
+PROGRAM = """
+import sys, time
+if sys.argv[1] == "--list":
+    sys.exit(print("good", "bad", "needs", "crash", "hangs", sep="\\n"))
+name = sys.argv[2][1:]
+print(f"== {name} (skipped, needs a file)" if name == "needs" else f"== {name}", flush=True)
+if name == "good":
+    print("     Fortschritt scripts: 3 von 4")
+if name == "bad":
+    sys.exit("FAIL one is two")
+if name == "crash":
+    sys.exit(5)
+if name == "hangs":
+    time.sleep(60)
+"""
+
+
+class Cases(unittest.TestCase):
+    def test_every_case_runs_and_the_end_lists_the_failed_ones(self):
+        with tempfile.TemporaryDirectory() as name, contextlib.redirect_stdout(io.StringIO()) as out:
+            folder = Path(name)
+            (folder / "program.py").write_text(PROGRAM, encoding="utf-8")
+            with mock.patch.object(test_cases, "GRACE_S", 0):
+                cases = test_cases.run_each([sys.executable, "-I", folder / "program.py"], folder, folder, seconds=3, jobs=5)
+            results = json.loads((folder / "test-results.json").read_text(encoding="utf-8"))
+        self.assertEqual([(case.name, case.code) for case in cases],
+                         [("good", 0), ("bad", 1), ("needs", 0), ("crash", 5), ("hangs", None)])
+        self.assertEqual(results, {"failures": 3, "cases": {"good": True, "bad": False, "crash": False, "hangs": False},
+                                   "skipped": ["needs"], "progress": {"scripts": [3, 4]}})
+        self.assertIn("FAIL one is two", out.getvalue())
+        self.assertIn("hangs: stopped by the time limit", out.getvalue())
+        self.assertTrue(out.getvalue().endswith("failed: bad, crash, hangs\n"))
 
 
 class Names(unittest.TestCase):

@@ -4,6 +4,9 @@ v141_xp) into .local/bin and runs the tests (Windows).
     uv run --no-project python -I tools/build.py [--no-test] [--game <folder>] [--version 0.1.0]
         [--build-timeout 1800] [--test-timeout 1200]
 
+With game data every case runs in a process of its own, several at once (tools/test_cases.py), and --test-timeout is the
+limit of each. Without, all run in one process within that limit.
+
 --version sets the version of the setup, else the last one set stays. Needs Visual Studio 2022 with "MSVC v141 x86/x64
 (14.16)" and "C++ Windows XP Support for VS 2017 (v141)". On macOS it is sh tools/build-mac.sh (docs/macos.md).
 """
@@ -18,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_names
 import machine
+import test_cases
 from machine import REPO, run
 
 BUILT = ("app/Release/freelancer.exe", "launcher/Release/re-freelancer-launcher.exe",
@@ -69,7 +73,11 @@ def main(argv: list[str] | None = None) -> None:
 
     if not o.no_test:
         os.environ["FREELANCER_BACKGROUND"] = "1"
-        step("freelancer_test", o.test_timeout, bin_ / "freelancer_test.exe", game)
+        exe = bin_ / "freelancer_test.exe"
+        if not test_cases.has_data(game):
+            step("freelancer_test", o.test_timeout, exe, game)
+        elif any(case.code != 0 for case in test_cases.run_each([exe], game, bin_, o.test_timeout)):
+            sys.exit("freelancer_test failed")
 
 
 if __name__ == "__main__":

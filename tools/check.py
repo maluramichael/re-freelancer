@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import machine
+import test_cases
 from machine import REPO, git, run
 
 # Project. tools/check.sh and tools/sauber.py read lines of the form NAME = "value" from here, so keep these plain
@@ -46,6 +47,7 @@ DATA_ENV = ""  # runner of its own: the game folder as an environment variable (
 BUILD_TARGET = ""  # build only this target (or a tuple of them), e.g. the test program; "" = all
 TEST_ENV: dict[str, str] = {}  # more variables for the test run, e.g. {"SPIEL_TEST_MEM_MB": "3072"}
 BUILD_LOCK = ""  # mutex of tools/build.py, e.g. "Global\\SPIEL-build"
+CASE_TIMEOUT_S = 3600  # of each case with game data: these builds are up to five times slower than the release
 ASAN_OPTIONS = ""  # e.g. "quarantine_size_mb=32"; never continue_on_error=1 (ends with 0)
 TIDY_SKIP = "/third_party/"  # no lint: foreign code (e.g. Lua); hook rebuilds e.g. "/third_party/|^src/.*/game/"
 
@@ -79,9 +81,20 @@ def several(value) -> tuple[str, ...]:
 def leak_problem(output: str) -> str:
     """What is wrong with the line of re::leaked_bytes (anvil include/re/leak_check.h). Without it nothing was measured."""
     found = re.findall(r"^leaks: (\d+) bytes in (\d+) measurements", output, re.M)
-    if not found or int(found[-1][1]) == 0:
+    if sum(int(measured) for _, measured in found) == 0:
         return "the leak check measured nothing: the test program has to run every case through re::leaked_bytes"
-    return f"leak check: {found[-1][0]} bytes left behind" if int(found[-1][0]) else ""
+    left = sum(int(count) for count, _ in found)  # a line for each process
+    return f"leak check: {left} bytes left behind" if left else ""
+
+
+def run_at_once(command: list) -> tuple[str, int]:
+    """All cases in one process: its output, also shown while it runs, and the exit code."""
+    output = []
+    with subprocess.Popen(command, cwd=REPO, stdout=subprocess.PIPE, encoding="utf-8", errors="replace") as test:
+        for line in test.stdout:
+            print(line, end="")
+            output.append(line)
+    return "".join(output), test.returncode
 
 
 class Check:
@@ -229,16 +242,16 @@ class Check:
                 if self.o.full and (REPO / data_dir).exists():
                     os.environ[DATA_ENV] = str((REPO / data_dir).resolve())
             begin = time.monotonic()
-            output = []
-            command = [REPO / exe.format(mode), *(arg.replace("{data}", data) for arg in TEST_ARGS)]
-            with subprocess.Popen(command, cwd=REPO, stdout=subprocess.PIPE, encoding="utf-8", errors="replace") as test:
-                for line in test.stdout:
-                    print(line, end="")
-                    output.append(line)
+            program = REPO / exe.format(mode)
+            if test_cases.has_data(REPO / data):  # only with --full; one process after the other would take hours
+                cases = test_cases.run_each([program], REPO / data, program.parent, CASE_TIMEOUT_S)
+                output, code = "\n".join(case.output for case in cases), int(any(case.code != 0 for case in cases))
+            else:
+                output, code = run_at_once([program, *(arg.replace("{data}", data) for arg in TEST_ARGS)])
             print(f"tests ({mode}): {time.monotonic() - begin:.0f} s")
-            if test.returncode:
-                sys.exit(f"tests ({mode}) failed, exit {test.returncode}")
-            if mode == "leak" and (problem := leak_problem("".join(output))):
+            if code:
+                sys.exit(f"tests ({mode}) failed, exit {code}")
+            if mode == "leak" and (problem := leak_problem(output)):
                 sys.exit(problem)
 
     def linux(self) -> None:

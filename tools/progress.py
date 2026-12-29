@@ -46,6 +46,9 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_cases
+
 # Projekt
 GAME = "Freelancer"  # name of the game, title of the chart
 TEST_EXE = "freelancer_test.exe"  # liegt in .local/bin
@@ -350,13 +353,11 @@ def record(features, rows: list[dict]) -> tuple[dict, list[dict]] | None:
 
 def run_tests() -> None:
     exe = REPO / ".local" / "bin" / TEST_EXE
-    env = dict(os.environ, **{BACKGROUND_ENV: "1"})
+    os.environ[BACKGROUND_ENV] = "1"
     game = REPO / ".local" / "game"
     if not game.exists():  # Worktree: Spieldaten des Hauptarbeitsbaums
         game = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").strip()).parent / ".local" / "game"
-    r = subprocess.run([str(exe), str(game)], cwd=REPO, env=env, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace")
-    print(r.stdout.strip().splitlines()[-2] if r.stdout.strip() else f"{TEST_EXE} ohne Ausgabe")
+    test_cases.run_each([exe], game, exe.parent)
 
 
 def backfill(features) -> list[dict]:

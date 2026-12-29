@@ -55,6 +55,8 @@ The highest numbers are from the flight on a GeForce GTX 1080 Ti (driver 456.71)
 
 The Metal renderer computes a pixel in its own shader with the steps above and so comes much closer ([macos.md](macos.md)).
 
+The software renderer computes the corners of a frame once and fills the picture in bands of 16 rows. Draws and bands are shared by up to eight threads; a pixel depends only on what was drawn at its own place before, so the number of threads does not change the picture. `[display] half_resolution` (off by default) draws the scene with half as many pixels each way, the overlay keeps every pixel. A flight at 1280x720 takes about 31 ms a frame on a PC with twelve logical processors, 150 ms on one thread and 14 ms in half resolution (`data_software_renderer_flight_time`).
+
 Exact equality in those scenes is not reachable with the fixed function pipeline, a perspective correct picture and bilinear filtering: the card interpolates, filters and converts to 8 bit with its own arithmetic (inferred from what is left after the steps above). The five points of the playbook for exact equality, measured here:
 
 | Point | Here |

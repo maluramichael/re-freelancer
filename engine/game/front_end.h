@@ -79,8 +79,6 @@ public:
     int selected() const { return selected_; }
     Voyage* voyage() { return voyage_.get(); }                 // nullptr before the first flight
     const Credits* credits() const { return credits_.get(); }  // only while they roll
-    // The films of EXE/Freelancer.ini that are left to play.
-    size_t films_left() const { return films_.size(); }
 
 private:
     void build_menu();

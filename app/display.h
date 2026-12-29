@@ -5,6 +5,7 @@
 #include <string>
 
 #include "platform/window.h"
+#include "render/performance_overlay.h"
 #include "render/scene.h"
 
 namespace fl {
@@ -25,14 +26,17 @@ public:
     Window& window() { return window_; }
     // false for a minimised window: there is nothing to draw on.
     bool drawing_area(int& width, int& height) const;
-    void draw(const Scene& scene, int width, int height);
+    void draw(Scene scene, int width, int height);
     // Draws as draw() does, at any size, and gives the picture. false while the graphics device is lost.
     bool capture(const Scene& scene, int width, int height, Image& picture);
     // Call it before pictures of an earlier scene are freed.
     void forget_textures();
+    // Over the pictures of draw() only. A background run never shows it.
+    re::perf::Display& performance() { return performance_.display(); }
 
 private:
     Window window_;
+    PerformanceOverlay performance_;  // before card_, which keeps its texture
 #ifdef _WIN32
     std::unique_ptr<D3d9Renderer> card_;
 #elif defined(__APPLE__)

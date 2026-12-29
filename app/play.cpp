@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "audio/output.h"
@@ -33,10 +34,12 @@ void show(Display& display, FrontEnd& front, int& generation, double seconds) {
     int width = 0, height = 0;
     if (!display.drawing_area(width, height)) return;
     if (front.voyage()) front.voyage()->play_passages(true);  // somebody watches: a jump takes its time
-    const Scene scene = front.frame(seconds, width, height);
+    Scene scene = front.frame(seconds, width, height);
     if (front.generation() != generation) display.forget_textures();
     generation = front.generation();
-    display.draw(scene, width, height);
+    display.performance().set_level(front.settings().performance_display);
+    display.performance().set_corner(front.settings().performance_corner);
+    display.draw(std::move(scene), width, height);
 }
 
 void hand_over(FrontEnd& front, const Event& event) {
@@ -128,6 +131,7 @@ int record_story(const PlayOptions& options, const Install& install) {
 int play_by_itself(const PlayOptions& options, const Install& install, Display& display, FrontEnd& front) {
     begin_story(front);
     fltest::Autopilot pilot(*front.voyage());
+    display.performance().set_allowed(false);  // not part of a run that the story pilot plays
     const int factor = options.flight.time_factor > 0 ? options.flight.time_factor : 1;
     int generation = 0;
     double due = ticks(), draw_after = 0;

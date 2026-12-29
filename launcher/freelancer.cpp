@@ -5,6 +5,7 @@
 #include "config/keys.h"
 #include "config/settings.h"
 #include "game_check.h"
+#include "re/launcher/performance.h"
 
 extern const unsigned char freelancer_title[], freelancer_lettering[], freelancer_spine[], freelancer_icon[];
 extern const unsigned int freelancer_title_size, freelancer_lettering_size, freelancer_spine_size, freelancer_icon_size;
@@ -256,6 +257,7 @@ void Launcher::add_game_pages() {
         .with_choices({{"auto", "Automatic"}, {"gdi", "Software (GDI)"}})
         .with_default("auto")
         .stored(kIni, "display", "renderer");
+    add_performance_display(model, "picture", kIni, "display");
 
     model.add_page("sound", "Sound");
     slider("sound", "music", "Music volume").with_default(std::to_string(defaults.music_volume));
@@ -326,10 +328,14 @@ std::optional<std::string> Launcher::read_value(const Control& control, const re
     if (ref.key == "folder") return ini.get(ref.section, ref.key);
     if (control.kind == Kind::Keys) return bound_keys(control, ini);
     const Settings s = read_settings(fl::IniFile(ini.text()));
+    const char* const level = re::perf::kLevelNames[static_cast<int>(s.performance_display)];
+    const char* const corner = re::perf::kCornerNames[static_cast<int>(s.performance_corner)];
     const std::map<std::string, std::string> values{{"window", s.borderless ? "borderless" : "windowed"},
                                                     {"width", std::to_string(s.width)},
                                                     {"height", std::to_string(s.height)},
                                                     {"renderer", s.gdi ? "gdi" : "auto"},
+                                                    {re::perf::kLevelKey, level},
+                                                    {re::perf::kCornerKey, corner},
                                                     {"music", std::to_string(s.music_volume)},
                                                     {"sound", std::to_string(s.sound_volume)},
                                                     {"skip_intro", s.skip_intro ? "1" : "0"},

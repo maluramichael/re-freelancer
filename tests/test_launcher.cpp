@@ -104,6 +104,9 @@ RE_TEST(launcher_every_setting_has_a_control) {
         check(!read.empty(), "keys of [" + section + "]");
         for (const std::string& name : read) keys.emplace_back(section, name);
     }
+    // Named by anvil's constants in settings.cpp, so not found by the quoted words.
+    keys.emplace_back("display", re::perf::kLevelKey);
+    keys.emplace_back("display", re::perf::kCornerKey);
     for (const fl::KeyRow& row : fl::key_rows()) keys.emplace_back("controls", row.id);
     const Rig rig;
     for (const std::string& name : rig.launcher.model.uncovered_keys("main", keys))
@@ -204,4 +207,16 @@ RE_TEST_DATA(data_launcher_shows_the_check_of_the_installation) {
     launcher.finished("check");
     check(launcher.model.value("report").find("data files listed") != std::string::npos,
           launcher.model.value("report"));
+}
+
+RE_TEST(launcher_stores_the_performance_display) {
+    Rig rig("[display]\r\nperformance_display = Banana\r\n");
+    check(rig.value("performance_display") == "off" && rig.value("performance_corner") == "top_right",
+          "as the engine reads it");
+    rig.launcher.set("performance_display", "detailed");
+    rig.launcher.set("performance_corner", "bottom_left");
+    check(rig.launcher.save(), "save");
+    const fl::Settings s = fl::read_settings(fl::load_ini(rig.ini));
+    check(s.performance_display == re::perf::Level::Detailed && s.performance_corner == re::perf::Corner::BottomLeft,
+          "the engine reads what the launcher wrote");
 }

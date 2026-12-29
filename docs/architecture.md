@@ -67,6 +67,8 @@ Exact equality in those scenes is not reachable with the fixed function pipeline
 
 `FrontEnd` has no window and no sound card: keys, clicks and elapsed time go in, a `Scene` with flat quads on top comes out, sound goes into the `Mixer`. `app/play.cpp` connects it to the window, a renderer and the sound card; tests drive it directly. Unattended runs open no sound card and neither read nor write `freelancer.ini`.
 
+The performance display of anvil (Ctrl+F11, off by default) is one more flat quad that `app/display.cpp` puts over the scene on its way to the window (`render/performance_overlay`). Captured pictures, `-shot`, the story pilot and unattended runs never have it.
+
 ## Flight
 
 | File | What it does |

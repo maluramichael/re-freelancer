@@ -15,10 +15,16 @@ int run_viewer(const std::string& title, const SceneAt& scene_at, const std::str
     Window& window = display.window();
     window.set_title(title);
     const std::uint32_t start = ticks();
+    bool control = false;
     while (window.pump()) {
         bool escape = false;
-        for (const Event& event : window.take_events())
-            escape = escape || (event.type == Event::Type::Key && event.key == re::kVkEscape);
+        for (const Event& event : window.take_events()) {
+            if (event.key == re::kVkControl) control = event.type == Event::Type::Key;
+            if (event.type == Event::Type::Blur) control = false;
+            if (event.type != Event::Type::Key) continue;
+            display.performance().key(event.key, control);
+            escape = escape || event.key == re::kVkEscape;
+        }
         if (escape) break;
         int width = 0, height = 0;
         if (display.drawing_area(width, height)) {

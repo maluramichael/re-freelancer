@@ -64,7 +64,7 @@ std::vector<std::string> startup_films(const Install& install) {
 
 std::vector<re::menu::Entry> option_entries(const char* video, const char* audio, const char* game) {
     using re::menu::Kind;
-    return {
+    std::vector<re::menu::Entry> entries = {
         {"window", video, Kind::Choice, "display", "window", 0, 0, 1, 1, kWindowModes},
         {"width", video, Kind::Number, "display", "width", 1280, 640, 7680, 160},
         {"height", video, Kind::Number, "display", "height", 720, 360, 4320, 90},
@@ -73,6 +73,8 @@ std::vector<re::menu::Entry> option_entries(const char* video, const char* audio
         {"sound", audio, Kind::Number, "audio", "sound", 100, 0, 100, 10},
         {"skip_intro", game, Kind::Toggle, "game", "skip_intro", 1},
     };
+    for (const re::menu::Entry& entry : re::perf::menu_entries(video, "display")) entries.push_back(entry);
+    return entries;
 }
 
 // The rows of the three pages of keys, then the mouse and the way back to the defaults.
@@ -102,6 +104,14 @@ std::string option_label(std::string_view id, bool german) {
                    {"music", "Music", "Musik"},
                    {"sound", "Sounds", "Geräusche"},
                    {"skip_intro", "Skip intro films", "Vorspann überspringen"},
+                   {"performance_display", "Performance display", "Leistungsanzeige"},
+                   {"performance_corner", "Corner of the display", "Ecke der Anzeige"},
+                   {"small", "small", "klein"},
+                   {"detailed", "detailed", "ausführlich"},
+                   {"top_left", "top left", "oben links"},
+                   {"top_right", "top right", "oben rechts"},
+                   {"bottom_left", "bottom left", "unten links"},
+                   {"bottom_right", "bottom right", "unten rechts"},
                    {"mouse_sensitivity", "Mouse sensitivity", "Mausempfindlichkeit"},
                    {"reset_keys", "Back to the default keys", "Zurück zu den Standardtasten"},
                    {"keys_flight", "Flight", "Flug"},
@@ -487,9 +497,22 @@ void FrontEnd::options_key(int code) {
     if (screen_ == Screen::Options && !options_->is_open()) enter(behind_options_);
 }
 
+// Ctrl+F11: off, small, detailed. An open settings screen shows the new level.
+void FrontEnd::next_performance_level() {
+    const int next = (static_cast<int>(settings_.performance_display) + 1) % 3;
+    settings_.performance_display = static_cast<re::perf::Level>(next);
+    ini_.write("display", re::perf::kLevelKey, re::perf::kLevelNames[next]);
+    if (screen_ == Screen::Options) options_->set(re::perf::kLevelKey, next);
+    changed_ = true;
+}
+
 void FrontEnd::key(int code) {
     if (code == kShift) modifiers_ |= kKeyShift;
     if (code == kControl) modifiers_ |= kKeyControl;
+    if (code == re::perf::kKey && (modifiers_ & kKeyControl)) {
+        next_performance_level();  // the game does not see this press
+        return;
+    }
     const bool menu = keys_.matches(KeyAction::Menu, code, modifiers_);
     switch (screen_) {
         case Screen::Film:

@@ -119,6 +119,7 @@ private:
     void reset_keys();
     bool capture_key(int code);  // true if a key to be bound took it
     void use_controls();         // tells the flight
+    void next_performance_level();
     int item_at(int x, int y) const;
     void draw_menu(Painter& painter) const;
     void draw_options(Painter& painter);

@@ -1,6 +1,7 @@
 #include "display.h"
 
 #include <cstdio>
+#include <utility>
 
 #include "render/soft_renderer.h"
 #ifdef _WIN32
@@ -13,6 +14,7 @@ namespace fl {
 
 Display::Display(int width, int height, bool background, [[maybe_unused]] bool software)
     : window_("re-freelancer", width, height, background) {
+    performance().set_allowed(!background);
 #ifdef _WIN32
     if (software) return;
     std::string why;
@@ -36,7 +38,8 @@ bool Display::drawing_area(int& width, int& height) const {
     return width > 0 && height > 0;
 }
 
-void Display::draw(const Scene& scene, int width, int height) {
+void Display::draw(Scene scene, int width, int height) {
+    performance_.add_to(scene, width, height);
 #if defined(_WIN32) || defined(__APPLE__)
     if (card_) {
         card_->draw(scene, width, height);

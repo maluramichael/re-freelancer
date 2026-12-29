@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "re/perf.h"
+
 namespace fl {
 
 class IniFile {
@@ -28,7 +30,10 @@ struct Settings {
     bool borderless = false;  // [display] window = windowed|borderless
     int width = 1280;         // [display] width, height of the window
     int height = 720;
-    bool gdi = false;       // [display] renderer = auto|gdi
+    bool gdi = false;  // [display] renderer = auto|gdi
+    // [display] performance_display = off|small|detailed, performance_corner = top_left|...
+    re::perf::Level performance_display = re::perf::kDefaultLevel;
+    re::perf::Corner performance_corner = re::perf::kDefaultCorner;
     int music_volume = 70;  // [audio] music, sound: 0..100
     int sound_volume = 100;
     bool skip_intro = true;      // [game] skip_intro = 0|1

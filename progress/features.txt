@@ -36,6 +36,7 @@ Front end | Main menu | data_front_end_starts_in_the_menu,data_front_end_leads_t
 Front end | Settings for video and sound | settings_keep_what_they_do_not_know,data_front_end_leads_through_the_menu
 Front end | Settings for controls | key_names_come_back_as_codes,bindings_come_from_the_ini,a_key_with_a_modifier_beats_the_same_key_without,launcher_every_setting_has_a_control,data_front_end_sets_the_keys,data_flight_follows_the_bindings
 Front end | Music | data_front_end_starts_in_the_menu
+Front end | Performance display: frames per second and frame time, Ctrl+F11 | performance_settings_are_off_by_default,performance_display_lies_over_the_scene_only_when_allowed,data_ctrl_f11_cycles_the_performance_display,launcher_stores_the_performance_display
 Front end | Teleporter for testers into every mission, system and base | data_teleport_only_with_cheats,data_teleport_reaches_every_level,data_teleport_kits
 Front end | Start in any story mission with a ship and money that fit it | data_takes_over_at_every_mission,launcher_starts_in_a_mission
 Front end | Save and load | a_save_keeps_the_missions,a_save_keeps_the_state_of_the_mission,a_save_between_missions_has_no_mission,a_save_of_the_original_form_still_loads,data_front_end_trades_and_loads,data_front_end_loads_a_save_point,data_story_goes_on_from_a_save_point

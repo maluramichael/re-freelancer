@@ -30,7 +30,8 @@ struct Settings {
     bool borderless = false;  // [display] window = windowed|borderless
     int width = 1280;         // [display] width, height of the window
     int height = 720;
-    bool gdi = false;  // [display] renderer = auto|gdi
+    bool gdi = false;              // [display] renderer = auto|gdi
+    bool half_resolution = false;  // [display] half_resolution = 0|1: of the software renderer's scene
     // [display] performance_display = off|small|detailed, performance_corner = top_left|...
     re::perf::Level performance_display = re::perf::kDefaultLevel;
     re::perf::Corner performance_corner = re::perf::kDefaultCorner;

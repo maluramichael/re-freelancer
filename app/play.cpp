@@ -39,6 +39,7 @@ void show(Display& display, FrontEnd& front, int& generation, double seconds) {
     generation = front.generation();
     display.performance().set_level(front.settings().performance_display);
     display.performance().set_corner(front.settings().performance_corner);
+    display.set_half_resolution(front.settings().half_resolution);
     display.draw(std::move(scene), width, height);
 }
 

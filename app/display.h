@@ -27,6 +27,8 @@ public:
     // false for a minimised window: there is nothing to draw on.
     bool drawing_area(int& width, int& height) const;
     void draw(Scene scene, int width, int height);
+    // The software renderer draws the scene of draw() with half as many pixels each way.
+    void set_half_resolution(bool on) { shrink_ = on ? 2 : 1; }
     // Draws as draw() does, at any size, and gives the picture. false while the graphics device is lost.
     bool capture(const Scene& scene, int width, int height, Image& picture);
     // Call it before pictures of an earlier scene are freed.
@@ -36,6 +38,7 @@ public:
 
 private:
     Window window_;
+    int shrink_ = 1;
     PerformanceOverlay performance_;  // before card_, which keeps its texture
 #ifdef _WIN32
     std::unique_ptr<D3d9Renderer> card_;

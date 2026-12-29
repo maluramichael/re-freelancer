@@ -257,6 +257,9 @@ void Launcher::add_game_pages() {
         .with_choices({{"auto", "Automatic"}, {"gdi", "Software (GDI)"}})
         .with_default("auto")
         .stored(kIni, "display", "renderer");
+    model.add("picture", Kind::Check, "half_resolution", "Software renderer: half resolution")
+        .with_default(defaults.half_resolution ? "1" : "0")
+        .stored(kIni, "display", "half_resolution");
     add_performance_display(model, "picture", kIni, "display");
 
     model.add_page("sound", "Sound");
@@ -334,6 +337,7 @@ std::optional<std::string> Launcher::read_value(const Control& control, const re
                                                     {"width", std::to_string(s.width)},
                                                     {"height", std::to_string(s.height)},
                                                     {"renderer", s.gdi ? "gdi" : "auto"},
+                                                    {"half_resolution", s.half_resolution ? "1" : "0"},
                                                     {re::perf::kLevelKey, level},
                                                     {re::perf::kCornerKey, corner},
                                                     {"music", std::to_string(s.music_volume)},

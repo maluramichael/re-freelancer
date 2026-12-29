@@ -46,7 +46,7 @@ Workshop also has "Story plays itself up to": give a mission from `M01a` to `M13
 | Ctrl+V | chase camera or cockpit |
 | Enter | launch again after docking |
 | F5, F9 | take and restore a snapshot (developer tool) |
-| F10 | options: window, size, renderer, performance display, music, sounds, intro films, keys; also in the main menu, the game stands still |
+| F10 | options: window, size, renderer, half resolution (software renderer, faster and coarser, HUD and text stay sharp), performance display, music, sounds, intro films, keys; also in the main menu, the game stands still |
 | Ctrl+F11 | performance display (frames per second and frame time): off, small, detailed |
 | Esc, Enter, Space or a click | skip an intro film |
 | Esc | stop the autopilot, open the menu, close the options |

@@ -88,6 +88,7 @@ Settings read_settings(const IniFile& ini) {
     s.width = number_or(ini.read("display", "width"), s.width, 320, 16384);
     s.height = number_or(ini.read("display", "height"), s.height, 200, 16384);
     s.gdi = same_name(ini.read("display", "renderer"), "gdi");
+    s.half_resolution = number_or(ini.read("display", "half_resolution"), 0, 0, 1) != 0;
     s.performance_display = re::perf::level_from(ini.read("display", re::perf::kLevelKey));
     s.performance_corner = re::perf::corner_from(ini.read("display", re::perf::kCornerKey));
     s.music_volume = number_or(ini.read("audio", "music"), s.music_volume, 0, 100);

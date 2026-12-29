@@ -28,6 +28,8 @@ struct LaneStep {
 using BrokenRings = std::set<std::string>;  // nicknames in lower case
 
 int ring_after(const Sector& sector, int ring, Way way);  // -1 at the end
+// The ring where the lane starting at `ring` ends, with its length in `distance`. -1 if `ring` is no end.
+int lane_end(const Sector& sector, int ring, float& distance);
 // Gets on at `ring`, towards the side the nose points to. false if the lane leads nowhere from here.
 bool board_lane(const Sector& sector, int ring, const ShipState& ship, LaneRide& ride);
 LaneStep ride_lane(const Sector& sector, const BrokenRings& broken, LaneRide& ride, ShipState& ship);

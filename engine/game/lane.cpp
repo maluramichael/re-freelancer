@@ -17,6 +17,24 @@ int ring_after(const Sector& sector, int ring, Way way) {
     return name.empty() ? -1 : sector.find(name);
 }
 
+int lane_end(const Sector& sector, int ring, float& distance) {
+    const SystemObject* object = &sector.things[static_cast<size_t>(ring)].object;
+    if (object->prev_ring.empty() == object->next_ring.empty()) return -1;
+    const bool onwards = !object->next_ring.empty();
+    distance = 0;
+    int at = ring;
+    for (size_t i = 0; i < sector.things.size(); ++i) {
+        const std::string& name = onwards ? object->next_ring : object->prev_ring;
+        const int next = name.empty() ? -1 : sector.find(name);
+        if (next < 0) break;
+        const SystemObject& after = sector.things[static_cast<size_t>(next)].object;
+        distance += length(after.position - object->position);
+        object = &after;
+        at = next;
+    }
+    return at;
+}
+
 bool board_lane(const Sector& sector, int ring, const ShipState& ship, LaneRide& ride) {
     const int next = ring_after(sector, ring, Way::Onwards), previous = ring_after(sector, ring, Way::Back);
     Way way = next >= 0 ? Way::Onwards : Way::Back;

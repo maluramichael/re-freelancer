@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 #include "data/universe.h"
+#include "game/lane.h"
 
 #include "core/text.h"
 
@@ -33,25 +34,6 @@ struct Route {
     int first = -1;  // what to dock at
     double seconds = 0;
 };
-
-// The other end of the lane that starts at `ring`, and its length. -1 if `ring` is not an end.
-int lane_end(const Sector& sector, int ring, float& distance) {
-    const SystemObject* object = &sector.things[static_cast<size_t>(ring)].object;
-    if (object->prev_ring.empty() == object->next_ring.empty()) return -1;
-    const bool onwards = !object->next_ring.empty();
-    distance = 0;
-    int at = ring;
-    for (size_t i = 0; i < sector.things.size(); ++i) {
-        const std::string& name = onwards ? object->next_ring : object->prev_ring;
-        const int next = name.empty() ? -1 : sector.find(name);
-        if (next < 0) break;
-        const SystemObject& after = sector.things[static_cast<size_t>(next)].object;
-        distance += length(after.position - object->position);
-        object = &after;
-        at = next;
-    }
-    return at;
-}
 
 // Straight to the goal, or first through a lane if that is faster.
 Route plan(const Space& space, int goal) {

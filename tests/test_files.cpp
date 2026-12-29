@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <ctime>
+#include <fstream>
 #include <string>
 
 #ifdef _WIN32
@@ -28,9 +29,7 @@ void age_folder() {
 }
 
 void write(const std::string& name) {
-    std::FILE* file = std::fopen((std::string(kFolder) + "/" + name).c_str(), "wb");
-    check(file != nullptr, "written");
-    std::fclose(file);
+    check(std::ofstream(std::string(kFolder) + "/" + name).good(), "written");
 }
 
 }  // namespace
@@ -52,4 +51,10 @@ RE_TEST(resolve_sees_what_was_added_and_removed) {
     check(!fl::resolve(kFolder, "later.ini").empty(), "listed again");
     std::remove("freelancer-test-files/Later.ini");
     check(fl::resolve(kFolder, "later.ini").empty(), "a removed file is gone");
+    std::remove("freelancer-test-files/First.ini");
+#ifdef _WIN32
+    _rmdir(kFolder);
+#else
+    rmdir(kFolder);
+#endif
 }

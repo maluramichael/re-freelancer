@@ -18,6 +18,13 @@ Bring your own copy of the game, the engine does the rest.
 
 </div>
 
+> [!WARNING]
+> **Brand new and barely tested.** We are pushing hard to get this playable, so expect bugs, crashes and things that feel wrong.
+>
+> **How far can you play?** Probably the whole story, missions 1 to 13. Our test pilot gets through all of them, but missions 3, 4 and 9 to 13 are still really hard for a human. No multiplayer yet.
+>
+> **We need testers and helpers.** [Play a bit and tell us what breaks](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-freelancer).
+
 ## Testers wanted
 
 Do you remember how Freelancer felt? Play a mission next to the original and tell us what is off: the handling of the ship, speeds, shields and damage, enemies, prices, or the texts and speech in your language. You need your copy of the game, no code. [How to help with testing](docs/testing.md)
@@ -39,7 +46,7 @@ Do you remember how Freelancer felt? Play a mission next to the original and tel
 ![Progress](docs/progress.svg)
 <!-- status:end -->
 
-It is not a finished game. A test pilot that only gives the orders a player has flies the whole campaign to its end ([how](docs/durchspielen.md)), which does not show that a mission is comfortable for a person. Still missing: multiplayer, joystick support, the paid patrols and traffic outside the job board, and more than one save file. Trade lane and cruise speeds are estimates.
+The numbers count features with a passing test, not how close the game feels to the original. The test pilot only gives the orders a player has ([how it flies the campaign](docs/durchspielen.md)). Besides multiplayer these are still missing: joystick support, the paid patrols and traffic outside the job board, and more than one save file. Trade lane and cruise speeds are estimates.
 
 ## Screenshots
 

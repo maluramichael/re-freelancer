@@ -18,6 +18,7 @@
 #include "game/story.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/soft_renderer.h"
 
 namespace {
@@ -436,7 +437,6 @@ RE_TEST_DATA(data_scene_in_the_bar_is_heard) {
 // was, sample for sample as if nobody had looked away. The music is off, the menu's own would be heard.
 RE_TEST_DATA(data_scene_stands_still_in_the_menu) {
     const fl::Install install = fl::open_install(game_dir);
-    constexpr int kF10 = 0x79, kEscape = 0x1B;
     constexpr size_t kTickFrames = fl::Mixer::kRate / 60;
     const auto heard = [&](bool away) {
         fl::IniFile ini("[audio]\nmusic = 0\n");
@@ -453,12 +453,12 @@ RE_TEST_DATA(data_scene_stands_still_in_the_menu) {
             mixer.mix(tick.data(), kTickFrames);
         }
         if (away) {
-            front.key(kF10);
+            front.key(re::kVkF10);
             check(front.screen() == fl::Screen::Options, "in the settings");
             std::vector<std::int16_t> silent(fl::Mixer::kRate * 4, 1);
             mixer.mix(silent.data(), fl::Mixer::kRate * 2);
             check(std::all_of(silent.begin(), silent.end(), [](std::int16_t s) { return s == 0; }), "silence");
-            front.key(kEscape);
+            front.key(re::kVkEscape);
             check(front.screen() == fl::Screen::Space, "back");
         }
         out.resize(fl::Mixer::kRate);

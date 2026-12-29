@@ -13,6 +13,7 @@
 #include "game/combat_pilot.h"
 #include "game/way_round.h"
 #include "platform/text.h"
+#include "re/vk.h"
 #include "render/soft_renderer.h"
 #include "story_market.h"
 
@@ -31,8 +32,8 @@ float Autopilot::nearest_enemy() const {
 bool Autopilot::skips_entrance() {
     fl::RoomEntrance* entrance = voyage.visit()->entrance();
     if (!entrance || !entrance->film()) return false;
-    voyage.press(kEnter);
-    voyage.release(kEnter);
+    voyage.press(re::kVkReturn);
+    voyage.release(re::kVkReturn);
     return true;
 }
 
@@ -88,31 +89,32 @@ void Autopilot::order_to(const std::string& nickname, int key) {
 
 void Autopilot::hands_off() {
     if (!mouse_flight) return;
-    voyage.press(kSpace);
-    voyage.release(kSpace);
+    voyage.press(re::kVkSpace);
+    voyage.release(re::kVkSpace);
     voyage.point(0, 0);
     mouse_flight = false;
-    for (const int key : {static_cast<int>('W'), static_cast<int>('S'), kTab}) voyage.release(key);
+    for (const int key : {static_cast<int>('W'), static_cast<int>('S'), static_cast<int>(re::kVkTab)})
+        voyage.release(key);
 }
 
 void Autopilot::fly_to_point(fl::Vec3 point, float arrive) {
     if (!mouse_flight) {
-        voyage.press(kSpace);
-        voyage.release(kSpace);
+        voyage.press(re::kVkSpace);
+        voyage.release(re::kVkSpace);
         mouse_flight = true;
     }
     const fl::Controls wanted = fl::fly_towards(voyage.space().ship(), voyage.space().stats(), point, arrive);
     voyage.point(wanted.yaw * 0.6f, -wanted.pitch * 0.6f);
     if (wanted.toggle_cruise) {
-        voyage.press(kShift);
+        voyage.press(re::kVkShift);
         voyage.press('W');
         voyage.release('W');
-        voyage.release(kShift);
+        voyage.release(re::kVkShift);
     }
     const bool open = wanted.throttle > 0.01f, close = wanted.throttle < -0.01f;
     open ? voyage.press('W') : voyage.release('W');
     close ? voyage.press('S') : voyage.release('S');
-    wanted.thruster ? voyage.press(kTab) : voyage.release(kTab);
+    wanted.thruster ? voyage.press(re::kVkTab) : voyage.release(re::kVkTab);
 }
 
 bool Autopilot::objective_place(fl::Vec3& out) const {
@@ -134,8 +136,8 @@ void Autopilot::fly_with(const std::string& ship) {
         voyage.press('Y');
         voyage.release('Y');
     }
-    voyage.press(kF4);
-    voyage.release(kF4);
+    voyage.press(re::kVkF4);
+    voyage.release(re::kVkF4);
     again = time + 2;
 }
 
@@ -225,7 +227,7 @@ void Autopilot::attack_run(const fl::Fighter& target) {
     if (distant > 700) past = false;
     fly_to_point(past ? beyond : target.ship.position, 0.0f);
     voyage.press('W');
-    if (distant < 1500) voyage.press(kTab);
+    if (distant < 1500) voyage.press(re::kVkTab);
     if (!past && distant < 800) voyage.press(kRightButton);
 }
 
@@ -239,7 +241,7 @@ void Autopilot::strike(const fl::Fighter& target, fl::Vec3 guard, float reach) {
     if (past && fl::length(start - at) < 200) past = false;
     fly_to_point(past ? round_the_walls(next) : target.ship.position, 0.0f);
     voyage.press('W');
-    if (fl::length(at - guard) < reach + 1000) voyage.press(kTab);
+    if (fl::length(at - guard) < reach + 1000) voyage.press(re::kVkTab);
     if (!past && distant < 1000) voyage.press(kRightButton);
 }
 
@@ -272,7 +274,7 @@ void Autopilot::fire_from(fl::Vec3 spot, const fl::Fighter& target) {
     if (fl::length(spot - at) > 45) return fly_to_point(spot, 20.0f);
     fly_to_point(target.ship.position, 0.0f);  // brakes and only turns the nose
     voyage.release('W');
-    voyage.release(kTab);
+    voyage.release(re::kVkTab);
     voyage.press('S');
     voyage.press(kRightButton);
 }
@@ -403,7 +405,7 @@ void Autopilot::step() {
         hesitates = std::atoi(hesitate);
     }
     if (waiting_window)
-        voyage.press(kEnter);
+        voyage.press(re::kVkReturn);
     else if (voyage.visit())
         on_base();
     else if (hesitates > 0)

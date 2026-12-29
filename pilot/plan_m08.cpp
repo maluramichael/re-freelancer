@@ -16,6 +16,7 @@
 #include "data/universe.h"
 #include "game/mission.h"
 #include "game/voyage.h"
+#include "re/vk.h"
 #include "story_pilot.h"
 
 fltest::Books& fltest::books() {
@@ -26,7 +27,6 @@ fltest::Books& fltest::books() {
 namespace {
 
 using fltest::Autopilot;
-using fltest::kF3;
 using fltest::kRightButton;
 
 void keep_books(const Autopilot& pilot) {
@@ -193,11 +193,11 @@ void fly_m08(Autopilot& pilot) {
     // itself: the allies may never fire at them, and the mission gives 130 s for each.
     const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
     const bool strong = own && own->spec.hull > 2500;
-    for (const int held_key : {kRightButton, fltest::kTab}) pilot.voyage.release(held_key);
+    for (const int held_key : {kRightButton, static_cast<int>(re::kVkTab)}) pilot.voyage.release(held_key);
     if (objective == "land" || objective == "path" || objective == "launch" || objective == "mark_ring" ||
         objective == "Follow" || objective == "goto_ku06" || objective == "return" || objective == "return2" ||
         objective == "land_end")
-        pilot.order_to(story.objective_data()->target, kF3);
+        pilot.order_to(story.objective_data()->target, re::kVkF3);
     else if (objective == "search" && pilot.objective_place(place))
         pilot.fly_to_point(place, 3000.0f);  // the allies take the escort on, the player stays back
     else if (const fl::Fighter* platform = strong || yard_fighters(pilot) <= 3 ? platform_to_fight(pilot) : nullptr)
@@ -276,7 +276,7 @@ void fly_m09(Autopilot& pilot) {
     }
     const bool nearby = pilot.objective_place(place) && fl::length(place - pilot.voyage.space().ship().position) < 800;
     if (through && (nearby || objective == "path"))  // the story allows the dock order only close up
-        pilot.order_to(data->target, kF3);
+        pilot.order_to(data->target, re::kVkF3);
     else if (through && pilot.objective_place(place)) {
         pilot.fly_to_point(place, 500.0f);
         if (objective == "mlog_dock_with_arch") {  // the reinforcements still follow: no turn at rest
@@ -317,13 +317,13 @@ void fly_m10(Autopilot& pilot) {
     const fl::MissionObjective* data = pilot.story().objective_data();
     fl::Vec3 place;
     if (data && pilot.story().objective() == "path") {
-        pilot.order_to(data->target, kF3);
+        pilot.order_to(data->target, re::kVkF3);
         return;
     }
     if (!data || !pilot.objective_place(place)) return;
     const bool nearby = fl::length(place - pilot.voyage.space().ship().position) < 800;
     if (data->kind == "rep_inst" && nearby)
-        pilot.order_to(data->target, kF3);
+        pilot.order_to(data->target, re::kVkF3);
     else
         pilot.fly_to_point(place, data->kind == "rep_inst" ? 500.0f : 100.0f);  // a marker may sit at a trigger's edge
 }

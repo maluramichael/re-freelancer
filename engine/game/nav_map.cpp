@@ -4,11 +4,11 @@
 #include <cmath>
 
 #include "core/text.h"
+#include "re/vk.h"
 
 namespace fl {
 namespace {
 
-constexpr int kUp = 0x26, kDown = 0x28;
 constexpr int kShape = 64;  // pixels of a symbol picture
 constexpr int kRows = 21;   // of the list at once
 // In shares of the picture's height: the panel in the middle holds the square plot and the list beside it. A narrow
@@ -312,14 +312,14 @@ void NavMap::draw(Painter& painter, const Space& space) const {
 }
 
 bool NavMap::press(int code, Space& space) const {
-    if (!open_ || (code != kUp && code != kDown)) return false;
+    if (!open_ || (code != re::kVkUp && code != re::kVkDown)) return false;
     const std::vector<Place> places = listed_places(space.sector(), texts_, german_);
     const int count = static_cast<int>(places.size());
     if (!count) return true;
-    int at = code == kDown ? -1 : 0;
+    int at = code == re::kVkDown ? -1 : 0;
     for (int i = 0; i < count; ++i)
         if (places[static_cast<size_t>(i)].thing == space.target()) at = i;
-    space.select(places[static_cast<size_t>((at + (code == kDown ? 1 : count - 1)) % count)].thing);
+    space.select(places[static_cast<size_t>((at + (code == re::kVkDown ? 1 : count - 1)) % count)].thing);
     return true;
 }
 

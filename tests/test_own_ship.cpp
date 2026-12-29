@@ -18,6 +18,7 @@
 #include "game/story.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/model_scene.h"
 #include "render/soft_renderer.h"
 
@@ -25,7 +26,6 @@ namespace {
 using re::test::check;
 
 constexpr float kWide = 16.0f / 9;
-constexpr int kDown = 0x28, kPlus = 0x6B;
 constexpr double kStep = 1.0 / 60;
 constexpr const char* kKing = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
 
@@ -149,9 +149,9 @@ void buy(fl::Voyage& voyage, const std::string& package) {
     check(voyage.dealer() != nullptr, "nobody sells ships here");
     if (!voyage.dealer()) return;
     for (int i = 0; i < 100 && !fl::same_name(voyage.dealer()->item(voyage.player()), package); ++i)
-        voyage.press(kDown);
+        voyage.press(re::kVkDown);
     const std::string bought = voyage.dealer()->item(voyage.player());
-    voyage.press(kPlus);
+    voyage.press(re::kVkAdd);
     check(fl::same_name(bought, package) && voyage.dealer()->message().empty(),
           package + ": " + voyage.dealer()->message());
 }

@@ -21,6 +21,7 @@
 #include "game/story.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/scene.h"
 #include "story_test.h"
 #include "ui/painter.h"
@@ -29,7 +30,6 @@ namespace {
 
 using re::test::check;
 
-constexpr int kEnter = 0x0D, kEscape = 0x1B;
 constexpr double kStep = 1.0 / 60;
 
 using Named = std::vector<std::pair<std::string, std::string>>;  // mission, file
@@ -106,7 +106,7 @@ size_t drawn(fl::Voyage& voyage) {
 // was nothing.
 bool pass_by(fl::Voyage& voyage) {
     if (voyage.story()->paused())
-        voyage.press(kEnter);
+        voyage.press(re::kVkReturn);
     else if (voyage.story()->film())
         voyage.press(' ');
     else
@@ -201,7 +201,7 @@ private:
         if (time <= 1) return;
         if (part_ == "decision") {
             check(drawn(voyage_) > bars_, scene_.file + ": no window over the decision");
-            voyage_.press(skip_ ? kEscape : kEnter);
+            voyage_.press(skip_ ? re::kVkEscape : re::kVkReturn);
         } else if (skip_ && length_ > 2) {
             voyage_.press(' ');
         }
@@ -409,7 +409,7 @@ RE_TEST_DATA(data_story_scenes_in_space) {
         voyage.story()->act(act);
         voyage.advance(kStep);
         check(voyage.story()->camera(camera), file + " plays again");
-        voyage.press(kEnter);
+        voyage.press(re::kVkReturn);
         check(!voyage.story()->camera(camera), file + " is skipped with Enter");
     }
     voyage.story()->act(called(fl::MissionActKind::StaticCamera, {"0", "0", "0", "1", "0", "0", "0"}));
@@ -478,19 +478,19 @@ RE_TEST_DATA(data_story_scenes_declined_offer_comes_back) {
         for (int i = 0; i < 120; ++i) voyage.advance(kStep);
         return true;
     };
-    check(visit(kEscape), "Juni makes the offer");
+    check(visit(re::kVkEscape), "Juni makes the offer");
     for (const char* time : {"once", "twice"}) {
         check(!voyage.story()->paused(), std::string("declined ") + time + ", not asked again in the same room");
         voyage.enter_room("Cityscape");
         settle(voyage);
-        check(visit(kEscape), std::string("asked again after being declined ") + time);
+        check(visit(re::kVkEscape), std::string("asked again after being declined ") + time);
     }
     voyage.enter_room("Cityscape");
     settle(voyage);
-    check(visit(kEnter), "accepted at last");
+    check(visit(re::kVkReturn), "accepted at last");
     voyage.enter_room("Cityscape");
     settle(voyage);
-    check(!visit(kEnter), "an accepted offer is gone");
+    check(!visit(re::kVkReturn), "an accepted offer is gone");
 }
 
 RE_TEST_DATA(data_story_scenes_ambient_cityscape) {

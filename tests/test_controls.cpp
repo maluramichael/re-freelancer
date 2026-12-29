@@ -11,12 +11,11 @@
 #include "game/flight_sound.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "re/vk.h"
 
 namespace {
 
 using re::test::check;
-
-constexpr int kShift = 0x10, kControl = 0x11;
 
 size_t row_of(const std::string& id) {
     const std::vector<fl::KeyRow>& rows = fl::key_rows();
@@ -66,7 +65,7 @@ RE_TEST(bindings_come_from_the_ini) {
 
 RE_TEST(a_key_with_a_modifier_beats_the_same_key_without) {
     const fl::KeyBindings keys;
-    const std::set<int> w{'W'}, shift_w{'W', kShift}, up_shift{0x26, kShift};
+    const std::set<int> w{'W'}, shift_w{'W', re::kVkShift}, up_shift{0x26, re::kVkShift};
     check(keys.held(fl::KeyAction::ThrottleUp, w) && !keys.held(fl::KeyAction::Cruise, w), "W is throttle");
     check(!keys.held(fl::KeyAction::ThrottleUp, shift_w), "with Shift, W is not throttle");
     check(keys.matches(fl::KeyAction::Cruise, 'W', fl::kKeyShift), "but the cruise");
@@ -77,7 +76,8 @@ RE_TEST(a_key_with_a_modifier_beats_the_same_key_without) {
           "T and Shift+T");
     check(!keys.matches(fl::KeyAction::Cockpit, 'V', 0) && keys.matches(fl::KeyAction::Cockpit, 'V', fl::kKeyControl),
           "Ctrl+V needs Ctrl");
-    check(fl::KeyBindings::modifiers({kShift, kControl, 'A'}) == (fl::kKeyShift | fl::kKeyControl), "held modifiers");
+    check(fl::KeyBindings::modifiers({re::kVkShift, re::kVkControl, 'A'}) == (fl::kKeyShift | fl::kKeyControl),
+          "held modifiers");
 }
 
 RE_TEST(skirmish_and_story_are_told_their_own_key) {

@@ -21,6 +21,7 @@
 #include "game/voyage.h"
 #include "platform/text.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/soft_renderer.h"
 
 using re::test::check;
@@ -28,7 +29,7 @@ using re::test::check;
 namespace {
 constexpr bool kEnglish = false, kGerman = true;
 
-constexpr int kTab = 0x09, kPlus = 0x6B, kMinus = 0x6D, kDown = 0x28, kPageUp = 0x21, kRightButton = 0x02;
+constexpr int kRightButton = 0x02;
 
 // A made-up shop: two guns, two drives, repair kits, a launcher with missiles, a small ship and a big one.
 fl::Catalog shop() {
@@ -136,9 +137,11 @@ RE_TEST(dealer_takes_back_what_was_just_bought) {
     fl::PlayerState player = pilot();
     player.cargo["gun_a"] = 1;
     fl::Dealer dealer(catalog, stock, kEnglish);
-    check(dealer.press(kPlus, player) && player.money == 1900, "a gun bought");
-    check(dealer.press(kMinus, player) && player.money == 2000, "given back in the same visit, at the full price");
-    check(dealer.press(kMinus, player) && player.money == 2030 && !player.cargo.count("gun_a"), "the old one is used");
+    check(dealer.press(re::kVkAdd, player) && player.money == 1900, "a gun bought");
+    check(dealer.press(re::kVkSubtract, player) && player.money == 2000,
+          "given back in the same visit, at the full price");
+    check(dealer.press(re::kVkSubtract, player) && player.money == 2030 && !player.cargo.count("gun_a"),
+          "the old one is used");
 }
 
 RE_TEST(dealer_mounting_follows_the_type_of_the_hardpoint) {
@@ -314,19 +317,20 @@ RE_TEST(dealer_screen_buys_mounts_and_sells_with_keys) {
     stock.gear = gear_offers;
     fl::Dealer dealer(catalog, stock, kEnglish);
     fl::PlayerState player = pilot();
-    check(dealer.press(kPlus, player) && player.cargo["gun_a"] == 1 && player.money == 1900, "plus buys the chosen");
-    check(dealer.press(kPageUp, player) && player.cargo["gun_a"] == 11 && player.money == 900, "page up buys ten");
-    check(dealer.press(kMinus, player) && player.cargo["gun_a"] == 10, "minus sells one");
-    check(dealer.press(kTab, player), "tab changes the list");
-    check(dealer.press(kDown, player) && dealer.press(kDown, player), "down moves along the ship");
+    check(dealer.press(re::kVkAdd, player) && player.cargo["gun_a"] == 1 && player.money == 1900,
+          "plus buys the chosen");
+    check(dealer.press(re::kVkPrior, player) && player.cargo["gun_a"] == 11 && player.money == 900, "page up buys ten");
+    check(dealer.press(re::kVkSubtract, player) && player.cargo["gun_a"] == 10, "minus sells one");
+    check(dealer.press(re::kVkTab, player), "tab changes the list");
+    check(dealer.press(re::kVkDown, player) && dealer.press(re::kVkDown, player), "down moves along the ship");
     // Rows of the ship: the drive, the two hardpoints, the gun in the hold.
-    check(dealer.press(kPlus, player) && dealer.message().empty(), "a row that is no piece does nothing");
-    for (int i = 0; i < 8; ++i) dealer.press(kDown, player);
+    check(dealer.press(re::kVkAdd, player) && dealer.message().empty(), "a row that is no piece does nothing");
+    for (int i = 0; i < 8; ++i) dealer.press(re::kVkDown, player);
     check(!dealer.press('X', player), "other keys are left to the room");
     // Going down to the gun in the hold and mounting it.
     for (int i = 0; i < 4; ++i) {
-        if (dealer.press(kPlus, player) && player.equipment.size() > 1) break;
-        dealer.press(kDown, player);
+        if (dealer.press(re::kVkAdd, player) && player.equipment.size() > 1) break;
+        dealer.press(re::kVkDown, player);
     }
     check(player.equipment.size() == 2, "plus on a piece in the hold mounts it");
     check(!dealer.click({0.9f, 0.5f}, player), "a click beside the lists is left to the room");
@@ -340,9 +344,9 @@ RE_TEST(dealer_ship_screen_buys_the_chosen_ship) {
     fl::Dealer dealer(catalog, stock, kGerman);
     fl::PlayerState player = pilot();
     player.money = 5040;
-    check(dealer.press(kDown, player) && dealer.chosen() == 1, "down chooses the second ship");
-    check(dealer.press(kPlus, player) && player.ship == "big" && player.money == 100, "plus buys it");
-    check(dealer.press(kPlus, player) && !dealer.message().empty() && player.money == 100,
+    check(dealer.press(re::kVkDown, player) && dealer.chosen() == 1, "down chooses the second ship");
+    check(dealer.press(re::kVkAdd, player) && player.ship == "big" && player.money == 100, "plus buys it");
+    check(dealer.press(re::kVkAdd, player) && !dealer.message().empty() && player.money == 100,
           "buying it again is a trade, and the money is too short");
 }
 
@@ -455,7 +459,7 @@ RE_TEST_DATA(data_a_bought_gun_shoots_in_flight) {
     voyage.enter_room("Equipment");
     check(voyage.dealer() && voyage.dealer()->kind() == fl::Dealer::Kind::Equipment, "the equipment dealer is a room");
     const int money = voyage.player().money;
-    voyage.press(kPlus);
+    voyage.press(re::kVkAdd);
     check(voyage.player().money < money || !voyage.dealer()->message().empty(), "a key at the counter buys or says no");
 
     const fl::Hull* hull = catalog.hull(voyage.player().ship);

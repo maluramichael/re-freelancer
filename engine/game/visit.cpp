@@ -6,11 +6,11 @@
 #include <stdexcept>
 
 #include "core/text.h"
+#include "re/vk.h"
 
 namespace fl {
 namespace {
 
-constexpr int kEnter = 0x0D, kLeft = 0x25, kRight = 0x27;
 constexpr float kTop = 0.9f, kHigh = 0.065f, kWide = 0.17f, kGap = 0.008f;
 
 // Our own names for the rooms; a room of another name keeps that.
@@ -164,9 +164,9 @@ Visit::Step Visit::take(size_t index) {
 
 Visit::Step Visit::press(int code) {
     const size_t count = buttons_.size();
-    if (code == kLeft) chosen_ = (chosen_ + count - 1) % count;
-    if (code == kRight) chosen_ = (chosen_ + 1) % count;
-    if (code == kEnter) return take(chosen_);
+    if (code == re::kVkLeft) chosen_ = (chosen_ + count - 1) % count;
+    if (code == re::kVkRight) chosen_ = (chosen_ + 1) % count;
+    if (code == re::kVkReturn) return take(chosen_);
     if (code >= '1' && code <= '9') return take(static_cast<size_t>(code - '1'));
     return Step::Stay;
 }

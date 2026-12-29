@@ -16,13 +16,13 @@
 #include "data/universe.h"
 #include "game/mission.h"
 #include "game/voyage.h"
+#include "re/vk.h"
 #include "story_pilot.h"
 
 namespace {
 
 using fltest::Autopilot;
 using fltest::gate_towards;
-using fltest::kF3;
 
 // Flies where the objective says: to a thing of the system (a ring, a gate, a base), through the gates to another
 // system, to a ship or a marker.
@@ -284,7 +284,7 @@ bool lets_the_rival_lead(Autopilot& pilot, Course& course, const std::string& ta
     if (fl::length(ring - at) > kWait || pilot.time - course.ring_since > kPatience) return false;
     pilot.fly_to_point(ring, 0.0f);  // turned towards it, but braking
     pilot.voyage.release('W');
-    pilot.voyage.release(fltest::kTab);
+    pilot.voyage.release(re::kVkTab);
     pilot.voyage.press('S');
     return true;
 }
@@ -293,7 +293,7 @@ bool lets_the_rival_lead(Autopilot& pilot, Course& course, const std::string& ta
 void race_on(Autopilot& pilot, fl::Vec3 goal) {
     const fl::ShipState& ship = pilot.voyage.space().ship();
     const float ahead = fl::dot(fl::normalize(goal - ship.position), fl::forward_of(ship));
-    if (ahead > 0.8f) pilot.voyage.press(fltest::kTab);
+    if (ahead > 0.8f) pilot.voyage.press(re::kVkTab);
     if (ahead < 0.5f) return;
     pilot.voyage.release('S');
     pilot.voyage.press('W');
@@ -304,11 +304,11 @@ bool docks(Autopilot& pilot, const fl::Install& install, const fl::MissionObject
     const std::string here = pilot.voyage.space().sector().system;
     if (!data.system.empty() && !fl::same_name(data.system, here)) {
         const std::string gate = gate_towards(install, here, data.system);
-        if (!gate.empty()) pilot.order_to(gate, kF3);
+        if (!gate.empty()) pilot.order_to(gate, re::kVkF3);
         return true;
     }
     if (!may_take(pilot, data.target)) return false;
-    pilot.order_to(data.target, kF3);
+    pilot.order_to(data.target, re::kVkF3);
     return true;
 }
 

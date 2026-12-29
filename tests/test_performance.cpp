@@ -14,14 +14,13 @@
 #include "game/voyage.h"
 #include "platform/text.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/performance_overlay.h"
 #include "render/soft_renderer.h"
 
 namespace {
 
 using re::test::check;
-
-constexpr int kControl = 0x11, kF10 = 0x79, kF11 = 0x7A;
 
 }  // namespace
 
@@ -46,7 +45,7 @@ RE_TEST(performance_display_lies_over_the_scene_only_when_allowed) {
     overlay.add_to(scene, 1920, 1080);
     check(scene.overlay.empty(), "not allowed: nothing, whatever the ini says");
     constexpr bool kControlHeld = true;
-    check(!overlay.display().key(kF11, kControlHeld), "and the key does nothing");
+    check(!overlay.display().key(re::kVkF11, kControlHeld), "and the key does nothing");
 
     overlay.display().set_allowed(true);
     overlay.add_to(scene, 1920, 1080);
@@ -75,18 +74,18 @@ RE_TEST_DATA(data_ctrl_f11_cycles_the_performance_display) {
     fl::FrontEnd front(fl::open_install(game_dir), ini, mixer,
                        [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
     const auto press = [&] {
-        front.key(kControl);
-        front.key(kF11);
-        front.release(kF11);
-        front.release(kControl);
+        front.key(re::kVkControl);
+        front.key(re::kVkF11);
+        front.release(re::kVkF11);
+        front.release(re::kVkControl);
     };
-    front.key(kF11);
+    front.key(re::kVkF11);
     check(front.settings().performance_display == re::perf::Level::Off, "F11 alone is not the key");
     press();
     check(front.settings().performance_display == re::perf::Level::Small && front.settings_changed(), "small");
     check(ini.read("display", "performance_display") == "small", "kept in the ini");
     press();
-    front.key(kF10);
+    front.key(re::kVkF10);
     check(front.screen() == fl::Screen::Options, "options");
     press();
     check(front.options().value("performance_display") == 0 && ini.read("display", "performance_display") == "off",

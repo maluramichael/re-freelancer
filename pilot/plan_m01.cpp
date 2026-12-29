@@ -11,13 +11,12 @@
 #include "data/texts.h"
 #include "game/visit.h"
 #include "game/voyage.h"
+#include "re/vk.h"
 #include "story_pilot.h"
 
 namespace {
 
 using fltest::Autopilot;
-using fltest::kF2;
-using fltest::kF3;
 
 std::string wanted_room(const Autopilot& pilot) {
     const std::string& objective = pilot.story().objective();
@@ -61,10 +60,10 @@ void third_mission(Autopilot& pilot) {
     const std::string& objective = story.objective();
     fl::Vec3 place;
     if (objective == "meet_juni" || objective == "path" || objective == "talk_to_juni")
-        pilot.order_to("dock_ring_Li01_01", kF3);
+        pilot.order_to("dock_ring_Li01_01", re::kVkF3);
     else if (objective.rfind("take_tl", 0) == 0 || objective == "jump" || objective == "dock_li03_to_li01" ||
              objective == "goto_gate" || objective == "return" || objective == "dock_missouri")
-        pilot.order_to(story.objective_data()->target, kF3);
+        pilot.order_to(story.objective_data()->target, re::kVkF3);
     else if (!story.loot().empty())
         pilot.fly_to_point(story.loot().begin()->second, 60);
     else if (pilot.objective_place(place))
@@ -81,11 +80,11 @@ void fly(Autopilot& pilot) {
     } else if (story.name() == "M02") {
         third_mission(pilot);
     } else if (objective == "mlog_TL1" || objective == "mlog_stop") {
-        pilot.order_to("Li01_Trade_Lane_Ring_146", kF2);
+        pilot.order_to("Li01_Trade_Lane_Ring_146", re::kVkF2);
     } else if (objective == "mlog_dockTL") {
-        pilot.order_to("Li01_Trade_Lane_Ring_146", kF3);
+        pilot.order_to("Li01_Trade_Lane_Ring_146", re::kVkF3);
     } else if (objective == "mlog_21870") {
-        pilot.order_to("Li01_02_dock_ring", kF3);
+        pilot.order_to("Li01_02_dock_ring", re::kVkF3);
     } else if (objective == "mlog_meettransports" || objective == "mlog_21850" || objective == "mlog_21855" ||
                objective == "mlog_21860" || objective == "mlog_21865" || objective == "mlog_21890") {
         pilot.fly_with("transport1");

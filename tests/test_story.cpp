@@ -13,6 +13,7 @@
 #include "game/visit.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "story_test.h"
 
 namespace {
@@ -93,7 +94,7 @@ RE_TEST_DATA(data_story_lost_before_its_first_save_point) {
               "ships come before the first save point");
     };
     spawns();
-    while (voyage.story()->paused()) voyage.press(fltest::kEnter);
+    while (voyage.story()->paused()) voyage.press(re::kVkReturn);
     lose_ship(voyage);
     check(waiting_triggers(*voyage.story()) == waiting && ships_of(*voyage.story()) == ships,
           "the mission waits and is manned as at its start");

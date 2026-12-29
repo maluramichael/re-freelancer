@@ -8,15 +8,11 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/universe.h"
+#include "re/vk.h"
 #include "render/system_scene.h"
 
 namespace fl {
 namespace {
-
-// Virtual key codes, so that the logic also builds without windows.h.
-constexpr int kBackspace = 0x08, kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kControl = 0x11, kEscape = 0x1B,
-              kSpace = 0x20, kPageUp = 0x21, kPageDown = 0x22, kLeft = 0x25, kUp = 0x26, kRight = 0x27, kDown = 0x28,
-              kDelete = 0x2E;
 
 // The labels of the original main menu, by their numbers in resources.dll.
 constexpr std::uint32_t kNewGame = 1268, kLoadGame = 1269, kMultiplayer = 1270, kOptions = 1272, kExit = 1273;
@@ -386,8 +382,8 @@ void FrontEnd::start(std::unique_ptr<Voyage> voyage, bool keeps) {
 }
 
 void FrontEnd::release(int code) {
-    if (code == kShift) modifiers_ &= ~kKeyShift;
-    if (code == kControl) modifiers_ &= ~kKeyControl;
+    if (code == re::kVkShift) modifiers_ &= ~kKeyShift;
+    if (code == re::kVkControl) modifiers_ &= ~kKeyControl;
     if (voyage_) voyage_->release(code);
 }
 
@@ -459,16 +455,16 @@ void FrontEnd::reset_keys() {
 
 bool FrontEnd::capture_key(int code) {
     if (!options_->capturing()) return false;
-    if (code == kShift || code == kControl) return true;  // it goes with the key that follows
-    if (code == kEscape)
+    if (code == re::kVkShift || code == re::kVkControl) return true;  // it goes with the key that follows
+    if (code == re::kVkEscape)
         options_->nav(re::menu::Nav::Back);
     else
-        options_->capture(code == kDelete ? 0 : (code | modifiers_));
+        options_->capture(code == re::kVkDelete ? 0 : (code | modifiers_));
     return true;
 }
 
 void FrontEnd::menu_key(int code) {
-    const int step = code == kUp ? -1 : code == kDown ? 1 : 0;
+    const int step = code == re::kVkUp ? -1 : code == re::kVkDown ? 1 : 0;
     if (step) {
         const int count = static_cast<int>(items_.size());
         for (int i = 1; i < count; ++i) {
@@ -478,7 +474,7 @@ void FrontEnd::menu_key(int code) {
             break;
         }
     }
-    if (code == kEnter) activate();
+    if (code == re::kVkReturn) activate();
 }
 
 void FrontEnd::options_key(int code) {
@@ -487,10 +483,10 @@ void FrontEnd::options_key(int code) {
     static constexpr struct {
         int code;
         Nav nav;
-    } kKeys[] = {{kUp, Nav::Up},          {kDown, Nav::Down},        {kLeft, Nav::Left},
-                 {kRight, Nav::Right},    {kEnter, Nav::Activate},   {kEscape, Nav::Back},
-                 {kPageUp, Nav::PrevTab}, {kPageDown, Nav::NextTab}, {kTab, Nav::NextTab}};
-    if (code == kBackspace) options_->backspace();
+    } kKeys[] = {{re::kVkUp, Nav::Up},         {re::kVkDown, Nav::Down},       {re::kVkLeft, Nav::Left},
+                 {re::kVkRight, Nav::Right},   {re::kVkReturn, Nav::Activate}, {re::kVkEscape, Nav::Back},
+                 {re::kVkPrior, Nav::PrevTab}, {re::kVkNext, Nav::NextTab},    {re::kVkTab, Nav::NextTab}};
+    if (code == re::kVkBack) options_->backspace();
     if (code >= '0' && code <= '9') options_->type(static_cast<char>(code));
     for (const auto& key : kKeys)
         if (key.code == code) options_->nav(key.nav);
@@ -509,8 +505,8 @@ void FrontEnd::next_performance_level() {
 }
 
 void FrontEnd::key(int code) {
-    if (code == kShift) modifiers_ |= kKeyShift;
-    if (code == kControl) modifiers_ |= kKeyControl;
+    if (code == re::kVkShift) modifiers_ |= kKeyShift;
+    if (code == re::kVkControl) modifiers_ |= kKeyControl;
     if (code == re::perf::kKey && (modifiers_ & kKeyControl)) {
         next_performance_level();  // the game does not see this press
         return;
@@ -518,10 +514,10 @@ void FrontEnd::key(int code) {
     const bool menu = keys_.matches(KeyAction::Menu, code, modifiers_);
     switch (screen_) {
         case Screen::Film:
-            if (code == kEscape || code == kEnter || code == kSpace) end_film();
+            if (code == re::kVkEscape || code == re::kVkReturn || code == re::kVkSpace) end_film();
             break;
         case Screen::Menu:
-            if (code == kEscape && voyage_)
+            if (code == re::kVkEscape && voyage_)
                 enter(Screen::Space);
             else if (menu)
                 open_options();
@@ -532,7 +528,7 @@ void FrontEnd::key(int code) {
             options_key(code);
             break;
         case Screen::Space:
-            if (code == kEscape && !voyage_->cancel()) {
+            if (code == re::kVkEscape && !voyage_->cancel()) {
                 voyage_->release_all();
                 enter(Screen::Menu);
             } else if (menu) {

@@ -8,11 +8,11 @@
 #include "game/dealer.h"
 #include "game/outfit.h"
 #include "game/trade.h"
+#include "re/vk.h"
 
 namespace fltest {
 namespace {
 
-constexpr int kPageUp = 0x21, kPageDown = 0x22, kUp = 0x26, kDown = 0x28, kPlus = 0xBB;
 constexpr double kLongestTrip = 2500;  // seconds
 constexpr int kMostTrips = 12;
 
@@ -58,16 +58,16 @@ void tap(Autopilot& pilot, int key) {
 // Buys one piece of the first list and mounts it from the hold: the hold stands at the end of the second list.
 bool buy_and_mount(Autopilot& pilot, const std::string& item) {
     const int before = held(pilot, item);
-    if (!choose(pilot, item, kDown)) return false;
-    tap(pilot, kPlus);
+    if (!choose(pilot, item, re::kVkDown)) return false;
+    tap(pilot, re::kVkOemPlus);
     if (held(pilot, item) == before) return false;
-    tap(pilot, kTab);
+    tap(pilot, re::kVkTab);
     // From the first line up: the same guns on the hardpoints stand before the hold.
-    while (pilot.voyage.dealer()->chosen() > 0) tap(pilot, kUp);
-    const bool found = choose(pilot, item, kUp);
-    if (found) tap(pilot, kPlus);
+    while (pilot.voyage.dealer()->chosen() > 0) tap(pilot, re::kVkUp);
+    const bool found = choose(pilot, item, re::kVkUp);
+    if (found) tap(pilot, re::kVkOemPlus);
     const bool mounted = held(pilot, item) == before;
-    tap(pilot, kTab);
+    tap(pilot, re::kVkTab);
     return mounted;
 }
 
@@ -103,9 +103,9 @@ bool travel(Autopilot& pilot, const fl::Install& install, const std::string& bas
         static std::string place, asked;  // read once: it goes through the files of the system
         if (fl::same_name(here, system)) {
             if (asked != here + system) place = dock(here), asked = here + system;
-            self.order_to(place, kF3);
+            self.order_to(place, re::kVkF3);
         } else {
-            self.order_to(gate_towards(install, here, system), kF3);
+            self.order_to(gate_towards(install, here, system), re::kVkF3);
         }
     };
     const double start = pilot.time;
@@ -116,24 +116,24 @@ bool travel(Autopilot& pilot, const fl::Install& install, const std::string& bas
 }
 
 bool trade_once(Autopilot& pilot, const fl::Install& install, const TradeRoute& route) {
-    if (!travel(pilot, install, route.from) || !walk_to(pilot, "Trader") || !choose(pilot, route.ware, kDown))
+    if (!travel(pilot, install, route.from) || !walk_to(pilot, "Trader") || !choose(pilot, route.ware, re::kVkDown))
         return false;
     for (int before = -1; held(pilot, route.ware) != before;) {
         before = held(pilot, route.ware);
-        tap(pilot, kPageUp);
+        tap(pilot, re::kVkPrior);
     }
-    if (!travel(pilot, install, route.to) || !walk_to(pilot, "Trader") || !choose(pilot, route.ware, kDown))
+    if (!travel(pilot, install, route.to) || !walk_to(pilot, "Trader") || !choose(pilot, route.ware, re::kVkDown))
         return false;
     const int units = held(pilot, route.ware);
-    while (held(pilot, route.ware) > 0) tap(pilot, kPageDown);
+    while (held(pilot, route.ware) > 0) tap(pilot, re::kVkNext);
     std::printf("sold %d of %s, %d credits\n", units, route.ware, pilot.voyage.player().money);
     return units > 0;
 }
 
 bool buy_package(Autopilot& pilot, const std::string& package) {
     const std::string before = pilot.voyage.player().ship;
-    if (!walk_to(pilot, "ShipDealer") || !choose(pilot, package, kDown)) return false;
-    tap(pilot, kPlus);
+    if (!walk_to(pilot, "ShipDealer") || !choose(pilot, package, re::kVkDown)) return false;
+    tap(pilot, re::kVkOemPlus);
     const bool bought = pilot.voyage.player().ship != before;
     std::printf("%s: %s, %d credits\n", package.c_str(), bought ? "bought" : pilot.voyage.dealer()->message().c_str(),
                 pilot.voyage.player().money);
@@ -142,10 +142,10 @@ bool buy_package(Autopilot& pilot, const std::string& package) {
 
 // As many as the ship carries, or as the money allows.
 void fill_up(Autopilot& pilot, const std::string& item) {
-    if (!choose(pilot, item, kDown)) return;
+    if (!choose(pilot, item, re::kVkDown)) return;
     for (int before = -1; held(pilot, item) != before;) {
         before = held(pilot, item);
-        tap(pilot, kPageUp);
+        tap(pilot, re::kVkPrior);
     }
     std::printf("%d of %s\n", held(pilot, item), item.c_str());
 }
@@ -176,8 +176,8 @@ bool fit_out(Autopilot& pilot, const fl::Catalog& catalog, const fl::Outfit& out
 void restock(Autopilot& pilot) {
     if (pilot.thrifty) {
         constexpr int kFew = 4;
-        if (!choose(pilot, "ge_s_repair_01", kDown)) return;
-        for (int i = held(pilot, "ge_s_repair_01"); i < kFew; ++i) tap(pilot, kPlus);
+        if (!choose(pilot, "ge_s_repair_01", re::kVkDown)) return;
+        for (int i = held(pilot, "ge_s_repair_01"); i < kFew; ++i) tap(pilot, re::kVkOemPlus);
         return;
     }
     fill_up(pilot, "ge_s_repair_01");

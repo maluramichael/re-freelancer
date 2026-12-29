@@ -15,6 +15,7 @@
 #include "data/universe.h"
 #include "game/mission.h"
 #include "game/voyage.h"
+#include "re/vk.h"
 #include "siege_m12.h"
 #include "story_pilot.h"
 
@@ -280,7 +281,7 @@ void to_the_objective(Autopilot& pilot) {
     const fl::Permits& permits = pilot.voyage.space().permits();
     if (thing >= 0 && sector.things[thing].dockable && permits.dock_maneuver &&
         permits.may_dock(sector.things[thing].object.nickname)) {  // a hole, a gate or a base: the ship docks
-        pilot.order_to(objective->target, fltest::kF3);
+        pilot.order_to(objective->target, re::kVkF3);
         return;
     }
     fl::Vec3 place;
@@ -299,7 +300,7 @@ void travel(Autopilot& pilot) {
     if (pilot.flees(pilot) && !escaping(pilot) && !to_the_airlock(pilot)) return back_away(pilot);
     if (pilot.voyage.space().current_order() == fl::Order::Dock) return pilot.hands_off();  // the game docks us
     if (at_the_end(pilot)) {
-        if (!rush(pilot, "St01_dock_ring_1", 700)) pilot.order_to("St01_dock_ring_1", fltest::kF3);
+        if (!rush(pilot, "St01_dock_ring_1", 700)) pilot.order_to("St01_dock_ring_1", re::kVkF3);
         return;
     }
     if (round_the_lair(pilot) || through_the_nomads(pilot)) return;
@@ -312,7 +313,7 @@ void travel(Autopilot& pilot) {
     // and the fight takes the ship back. So the player presses the key.
     if (pilot.story().objective() == "mlog_goto_the_airlock" &&
         fl::length(pilot.voyage.space().ship().position - fl::Vec3{-1373, 100, -1237}) < 400) {
-        pilot.order_to("St02_lair_enter", fltest::kF3);
+        pilot.order_to("St02_lair_enter", re::kVkF3);
         return;
     }
     if (!to_a_ship_or_the_sphere(pilot)) to_the_objective(pilot);

@@ -1,12 +1,11 @@
 #include "game/trade.h"
+#include "re/vk.h"
 
 #include <algorithm>
 
 namespace fl {
 namespace {
 
-constexpr int kPageUp = 0x21, kPageDown = 0x22, kUp = 0x26, kDown = 0x28, kPlus = 0xBB, kMinus = 0xBD, kPadPlus = 0x6B,
-              kPadMinus = 0x6D;
 // The list, in shares of the picture.
 constexpr float kLeft = 0.18f, kTop = 0.16f, kWide = 0.64f, kRow = 0.045f;
 constexpr float kButtons = 0.42f, kButton = 0.05f;  // the four buttons of a row: where they start and their width
@@ -79,15 +78,15 @@ bool Trade::press(int code, PlayerState& player) {
     const int count = static_cast<int>(shown.size());
     if (!count) return false;
     chosen_ = std::min(chosen_, count - 1);
-    if (code == kUp || code == kDown) {
-        chosen_ = (chosen_ + (code == kUp ? count - 1 : 1)) % count;
+    if (code == re::kVkUp || code == re::kVkDown) {
+        chosen_ = (chosen_ + (code == re::kVkUp ? count - 1 : 1)) % count;
         return true;
     }
     int amount = 0;
-    if (code == kPlus || code == kPadPlus) amount = 1;
-    if (code == kMinus || code == kPadMinus) amount = -1;
-    if (code == kPageUp) amount = 10;
-    if (code == kPageDown) amount = -10;
+    if (code == re::kVkOemPlus || code == re::kVkAdd) amount = 1;
+    if (code == re::kVkOemMinus || code == re::kVkSubtract) amount = -1;
+    if (code == re::kVkPrior) amount = 10;
+    if (code == re::kVkNext) amount = -10;
     if (!amount) return false;
     trade(player, shown[static_cast<size_t>(chosen_)]->nickname, amount);
     return true;

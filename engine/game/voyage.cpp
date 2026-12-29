@@ -7,12 +7,11 @@
 
 #include "core/text.h"
 #include "game/state_io.h"
+#include "re/vk.h"
 
 namespace fl {
 namespace {
 
-// Virtual key codes, so that the logic also builds without windows.h. The keys are those of the original.
-constexpr int kEnter = 0x0D, kEscape = 0x1B, kDelete = 0x2E, kF5 = 0x74, kF9 = 0x78;
 // The mouse turns the ship at full rate this far from the middle at the original's default sensitivity (50).
 constexpr float kMouseReach = 0.6f;
 constexpr int kDefaultSensitivity = 50;
@@ -370,8 +369,8 @@ void Voyage::press(int code) {
     // Story and Skirmish know their keys by the defaults; they are told the one that belongs to what was pressed.
     const int relayed = keys_.relay(code, KeyBindings::modifiers(held_));
     if (story_ && relayed && story_->press(relayed & kKeyCode)) return;
-    if ((code == kEnter || code == kEscape) && films_ && story_ && story_->skip_camera()) return;
-    if (visit_ && code != kF5 && code != kF9) {
+    if ((code == re::kVkReturn || code == re::kVkEscape) && films_ && story_ && story_->skip_camera()) return;
+    if (visit_ && code != re::kVkF5 && code != re::kVkF9) {
         base_key(code);
         return;
     }
@@ -387,9 +386,9 @@ void Voyage::press(int code) {
     if (is(KeyAction::Goto)) space_.order(Order::Goto);
     if (is(KeyAction::Dock)) space_.order(Order::Dock);
     if (is(KeyAction::MouseFlight)) mouse_flight_ = !mouse_flight_;
-    if (code == kEnter && !docked_.empty()) undock();
-    if (code == kF5) snapshot_ = {true, space_.sector().system, space_.ship(), space_.target()};
-    if (code == kF9 && snapshot_.taken) {
+    if (code == re::kVkReturn && !docked_.empty()) undock();
+    if (code == re::kVkF5) snapshot_ = {true, space_.sector().system, space_.ship(), space_.target()};
+    if (code == re::kVkF9 && snapshot_.taken) {
         if (!same_name(snapshot_.system, space_.sector().system)) space_.enter(snapshot_.system);
         space_.put(snapshot_.ship);
         space_.select(snapshot_.target);
@@ -428,7 +427,7 @@ bool Voyage::view_key(int code) {
         jettison(out.item, out.count);
         return true;
     }
-    if (map_.open() && code == kDelete && job_) {
+    if (map_.open() && code == re::kVkDelete && job_) {
         abort_job();
         return true;
     }

@@ -7,11 +7,11 @@
 #include "core/text.h"
 #include "game/story.h"
 #include "game/voyage.h"
+#include "re/vk.h"
 
 namespace fl {
 namespace {
 
-constexpr int kBackspace = 0x08, kEnter = 0x0D, kEscape = 0x1B, kF4 = 0x73;
 // The two buttons of a window, in shares of the picture.
 constexpr float kButtonTop = 0.70f, kButtonHigh = 0.065f, kAccept = 0.33f, kReject = 0.53f, kButtonWide = 0.14f;
 
@@ -304,18 +304,18 @@ void Story::pick_next() {
 bool Story::press(int code) {
     if (offering_ >= 0) {
         if (window_waits()) return true;
-        if (code == kEnter) answer(true);
-        if (code == kBackspace || code == kEscape) answer(false);
+        if (code == re::kVkReturn) answer(true);
+        if (code == re::kVkBack || code == re::kVkEscape) answer(false);
         return true;
     }
     if (!popups_.empty()) {
-        if (code == kEnter || code == kEscape) close_popup();
+        if (code == re::kVkReturn || code == re::kVkEscape) close_popup();
         return true;
     }
     if (!voyage_.docked().empty()) return false;
     if (code == 'Y') pick_next();
-    if (code == kF4) form_up();
-    return code == 'Y' || code == kF4;
+    if (code == re::kVkF4) form_up();
+    return code == 'Y' || code == re::kVkF4;
 }
 
 bool Story::click(Point share) {
@@ -345,7 +345,7 @@ bool Story::click(Point share) {
 
 bool Story::cancel() {
     if (!paused()) return false;
-    press(kEscape);
+    press(re::kVkEscape);
     return true;
 }
 

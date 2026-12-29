@@ -1,4 +1,5 @@
 #include "game/hold_list.h"
+#include "re/vk.h"
 
 #include <algorithm>
 #include <cmath>
@@ -6,7 +7,6 @@
 namespace fl {
 namespace {
 
-constexpr int kPageDown = 0x22, kUp = 0x26, kDown = 0x28, kDelete = 0x2E, kMinus = 0xBD, kPadMinus = 0x6D;
 // The list, in shares of the picture.
 constexpr float kLeft = 0.24f, kTop = 0.16f, kWide = 0.52f, kRow = 0.045f;
 constexpr float kButtons = 0.35f, kButton = 0.055f;  // the buttons of a row: where they start and their width
@@ -27,16 +27,16 @@ Drop part_of(const HoldList::Line& line, int amount) {
 bool HoldList::press(int code, const std::vector<Line>& lines, Drop& out) {
     const int count = static_cast<int>(lines.size());
     int amount = 0;
-    if (code == kMinus || code == kPadMinus) amount = kAmounts[0];
-    if (code == kPageDown) amount = kAmounts[1];
-    if (code == kDelete) amount = kAmounts[2];
-    if (!amount && code != kUp && code != kDown) return false;
+    if (code == re::kVkOemMinus || code == re::kVkSubtract) amount = kAmounts[0];
+    if (code == re::kVkNext) amount = kAmounts[1];
+    if (code == re::kVkDelete) amount = kAmounts[2];
+    if (!amount && code != re::kVkUp && code != re::kVkDown) return false;
     if (!count) return true;
     chosen_ = std::min(chosen_, count - 1);
     if (amount)
         out = part_of(lines[static_cast<size_t>(chosen_)], amount);
     else
-        chosen_ = (chosen_ + (code == kUp ? count - 1 : 1)) % count;
+        chosen_ = (chosen_ + (code == re::kVkUp ? count - 1 : 1)) % count;
     return true;
 }
 

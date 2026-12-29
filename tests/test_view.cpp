@@ -17,6 +17,7 @@
 #include "game/front_end.h"
 #include "platform/text.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/soft_renderer.h"
 
 using re::test::check;
@@ -78,7 +79,6 @@ RE_TEST_DATA(data_cockpits_of_all_ships) {
 
 namespace {
 
-constexpr int kControl = 0x11, kEscape = 0x1B, kUp = 0x26, kDown = 0x28, kF2 = 0x71, kF3 = 0x72, kF6 = 0x75;
 constexpr int kWidth = 1280, kHeight = 720;
 
 struct Flying {
@@ -139,7 +139,7 @@ RE_TEST_DATA(data_cockpit_view_and_back) {
     flight.front.release('V');
     check(!flight.front.voyage()->cockpit(), "V alone does nothing");
 
-    flight.front.key(kControl);
+    flight.front.key(re::kVkControl);
     flight.front.key('V');
     flight.front.release('V');
     check(flight.front.voyage()->cockpit(), "Ctrl+V: in the seat");
@@ -157,7 +157,7 @@ RE_TEST_DATA(data_cockpit_view_and_back) {
     check(covered > 0.02 && covered < 0.5, "around the view, not in place of it");
 
     flight.front.key('V');
-    flight.front.release(kControl);
+    flight.front.release(re::kVkControl);
     check(!flight.front.voyage()->cockpit(), "and out again");
     check(changed(chase, flight.picture("chase-again")) == 0, "the same picture as before");
 }
@@ -168,7 +168,7 @@ RE_TEST_DATA(data_nav_map_sets_the_target) {
     fl::Voyage& voyage = *flight.front.voyage();
     fl::Space& space = voyage.space();
     flight.pass(2);
-    flight.front.key(kF6);
+    flight.front.key(re::kVkF6);
     check(voyage.map().open(), "F6 opens the map");
     flight.picture("map");
 
@@ -185,22 +185,22 @@ RE_TEST_DATA(data_nav_map_sets_the_target) {
     check(flight.click_on("Li01_to_Li02"), "the gate is on the map");
     check(flight.target() == "Li01_to_Li02", "a click sets the target: " + flight.target());
     flight.picture("map-target");
-    flight.front.key(kF2);
+    flight.front.key(re::kVkF2);
     check(space.current_order() == fl::Order::Goto, "goto from the map");
     flight.pass(1);
     check(space.current_order() == fl::Order::Goto, "the open map does not take the order back");
 
     const int before = space.target();
-    flight.front.key(kDown);
+    flight.front.key(re::kVkDown);
     check(space.target() != before && space.target() >= 0, "down chooses the next place");
-    flight.front.key(kUp);
+    flight.front.key(re::kVkUp);
     check(space.target() == before, "up the one before");
     check(space.ship().throttle >= 0, "the arrows do not touch the throttle");
 
-    flight.front.key(kEscape);
+    flight.front.key(re::kVkEscape);
     check(!voyage.map().open() && flight.front.screen() == fl::Screen::Space, "Escape closes the map first");
-    flight.front.key(kF6);
-    flight.front.key(kF6);
+    flight.front.key(re::kVkF6);
+    flight.front.key(re::kVkF6);
     check(!voyage.map().open(), "and F6 closes it too");
 }
 
@@ -212,10 +212,10 @@ RE_TEST_DATA(data_nav_map_docks) {
     const int dock = voyage.space().sector().find_base("Li01_01_Base");
     check(dock >= 0, "the dock of Manhattan");
     const std::string ring = voyage.space().sector().things[static_cast<size_t>(dock)].object.nickname;
-    flight.front.key(kF6);
+    flight.front.key(re::kVkF6);
     flight.picture("map-manhattan");
     check(flight.click_on(ring) && flight.target() == ring, "the docking ring can be clicked: " + flight.target());
-    flight.front.key(kF3);
+    flight.front.key(re::kVkF3);
     for (int i = 0; i < 600 && voyage.docked().empty(); ++i) flight.pass(0.5);
     check(fl::same_name(voyage.docked(), "Li01_01_Base"), "docked from the map");
     check(!voyage.map().open(), "the map closes on landing");

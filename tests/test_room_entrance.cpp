@@ -19,6 +19,7 @@
 #include "game/story.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/soft_renderer.h"
 
 namespace {
@@ -26,7 +27,6 @@ using re::test::check;
 
 constexpr float kWide = 16.0f / 9;
 constexpr double kStep = 1.0 / 60;
-constexpr int kEnter = 0x0D;
 constexpr const char* kBase = "Li01_01_Base";
 
 void picture(const fl::Scene& scene, const std::string& name) {
@@ -130,7 +130,7 @@ RE_TEST_DATA(data_room_entrance_leaves_the_keys_to_a_window) {
     voyage.land(kBase);
     for (int i = 0; i < 60 * 5; ++i) {  // what the mission has in store there
         voyage.advance(kStep);
-        if (voyage.story()->paused() || voyage.film()) voyage.press(kEnter);
+        if (voyage.story()->paused() || voyage.film()) voyage.press(re::kVkReturn);
     }
     voyage.enter_room("Equipment");
     voyage.advance(kStep * 2);
@@ -142,7 +142,7 @@ RE_TEST_DATA(data_room_entrance_leaves_the_keys_to_a_window) {
     window.args = {text, text};
     voyage.story()->act(window);
     check(voyage.story()->paused(), "no window");
-    voyage.press(kEnter);
+    voyage.press(re::kVkReturn);
     check(!voyage.story()->paused(), "the window does not close");
     check(voyage.film() != nullptr, "the key ended the scene too");
 }

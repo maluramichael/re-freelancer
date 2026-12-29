@@ -1,4 +1,5 @@
 #include "game/talk.h"
+#include "re/vk.h"
 
 #include <algorithm>
 #include <cmath>
@@ -6,7 +7,6 @@
 namespace fl {
 namespace {
 
-constexpr int kUp = 0x26, kDown = 0x28;
 // The words, in shares of the picture.
 constexpr float kWordsLeft = 0.26f, kWordsTop = 0.62f, kWordsWide = 0.72f, kLine = 0.036f;
 // The tag of a guest, in shares of the height of the picture: an icon, the faction above the name.
@@ -59,10 +59,10 @@ Talk::Talk(const std::vector<Patron>& patrons, const Texts& texts) {
 
 bool Talk::press(int code) {
     const int count = static_cast<int>(tales_.size());
-    if (code != kUp && code != kDown) return false;
-    int next = chosen_ < 0 && code == kUp ? 0 : chosen_;
+    if (code != re::kVkUp && code != re::kVkDown) return false;
+    int next = chosen_ < 0 && code == re::kVkUp ? 0 : chosen_;
     for (int step = 0; step < count; ++step) {
-        next = (next + (code == kUp ? count - 1 : 1)) % count;
+        next = (next + (code == re::kVkUp ? count - 1 : 1)) % count;
         if (tales_[static_cast<size_t>(next)].name.empty()) continue;
         chosen_ = next;
         hovered_ = -1;  // the keys take over from a cursor that rests on somebody

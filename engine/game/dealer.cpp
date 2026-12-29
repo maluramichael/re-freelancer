@@ -3,12 +3,11 @@
 #include <algorithm>
 
 #include "core/text.h"
+#include "re/vk.h"
 
 namespace fl {
 namespace {
 
-constexpr int kPageUp = 0x21, kPageDown = 0x22, kUp = 0x26, kDown = 0x28, kTab = 0x09, kPlus = 0xBB, kMinus = 0xBD,
-              kPadPlus = 0x6B, kPadMinus = 0x6D;
 constexpr float kTop = 0.12f, kRow = 0.045f;
 constexpr int kShown = 14;  // rows of a list at once
 
@@ -146,7 +145,7 @@ std::string Dealer::item(const PlayerState& player) const {
 
 bool Dealer::press(int code, PlayerState& player) {
     const bool equipment = stock_.kind == Kind::Equipment;
-    if (code == kTab && equipment) {
+    if (code == re::kVkTab && equipment) {
         active_ = 1 - active_;
         return true;
     }
@@ -154,15 +153,15 @@ bool Dealer::press(int code, PlayerState& player) {
     const int count = static_cast<int>(shown.size());
     if (!count) return false;
     chosen_[active_] = std::min(chosen_[active_], count - 1);
-    if (code == kUp || code == kDown) {
-        chosen_[active_] = (chosen_[active_] + (code == kUp ? count - 1 : 1)) % count;
+    if (code == re::kVkUp || code == re::kVkDown) {
+        chosen_[active_] = (chosen_[active_] + (code == re::kVkUp ? count - 1 : 1)) % count;
         return true;
     }
     int amount = 0;
-    if (code == kPlus || code == kPadPlus) amount = 1;
-    if (code == kMinus || code == kPadMinus) amount = -1;
-    if (code == kPageUp) amount = 10;
-    if (code == kPageDown) amount = -10;
+    if (code == re::kVkOemPlus || code == re::kVkAdd) amount = 1;
+    if (code == re::kVkOemMinus || code == re::kVkSubtract) amount = -1;
+    if (code == re::kVkPrior) amount = 10;
+    if (code == re::kVkNext) amount = -10;
     if (!amount) return false;
     act(player, shown[static_cast<size_t>(chosen_[active_])], amount);
     return true;

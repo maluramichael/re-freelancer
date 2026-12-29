@@ -20,6 +20,7 @@
 #include "game/voyage.h"
 #include "platform/text.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/model_scene.h"
 #include "render/soft_renderer.h"
 
@@ -28,7 +29,6 @@ using re::test::check;
 namespace {
 
 constexpr bool kEnglish = false;
-constexpr int kF7 = 0x76, kDelete = 0x2E, kMinus = 0xBD, kDown = 0x28;
 
 fl::Bay made_up() {
     fl::Bay bay;
@@ -189,10 +189,11 @@ RE_TEST(hold_list_chooses_and_throws_out) {
     fl::HoldList list(kEnglish);
     const std::vector<fl::HoldList::Line> lines{{"ore", "Ore", 3, 1}, {"gold", "Gold", 25, 1}};
     fl::Drop out;
-    check(!list.press('W', lines, out) && list.press(kMinus, lines, out) && out.item == "ore" && out.count == 1,
-          "one of the first, flying keys pass");
-    list.press(kDown, lines, out);
-    list.press(kDelete, lines, out);
+    check(
+        !list.press('W', lines, out) && list.press(re::kVkOemMinus, lines, out) && out.item == "ore" && out.count == 1,
+        "one of the first, flying keys pass");
+    list.press(re::kVkDown, lines, out);
+    list.press(re::kVkDelete, lines, out);
     check(out.item == "gold" && out.count == 25, "all of the second");
     out = {};
     list.click({0.30f, 0.23f}, lines, out);
@@ -202,7 +203,7 @@ RE_TEST(hold_list_chooses_and_throws_out) {
     out = {};
     list.click({0.9f, 0.23f}, lines, out);
     check(out.count == 0, "beside the list");
-    check(list.press(kMinus, {}, out) && out.count == 0, "an empty hold");
+    check(list.press(re::kVkOemMinus, {}, out) && out.count == 0, "an empty hold");
 }
 
 // Every ship with a bay has the place in its model, and every ware has a crate to be seen in.
@@ -245,15 +246,15 @@ RE_TEST_DATA(data_voyage_throws_cargo_out_and_takes_it_in_again) {
     for (int i = 0; i < 100; ++i) voyage.advance(0.1);
     fl::observe(voyage);
 
-    voyage.press(kF7);
+    voyage.press(re::kVkF7);
     check(voyage.window_open(), "F7 opens the list of the hold");
     fl::Scene listed = voyage.show(16.0f / 9);
     fl::TextCache words([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
     fl::Painter painter(listed, words, 960, 540);
     voyage.draw_hud(painter);
     keep(listed, "list");
-    voyage.press(kDelete);
-    voyage.press(kF7);
+    voyage.press(re::kVkDelete);
+    voyage.press(re::kVkF7);
     check(!voyage.window_open(), "and closes it");
     check(count_of(voyage.player().cargo, "commodity_gold") == 0, "the gold is out of the hold");
     const double length = voyage.bay().bay().length;

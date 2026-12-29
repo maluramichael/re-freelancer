@@ -1,11 +1,11 @@
 #include "game/job_board.h"
+#include "re/vk.h"
 
 #include <algorithm>
 
 namespace fl {
 namespace {
 
-constexpr int kPageUp = 0x21, kPageDown = 0x22, kSpace = 0x20, kDelete = 0x2E;
 // Texts of the game: "choose a mission", "take the mission", the pay.
 constexpr std::uint32_t kChooseText = 1836, kAcceptText = 1837;
 // The list and the words, in shares of the picture.
@@ -50,21 +50,21 @@ JobBoard::Wish JobBoard::take_wish() {
 }
 
 bool JobBoard::press(int code) {
-    const bool mine = code == kDelete || code == kSpace || code == kPageUp || code == kPageDown;
+    const bool mine = code == re::kVkDelete || code == re::kVkSpace || code == re::kVkPrior || code == re::kVkNext;
     if (mine && !open_) {  // nothing is taken or given back unseen
         open_ = true;
         return true;
     }
-    if (code == kDelete) {
+    if (code == re::kVkDelete) {
         wish_ = Wish::Abort;
         return true;
     }
     const int count = static_cast<int>(offers_.size());
-    if (!count || (code != kPageUp && code != kPageDown && code != kSpace)) return false;
-    if (code == kSpace)
+    if (!count || (code != re::kVkPrior && code != re::kVkNext && code != re::kVkSpace)) return false;
+    if (code == re::kVkSpace)
         wish_ = Wish::Accept;
     else
-        chosen_ = (chosen_ + (code == kPageUp ? count - 1 : 1)) % count;
+        chosen_ = (chosen_ + (code == re::kVkPrior ? count - 1 : 1)) % count;
     return true;
 }
 

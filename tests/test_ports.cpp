@@ -11,6 +11,7 @@
 #include "game/space.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/soft_renderer.h"
 #include "ui/painter.h"
 
@@ -19,7 +20,7 @@ using re::test::check;
 
 constexpr float kWide = 16.0f / 9;
 constexpr bool kGerman = false;
-constexpr int kRightButton = 2, kTab = 9, kSpace = 0x20, kF2 = 0x71;
+constexpr int kRightButton = 2;
 
 // With FREELANCER_PICTURES=<folder> the pictures can be looked at.
 void picture(fl::Voyage& voyage, const std::string& name) {
@@ -39,14 +40,16 @@ fl::Vec3 eye_of(fl::Voyage& voyage) {
 
 // Everything a hand could do to the ship and its guns at once.
 void hold_everything(fl::Voyage& voyage) {
-    voyage.press(kSpace);
+    voyage.press(re::kVkSpace);
     voyage.point(1, 1);
-    for (const int code : {static_cast<int>('W'), static_cast<int>('A'), static_cast<int>('Z'), kTab, kRightButton})
+    for (const int code : {static_cast<int>('W'), static_cast<int>('A'), static_cast<int>('Z'),
+                           static_cast<int>(re::kVkTab), kRightButton})
         voyage.press(code);
 }
 
 void meddle(fl::Voyage& voyage) {
-    for (const int code : {static_cast<int>('Q'), static_cast<int>('E'), static_cast<int>('T'), kF2}) {
+    for (const int code :
+         {static_cast<int>('Q'), static_cast<int>('E'), static_cast<int>('T'), static_cast<int>(re::kVkF2)}) {
         voyage.press(code);
         voyage.release(code);
     }

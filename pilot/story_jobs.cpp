@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "core/text.h"
+#include "re/vk.h"
 #include "story_pilot.h"
 
 namespace fltest {
@@ -34,10 +35,10 @@ bool backs_off(Autopilot& pilot) {
 void go_home(Autopilot& pilot, const fl::Install& install) {
     const std::string& base = pilot.voyage.player().base;
     const std::string here = pilot.voyage.space().sector().system, home = base.substr(0, 4);
-    if (!fl::same_name(here, home)) return pilot.order_to(gate_towards(install, here, home), kF3);
+    if (!fl::same_name(here, home)) return pilot.order_to(gate_towards(install, here, home), re::kVkF3);
     const fl::Sector& sector = pilot.voyage.space().sector();
     const int dock = sector.find_base(base);
-    if (dock >= 0) pilot.order_to(sector.things[static_cast<size_t>(dock)].object.nickname, kF3);
+    if (dock >= 0) pilot.order_to(sector.things[static_cast<size_t>(dock)].object.nickname, re::kVkF3);
 }
 
 bool brings_back(const Autopilot& pilot) {
@@ -75,7 +76,7 @@ bool earn_the_next(Autopilot& pilot, const fl::Install& install) {
         if (backs_off(self)) return;
         const fl::Job* job = self.voyage.job();
         if (!job || job->phase() == fl::Job::Phase::Return) return go_home(self, install);
-        self.order_to(fl::kWaypoint, kF2);
+        self.order_to(fl::kWaypoint, re::kVkF2);
         if (job->phase() == fl::Job::Phase::Loot) self.voyage.press(kTractor);
     };
     pilot.take_plans(plans);
@@ -87,8 +88,8 @@ bool earn_the_next(Autopilot& pilot, const fl::Install& install) {
         fl::JobBoard* board = voyage.board();
         if (!voyage.job() && board && !board->offers().empty()) {
             board->choose(easiest(board->offers()));
-            voyage.press(kSpace);
-            voyage.release(kSpace);
+            voyage.press(re::kVkSpace);
+            voyage.release(re::kVkSpace);
             if (voyage.job()) {
                 ++taken;
                 const fl::JobOffer& offer = voyage.job()->offer();

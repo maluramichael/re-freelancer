@@ -21,6 +21,7 @@
 #include "game/front_end.h"
 #include "platform/text.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/soft_renderer.h"
 #include "video/movie.h"
 
@@ -33,7 +34,6 @@ constexpr int kStartFilms = 3;
 #else
 constexpr int kStartFilms = 0;  // built without a decoder (engine/video/movie_none.cpp)
 #endif
-constexpr int kEnter = 0x0D, kEscape = 0x1B, kUp = 0x26, kRight = 0x27, kDown = 0x28, kF10 = 0x79;
 
 fl::Clip load(const std::string& path) {
     const fl::Bytes bytes = fl::read_file(path);
@@ -70,7 +70,7 @@ void play_prologue(fl::FrontEnd& front) {
     for (int i = 0; i < 1200; ++i) {
         const bool paused = front.voyage()->story()->paused();
         if (paused)
-            front.key(kEnter);
+            front.key(re::kVkReturn);
         else if (i % 20 == 0 && !front.voyage()->docked().empty())
             break;
         front.frame(0.1, 640, 360);
@@ -89,7 +89,7 @@ void win_the_last_mission(fl::FrontEnd& front) {
     voyage.land("Li01_01_Base");
     voyage.enter_room("Bar");
     for (int i = 0; i < 6000 && front.screen() == fl::Screen::Space; ++i) {
-        if (voyage.story() && (voyage.story()->paused() || voyage.story()->film())) front.key(kEnter);
+        if (voyage.story() && (voyage.story()->paused() || voyage.story()->film())) front.key(re::kVkReturn);
         if (i % 50 == 49 && voyage.story()) voyage.enter_room(i % 100 == 99 ? "Bar" : "Cityscape");
         front.frame(0.1, 640, 360);
     }
@@ -276,32 +276,32 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
             keep(*front, "film");
             front->frame(0.0, 640, 360);
         }
-        front->key(kEscape);
+        front->key(re::kVkEscape);
     }
     check(films == kStartFilms && front->screen() == fl::Screen::Menu,
           "the films, each skipped by a key, then the menu");
     check(front->items().size() == 5 && front->items()[0].label == "NEUES SPIEL", "the labels of the game");
 
     check(front->selected() == 0, "new game is chosen");
-    front->key(kDown);
+    front->key(re::kVkDown);
     check(front->selected() == 3, "greyed entries are passed over");
-    front->key(kEnter);
+    front->key(re::kVkReturn);
     check(front->screen() == fl::Screen::Options, "options");
     keep(*front, "options");
     front->frame(0.0, 640, 360);
-    front->key(kDown);
-    front->key(kDown);
-    front->key(kDown);
-    front->key(kDown);
-    front->key(kEscape);
+    front->key(re::kVkDown);
+    front->key(re::kVkDown);
+    front->key(re::kVkDown);
+    front->key(re::kVkDown);
+    front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Menu, "Escape leads back");
 
-    front->key(kF10);
+    front->key(re::kVkF10);
     check(front->screen() == fl::Screen::Options, "F10 opens the options");
-    front->key(kRight);  // window: windowed -> borderless
+    front->key(re::kVkRight);  // window: windowed -> borderless
     check(front->settings_changed() && front->settings().borderless, "a change reaches the settings");
     check(ini.read("display", "window") == "borderless", "and the ini");
-    front->key(kF10);
+    front->key(re::kVkF10);
 
     front->frame(0.0, 640, 360);
     click_item(*front, 1, 640, 360);
@@ -313,15 +313,15 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
     front->key('2');
     check(front->generation() != pictures, "the second button leads to another room");
     keep(*front, "room");
-    front->key(kEnter);  // the chosen button launches
+    front->key(re::kVkReturn);  // the chosen button launches
     check(front->voyage()->docked().empty(), "the ship is in space");
-    front->key(kEscape);
+    front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Menu, "back to the menu");
-    front->key(kEscape);
+    front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Space, "and on with the flight");
-    front->key(kEscape);
-    front->key(kUp);
-    front->key(kEnter);
+    front->key(re::kVkEscape);
+    front->key(re::kVkUp);
+    front->key(re::kVkReturn);
     check(front->screen() == fl::Screen::Quit, "exit");
 }
 
@@ -335,7 +335,6 @@ RE_TEST_DATA(data_front_end_skip_films_by_switch) {
 
 // A flight as the command line starts it: autopilot and time factor, a snapshot, Escape for the autopilot first.
 RE_TEST_DATA(data_front_end_flies) {
-    constexpr int kF5 = 0x74, kF9 = 0x78;
     fl::IniFile ini;
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
@@ -349,14 +348,14 @@ RE_TEST_DATA(data_front_end_flies) {
     std::vector<std::int16_t> heard(8820);
     mixer.mix(heard.data(), heard.size() / 2);  // the music of the menu has stopped
     check(std::any_of(heard.begin(), heard.end(), [](std::int16_t s) { return s != 0; }), "the flight is heard");
-    front->key(kF5);
+    front->key(re::kVkF5);
     const fl::Vec3 kept = space.ship().position;
     for (int frame = 0; frame < 20; ++frame) front->frame(0.1, 640, 360);
-    front->key(kF9);
+    front->key(re::kVkF9);
     check(fl::length(space.ship().position - kept) < 1.0f, "the snapshot brings the ship back");
-    front->key(kEscape);
+    front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Space && space.current_order() == fl::Order::None, "Escape stops the order");
-    front->key(kEscape);
+    front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Menu, "and then leads to the menu");
 }
 
@@ -385,43 +384,42 @@ RE_TEST_DATA(data_front_end_starts_in_the_menu) {
 // The settings screen: keys are bound by pressing them, the ini gets them, a key that another action had swaps, Escape
 // leaves the old one, and the page with the mouse and the way back to the defaults.
 RE_TEST_DATA(data_front_end_sets_the_keys) {
-    constexpr int kShift = 0x10, kPageDown = 0x22;
     fl::IniFile ini;
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
     front->frame(0.0, 640, 360);
-    front->key(kF10);
+    front->key(re::kVkF10);
     check(front->screen() == fl::Screen::Options, "the settings open");
-    for (int tab = 0; tab < 3; ++tab) front->key(kPageDown);  // video, audio, general, then the keys of the flight
+    for (int tab = 0; tab < 3; ++tab) front->key(re::kVkNext);  // video, audio, general, then the keys of the flight
     keep(*front, "keys-flight");
-    front->key(kEnter);
+    front->key(re::kVkReturn);
     front->key('Q');
     check(ini.read("controls", "throttle_up") == "Q",
           "a key is bound by pressing it: " + ini.read("controls", "throttle_up"));
-    front->key(kEnter);
+    front->key(re::kVkReturn);
     front->key('S');
     check(ini.read("controls", "throttle_up") == "S" && ini.read("controls", "throttle_down") == "Q",
           "S was the other throttle: the two swap");
-    for (int row = 0; row < 10; ++row) front->key(kDown);  // the cruise
-    front->key(kEnter);
-    front->key(kShift);
+    for (int row = 0; row < 10; ++row) front->key(re::kVkDown);  // the cruise
+    front->key(re::kVkReturn);
+    front->key(re::kVkShift);
     front->key('H');
-    front->release(kShift);
+    front->release(re::kVkShift);
     check(ini.read("controls", "cruise") == "Shift+H",
           "a modifier goes with the key: " + ini.read("controls", "cruise"));
-    front->key(kEnter);
-    front->key(kEscape);
+    front->key(re::kVkReturn);
+    front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Options && ini.read("controls", "cruise") == "Shift+H",
           "Escape keeps the key");
-    for (int tab = 0; tab < 2; ++tab) front->key(kPageDown);  // the keys of the fight, then the rest
+    for (int tab = 0; tab < 2; ++tab) front->key(re::kVkNext);  // the keys of the fight, then the rest
     keep(*front, "keys-other");
-    for (int row = 0; row < 9; ++row) front->key(kDown);  // the mouse
-    front->key(kRight);
+    for (int row = 0; row < 9; ++row) front->key(re::kVkDown);  // the mouse
+    front->key(re::kVkRight);
     check(front->settings().mouse_sensitivity == 60 && ini.read("controls", "mouse_sensitivity") == "60",
           "the mouse sensitivity");
-    front->key(kDown);  // the way back
-    front->key(kEnter);
+    front->key(re::kVkDown);  // the way back
+    front->key(re::kVkReturn);
     check(ini.read("controls", "throttle_up") == "W" && ini.read("controls", "cruise") == "Shift+W",
           "back to the defaults");
     check(fl::read_bindings(ini).key(0) == 'W', "which the flight reads");
@@ -452,7 +450,6 @@ RE_TEST_DATA(data_front_end_loads_a_save_point) {
 
 // Buys at the trader of Manhattan; a second start loads that game.
 RE_TEST_DATA(data_front_end_trades_and_loads) {
-    constexpr int kPadPlus = 0x6B;
     const std::string save = "freelancer-test-save.fl";
     std::remove(save.c_str());
     fl::IniFile ini;
@@ -463,12 +460,12 @@ RE_TEST_DATA(data_front_end_trades_and_loads) {
         front->skip_films();
         front->set_save_file(save);
         check(!front->items()[1].enabled, "nothing to load yet");
-        front->key(kEnter);
+        front->key(re::kVkReturn);
         check(front->voyage()->player().money == 500, "the money of a new game");
         play_prologue(*front);
         for (int button = '2'; button <= '6' && front->voyage()->player().money == 500; ++button) {
             front->key(button);
-            front->key(kPadPlus);
+            front->key(re::kVkAdd);
         }
         money = front->voyage()->player().money;
         check(money < 500, "one unit bought at the trader");
@@ -522,7 +519,7 @@ RE_TEST_DATA(data_credits_run_after_the_last_mission) {
     for (int i = 0; i < 100; ++i) front->frame(0.1, 640, 360);
     check(!front->frame(0.0, 640, 360).overlay.empty(), "there is something to see");
     keep(*front, "credits");
-    front->key(kEscape);
+    front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Space && !front->credits(), "a key ends them");
     check(!front->voyage()->docked().empty() && !front->voyage()->story(), "on the base, in free play");
     front->frame(0.1, 640, 360);

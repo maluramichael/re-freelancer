@@ -18,6 +18,7 @@
 #include "game/outfit.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "story_test.h"
 
 using re::test::check;
@@ -187,8 +188,8 @@ void go_to_bar(const fl::Install& install, const fl::Texts& texts, fl::Voyage& v
 
 // Flies a job with what a player has: F2 to the waypoint, the guns, the tractor beam, the autopilot home.
 void fly_job(fl::Voyage& voyage, double longest) {
-    constexpr int kF2 = 0x71, kTractor = 'B';
-    if (!voyage.docked().empty()) voyage.press(fltest::kEnter);
+    constexpr int kTractor = 'B';
+    if (!voyage.docked().empty()) voyage.press(re::kVkReturn);
     if (!voyage.docked().empty()) voyage.fly_to(voyage.docked());
     double pressed = 0, since = 0;
     std::string said;
@@ -213,8 +214,8 @@ void fly_job(fl::Voyage& voyage, double longest) {
             pressed = time;
             if (!voyage.skirmish().fighting() && voyage.space().current_order() == fl::Order::None) {
                 voyage.space().select(voyage.space().sector().find(fl::kWaypoint));
-                voyage.press(kF2);
-                voyage.release(kF2);
+                voyage.press(re::kVkF2);
+                voyage.release(re::kVkF2);
             }
             if (phase == fl::Job::Phase::Loot) voyage.press(kTractor);
         }
@@ -231,7 +232,7 @@ bool take_offer(fl::Voyage& voyage, Wanted wanted) {
             if (!wanted(board->offers()[i])) continue;
             board->choose(static_cast<int>(i));
             fltest::picture_of(voyage, "board-" + voyage.docked() + "-" + board->offers()[i].zone);
-            voyage.press(fltest::kSpace);
+            voyage.press(re::kVkSpace);
             return voyage.job() != nullptr;
         }
         voyage.pay(1);  // the boards differ by what the player has
@@ -322,7 +323,7 @@ RE_TEST_DATA(data_job_lost_with_the_ship) {
     const fl::JobOffer offer = voyage.job()->offer();
     const int money = voyage.player().money;
     const float before = voyage.skirmish().reputation().of(offer.group);
-    voyage.press(fltest::kEnter);
+    voyage.press(re::kVkReturn);
     for (int i = 0; i < 20; ++i) voyage.advance(0.1);
     check(voyage.docked().empty() && voyage.space().sector().find(fl::kWaypoint) >= 0, "in space with a waypoint");
     voyage.skirmish().join(voyage.space());
@@ -350,7 +351,7 @@ RE_TEST_DATA(data_kits_are_used_up_and_a_loss_loads_the_launch) {
     voyage.set_player(shopper);
     voyage.launch("Li01_01_Base");
     voyage.land("Li01_01_Base");
-    voyage.press(fltest::kEnter);
+    voyage.press(re::kVkReturn);
     for (int i = 0; i < 20; ++i) voyage.advance(0.1);
     voyage.skirmish().join(voyage.space());
     const int ship = voyage.skirmish().player();
@@ -361,7 +362,7 @@ RE_TEST_DATA(data_kits_are_used_up_and_a_loss_loads_the_launch) {
     check(left < 5 && voyage.skirmish().kits().repairs == left, "used kits leave the hold");
     voyage.land("Li01_01_Base");
     check(held() == left && voyage.skirmish().kits().repairs == left, "a base does not fill them up");
-    voyage.press(fltest::kEnter);
+    voyage.press(re::kVkReturn);
     for (int i = 0; i < 20; ++i) voyage.advance(0.1);
     voyage.skirmish().join(voyage.space());
     voyage.skirmish().battle().heal(voyage.skirmish().player(), -0.5f);
@@ -369,7 +370,7 @@ RE_TEST_DATA(data_kits_are_used_up_and_a_loss_loads_the_launch) {
     check(held() < left, "used again");
     fltest::lose_ship(voyage);
     check(held() == left, "the loss goes back to the launch");
-    voyage.press(fltest::kEnter);
+    voyage.press(re::kVkReturn);
     for (int i = 0; i < 20; ++i) voyage.advance(0.1);
     voyage.skirmish().join(voyage.space());
     check(voyage.skirmish().kits().repairs == left, "and so does the ship");
@@ -394,7 +395,7 @@ RE_TEST_DATA(data_free_play_after_the_story) {
     check(!voyage.accept_job(), "no job beside a mission of the story");
     const int money = voyage.player().money;
     for (int i = 0; i < 6000 && voyage.story(); ++i) {
-        if (voyage.story()->paused()) voyage.press(fltest::kEnter);
+        if (voyage.story()->paused()) voyage.press(re::kVkReturn);
         if (i % 50 == 49) voyage.enter_room(i % 100 == 99 ? "Bar" : "Cityscape");
         voyage.advance(0.1);
     }
@@ -516,7 +517,7 @@ RE_TEST_DATA(data_jump_hole_leads_to_its_system) {
     check(hole >= 0 && fl::place_kind(voyage.space().sector().things[static_cast<size_t>(hole)]) == fl::PlaceKind::Hole,
           "a jump hole, not a gate");
     voyage.space().select(hole);
-    voyage.press(fltest::kF3);
+    voyage.press(re::kVkF3);
     for (int i = 0; i < 1200 && fl::same_name(voyage.space().sector().system, "Li01"); ++i) voyage.advance(0.1);
     check(fl::same_name(voyage.space().sector().system, "Li03"), "through it into " + voyage.space().sector().system);
     const int out = voyage.space().sector().find("Li03_to_Li01_hole");

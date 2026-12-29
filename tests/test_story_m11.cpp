@@ -19,6 +19,7 @@
 #include "game/voyage.h"
 #include "mission_player.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "story_test.h"
 
 namespace {
@@ -170,7 +171,7 @@ FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
     voyage.on_save({});
     while (pilot.time - saved_at < 120 && without_countdown(waiting_triggers(*voyage.story())) == waiting) pilot.step();
     check(without_countdown(waiting_triggers(*voyage.story())) != waiting, "the mission goes on after the save");
-    while (voyage.story()->paused()) voyage.press(fltest::kEnter);
+    while (voyage.story()->paused()) voyage.press(re::kVkReturn);
     check(voyage.docked().empty(), "in space when lost");
     lose_ship(voyage);
     check(waiting_triggers(*voyage.story()) == waiting,
@@ -183,7 +184,7 @@ FL_LONG_FLIGHT(data_story_m12_lost_after_its_save_point) {
            voyage.story()->runner().outcome() == fl::MissionOutcome::Running)
         pilot.step();
     check(voyage.space().sector().system != system, "on into another system");
-    while (voyage.story()->paused()) voyage.press(fltest::kEnter);
+    while (voyage.story()->paused()) voyage.press(re::kVkReturn);
     lose_ship(voyage);
     check(voyage.space().sector().system == system && waiting_triggers(*voyage.story()) == waiting,
           "back to the save from another system");

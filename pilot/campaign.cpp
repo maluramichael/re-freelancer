@@ -5,6 +5,7 @@
 #include "core/text.h"
 #include "data/dealer.h"
 #include "data/save.h"
+#include "re/vk.h"
 #include "story_market.h"
 
 namespace fltest {
@@ -27,7 +28,7 @@ void travel_first(Autopilot& pilot, const fl::Install& install) {
         const std::string here = self.voyage.space().sector().system;
         if (self.story().objective() == "path" && data && !data->system.empty() && !fl::same_name(data->system, here)) {
             const std::string gate = gate_towards(install, here, data->system);
-            if (!gate.empty()) return self.order_to(gate, kF3);
+            if (!gate.empty()) return self.order_to(gate, re::kVkF3);
         }
         plan(self);
     };

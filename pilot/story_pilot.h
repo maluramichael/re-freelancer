@@ -18,7 +18,6 @@ namespace fltest {
 
 constexpr int kRightButton = 0x02;  // the guns, in mouse flight
 
-constexpr int kTab = 0x09, kEnter = 0x0D, kShift = 0x10, kSpace = 0x20, kF2 = 0x71, kF3 = 0x72, kF4 = 0x73;
 constexpr double kLongest = 6000;     // seconds of the game
 constexpr double kStandstill = 1200;  // without any news a mission counts as stuck
 constexpr float kDanger = 2000;       // an enemy this close is fought

@@ -21,13 +21,13 @@
 
 #ifdef _WIN32
 #include "platform/window.h"
+#include "re/vk.h"
 #endif
 
 namespace {
 
 using re::test::check;
 
-constexpr int kEnter = 0x0D, kEscape = 0x1B, kPageUp = 0x21, kRight = 0x27, kDown = 0x28, kF10 = 0x79, kF11 = 0x7A;
 // The rows of the tab.
 constexpr int kKitRow = 0, kMissionRow = 1, kStartRow = 2, kSystemRow = 3, kPlaceRow = 4, kGoRow = 5;
 constexpr char kCheats[] = "[testing]\ncheats = 1\n";
@@ -47,17 +47,17 @@ std::unique_ptr<fl::FrontEnd> front_end(const std::string& game, fl::IniFile& in
 
 // Opens the menu with its key and goes to a row of the teleporter, the last tab.
 void open_at(fl::FrontEnd& front, int row) {
-    front.key(kF10);
-    front.key(kPageUp);
-    for (int i = 0; i < row; ++i) front.key(kDown);
+    front.key(re::kVkF10);
+    front.key(re::kVkPrior);
+    for (int i = 0; i < row; ++i) front.key(re::kVkDown);
 }
 
 // From the row one is on to "Go there" or "Start", and the jump. false if the menu is still open.
 bool jump(fl::FrontEnd& front, int from, int to) {
-    for (int i = from; i < to; ++i) front.key(kDown);
-    front.key(kEnter);
+    for (int i = from; i < to; ++i) front.key(re::kVkDown);
+    front.key(re::kVkReturn);
     if (front.screen() != fl::Screen::Space) {
-        front.key(kEscape);
+        front.key(re::kVkEscape);
         return false;
     }
     front.frame(0.1, 640, 360);
@@ -82,31 +82,31 @@ RE_TEST_DATA(data_teleport_only_with_cheats) {
     fl::Mixer mixer;
     fl::IniFile plain;
     const auto without = front_end(game_dir, plain, mixer);
-    without->key(kF10);
+    without->key(re::kVkF10);
     check(without->options().is_open() && without->options().tabs().back() != "teleporter",
           "no teleporter without cheats");
 
     fl::IniFile cheats(kCheats);
     const auto with = front_end(game_dir, cheats, mixer);
-    with->key(kF10);
+    with->key(re::kVkF10);
     check(with->options().tabs().back() == "teleporter", "with cheats the options have the tab");
-    with->key(kPageUp);
-    for (int i = 0; i < kSystemRow; ++i) with->key(kDown);
+    with->key(re::kVkPrior);
+    for (int i = 0; i < kSystemRow; ++i) with->key(re::kVkDown);
     picture(*with, "teleporter-menu");
 
     fl::IniFile shut(kCheats);
     const auto unattended = front_end(game_dir, shut, mixer);
     unattended->allow_menu(false);
-    unattended->key(kF10);
+    unattended->key(re::kVkF10);
     check(unattended->screen() == fl::Screen::Menu, "an unattended run keeps the menu shut");
 
     fl::IniFile bound("[controls]\nmenu = F11\n");
     const auto rebound = front_end(game_dir, bound, mixer);
-    rebound->key(kF10);
+    rebound->key(re::kVkF10);
     check(rebound->screen() == fl::Screen::Menu, "F10 does nothing once the menu has another key");
-    rebound->key(kF11);
+    rebound->key(re::kVkF11);
     check(rebound->screen() == fl::Screen::Options, "which opens it");
-    rebound->key(kF11);
+    rebound->key(re::kVkF11);
     check(rebound->screen() == fl::Screen::Menu, "and closes it");
 }
 
@@ -117,7 +117,7 @@ std::vector<std::string> jump_to_missions(fl::FrontEnd& front, const std::vector
     std::vector<std::string> failed;
     for (size_t i = 0; i < missions.size(); ++i) {
         open_at(front, kMissionRow);
-        if (i > 0) front.key(kRight);
+        if (i > 0) front.key(re::kVkRight);
         if (!jump(front, kMissionRow, kStartRow) || !front.voyage()->story() ||
             front.voyage()->story()->name() != missions[i]) {
             failed.push_back(missions[i]);
@@ -134,7 +134,7 @@ int jump_to_bases(fl::FrontEnd& front, const fl::Install& install, std::vector<s
     const std::vector<std::string> bases = fl::teleport_bases(install, front.voyage()->space().sector().system);
     for (const std::string& base : bases) {
         open_at(front, kPlaceRow);
-        front.key(kRight);
+        front.key(re::kVkRight);
         if (fl::same_name(base, "Li01_01_Base")) picture(front, "teleporter-place");
         if (!jump(front, kPlaceRow, kGoRow) || !fl::same_name(front.voyage()->docked(), base) ||
             !front.voyage()->visit())
@@ -172,8 +172,8 @@ RE_TEST_DATA(data_teleport_reaches_every_level) {
     for (size_t i = 0; i < systems.size(); ++i) {
         // To the next system: its open space first.
         open_at(*front, kSystemRow);
-        front->key(kRight);
-        front->key(kDown);  // the place, "in space"
+        front->key(re::kVkRight);
+        front->key(re::kVkDown);  // the place, "in space"
         if (jump(*front, kPlaceRow, kGoRow))
             bases += jump_to_bases(*front, install, failed);
         else
@@ -200,13 +200,13 @@ RE_TEST_DATA(data_teleport_kits) {
     check(jump(*front, kGoRow, kGoRow) && front->voyage()->player().money == 1500, "as carried: the money goes along");
 
     open_at(*front, kKitRow);
-    front->key(kRight);
+    front->key(re::kVkRight);
     const int pictures = front->generation();
     check(jump(*front, kKitRow, kGoRow) && front->voyage()->player().money == 500, "as in a new game");
     check(front->generation() > pictures, "the renderer forgets the textures of the flight before");
 
     open_at(*front, kKitRow);
-    front->key(kRight);
+    front->key(re::kVkRight);
     check(jump(*front, kKitRow, kGoRow), "with everything");
     const fl::PlayerState& all = front->voyage()->player();
     std::string mounted;

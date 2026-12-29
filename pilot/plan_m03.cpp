@@ -13,12 +13,12 @@
 #include "data/texts.h"
 #include "game/mission.h"
 #include "game/voyage.h"
+#include "re/vk.h"
 #include "story_pilot.h"
 
 namespace {
 
 using fltest::Autopilot;
-using fltest::kF3;
 
 std::string system_of(const Autopilot& pilot) {
     return pilot.voyage.space().sector().system;
@@ -27,7 +27,7 @@ std::string system_of(const Autopilot& pilot) {
 // To a thing of another system: through the jump gate that leads there.
 bool through_gate(Autopilot& pilot, const std::string& system) {
     if (fl::same_name(system_of(pilot), system)) return false;
-    pilot.order_to(system_of(pilot) + "_to_" + system, kF3);
+    pilot.order_to(system_of(pilot) + "_to_" + system, re::kVkF3);
     return true;
 }
 
@@ -64,11 +64,11 @@ void m03_fly(Autopilot& pilot) {
     const std::string& objective = story.objective();
     const fl::MissionObjective* data = story.objective_data();
     if (objective == "path" && data && !data->target.empty()) {
-        if (!through_gate(pilot, data->system)) pilot.order_to(data->target, kF3);
+        if (!through_gate(pilot, data->system)) pilot.order_to(data->target, re::kVkF3);
     } else if (waits(pilot, "spe_to_ca") || waits(pilot, "lcp_to_ca")) {
         through_gate(pilot, "Li02");
     } else if (objective == "mlog_take_the_tradelane_to_san_diego" && data) {
-        pilot.order_to(data->target, kF3);
+        pilot.order_to(data->target, re::kVkF3);
     } else if (objective == "mlog_proceed_to_the_third_buoy") {
         ahead_of_the_convoy(pilot);
     } else if (objective == "mlog_defend_the_convoy") {
@@ -80,13 +80,13 @@ void m03_fly(Autopilot& pilot) {
     } else if (objective == "mlog_proceed_to_willard_station" || objective == "mlog_land_on_willard") {
         // Until the convoy is there the station is shut: the player stays with the transports.
         if (pilot.voyage.space().permits().may_dock("Li02_04"))
-            pilot.order_to("Li02_04", kF3);
+            pilot.order_to("Li02_04", re::kVkF3);
         else
             pilot.fly_with("transport1");
     } else if (objective.rfind("mlog_return_to_ca_minor", 0) == 0 || objective == "mlog_land_on_ca_minor") {
         // The dock is shut until Juni has asked for help there: until then the player flies to it.
         const bool open = pilot.voyage.space().permits().may_dock("Li02_02_dock_ring");
-        pilot.order_to("Li02_02_dock_ring", open ? kF3 : fltest::kF2);
+        pilot.order_to("Li02_02_dock_ring", open ? re::kVkF3 : re::kVkF2);
     } else if (objective == "mlog_join_up_with_walker") {
         pilot.fly_with("walker");
     } else if (objective == "mlog_respond_to_distress_call" || objective == "mlog_protect_willard_station") {
@@ -217,11 +217,11 @@ void m04_fly(Autopilot& pilot) {
         pilot.fly_with("juni");  // the lane is shut: Juni leads to where the story goes on
     else if (data && data->kind == "rep_inst" && takes_lane_or_dock(data->target) &&
              story.objective() != "nn_badlands_jumpgate")  // the gate lets nobody in yet: fly there, Juni follows
-        pilot.order_to(data->target, kF3);
+        pilot.order_to(data->target, re::kVkF3);
     else if (pilot.objective_place(place))
         pilot.fly_to_point(place, 300);
     else if (waits(pilot, "start") || story.objective() == "path")
-        pilot.order_to("Dock_Ring_Li01_01", kF3);
+        pilot.order_to("Dock_Ring_Li01_01", re::kVkF3);
 }
 
 fltest::Autopilot m04_pilot(fl::Voyage& voyage) {

@@ -29,6 +29,7 @@
 #include "data/scenery.h"
 #include "data/ships.h"
 #include "data/texts.h"
+#include "game/story_kit.h"
 #include "game_folder.h"
 #include "play.h"
 #include "render/model_scene.h"
@@ -143,10 +144,12 @@ int show_system(const Options& options, const fl::Install& install) {
 }
 
 int show(const Options& options) {
+    // The pilot would never reach an unknown mission and play the whole story.
+    const std::string story = options.story.empty() ? "" : fl::story_mission(options.story);
     if (options.ship.empty() && options.system.empty() && options.at.empty())
         return fl::play({options.game, options.program, options.renderer, options.shot, options.skip_films,
-                         options.play_films, options.flight, options.after, options.story, options.record,
-                         options.speed, options.nomusic});
+                         options.play_films, options.flight, options.after, story, options.record, options.speed,
+                         options.nomusic});
     const fl::Install install = fl::open_install(options.game);
     return options.ship.empty() ? show_system(options, install) : show_ship(options, install);
 }

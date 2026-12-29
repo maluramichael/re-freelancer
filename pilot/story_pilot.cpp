@@ -25,15 +25,27 @@ float Autopilot::nearest_enemy() const {
     return fl::length(battle.find(enemy)->ship.position - battle.find(own)->ship.position);
 }
 
+// The scene a room plays as the player comes in takes every key, those for the dealer's list too: it is skipped, which
+// works after its first moments. It only plays where somebody watches (Voyage::show_films).
+bool Autopilot::skips_entrance() {
+    fl::RoomEntrance* entrance = voyage.visit()->entrance();
+    if (!entrance || !entrance->film()) return false;
+    voyage.press(kEnter);
+    voyage.release(kEnter);
+    return true;
+}
+
 // Stands in a room: talk to who is there, else go where the plan says.
 void Autopilot::on_base() {
+    if (skips_entrance()) return;
     std::string wanted = room ? room(*this) : "Bar";
     if (wanted == "~") return;
     const bool talk = !talks || talks(*this);
+    const bool heard = !voyage.film();  // a film of the story takes the keys too, then it is asked again later
     const std::vector<std::string> buttons = voyage.visit()->buttons();
     // A player pays for the damage where the room offers it; asked once, the money may not be there.
     const auto repair = std::find(buttons.begin(), buttons.end(), "!repair");
-    if (repair != buttons.end() && !mended) {
+    if (heard && repair != buttons.end() && !mended) {
         mended = true;
         const int had = voyage.player().money;
         voyage.press('1' + static_cast<int>(repair - buttons.begin()));
@@ -42,7 +54,7 @@ void Autopilot::on_base() {
     }
     // Before taking off a player buys what the last flight used up.
     const bool at_dealer = fl::same_name(voyage.visit()->place(), "Equipment") && voyage.dealer();
-    if (at_dealer && !stocked) {
+    if (heard && at_dealer && !stocked) {
         const int had = voyage.player().money;
         restock(*this);
         restock_cost += had - voyage.player().money;

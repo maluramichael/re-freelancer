@@ -70,6 +70,7 @@ These are gaps of the engine, not helps of the pilot. They make the way easier t
 Found by flying the missions one after another. Most of it stays hidden when each mission is flown by itself:
 
 - **Counters without a room:** on many bases the dealer stands on the deck or in the bar. They could not be reached (`Visit::place`).
+- **The entrance scene of an equipment dealer** takes every key while it plays, and it plays only in the window: there the pilot bought neither kits nor guns, while the test without a window went well. It skips the scene now, and buys and repairs only when no film of the story plays either.
 - **The rank** stayed at 0, so no dealer sold a better ship. The story now raises it as the original does.
 - **Loading** a save made on a base that is not where the mission starts, or in another system.
 - **Hulls:** shots hit a ball around a cruiser or a station instead of its hull.
@@ -79,7 +80,7 @@ Found by flying the missions one after another. Most of it stays hidden when eac
 
 ## In the game
 
-`freelancer -story <mission>` starts a new game and lets the same pilot (`pilot/`) play it in the window, to the success of that mission (`M13` for the whole story). It prints a line `mission <name>: success` or `FAILED` for each, `story: success` or `story: FAILED` at the end, and exits (code 0 or 1). `-timefactor <n>` is the most it may run faster than real time. In the window nothing typed or clicked is heard, closing it ends the run, and the player's save and ini are left alone. The launcher has it as "Story plays itself up to" (page Workshop); `tools/prove.py` runs it in the installed game.
+`freelancer -story <mission>` starts a new game and lets the same pilot (`pilot/`) play it in the window, to the success of that mission (`M13` for the whole story; a name that is no mission is refused with the list of them). It prints a line `mission <name>: success` or `FAILED` for each, `story: success` or `story: FAILED` at the end, and exits (code 0 or 1). `-timefactor <n>` is the most it may run faster than real time. In the window nothing typed or clicked is heard, closing it ends the run, and the player's save and ini are left alone. The launcher has it as "Story plays itself up to" (page Workshop); `tools/prove.py` runs it in the installed game.
 
 ## As a video
 

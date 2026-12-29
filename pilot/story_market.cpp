@@ -25,7 +25,8 @@ bool walk_to(Autopilot& pilot, const std::string& place) {
     pilot.room = [place](const Autopilot&) { return place; };
     const double start = pilot.time;
     while (pilot.time - start < 60) {
-        if (pilot.voyage.visit() && fl::same_name(pilot.voyage.visit()->place(), place)) return true;
+        const bool there = pilot.voyage.visit() && fl::same_name(pilot.voyage.visit()->place(), place);
+        if (there && !pilot.voyage.film()) return true;  // a film would take the keys for the list
         pilot.step();
     }
     std::printf("no way to %s on %s\n", place.c_str(), pilot.voyage.docked().c_str());

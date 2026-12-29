@@ -83,10 +83,19 @@ PlayerState with_outfit(PlayerState player, const Catalog& catalog, const Outfit
     return player;
 }
 
+std::string story_mission(const std::string& name) {
+    std::string valid;
+    for (const Start& start : kStarts) {
+        if (same_name(start.mission, name)) return start.mission;
+        valid += (valid.empty() ? "" : ", ") + std::string(start.mission);
+    }
+    throw std::runtime_error("no story mission " + name + ", there are: " + valid);
+}
+
 PlayerState story_kit(const Install& install, PlayerState player, const Catalog& catalog, const std::string& mission) {
-    const auto* const start = std::find_if(std::begin(kStarts), std::end(kStarts),
-                                           [&](const Start& s) { return same_name(s.mission, mission); });
-    if (start == std::end(kStarts)) throw std::runtime_error("no story mission " + mission + ": M01a to M13");
+    const std::string known = story_mission(mission);
+    const auto* const start =
+        std::find_if(std::begin(kStarts), std::end(kStarts), [&](const Start& s) { return s.mission == known; });
     for (const Start* before = std::begin(kStarts); before != start; ++before) {
         player.done.emplace_back(before->mission);
         take_standings(player, load_mission(install, before->mission));

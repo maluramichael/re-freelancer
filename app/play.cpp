@@ -90,7 +90,7 @@ int tell_story(const PlayOptions& options, const Install& install, FrontEnd& fro
     } catch (const Closed&) {
         std::printf("story: the window was closed\n");
     }
-    // A name that is no mission would play to the end and look like success.
+    // Every mission flown may have succeeded and the story still have ended before that one.
     const std::vector<std::string>& done = front.voyage()->player().done;
     ok = ok && std::find(done.begin(), done.end(), options.story) != done.end();
     std::printf("story: %s\n", ok ? "success" : "FAILED");

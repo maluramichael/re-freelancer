@@ -27,6 +27,10 @@ constexpr Outfit kAnubis = {"oe_package", "fc_or_gun02_mark02", ""};
 // std::runtime_error if the game has no such ship.
 PlayerState with_outfit(PlayerState player, const Catalog& catalog, const Outfit& outfit);
 
+// The name of a story mission as the game writes it, in whatever case it was typed. Throws std::runtime_error with the
+// valid names for one that is none.
+std::string story_mission(const std::string& name);
+
 // The player at the start of that mission; `player` is that of a new game, with its standings. The missions before it
 // are done and have left their mark on the standings: Liberty hunts the player after mission 4, Kusari after 8. Throws
 // std::runtime_error for a name that is no story mission.

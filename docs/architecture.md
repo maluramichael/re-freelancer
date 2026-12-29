@@ -49,7 +49,9 @@ The software renderer does what the card does, so that the pictures are as close
 - texture times colour, then fog; vertex colours are cut together with the triangle at the near plane
 - on the Direct3D side: the material colour of an unlit draw comes in through a second texture stage, because the card ignores the material without light
 
-`tests/test_display.cpp` asks for exact equality (no pixel off) for flat triangles and textures shown one texel to one pixel. Scenes from the game data may differ: by one level in up to 15 % of the pixels (measured: 0.7 to 10.7 %, most in flight where sky layers are blended over each other), by more than one level in up to 0.2 % (measured 0.07 %), by more than 12 levels in up to 0.01 % (measured up to 0.006 %, along the thin edges of small far geometry). Measured on one NVIDIA card; other drivers may round differently.
+`tests/test_display.cpp` asks for exact equality (no pixel off) for flat triangles and textures shown one texel to one pixel. Scenes from the game data may differ: by one level in up to 15 % of the pixels (measured: 0.7 to 10.7 %, most in flight where sky layers are blended over each other), by more than one level in up to 0.3 % (measured up to 0.24 %), by more than 12 levels in up to 0.01 % (measured up to 0.006 %, along the thin edges of small far geometry).
+
+The highest numbers are from the flight on a GeForce GTX 1080 Ti (driver 456.71): 14.3 % off, 0.24 % by more than one level. Most of those are two added sky layers that are one level off each, the rest is on solid objects. On that card the pictures come closest when the software renderer rounds 0.04 of a level below the half (flight 6.6 % and 0.07 %, all other scenes better too). That is not done: an earlier state of the code that had passed at about 0.07 % gives 0.24 % on this card too, so the rounding seems to differ between cards or drivers (assumption).
 
 The Metal renderer computes a pixel in its own shader with the steps above and so comes much closer ([macos.md](macos.md)).
 

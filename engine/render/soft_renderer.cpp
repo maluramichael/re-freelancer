@@ -67,9 +67,11 @@ Colour sample(const Image& texture, float u, float v) {
     const float x = repeated(u) * static_cast<float>(texture.width) - 0.5f;
     const float y = repeated(v) * static_cast<float>(texture.height) - 0.5f;
     const int left = rounded_down(x), top = rounded_down(y);
-    // the card weighs the four texels in steps of 1/256
-    const std::uint32_t fx = static_cast<std::uint32_t>((x - static_cast<float>(left)) * 256 + 0.5f);
-    const std::uint32_t fy = static_cast<std::uint32_t>((y - static_cast<float>(top)) * 256 + 0.5f);
+    // The card weighs the four texels in steps of 1/256. Never negative: cutting rounds, without a call to lround.
+    const float across = (x - static_cast<float>(left)) * 256 + 0.5f;
+    const float down = (y - static_cast<float>(top)) * 256 + 0.5f;
+    const auto fx = static_cast<std::uint32_t>(static_cast<int>(across));
+    const auto fy = static_cast<std::uint32_t>(static_cast<int>(down));
     const int x0 = wrap(left, texture.width), x1 = wrap(left + 1, texture.width);
     const size_t y0 = static_cast<size_t>(wrap(top, texture.height)) * texture.width;
     const size_t y1 = static_cast<size_t>(wrap(top + 1, texture.height)) * texture.width;
@@ -113,8 +115,7 @@ struct Paint {
     float tint[3] = {255, 255, 255};  // the draw's colour: blue, green, red
     float away[3] = {0, 0, 0};        // what fog turns them into
     float sky_share = 0;              // of fog on a backdrop: fog swallows the sky, what is added fades to nothing
-    Paint(const Draw& draw, const Fog& fog)
-        : texture(draw.texture), sky_share(std::clamp(fog.sky, 0.0f, 1.0f)) {
+    Paint(const Draw& draw, const Fog& fog) : texture(draw.texture), sky_share(std::clamp(fog.sky, 0.0f, 1.0f)) {
         for (int i = 0; i < 3; ++i) {
             tint[i] = channel(draw.color, i);
             away[i] = draw.backdrop && draw.blend == Blend::Add ? 0.0f : channel(fog.color, i);
@@ -127,9 +128,9 @@ void paint(Target& target, const Draw& draw, const Paint& constant, const Spot& 
     const float z = spot.mix(&Corner::z);
     if (z >= target.depth[index] || z < 0) return;
     const float distance = 1.0f / spot.mix(&Corner::inverse_w);
-    Colour colour = constant.texture ? sample(*constant.texture, spot.mix(&Corner::u) * distance,
-                                              spot.mix(&Corner::v) * distance)
-                                     : Colour{255, 255, 255, 255};
+    Colour colour = constant.texture
+                        ? sample(*constant.texture, spot.mix(&Corner::u) * distance, spot.mix(&Corner::v) * distance)
+                        : Colour{255, 255, 255, 255};
     const float light = spot.mix(&Corner::light) * distance;
     const Fog& fog = target.fog;
     float share = 0;  // of the fog colour
@@ -409,14 +410,12 @@ Image render_software(const Scene& scene, int width, int height, int threads, in
               [&](int i) { add_draw(triangles[i], scene, scene.draws[i], inner_width, inner_height); });
     // Narrow bands: the sky or a station may fill one part of the picture only.
     const auto in_bands = [&](int rows, const auto& work) {
-        share_out(threads, (rows + kRows - 1) / kRows, [&](int i) {
-            work(Band{i * kRows, std::min((i + 1) * kRows, rows)});
-        });
+        share_out(threads, (rows + kRows - 1) / kRows,
+                  [&](int i) { work(Band{i * kRows, std::min((i + 1) * kRows, rows)}); });
     };
     in_bands(inner_height, [&](Band band) { render_band(target, triangles, band); });
-    Image image = shrink == 1
-                      ? std::move(target.image)
-                      : Image{width, height, std::vector<std::uint32_t>(static_cast<size_t>(width) * height)};
+    Image image = shrink == 1 ? std::move(target.image)
+                              : Image{width, height, std::vector<std::uint32_t>(static_cast<size_t>(width) * height)};
     in_bands(height, [&](Band band) {
         if (shrink != 1) enlarge(target.image, image, shrink, band);
         for (const Quad& quad : scene.overlay) draw_quad(image, quad, band);

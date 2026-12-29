@@ -12,6 +12,10 @@
 | [macos.md](macos.md) | native macOS build: build, run, test, known gaps (English) |
 | [linux.md](linux.md) | native Linux build: build, start, what is tested (English) |
 | [installer.md](installer.md) | Setup: Ablauf, Spielordner, Testschalter, Release |
+| [manual.md](manual.md) | setup, launcher, keys, command line (English) |
+| [testing.md](testing.md) | how to help without writing code (English) |
+| [building.md](building.md) | tools, tests, folders (English) |
+| [progress.md](progress.md) | how far the engine is, feature by feature (English) |
 
 ## Plan in Wellen
 

@@ -1,6 +1,6 @@
-// Layout after treewyrm/freelancer (MIT, docs/modules/SURFACE.md): the "surf" chunk is a memory image of Ipion's
-// compact surface, a tree of bounding spheres whose leaves are convex hulls over shared points. Offsets are relative
-// to the record that holds them.
+// Layout after treewyrm/freelancer (MIT, treewyrm/freelancer/docs/modules/SURFACE.md): the "surf" chunk is a
+// memory image of Ipion's compact surface, a tree of bounding spheres whose leaves are convex hulls over shared
+// points. Offsets are relative to the record that holds them.
 #include "assets/sur.h"
 
 #include <map>

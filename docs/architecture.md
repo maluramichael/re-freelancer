@@ -1,5 +1,7 @@
 # Architecture
 
+All documents: [index](README.md).
+
 ## Layers
 
 ```

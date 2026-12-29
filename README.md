@@ -104,6 +104,7 @@ The download is made for Windows XP and later; an XP machine has not been tried 
 | [Campaign](docs/loesungsweg.md), [The original](docs/original.md) | the way through the story, what was read from the original programs |
 | [Formats](docs/formate.md), [Game data](docs/spieldaten.md) | file formats, unpacking (German) |
 | [Sources](docs/quellen.md) | other projects and their licenses (German) |
+| [Index](docs/README.md) | every document, one line each |
 
 ## Contributors
 

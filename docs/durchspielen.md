@@ -76,7 +76,7 @@ Found by flying the missions one after another. Most of it stays hidden when eac
 - **Hulls:** shots hit a ball around a cruiser or a station instead of its hull.
 - **Mission 7:** the pilot fought two gunboats at the broken lane that it did not have to kill, in one variant for twenty minutes. It now follows its friends, as the guides say.
 - **Mission 10 to 11:** the offer of mission 11 is made in the room behind the dock of the Osiris, and no door leads back to it. Who left within the first tenth of a second never got it.
-- **Missions 11 and 12:** see "Flights won with it" in [formate.md](formate.md).
+- **Missions 11 and 12:** see "Flights won with it" in [formate/missions-m08-m13.md](formate/missions-m08-m13.md).
 
 ## In the game
 

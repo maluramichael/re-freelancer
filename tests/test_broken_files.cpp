@@ -608,17 +608,30 @@ RE_TEST_DATA(broken_data_files) {
     read_changed(whole(dll, game_file(game_dir, dll), 0x4000), rounds(30), read_dll);
 }
 
+// Plain samples are format 1, MP3 is 0x55: the two have decoders of their own.
+bool is_wave_of(const Bytes& bytes, std::uint8_t format) {
+    const std::string name = "fmt ";
+    const auto at = std::search(bytes.begin(), bytes.end(), name.begin(), name.end());
+    return bytes.end() - at > 8 && at[8] == format;
+}
+
 // The first file of each kind below DATA, so that no case depends on one name.
 RE_TEST_DATA(broken_pictures_and_sounds) {
     const std::vector<std::string> files = fl::list_files(fl::resolve(game_dir, "DATA"));
     const struct {
         const char* extension;
+        std::uint8_t format;  // of a wave file, else 0
         Reader read;
-    } kinds[] = {{".tga", read_texture}, {".wav", read_wave}};
+    } kinds[] = {{".tga", 0, read_texture}, {".wav", 1, read_wave}, {".wav", 0x55, read_wave}};
     for (const auto& kind : kinds) {
-        const auto found = std::find_if(files.begin(), files.end(),
-                                        [&](const std::string& path) { return fl::extension(path) == kind.extension; });
-        if (found == files.end()) continue;
+        const auto found = std::find_if(files.begin(), files.end(), [&](const std::string& path) {
+            return fl::extension(path) == kind.extension &&
+                   (kind.format == 0 || is_wave_of(fl::read_file(path), kind.format));
+        });
+        if (found == files.end()) {
+            check(false, std::string("no file to change: ") + kind.extension);
+            continue;
+        }
         const Bytes bytes = fl::read_file(*found);
         read_changed(whole(*found, bytes), rounds(60), kind.read);
     }

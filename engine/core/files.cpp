@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <ctime>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <utility>
@@ -55,6 +57,43 @@ std::vector<Item> list_folder(const std::string& dir) {
     return items;
 }
 
+#ifdef _WIN32
+std::vector<Item> folder_items(const std::string& dir) {
+    return list_folder(dir);
+}
+#else
+long long nanoseconds(const timespec& time) {
+    return static_cast<long long>(time.tv_sec) * 1000000000 + time.tv_nsec;
+}
+
+// The last listing of a folder while the folder is unchanged: every resolve() reads each folder of its path, which
+// is half of the CPU time of a story scene on a Mac. A folder changed in the last seconds is always read again, as
+// the next change could leave the same time stamp.
+std::vector<Item> folder_items(const std::string& dir) {
+    struct Listing {
+        ino_t inode = 0;
+        // In nanoseconds: a change and a time set back may fall into one second.
+        long long modified = 0;
+        long long changed = 0;
+        std::vector<Item> items;
+    };
+    thread_local std::map<std::string, Listing> listings;
+    struct stat info = {};
+    if (stat(dir.c_str(), &info) != 0 || std::time(nullptr) - info.st_mtime <= 2) return list_folder(dir);
+#ifdef __APPLE__
+    const long long modified = nanoseconds(info.st_mtimespec);
+    const long long changed = nanoseconds(info.st_ctimespec);
+#else
+    const long long modified = nanoseconds(info.st_mtim);
+    const long long changed = nanoseconds(info.st_ctim);
+#endif
+    Listing& listing = listings[dir];
+    if (listing.inode != info.st_ino || listing.modified != modified || listing.changed != changed)
+        listing = {info.st_ino, modified, changed, list_folder(dir)};
+    return listing.items;
+}
+#endif
+
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
@@ -102,7 +141,7 @@ std::string resolve(const std::string& root, const std::string& relative) {
         }
         std::string match;
         const std::string wanted = lower(part);
-        for (const Item& item : list_folder(path))
+        for (const Item& item : folder_items(path))
             if (lower(item.name) == wanted) match = item.name;
         if (match.empty()) return "";
         path += "/" + match;

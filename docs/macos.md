@@ -7,7 +7,7 @@ The engine, the game and the tests build natively on Apple Silicon with clang an
 ```
 brew install cmake sdl2 ffmpeg pkgconf
 sh tools/build-mac.sh                # builds into .local/bin-mac
-sh tools/build-mac.sh -t             # and runs all tests, several processes at once (about 2 minutes on 18 cores)
+sh tools/build-mac.sh -t             # and runs all tests, several processes at once (JOBS=9 on 18 cores: 100 s)
 sh tools/build-mac.sh -t story_m03   # only the cases with this in their name
 .local/bin-mac/freelancer -data "<game folder>"
 ```

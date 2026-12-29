@@ -1,0 +1,55 @@
+#include <cstdio>
+#include <ctime>
+#include <string>
+
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#include <sys/time.h>
+#include <unistd.h>
+#endif
+
+#include "core/files.h"
+#include "re/test.h"
+
+namespace {
+
+using re::test::check;
+
+const char* const kFolder = "freelancer-test-files";
+
+// A folder that has not changed for a while: only its listing is kept (engine/core/files.cpp).
+void age_folder() {
+#ifndef _WIN32
+    const timeval old[2] = {{std::time(nullptr) - 3600, 0}, {std::time(nullptr) - 3600, 0}};
+    check(utimes(kFolder, old) == 0, "the time of the folder is set back");
+#endif
+}
+
+void write(const std::string& name) {
+    std::FILE* file = std::fopen((std::string(kFolder) + "/" + name).c_str(), "wb");
+    check(file != nullptr, "written");
+    std::fclose(file);
+}
+
+}  // namespace
+
+RE_TEST(resolve_sees_what_was_added_and_removed) {
+#ifdef _WIN32
+    _mkdir(kFolder);
+#else
+    mkdir(kFolder, 0777);
+#endif
+    std::remove("freelancer-test-files/Later.ini");
+    write("First.ini");
+    age_folder();
+    check(!fl::resolve(kFolder, "first.INI").empty(), "found whatever the case");
+    check(fl::resolve(kFolder, "later.ini").empty(), "not there yet");
+    write("Later.ini");
+    check(fl::resolve(kFolder, "later.ini") == std::string(kFolder) + "/Later.ini", "an added file is found");
+    age_folder();
+    check(!fl::resolve(kFolder, "later.ini").empty(), "listed again");
+    std::remove("freelancer-test-files/Later.ini");
+    check(fl::resolve(kFolder, "later.ini").empty(), "a removed file is gone");
+}

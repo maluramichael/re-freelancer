@@ -111,11 +111,13 @@ struct Spot {
 
 // What is the same for every pixel of a draw.
 struct Paint {
+    const Draw& draw;
     const Image* texture = nullptr;
     float tint[3] = {255, 255, 255};  // the draw's colour: blue, green, red
     float away[3] = {0, 0, 0};        // what fog turns them into
     float sky_share = 0;              // of fog on a backdrop: fog swallows the sky, what is added fades to nothing
-    Paint(const Draw& draw, const Fog& fog) : texture(draw.texture), sky_share(std::clamp(fog.sky, 0.0f, 1.0f)) {
+    Paint(const Draw& draw, const Fog& fog)
+        : draw(draw), texture(draw.texture), sky_share(std::clamp(fog.sky, 0.0f, 1.0f)) {
         for (int i = 0; i < 3; ++i) {
             tint[i] = channel(draw.color, i);
             away[i] = draw.backdrop && draw.blend == Blend::Add ? 0.0f : channel(fog.color, i);
@@ -124,7 +126,8 @@ struct Paint {
 };
 
 // In the order of Direct3D 9: texture times colour, then fog, then over what is there.
-void paint(Target& target, const Draw& draw, const Paint& constant, const Spot& spot, size_t index) {
+void paint(Target& target, const Paint& constant, const Spot& spot, size_t index) {
+    const Draw& draw = constant.draw;
     const float z = spot.mix(&Corner::z);
     if (z >= target.depth[index] || z < 0) return;
     const float distance = 1.0f / spot.mix(&Corner::inverse_w);
@@ -190,8 +193,7 @@ struct Band {
 };
 
 void fill(Target& target, const Triangle& triangle, Band band) {
-    const Draw& draw = *triangle.draw;
-    const Paint constant(draw, target.fog);
+    const Paint constant(*triangle.draw, target.fog);
     const Corner(&c)[3] = triangle.corner;
     const int width = target.image.width;
     const int min_x = std::max(0, static_cast<int>(std::floor(std::min({c[0].x, c[1].x, c[2].x}))));
@@ -216,7 +218,7 @@ void fill(Target& target, const Triangle& triangle, Band band) {
             const Spot spot{
                 c,
                 {static_cast<float>(w[0] * scale), static_cast<float>(w[1] * scale), static_cast<float>(w[2] * scale)}};
-            paint(target, draw, constant, spot, static_cast<size_t>(y) * width + x);
+            paint(target, constant, spot, static_cast<size_t>(y) * width + x);
         }
     }
 }
@@ -302,8 +304,8 @@ void add_triangle(std::vector<Triangle>& out, const Draw& draw, Corner (&corner)
     if (top <= bottom) out.push_back({&draw, {corner[0], corner[1], corner[2]}, area, top, bottom});
 }
 
-void add_draw(std::vector<Triangle>& out, const Scene& scene, const Draw& draw, int width, int height) {
-    const Projector projector{scene, clip_matrix(scene.projection, scene.view, draw.world), width, height};
+void add_draw(std::vector<Triangle>& out, const Scene& scene, const Draw& draw, const Image& on) {
+    const Projector projector{scene, clip_matrix(scene.projection, scene.view, draw.world), on.width, on.height};
     for (size_t i = 0; i + 2 < draw.index_count; i += 3) {
         ClipVertex triangle[3], front[4];
         for (int v = 0; v < 3; ++v) triangle[v] = projector.clip(draw, draw.vertices[draw.indices[i + v]]);
@@ -311,7 +313,7 @@ void add_draw(std::vector<Triangle>& out, const Scene& scene, const Draw& draw, 
         for (int second = 2; second < count; ++second) {
             Corner corner[3] = {projector.corner(front[0]), projector.corner(front[second - 1]),
                                 projector.corner(front[second])};
-            add_triangle(out, draw, corner, height);
+            add_triangle(out, draw, corner, on.height);
         }
     }
 }
@@ -397,17 +399,19 @@ void enlarge(const Image& small, Image& image, int shrink, Band band) {
 
 }  // namespace
 
-Image render_software(const Scene& scene, int width, int height, int threads, int shrink) {
+Image render_software(const Scene& scene, int width, int height, SoftwareOptions options) {
+    const int shrink = options.shrink;
     const int inner_width = (width + shrink - 1) / shrink, inner_height = (height + shrink - 1) / shrink;
     const size_t size = static_cast<size_t>(inner_width) * static_cast<size_t>(inner_height);
     Target target{{inner_width, inner_height, std::vector<std::uint32_t>(size, scene.background)},
                   std::vector<float>(size, 1.0f),
                   scene.fog};
     constexpr int kRows = 16, kMostThreads = 8;
+    int threads = options.threads;
     if (threads <= 0) threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, kMostThreads);
     std::vector<std::vector<Triangle>> triangles(scene.draws.size());
     share_out(threads, static_cast<int>(scene.draws.size()),
-              [&](int i) { add_draw(triangles[i], scene, scene.draws[i], inner_width, inner_height); });
+              [&](int i) { add_draw(triangles[i], scene, scene.draws[i], target.image); });
     // Narrow bands: the sky or a station may fill one part of the picture only.
     const auto in_bands = [&](int rows, const auto& work) {
         share_out(threads, (rows + kRows - 1) / kRows,

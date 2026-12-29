@@ -119,11 +119,11 @@ RE_TEST(software_renderer_is_the_same_on_any_number_of_threads) {
     }
     scene.draws.back().front = true;  // over the first one, although farther by depth
     scene.overlay.push_back({0.1f, 0.3f, 0.2f, 0.7f, nullptr, 0xFFFFFFFFu});
-    const fl::Image one = fl::render_software(scene, 90, 70, 1);
-    check(fl::render_software(scene, 90, 70, 5).pixels == one.pixels, "five threads");
+    const fl::Image one = fl::render_software(scene, 90, 70, {1});
+    check(fl::render_software(scene, 90, 70, {5}).pixels == one.pixels, "five threads");
     check(one.pixels[static_cast<std::size_t>(20) * 90 + 45] == fl::render_software(scene, 90, 70).pixels[20 * 90 + 45],
           "and one per core");
-    const fl::Image half = fl::render_software(scene, 91, 71, 3, 2);
+    const fl::Image half = fl::render_software(scene, 91, 71, {3, 2});
     check(half.pixels.size() == 91u * 71u, "an odd size stays whole");
     check(half.pixels[20 * 91 + 40] == half.pixels[21 * 91 + 41], "two by two pixels of the scene are one");
     check(half.pixels[35 * 91 + 8] != half.pixels[35 * 91 + 9], "the overlay starts at its own pixel");
@@ -148,11 +148,11 @@ RE_TEST_DATA(data_software_renderer_flight_time) {
         const std::chrono::duration<double, std::milli> took = std::chrono::steady_clock::now() - before;
         total += took.count();
         const auto again = std::chrono::steady_clock::now();
-        const fl::Image single = fl::render_software(scene, 1280, 720, 1);
+        const fl::Image single = fl::render_software(scene, 1280, 720, {1});
         alone += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - again).count();
         check(single.pixels == picture.pixels, "one thread draws the same picture as several");
         const auto halved = std::chrono::steady_clock::now();
-        const fl::Image coarse = fl::render_software(scene, 1280, 720, 0, 2);
+        const fl::Image coarse = fl::render_software(scene, 1280, 720, {0, 2});
         half += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - halved).count();
         check(coarse.width == 1280 && coarse.height == 720, "half resolution fills the whole window");
         if (folder) fl::write_bmp(std::string(folder) + "/half-" + std::to_string(shot) + ".bmp", coarse);

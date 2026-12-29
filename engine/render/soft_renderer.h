@@ -5,8 +5,11 @@
 
 namespace fl {
 
-// threads: 0 takes one per core, at most 8. The picture is the same with any number.
-// shrink: 2 draws the scene with half as many pixels each way and enlarges it, the overlay keeps every pixel.
-Image render_software(const Scene& scene, int width, int height, int threads = 0, int shrink = 1);
+struct SoftwareOptions {
+    int threads = 0;  // 0: one per core, at most 8. The picture is the same with any number.
+    int shrink = 1;   // 2: the scene with half as many pixels each way, enlarged; the overlay keeps every pixel
+};
+
+Image render_software(const Scene& scene, int width, int height, SoftwareOptions options = {});
 
 }  // namespace fl

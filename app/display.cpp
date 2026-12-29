@@ -46,7 +46,7 @@ void Display::draw(Scene scene, int width, int height) {
         return;
     }
 #endif
-    window_.present(render_software(scene, width, height, 0, shrink_));
+    window_.present(render_software(scene, width, height, {0, shrink_}));
 }
 
 bool Display::capture(const Scene& scene, int width, int height, Image& picture) {

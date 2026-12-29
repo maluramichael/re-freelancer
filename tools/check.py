@@ -34,7 +34,7 @@ from machine import REPO, git, run
 # Project. tools/check.sh and tools/sauber.py read lines of the form NAME = "value" from here, so keep these plain
 # strings (no r or f prefix) on one line.
 ARCH = "x86"  # x64 for projects without XP
-FOLDERS = "engine|app|pilot|setup|tests"  # own code
+FOLDERS = "engine|app|launcher|pilot|setup|tests"  # own code
 EXTENSIONS = "c|cpp|h"  # e.g. "c|cpp|h|inc"
 TEST_EXE = ".local/bin-{}/freelancer_test.exe"  # {} = asan or leak (ReCheck.cmake); a tuple for several test programs
 DATA_DIR = ".local/game"  # game folder, used only with --full; e.g. machine.config(required=False).get("game_dir")

@@ -18,7 +18,7 @@ namespace {
 
 using re::test::check;
 
-const char* const kFolder = "freelancer-test-files";
+constexpr const char* kFolder = "freelancer-test-files";
 
 // A folder that has not changed for a while: only its listing is kept (engine/core/files.cpp).
 void age_folder() {

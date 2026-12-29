@@ -197,6 +197,15 @@ fl::Vec3 hollow_of(const fl::Fighter& ship) {
     return ship.ship.position + fl::transform_direction(ship.ship.rotation, {20, -80, -20});
 }
 
+// Into the hollow on the cruise engine, aimed past it. fly_to_point leaves it 900 m before a place, and the slow way
+// from there under the fire of all turrets cost up to 29 batteries and 29 repair kits (FRL-6732).
+void fire_from_the_hollow(Autopilot& pilot, const fl::Fighter& ship) {
+    constexpr float kBrake = 200;
+    const fl::Vec3 hollow = hollow_of(ship), at = pilot.voyage.space().ship().position;
+    if (fl::length(hollow - at) < kBrake) return pilot.fire_from(hollow, ship);
+    pilot.fly_to_point(hollow + fl::normalize(hollow - at) * 4000, 100);
+}
+
 // When the first one is gone a second appears, which the guides leave alone: away from it (M13).
 const fl::Fighter* second_ship(const Autopilot& pilot) {
     if (pilot.story().name() != "M13" || capital(pilot)) return nullptr;
@@ -327,7 +336,7 @@ void fly(Autopilot& pilot, bool stuck, Siege& siege) {
     if (const fl::Fighter* ship = capital(pilot)) {
         if (objective == "mlog_destroy_the_shield" && siege.flies(pilot, *ship)) return;
         if (pilot.story().name() == "M12" && over_the_lair(pilot, ship->ship.position, kGunRange)) return;
-        if (pilot.story().objective() == "Cap1") return pilot.fire_from(hollow_of(*ship), *ship);
+        if (pilot.story().objective() == "Cap1") return fire_from_the_hollow(pilot, *ship);
         return attack(pilot, *ship);
     }
     if (const fl::Fighter* ship = second_ship(pilot)) {

@@ -5,7 +5,6 @@
 #include <stdexcept>
 
 #include "core/files.h"
-#include "core/math.h"
 #include "core/text.h"
 #include "data/script_values.h"
 

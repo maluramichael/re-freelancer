@@ -1,44 +1,44 @@
-# Ton, Filme, Stimmen
+# Sound, films, voices
 
-## Ton, Filme, Menü, Hardpoints (Welle 3)
+## Sound, films, menu, hardpoints
 
-| Was | Aufbau | Stand |
+| What | Layout | State |
 |---|---|---|
-| Klänge (`DATA/AUDIO/*.wav`) | RIFF mit MP3 (Format `0x55`, Blöcke `fmt`, `fact`, `trim`, `data`) oder PCM 8/16 Bit. Leser: `engine/assets/wave.cpp`, MP3 über minimp3 | belegt: 1716 von 1716 dekodiert |
-| `fact`, `trim` | `fact` = Länge in Samples, `trim` = Vorlauf des MP3-Kodierers, der weggeschnitten wird | vermutet, die Längen passen zu den Dateigrößen |
-| Filme (`DATA/MOVIES/*.wmv`) | WMV2 und WMAv2 44,1 kHz Stereo. Gelesen mit dem Windows Media Format SDK (`wmvcore.dll`, zur Laufzeit geladen) | belegt: alle drei Vorspannfilme. Die Köpfe der zwei Logofilme nennen rund 6 s mehr, als in den Dateien steckt (ffmpeg liest dasselbe) |
-| Liste der Vorspannfilme | `EXE/Freelancer.ini`, `[Startup]`, `movie_file` | belegt |
-| Menütexte | Nummern in `EXE/resources.dll`: 1268 bis 1273 Hauptmenü, 1901 bis 1906 Reiter der Optionen | belegt an der deutschen Fassung |
-| Klänge der Oberfläche | `AUDIO/SOUNDS/UI/ui_rollover.wav`, `ui_select_confirm.wav` | Zuordnung nach dem Namen vermutet |
-| Menümusik | `music_awe_and_wonderment` | vermutet, das Original ließ sich nicht abhören |
-| Hintergrund des Menüs | Szenenskripte `DATA/SCRIPTS/INTRO/*.thn`, übersetztes Lua 3.2 | offen: bis dahin kreist die Kamera im Startsystem (Welle 5) |
-| Hardpoints | je Teil `Hardpoints/Fixed/<Name>` und `Revolute/<Name>` mit `Position` (3 Gleitkomma) und `Orientation` (3x3, zeilenweise) | belegt: 2612 Stück auf 62 Schiffsmodellen, alle Drehungen mit Länge 1 |
+| Sounds (`DATA/AUDIO/*.wav`) | RIFF with MP3 (format `0x55`, chunks `fmt`, `fact`, `trim`, `data`) or PCM 8/16 bit. Reader: `engine/assets/wave.cpp`, MP3 through minimp3 | proven: 1716 of 1716 decoded |
+| `fact`, `trim` | `fact` = length in samples, `trim` = lead-in of the MP3 encoder, which is cut off | guessed, the lengths fit the file sizes |
+| Films (`DATA/MOVIES/*.wmv`) | WMV2 and WMAv2 44,1 kHz stereo. Read with the Windows Media Format SDK (`wmvcore.dll`, loaded at run time) | proven: all three intro films. The headers of the two logo films name about 6 s more than the files hold (ffmpeg reads the same) |
+| List of the intro films | `EXE/Freelancer.ini`, `[Startup]`, `movie_file` | proven |
+| Menu texts | numbers in `EXE/resources.dll`: 1268 to 1273 main menu, 1901 to 1906 tabs of the options | proven on the German edition |
+| Sounds of the interface | `AUDIO/SOUNDS/UI/ui_rollover.wav`, `ui_select_confirm.wav` | assignment guessed from the name |
+| Menu music | `music_awe_and_wonderment` | guessed, it was not possible to listen to the original |
+| Background of the menu | scene scripts `DATA/SCRIPTS/INTRO/*.thn`, compiled Lua 3.2 | open: until then the camera circles in the starting system (wave 5) |
+| Hardpoints | per part `Hardpoints/Fixed/<Name>` and `Revolute/<Name>` with `Position` (3 floats) and `Orientation` (3x3, by rows) | proven: 2612 of them on 62 ship models, all rotations with length 1 |
 
-## Klänge im Flug und auf der Basis
+## Sounds in flight and on bases
 
-Leser: `engine/data/sounds.cpp`, gespielt wird in `engine/game/flight_sound.cpp`.
+Reader: `engine/data/sounds.cpp`, played in `engine/game/flight_sound.cpp`.
 
-| Was | Aufbau | Stand |
+| What | Layout | State |
 |---|---|---|
-| Liste der Klänge | `EXE/Freelancer.ini`, `[Data]`, Einträge `sounds`; darin `[Sound]` mit `nickname`, `file` (relativ zu `DATA`), `attenuation`, `range`, `is_2d`, `pitch_bendable`, `crv_pitch`, `type` | belegt: die genannten Dateien lassen sich dekodieren |
-| Antrieb | `[Engine]` in der Ausrüstung: `character_start_sound`, `character_loop_sound`, `rumble_sound`, `engine_kill_sound`, `cruise_start_sound`, `cruise_loop_sound`, `cruise_stop_sound` | Felder belegt, Zeitpunkt nach dem Namen vermutet |
-| Lautstärke | `attenuation` und `rumble_atten_range` (Leerlauf, Vollschub) in Dezibel | vermutet, ebenso der gleichmäßige Übergang nach dem Schub |
-| Waffen | `[Gun]`, `[MineDropper]`, `[CounterMeasureDropper]`: `projectile_archetype` nennt die Munition, diese `one_shot_sound`; `dry_fire_sound` an der Waffe | belegt: jede Waffe mit Munition hat so einen Klang. Der Aufruf kommt mit dem Kampf |
-| Ringe und Tore | `open_sound` im Solar-Archetyp, gespielt beim Befehl zum Andocken | Feld belegt, Zeitpunkt vermutet |
-| Handelsroute, Sprung | feste Nicknames `tl_enter`, `tl_wind_int`, `tl_leave_successful`, `jump_out` | vermutet |
-| Ziel, Start, Landung, Nachbrenner | feste Nicknames `ui_target_change`, `engine_playership_launch`, `engine_playership_land`, `interior_thruster_sound` | vermutet |
-| Basis | feste Nicknames `ui_select_confirm` (Raumwechsel), `ui_rollover` (Knopf), `ui_select_item` (Person, Ware), `ui_execute_transaction` (Kauf), `ui_receive_money` (Verkauf) | vermutet |
+| List of the sounds | `EXE/Freelancer.ini`, `[Data]`, entries `sounds`; in them `[Sound]` with `nickname`, `file` (relative to `DATA`), `attenuation`, `range`, `is_2d`, `pitch_bendable`, `crv_pitch`, `type` | proven: the named files can be decoded |
+| Engine | `[Engine]` in the equipment: `character_start_sound`, `character_loop_sound`, `rumble_sound`, `engine_kill_sound`, `cruise_start_sound`, `cruise_loop_sound`, `cruise_stop_sound` | fields proven, the moment guessed from the name |
+| Volume | `attenuation` and `rumble_atten_range` (idle, full thrust) in decibels | guessed, as is the even transition with the thrust |
+| Weapons | `[Gun]`, `[MineDropper]`, `[CounterMeasureDropper]`: `projectile_archetype` names the ammunition, which names `one_shot_sound`; `dry_fire_sound` on the weapon | proven: every weapon with ammunition has such a sound. The call comes with combat |
+| Rings and gates | `open_sound` in the solar archetype, played on the order to dock | field proven, the moment guessed |
+| Trade lane, jump | fixed nicknames `tl_enter`, `tl_wind_int`, `tl_leave_successful`, `jump_out` | guessed |
+| Target, launch, landing, afterburner | fixed nicknames `ui_target_change`, `engine_playership_launch`, `engine_playership_land`, `interior_thruster_sound` | guessed |
+| Base | fixed nicknames `ui_select_confirm` (change of room), `ui_rollover` (button), `ui_select_item` (person, goods), `ui_execute_transaction` (purchase), `ui_receive_money` (sale) | guessed |
 
-Offen: Tonhöhe (`character_pitch_range`, `rumble_pitch_range`, `crv_pitch`), Entfernung und Richtung (`range`, Schallkegel; alles klingt wie am eigenen Schiff), `close_sound`, Cruise-Störung und Fehlzündung, das Vorbeirauschen der Routenringe, Umgebungsklänge und Musik im All.
+Open: pitch (`character_pitch_range`, `rumble_pitch_range`, `crv_pitch`), distance and direction (`range`, sound cones; everything sounds as on your own ship), `close_sound`, cruise disruption and misfire, the whoosh of the lane rings passing, ambient sounds and music in space.
 
-## Funksprüche und Stimmen
+## Radio and voices
 
-Leser: `engine/data/voices.cpp`, der Funk mit seiner Warteschlange und dem eigenen Fenster: `engine/game/comm.cpp`.
+Reader: `engine/data/voices.cpp`, the radio with its queue and its own window: `engine/game/comm.cpp`.
 
-| Was | Aufbau | Stand |
+| What | Layout | State |
 |---|---|---|
-| Stimmdatei (`DATA/AUDIO/<Stimme>.utf`) | UTF, unter der Wurzel je Zeile ein Knoten `0x%08X` mit einer RIFF-Datei, Mono: MP3 (Format `0x55`, 11025 oder 22050 Hz, mit `fact` und `trim`), 112 Knoten PCM mit 44100 Hz. Kein Windows-Codec nötig, `engine/assets/wave.cpp` reicht | belegt: Köpfe aller 23995 Knoten gelesen; dekodiert sind die Zeilen aus M01a |
-| Name des Knotens | ID des Spiels über den Zeilennamen in Kleinbuchstaben: CRC mit Polynom `0xA001` (auf 30 Bit geschoben), Bytes vertauscht, zwei Bit nach rechts, oberstes Bit gesetzt (bei Librelancer `FLHash.CreateID`) | belegt: jede Zeile aller in `Freelancer.ini` genannten Stimmen-INIs wird gefunden |
-| Stimmen-INIs | `EXE/Freelancer.ini`, `[Data]`, Einträge `voices`; `[Voice]` mit `nickname` oder `extend`, danach je Zeile `[Sound]` mit `msg`, `attenuation` (Dezibel, vermutet), teils `duration` und `priority` (nicht gelesen) | belegt |
-| Wer spricht | Mission: `[NPC]` `voice` und `individual_name`, `[MsnShip]` `NPC`. `Act_SendComm` und `[Dialog]` `Line`: Absender, Empfänger, Zeile. `Act_EtherComm`: Stimme, Textnummer des Namens, Empfänger, Zeile | belegt: alle Zeilen aus M01a liegen in der Stimme des Absenders |
-| Stimme des Spielers | `Player` spricht mit `trent_voice` | vermutet, alle seine Zeilen aus M01a liegen dort |
+| Voice file (`DATA/AUDIO/<Stimme>.utf`) | UTF, under the root one node `0x%08X` per line with a RIFF file, mono: MP3 (format `0x55`, 11025 or 22050 Hz, with `fact` and `trim`), 112 nodes PCM at 44100 Hz. No Windows codec needed, `engine/assets/wave.cpp` is enough | proven: headers of all 23995 nodes read; the lines from M01a are decoded |
+| Name of the node | the game's ID of the line name in lower case: CRC with polynomial `0xA001` (shifted to 30 bits), bytes swapped, two bits to the right, highest bit set (in Librelancer `FLHash.CreateID`) | proven: every line of all voice INIs named in `Freelancer.ini` is found |
+| Voice INIs | `EXE/Freelancer.ini`, `[Data]`, entries `voices`; `[Voice]` with `nickname` or `extend`, then per line `[Sound]` with `msg`, `attenuation` (decibels, guessed), partly `duration` and `priority` (not read) | proven |
+| Who speaks | mission: `[NPC]` `voice` and `individual_name`, `[MsnShip]` `NPC`. `Act_SendComm` and `[Dialog]` `Line`: sender, receiver, line. `Act_EtherComm`: voice, text number of the name, receiver, line | proven: all lines from M01a are in the voice of the sender |
+| Voice of the player | `Player` speaks with `trent_voice` | guessed, all their lines from M01a are there |

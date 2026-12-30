@@ -55,7 +55,7 @@ void hand_over(FrontEnd& front, const Event& event) {
 }
 
 const char* screen_name(Screen screen) {
-    static constexpr const char* kNames[] = {"film", "menu", "options", "space", "quit", "credits"};
+    static constexpr const char* kNames[] = {"film", "menu", "options", "space", "quit", "credits", "saves"};
     return kNames[static_cast<int>(screen)];
 }
 
@@ -203,7 +203,7 @@ int run(const PlayOptions& options, const Install& install) {
     // Unattended, the options stay shut.
     front.allow_menu(!background);
     // An unattended run does not touch the player's save either, nor does a game that plays itself.
-    if (!background && options.story.empty()) front.set_save_file(options.program + "/autosave.fl");
+    if (!background && options.story.empty()) front.set_save_folder(options.program + "/saves");
     choose_films(front, options);
     if (!options.story.empty()) return play_by_itself(options, install, display, front);
     if (flies(options)) front.fly(options.flight);

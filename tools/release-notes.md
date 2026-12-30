@@ -19,7 +19,7 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 3. Click "Install". No administrator rights are needed.
 4. Start "re-freelancer" from the Start menu and press "Play" in the launcher. It shows the game folder you chose in the setup.
 
-Without an installer: unpack `re-freelancer-<version>-portable.zip` anywhere, start `re-freelancer-launcher.exe` and choose the game folder. To remove it, delete the folder; save and settings lie in it.
+Without an installer: unpack `re-freelancer-<version>-portable.zip` anywhere, start `re-freelancer-launcher.exe` and choose the game folder. To remove it, delete the folder; saved games and settings lie in it.
 
 **New in this version: the story without traps**
 
@@ -70,7 +70,7 @@ Picture and program
 **Good to know**
 - A console window flashes for a moment when the game starts.
 - To change the game folder, choose another one in the launcher and press "Save".
-- Your save (`autosave.fl`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
+- Your saved games (folder `saves`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
 - Play does nothing? `freelancer.log` in the same folder says how far the start came and what was missing. Send it with your report.
 - Folder names with characters outside your Windows code page are not supported.
 - Something wrong? Report it with the [issue forms](https://github.com/maluramichael/re-freelancer/issues/new/choose), [how to help with testing](https://github.com/maluramichael/re-freelancer/blob/master/docs/testing.md) says what we need.

@@ -15,8 +15,9 @@ struct SaveSlot {
     PlayerState player;
 };
 
-// The saves there is something to continue from, newest first. A file that cannot be read is left out.
-std::vector<SaveSlot> list_saves(const std::string& folder);
+// The saves there is something to continue from, newest first. A file that cannot be read is left out. `older` is the
+// autosave of a version before the folder: it counts as long as the folder has none of its own.
+std::vector<SaveSlot> list_saves(const std::string& folder, const std::string& older = "");
 
 // A new file `save-<number>.fl`, saved as of now. Returns its path, "" if it cannot be written.
 std::string write_save(const std::string& folder, const PlayerState& player, const std::string& description);

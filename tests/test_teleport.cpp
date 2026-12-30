@@ -18,6 +18,7 @@
 #include "platform/text.h"
 #include "re/test.h"
 #include "render/soft_renderer.h"
+#include "temp_folder.h"
 
 #ifdef _WIN32
 #include "platform/window.h"
@@ -31,7 +32,6 @@ using re::test::check;
 // The rows of the tab.
 constexpr int kKitRow = 0, kMissionRow = 1, kStartRow = 2, kSystemRow = 3, kPlaceRow = 4, kGoRow = 5;
 constexpr char kCheats[] = "[testing]\ncheats = 1\n";
-constexpr char kSave[] = "freelancer-test-teleport.fl";
 #ifdef _WIN32
 constexpr bool kHidden = true;  // a test window is never shown
 #endif
@@ -163,18 +163,19 @@ RE_TEST_DATA(data_teleport_reaches_every_level) {
     const std::vector<fl::StarSystem> systems = fl::list_systems(install);
 
     // A saved game of the player: no jump may write it.
+    const std::string folder = empty_save_folder("teleport_saves"), save = folder + "/autosave.fl";
     {
         fl::PlayerState mine = fl::load_new_player(install);
         mine.money = 4321;
         mine.base = "Li01_01_Base";
-        check(fl::write_player(kSave, mine), "a saved game to watch");
+        check(fl::write_player(save, mine), "a saved game to watch");
     }
-    const std::string saved = text_of(kSave);
+    const std::string saved = text_of(save);
 
     fl::IniFile ini(kCheats);
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
-    front->set_save_file(kSave);
+    front->set_save_folder(folder);
     std::vector<std::string> failed = jump_to_missions(*front, missions);
 
     int bases = 0;
@@ -193,13 +194,24 @@ RE_TEST_DATA(data_teleport_reaches_every_level) {
     for (const std::string& name : failed) list += " " + name;
     check(failed.empty(), "every level loads:" + list);
     check(systems.size() > 40 && bases > 100, "the whole universe");
-    check(text_of(kSave) == saved, "the saved game is as it was");
-    std::remove(kSave);
+    check(text_of(save) == saved, "the saved game is as it was");
 }
 
 RE_TEST_DATA(data_teleport_kits) {
     fl::IniFile ini(kCheats);
     fl::Mixer mixer;
+    {
+        const std::string folder = empty_save_folder("teleport_carries");
+        fl::PlayerState mine = fl::load_new_player(fl::open_install(game_dir));
+        mine.money = 4321;
+        mine.base = "Li01_01_Base";
+        check(fl::write_player(folder + "/autosave.fl", mine), "a saved game to carry over");
+        const auto saved = front_end(game_dir, ini, mixer);
+        saved->set_save_folder(folder);
+        open_at(*saved, kSystemRow);
+        check(jump(*saved, kSystemRow, kGoRow) && saved->voyage()->player().money == 4321,
+              "as carried before the first flight: as the saved game has it");
+    }
     const auto front = front_end(game_dir, ini, mixer);
     open_at(*front, kSystemRow);
     check(jump(*front, kSystemRow, kGoRow), "from the main menu into space");

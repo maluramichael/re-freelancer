@@ -28,7 +28,7 @@ Since 0.7.0. You need not play missions 1 to 8 to compare mission 9:
 
 You get the ship, the guns and about the money a player has there, with full repair kits and shield batteries: up to mission 2 the first ship, then the Defender, for missions 8 to 10 the Hawk with a thruster, from mission 11 the Anubis. The factions feel about you as the story has it by then: Liberty hunts you after mission 4, Kusari after mission 8. If you lose the ship, you go on from the last save point of the mission as always.
 
-**Your saved game stays as it was.** Nothing is saved in such a game, so what you reach in it is gone when you close it. The choice counts for one start.
+**Your saved games stay as they were.** Nothing is saved in such a game, so what you reach in it is gone when you close it. The choice counts for one start.
 
 To jump around while the game runs, also to any system and base, there is the [teleporter](manual.md#cheats-the-teleporter).
 

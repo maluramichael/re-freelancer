@@ -11,13 +11,6 @@ namespace {
 
 using re::test::check;
 
-// An empty folder of its own: what an earlier run left is removed.
-std::string empty_folder(const std::string& name) {
-    const std::string folder = make_temp_folder(name);
-    for (const std::string& file : fl::files_in(folder)) fl::delete_save(file);
-    return folder;
-}
-
 void put(const std::string& path, const std::string& text) {
     std::ofstream file(path, std::ios::binary);
     file << text;
@@ -43,6 +36,18 @@ RE_TEST(save_slots_are_listed_newest_first) {
     check(slots.size() == 4, "all four");
     check(slots[0].time == 3 && slots[1].time == 2 && slots[2].time == 1 && slots[3].time == 0, "newest first");
     check(slots[2].autosave && !slots[0].autosave && slots[0].player.base == "Li01_02_Base", "what they are");
+}
+
+RE_TEST(save_slots_take_the_autosave_of_an_older_version) {
+    const std::string folder = empty_save_folder("save_slots_older");
+    const std::string older = folder.substr(0, folder.rfind('/') + 1) + "autosave.fl";
+    check(fl::list_saves(folder, older).empty(), "no file there, nothing added");
+    put(older, "[Player]\nbase = Li01_01_Base\n");
+    auto slots = fl::list_saves(folder, older);
+    check(slots.size() == 1 && slots[0].file == older && slots[0].autosave, "the old one is listed, as the autosave");
+    put(folder + "/autosave.fl", "[Player]\nbase = Li01_02_Base\n");
+    slots = fl::list_saves(folder, older);
+    check(slots.size() == 1 && slots[0].player.base == "Li01_02_Base", "until the folder has its own");
 }
 
 RE_TEST(save_slots_skip_broken_files) {

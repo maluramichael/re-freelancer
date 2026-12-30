@@ -43,19 +43,28 @@ std::vector<std::string> save_files(const std::string& folder) {
     return files;
 }
 
+// Adds the file if there is something to continue from in it.
+void add_slot(const std::string& path, std::vector<SaveSlot>& slots) {
+    try {
+        PlayerState player = parse_player(read_file(path, kMostBytes));
+        if (!player.loadable()) return;
+        slots.push_back({path, player.description, player.time, name_of(path) == "autosave.fl", std::move(player)});
+    } catch (const std::exception&) {
+        return;  // a broken or missing file is no save: the others are still listed
+    }
+}
+
 }  // namespace
 
-std::vector<SaveSlot> list_saves(const std::string& folder) {
+std::vector<SaveSlot> list_saves(const std::string& folder, const std::string& older) {
     std::vector<SaveSlot> slots;
-    for (const std::string& path : save_files(folder)) {
-        if (slots.size() == kMostFiles) break;
-        try {
-            PlayerState player = parse_player(read_file(path, kMostBytes));
-            if (!player.loadable()) continue;
-            slots.push_back({path, player.description, player.time, name_of(path) == "autosave.fl", std::move(player)});
-        } catch (const std::exception&) {
-            continue;  // a broken file is no save: the others are still listed
-        }
+    const std::vector<std::string> files = save_files(folder);
+    const bool own =
+        std::any_of(files.begin(), files.end(), [](const std::string& path) { return name_of(path) == "autosave.fl"; });
+    if (!own && !older.empty()) add_slot(older, slots);
+    for (const std::string& path : files) {
+        if (slots.size() >= kMostFiles) break;
+        add_slot(path, slots);
     }
     // of two saves of one second the higher number stays first
     std::stable_sort(slots.begin(), slots.end(), [](const SaveSlot& a, const SaveSlot& b) { return a.time > b.time; });

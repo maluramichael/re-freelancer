@@ -18,12 +18,11 @@
 #include "platform/text.h"
 #include "re/test.h"
 #include "render/soft_renderer.h"
+#include "temp_folder.h"
 
 namespace {
 
 using re::test::check;
-
-constexpr char kSave[] = "freelancer-test-mission.fl";
 
 struct Expected {
     const char* mission;
@@ -88,18 +87,19 @@ void takes_over(fl::FrontEnd& front, const Expected& expected) {
 
 RE_TEST_DATA(data_takes_over_at_every_mission) {
     const fl::Install install = fl::open_install(game_dir);
+    const std::string folder = empty_save_folder("story_kit_saves"), save = folder + "/autosave.fl";
     {
         fl::PlayerState mine = fl::load_new_player(install);
         mine.money = 4321;
         mine.base = "Li01_01_Base";
-        check(fl::write_player(kSave, mine), "a saved game to watch");
+        check(fl::write_player(save, mine), "a saved game to watch");
     }
-    const std::string saved = text_of(kSave);
+    const std::string saved = text_of(save);
     fl::IniFile ini;
     fl::Mixer mixer;
     fl::FrontEnd front(install, ini, mixer,
                        [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
-    front.set_save_file(kSave);
+    front.set_save_folder(folder);
 
     std::string mission = "M01a";
     for (const Expected& expected : kExpected) {
@@ -109,8 +109,7 @@ RE_TEST_DATA(data_takes_over_at_every_mission) {
     }
     check(mission.empty(), "to the last one");
     front.voyage()->save();
-    check(text_of(kSave) == saved, "the saved game is as it was");
-    std::remove(kSave);
+    check(text_of(save) == saved, "the saved game is as it was");
 
     fl::FlightStart wrong;
     wrong.from_mission = "M14";

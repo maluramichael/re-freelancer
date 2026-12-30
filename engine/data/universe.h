@@ -8,6 +8,7 @@
 #include "assets/ini.h"
 #include "core/math.h"
 #include "data/install.h"
+#include "data/texts.h"
 
 namespace fl {
 
@@ -58,6 +59,9 @@ struct Base {
     std::string system;
     std::uint32_t name = 0;
 };
+
+// What the player reads for a base: its name of the data, else the nickname.
+std::string base_title(const std::map<std::string, Base>& bases, const Texts& texts, const std::string& base);
 
 // The path of a file that Freelancer.ini names under this key. Throws std::runtime_error if it names none.
 std::string data_file(const Install& install, const char* key);

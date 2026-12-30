@@ -24,7 +24,6 @@ constexpr char kMenuMusic[] = "audio/music/music_awe_and_wonderment.wav";
 constexpr char kRollover[] = "audio/sounds/ui/ui_rollover.wav";
 constexpr char kConfirm[] = "audio/sounds/ui/ui_select_confirm.wav";
 
-constexpr int kLoadItem = 1;  // in the main menu
 constexpr float kFilmAspect = 4.0f / 3.0f;
 constexpr float kOptionsHeight = 360.0f;  // virtual pixels of the options menu
 
@@ -285,7 +284,7 @@ void FrontEnd::enter(Screen screen) {
     if (screen_ == Screen::Space && screen != Screen::Space) mixer_.hold();
     if (screen == Screen::Space) mixer_.resume();
     screen_ = screen;
-    const bool menu = screen == Screen::Menu || screen == Screen::Options;
+    const bool menu = screen == Screen::Menu || screen == Screen::Options || screen == Screen::Saves;
     if (menu && !mixer_.playing(music_voice_))
         music_voice_ = mixer_.play(music_, static_cast<float>(settings_.music_volume) / 100.0f, true);
     if (screen == Screen::Space) mixer_.stop(music_voice_);
@@ -348,36 +347,8 @@ void FrontEnd::fly(const FlightStart& start) {
     this->start(std::move(voyage));
 }
 
-void FrontEnd::set_save_file(const std::string& path) {
-    save_file_ = path;
-    try {
-        items_[kLoadItem].enabled = parse_player(read_file(path)).loadable();
-    } catch (const std::exception&) {
-        items_[kLoadItem].enabled = false;  // nothing saved yet
-    }
-}
-
-// Goes on where the game was saved: at the save point of the mission, else on the base.
-void FrontEnd::load_game() {
-    try {
-        const PlayerState player = parse_player(read_file(save_file_));
-        auto voyage = std::make_unique<Voyage>(install_, names_, german_);
-        voyage->load(player, &mixer_);
-        start(std::move(voyage));
-    } catch (const std::exception& error) {
-        std::printf("cannot load %s: %s\n", save_file_.c_str(), error.what());
-    }
-}
-
 void FrontEnd::start(std::unique_ptr<Voyage> voyage, bool keeps) {
-    if (keeps)
-        voyage->on_save([this](const PlayerState& player) {
-            if (save_file_.empty()) return;
-            if (write_player(save_file_, player))
-                items_[kLoadItem].enabled = true;
-            else
-                std::printf("cannot write %s\n", save_file_.c_str());
-        });
+    if (keeps) voyage->on_save([this](const PlayerState& player) { autosave(player); });
     // The pictures of an earlier flight are gone. generation() adds the count of its voyage: that one goes in too, or
     // a new voyage could end on the same number and the renderer would keep the textures of the old one.
     if (voyage_) generation_ += voyage_->generation();
@@ -539,6 +510,12 @@ void FrontEnd::key(int code) {
         case Screen::Options:
             options_key(code);
             break;
+        case Screen::Saves:
+            if (menu)
+                open_options();
+            else
+                saves_key(code);
+            break;
         case Screen::Space:
             if (code == re::kVkEscape && !voyage_->cancel()) {
                 voyage_->release_all();
@@ -575,6 +552,7 @@ void FrontEnd::move(int x, int y) {
         voyage_->hover({static_cast<float>(x) / static_cast<float>(width_), static_cast<float>(y) / half / 2});
     }
     if (screen_ == Screen::Menu) select(item_at(x, y));
+    if (screen_ == Screen::Saves) saves_move(x, y);
     if (screen_ != Screen::Options || !canvas_.text_width) return;
     const float scale = static_cast<float>(height_) / kOptionsHeight;
     const re::menu::Style style{{0, 0, static_cast<int>(static_cast<float>(width_) / scale), 360}, 420, 20, 12, 0};
@@ -602,6 +580,8 @@ void FrontEnd::click(int x, int y) {
         activate();
     } else if (screen_ == Screen::Options && canvas_.text_width) {
         click_options(x, y);
+    } else if (screen_ == Screen::Saves) {
+        saves_click(x, y);
     }
 }
 
@@ -743,6 +723,7 @@ Scene FrontEnd::frame(double seconds, int width, int height) {
     scene = show_system(scenery_, focus_, static_cast<float>(time_ * 0.05), aspect);
     if (screen_ == Screen::Menu) draw_menu(painter);
     if (screen_ == Screen::Options) draw_options(painter);
+    if (screen_ == Screen::Saves) draw_saves(painter);
     return scene;
 }
 

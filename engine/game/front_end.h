@@ -11,6 +11,7 @@
 #include "config/keys.h"
 #include "config/settings.h"
 #include "data/install.h"
+#include "data/save_slots.h"
 #include "data/scenery.h"
 #include "data/texts.h"
 #include "game/credits.h"
@@ -22,7 +23,7 @@
 
 namespace fl {
 
-enum class Screen { Film, Menu, Options, Space, Quit, Credits };
+enum class Screen { Film, Menu, Options, Space, Quit, Credits, Saves };
 
 // Where and how a flight begins when the command line asks for one (launcher tab Developer).
 struct FlightStart {
@@ -42,6 +43,22 @@ struct MenuItem {
     float left = 0, top = 0, right = 0, bottom = 0;  // shares of the picture
 };
 
+// What the screen behind "load game" shows.
+struct SaveList {
+    std::vector<SaveSlot> slots;      // the autosave first, then the newest
+    std::vector<std::string> places;  // the name of the base, one per slot
+    int row = 0;
+    bool asks = false;  // Delete was pressed once for this row
+};
+
+// A part of that screen the mouse can point at, in shares of the picture.
+struct SaveButton {
+    enum class Kind { Row, Back, Previous, Next };
+    Kind kind = Kind::Row;
+    int row = 0;  // of SaveList::slots, for a row
+    float left = 0, top = 0, right = 0, bottom = 0;
+};
+
 class FrontEnd {
 public:
     // The mixer and the ini must live as long as the front end.
@@ -55,8 +72,8 @@ public:
     // Leaves films and menu behind. Throws std::runtime_error for an unknown place, base or
     // mission.
     void fly(const FlightStart& start);
-    // Where the game is kept: written on landing and launching, read by "load game".
-    void set_save_file(const std::string& path);
+    // Where the games are kept: `autosave.fl` of it is written on landing and launching, "load game" lists them all.
+    void set_save_folder(const std::string& folder);
     // false: the options never open (a run nobody watches).
     void allow_menu(bool on) { menu_allowed_ = on; }
     void key(int code);
@@ -77,10 +94,14 @@ public:
     const std::vector<MenuItem>& items() const { return items_; }
     const re::menu::Menu& options() const { return *options_; }
     int selected() const { return selected_; }
+    const SaveList& save_list() const { return saves_; }
+    std::vector<SaveButton> save_buttons() const;              // of the page the list is on
     Voyage* voyage() { return voyage_.get(); }                 // nullptr before the first flight
     const Credits* credits() const { return credits_.get(); }  // only while they roll
 
 private:
+    static constexpr int kLoadItem = 1;  // "load game" in the main menu
+
     void build_menu();
     void build_options();
     void show_options();  // loads the values and opens the menu
@@ -99,7 +120,19 @@ private:
     void roll_credits();
     void end_credits();  // back to the game, which has waited
     void new_game();
-    void load_game();
+    // The list of saves (front_saves.cpp).
+    std::vector<SaveSlot> offered_saves() const;
+    void autosave(const PlayerState& player);
+    void load_game();  // opens the list
+    void load_save();  // the chosen one
+    void delete_chosen();
+    void fill_save_list();
+    void choose_save(int row);
+    void saves_key(int code);
+    void saves_move(int x, int y);
+    void saves_click(int x, int y);
+    const SaveButton* save_button_at(int x, int y, const std::vector<SaveButton>& buttons) const;
+    void draw_saves(Painter& painter) const;
     void use_volumes(Voyage& voyage) const;  // those of the settings, for its story
     // Takes the screen with a flight; one that does not keep writes no saved game.
     void start(std::unique_ptr<Voyage> voyage, bool keeps = true);
@@ -128,7 +161,8 @@ private:
     bool german_ = false;
     std::unique_ptr<Voyage> voyage_;
     std::unique_ptr<FlightSound> flight_sound_;  // with the voyage
-    std::string save_file_;
+    std::string save_folder_;
+    SaveList saves_;
     IniFile& ini_;
     Settings settings_;
     KeyBindings keys_;   // of the ini, as the options last showed them

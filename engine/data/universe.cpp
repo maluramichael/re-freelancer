@@ -73,6 +73,12 @@ std::string data_file(const Install& install, const char* key) {
     throw std::runtime_error(std::string("Freelancer.ini names no file for ") + key + " (check your installation)");
 }
 
+std::string base_title(const std::map<std::string, Base>& bases, const Texts& texts, const std::string& base) {
+    const auto found = bases.find(lower(base));
+    const std::string name = found == bases.end() ? "" : texts.name(found->second.name);
+    return name.empty() ? base : name;
+}
+
 std::map<std::string, Base> load_bases(const Install& install) {
     std::map<std::string, Base> bases;
     for (const IniSection& section : parse_ini(read_file(data_file(install, "universe"))))

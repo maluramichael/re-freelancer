@@ -5,7 +5,6 @@
 #include <cstdio>
 #include <utility>
 
-#include "core/files.h"
 #include "core/text.h"
 #include "data/universe.h"
 #include "game/front_end.h"
@@ -53,9 +52,8 @@ void FrontEnd::fill_teleporter() {
         const std::map<std::string, Base> bases = load_bases(install_);
         for (const std::string& base :
              teleport_bases(install_, teleport_systems_[static_cast<size_t>(teleport_system_)])) {
-            const std::string name = names_.name(bases.at(lower(base)).name);
             teleport_places_.push_back(base);
-            teleport_labels_[base] = name.empty() ? base : name;
+            teleport_labels_[base] = base_title(bases, names_, base);
         }
     }
     mission_choices_ = pointers(teleport_missions_);
@@ -114,13 +112,8 @@ void FrontEnd::settle_menu() {
 // The player as they are now: of the flight, else of the saved game, else as a new game has it.
 PlayerState FrontEnd::carried() const {
     if (voyage_) return voyage_->carried();
-    try {
-        const PlayerState saved = parse_player(read_file(save_file_));
-        if (saved.loadable()) return saved;
-    } catch (const std::exception& error) {
-        std::printf("no saved game to carry over: %s\n", error.what());
-    }
-    return load_new_player(install_);
+    const std::vector<SaveSlot> saves = offered_saves();  // the autosave first
+    return saves.empty() ? load_new_player(install_) : saves.front().player;
 }
 
 void FrontEnd::jump(bool to_mission) {

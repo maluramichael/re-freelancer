@@ -23,6 +23,7 @@
 #include "re/test.h"
 #include "re/vk.h"
 #include "render/soft_renderer.h"
+#include "temp_folder.h"
 #include "video/movie.h"
 
 namespace {
@@ -76,6 +77,41 @@ void play_prologue(fl::FrontEnd& front) {
         front.frame(0.1, 640, 360);
     }
     check(!front.voyage()->docked().empty(), "and lands on the planet");
+}
+
+void click_button(fl::FrontEnd& front, fl::SaveButton::Kind kind, int row = 0) {
+    front.frame(0.0, 1280, 720);
+    for (const fl::SaveButton& button : front.save_buttons()) {
+        if (button.kind != kind || (kind == fl::SaveButton::Kind::Row && button.row != row)) continue;
+        const int x = static_cast<int>((button.left + button.right) * 0.5f * 1280);
+        const int y = static_cast<int>((button.top + button.bottom) * 0.5f * 720);
+        front.move(x, y);
+        front.click(x, y);
+        return;
+    }
+    check(false, "the screen has that button");
+}
+
+// A save on a base, made at that many seconds after the first one of these tests.
+void put_save(const std::string& path, const std::string& base, int money, int seconds) {
+    fl::PlayerState player;
+    player.base = base;
+    player.money = money;
+    player.time = 1'700'000'000 + seconds;
+    check(fl::write_player(path, player), "written: " + path);
+}
+
+// Opens the list from the main menu.
+void open_saves(fl::FrontEnd& front) {
+    front.frame(0.0, 1280, 720);
+    click_item(front, 1, 1280, 720);
+    check(front.screen() == fl::Screen::Saves, "\"load game\" opens the list");
+}
+
+// Back into the main menu from a flight.
+void leave_flight(fl::FrontEnd& front) {
+    front.key(re::kVkEscape);
+    check(front.screen() == fl::Screen::Menu, "the menu over the flight");
 }
 
 // The last scene of the story: into the bar of Manhattan, the film, and out of it, until the story is over.
@@ -433,38 +469,178 @@ RE_TEST_DATA(data_front_end_sets_the_keys) {
 
 // "Load game" with a save point goes into the mission, not onto a base.
 RE_TEST_DATA(data_front_end_loads_a_save_point) {
-    const std::string save = "freelancer-test-point.fl";
+    const std::string folder = empty_save_folder("front_loads_point");
     const fl::Install install = fl::open_install(game_dir);
     const std::string trigger = fl::load_mission(install, "M01a").triggers.front().nickname;
     {
-        std::ofstream file(save, std::ios::binary);
+        std::ofstream file(folder + "/autosave.fl", std::ios::binary);
         file << "[Player]\nmoney = 321\n[Story]\nmission = M01a\nresume = " << trigger << "\n";
     }
     fl::IniFile ini;
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
-    front->set_save_file(save);
+    front->set_save_folder(folder);
     check(front->items()[1].enabled, "a save point is something to load");
     front->frame(0.0, 640, 360);
     click_item(*front, 1, 640, 360);
+    front->key(re::kVkReturn);
     check(front->screen() == fl::Screen::Space && front->voyage()->player().money == 321, "the money is kept");
     check(front->voyage()->story() && front->voyage()->story()->saved() == trigger,
           "in the mission, at its save point");
-    std::remove(save.c_str());
+}
+
+RE_TEST_DATA(data_front_end_lists_saves_and_loads_the_chosen_one) {
+    const std::string folder = empty_save_folder("front_lists");
+    put_save(folder + "/autosave.fl", "Li01_01_Base", 100, 0);
+    put_save(folder + "/save-1.fl", "Li01_02_Base", 200, 10);
+    put_save(folder + "/save-2.fl", "Li01_03_Base", 300, 20);
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->skip_films();
+    front->set_save_folder(folder);
+    open_saves(*front);
+    const fl::SaveList& list = front->save_list();
+    check(list.slots.size() == 3 && list.slots[0].autosave, "the autosave first");
+    check(list.slots[1].player.money == 300 && list.slots[2].player.money == 200, "then the newest");
+    check(list.places[0] != "Li01_01_Base" && !list.places[0].empty(), "the name of the base: " + list.places[0]);
+    keep(*front, "saves");
+
+    front->key(re::kVkDown);
+    front->key(re::kVkDown);
+    check(list.row == 2, "down");
+    front->key(re::kVkDown);
+    check(list.row == 2, "not past the end");
+    front->key(re::kVkPrior);
+    check(list.row == 0, "page up");
+    front->key(re::kVkNext);
+    check(list.row == 2, "page down");
+    front->key(re::kVkUp);
+    front->key(re::kVkEscape);
+    check(front->screen() == fl::Screen::Menu, "Escape goes back");
+    open_saves(*front);
+    check(list.row == 0, "it opens at the top");
+    front->key(re::kVkDown);
+    front->key(re::kVkReturn);
+    check(front->screen() == fl::Screen::Space && front->voyage()->player().money == 300, "Enter loads the chosen one");
+    check(fl::same_name(front->voyage()->docked(), "Li01_03_Base"), "where it was saved");
+
+    leave_flight(*front);
+    open_saves(*front);
+    click_button(*front, fl::SaveButton::Kind::Back);
+    check(front->screen() == fl::Screen::Menu, "the mouse goes back");
+    open_saves(*front);
+    click_button(*front, fl::SaveButton::Kind::Row, 2);
+    check(front->screen() == fl::Screen::Space && front->voyage()->player().money == 200, "and loads with a click");
+}
+
+RE_TEST_DATA(data_front_end_loads_a_named_save) {
+    const std::string folder = empty_save_folder("front_named");
+    fl::PlayerState mine = fl::load_new_player(fl::open_install(game_dir));
+    mine.money = 777;
+    mine.base = "Li01_01_Base";
+    const std::string named = fl::write_save(folder, mine, "Before the jump");
+    const std::string before = fl::parse_player(fl::read_file(named)).description;
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->skip_films();
+    front->set_save_folder(folder);
+    open_saves(*front);
+    check(front->save_list().slots.at(0).description == "Before the jump", "listed by its description");
+    keep(*front, "saves-named");
+    front->key(re::kVkReturn);
+    check(front->voyage()->player().money == 777 && !front->voyage()->docked().empty(), "loaded");
+
+    front->voyage()->save();  // as at a launch or a landing
+    const fl::PlayerState automatic = fl::parse_player(fl::read_file(folder + "/autosave.fl"));
+    check(automatic.money == 777 && automatic.description.empty() && automatic.time > 0,
+          "the autosave has its time and not the other one's words");
+    check(before == fl::parse_player(fl::read_file(named)).description, "the named save stays");
+    leave_flight(*front);
+    open_saves(*front);
+    check(front->save_list().slots.size() == 2 && front->save_list().slots[0].autosave, "both are listed");
+}
+
+RE_TEST_DATA(data_front_end_shows_an_autosave_of_an_older_version) {
+    const std::string folder = empty_save_folder("front_older");
+    const std::string older = folder.substr(0, folder.rfind('/') + 1) + "autosave.fl";
+    put_save(older, "Li01_01_Base", 111, 0);
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->skip_films();
+    front->set_save_folder(folder);
+    check(front->items()[1].enabled, "there is something to load");
+    open_saves(*front);
+    const fl::SaveList& list = front->save_list();
+    check(list.slots.size() == 1 && list.slots[0].autosave && list.slots[0].file == older, "the old file");
+    front->key(re::kVkDelete);
+    check(!list.asks, "it is not deleted either");
+    front->key(re::kVkReturn);
+    check(front->voyage()->player().money == 111, "loaded");
+
+    front->voyage()->save();
+    leave_flight(*front);
+    open_saves(*front);
+    check(list.slots.size() == 1 && list.slots[0].file == folder + "/autosave.fl", "now the folder has its own");
+    check(fl::parse_player(fl::read_file(older)).money == 111, "the old file stays as it was");
+    std::remove(older.c_str());
+}
+
+RE_TEST_DATA(data_front_end_never_deletes_the_autosave) {
+    const std::string folder = empty_save_folder("front_delete");
+    const std::string automatic = folder + "/autosave.fl", own = folder + "/save-1.fl";
+    put_save(automatic, "Li01_01_Base", 100, 0);
+    put_save(own, "Li01_02_Base", 200, 10);
+    fl::IniFile ini;
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->skip_films();
+    front->set_save_folder(folder);
+    open_saves(*front);
+    const fl::SaveList& list = front->save_list();
+    const auto there = [](const std::string& file) { return std::ifstream(file).good(); };
+    for (const int key : {re::kVkDelete, re::kVkDelete, re::kVkBack, re::kVkBack}) front->key(key);
+    check(!list.asks && list.slots.size() == 2 && there(automatic), "the autosave stays");
+
+    front->key(re::kVkDown);
+    front->key(re::kVkDelete);
+    check(list.asks && there(own), "it asks first");
+    keep(*front, "saves-delete");
+    front->key(re::kVkEscape);
+    check(!list.asks && front->screen() == fl::Screen::Saves && there(own), "Escape keeps it");
+    front->key(re::kVkDelete);
+    front->key(re::kVkDown);
+    check(!list.asks && there(own), "so does any other key");
+    front->key(re::kVkDelete);
+    click_button(*front, fl::SaveButton::Kind::Row, 1);
+    check(!list.asks && front->screen() == fl::Screen::Saves && there(own), "and a click");
+    front->key(re::kVkDelete);
+    front->key(re::kVkDelete);
+    check(!there(own) && list.slots.size() == 1 && list.row == 0 && there(automatic), "the second press deletes");
+
+    put_save(own, "Li01_02_Base", 200, 10);
+    std::remove(automatic.c_str());
+    front->key(re::kVkEscape);
+    open_saves(*front);
+    front->key(re::kVkDelete);
+    front->key(re::kVkReturn);
+    check(front->screen() == fl::Screen::Menu && !front->items()[1].enabled && front->selected() == 0,
+          "with the last one gone there is nothing to load");
 }
 
 // Buys at the trader of Manhattan; a second start loads that game.
 RE_TEST_DATA(data_front_end_trades_and_loads) {
-    const std::string save = "freelancer-test-save.fl";
-    std::remove(save.c_str());
+    const std::string folder = empty_save_folder("front_trades");
     fl::IniFile ini;
     fl::Mixer mixer;
     int money = 0;
     {
         const auto front = front_end(game_dir, ini, mixer);
         front->skip_films();
-        front->set_save_file(save);
+        front->set_save_folder(folder);
         check(!front->items()[1].enabled, "nothing to load yet");
         front->key(re::kVkReturn);
         check(front->voyage()->player().money == 500, "the money of a new game");
@@ -479,15 +655,15 @@ RE_TEST_DATA(data_front_end_trades_and_loads) {
     }
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
-    front->set_save_file(save);
+    front->set_save_folder(folder);
     check(front->items()[1].enabled, "there is a game to load");
     front->frame(0.0, 640, 360);
     click_item(*front, 1, 640, 360);
+    front->key(re::kVkReturn);
     check(front->screen() == fl::Screen::Space && front->voyage()->player().money == money, "the money is kept");
     check(!front->voyage()->docked().empty() && !front->voyage()->player().cargo.empty(), "docked, with cargo");
     front->key('1');  // the first button of a room launches
     check(front->voyage()->docked().empty(), "not in space after the launch");
-    std::remove(save.c_str());
 }
 
 // A card of our own, in the markup of the game's: a centred title, a bold heading, a name and an empty line.

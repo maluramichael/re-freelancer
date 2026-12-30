@@ -9,7 +9,7 @@ A Win32 program with one English dialog, built like the engine (v141_xp, static 
 1. Game folder: from `/game`, else the first usable one of: our own Apps entry (last installation), `HKLM\SOFTWARE\Microsoft\Microsoft Games\Freelancer\1.0`, value `AppPath` (as a 32-bit program under `WOW6432Node`), `%ProgramFiles%\Microsoft Games\Freelancer`. Else "Browse...".
 2. Check (`setup/game_check.cpp`): `EXE\Freelancer.ini` and the data folder it names, plus the lists for universe, objects and ships.
 3. Installation to `%LOCALAPPDATA%\Programs\re-freelancer`, without admin rights: programs, documents, a copy of the setup, `freelancer.ini` with `[game] folder`, a shortcut "re-freelancer" to the launcher in the start menu and on request on the desktop, an Apps entry under `HKCU\...\Uninstall\re-freelancer`. The game folder is only read.
-4. Uninstall (button in the setup or Apps entry): programs, documents, setup copy, shortcuts and Apps entry are removed. `autosave.fl` stays. `freelancer.ini` stays only if it holds more than the folder written by the setup; else it goes too, and nothing of the program folder is left. The setup copy deletes itself through a briefly waiting `cmd`.
+4. Uninstall (button in the setup or Apps entry): programs, documents, setup copy, shortcuts and Apps entry are removed. The folder `saves` with the saved games stays. `freelancer.ini` stays only if it holds more than the folder written by the setup; else it goes too, and nothing of the program folder is left. The setup copy deletes itself through a briefly waiting `cmd`.
 
 ## How the program finds the game data
 

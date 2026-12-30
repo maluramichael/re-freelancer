@@ -41,6 +41,7 @@ Front end | Music | data_front_end_starts_in_the_menu
 Front end | Performance display: frames per second and frame time, Ctrl+F11 | performance_settings_are_off_by_default,performance_display_lies_over_the_scene_only_when_allowed,data_ctrl_f11_cycles_the_performance_display,launcher_stores_the_performance_display
 Front end | Teleporter for testers into every mission, system and base | data_teleport_only_with_cheats,data_teleport_reaches_every_level,data_teleport_kits
 Front end | Start in any story mission with a ship and money that fit it | data_takes_over_at_every_mission,data_teleport_reaches_every_level
+Front end | List of saved games: load and delete | data_front_end_lists_saves_and_loads_the_chosen_one,data_front_end_loads_a_named_save,data_front_end_shows_an_autosave_of_an_older_version,data_front_end_never_deletes_the_autosave,save_slots_take_the_autosave_of_an_older_version
 Front end | Save and load | a_save_keeps_the_missions,a_save_keeps_the_state_of_the_mission,a_save_between_missions_has_no_mission,a_save_of_the_original_form_still_loads,data_front_end_trades_and_loads,data_front_end_loads_a_save_point,data_story_goes_on_from_a_save_point
 Story | Losing the ship goes back to the whole mission of the save point | data_story_m12_lost_after_its_save_point
 Story | A ship lost before the first save point begins the mission again | data_story_lost_before_its_first_save_point

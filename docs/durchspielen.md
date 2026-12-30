@@ -62,7 +62,7 @@ These are gaps of the engine, not helps of the pilot. They make the way easier t
 
 - While the story waits for money, jobs come from the board only; the original also offers patrols and traffic in space that pay.
 - Since FRL-5965 nanobots and shield batteries are used up for good and bought at the equipment dealer, and a dealer pays what the original pays ([original.md](original.md)). The tables above were flown before that.
-- There is one save file, written at the save points of the missions.
+- There is no saving by hand: the game saves by itself, at the save points of the missions among others.
 - The backdrop of the credits is the planet of our menu; which picture the original shows behind them is not identified.
 
 ## What stood in the way

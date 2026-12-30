@@ -13,7 +13,7 @@ On a Mac with Apple Silicon and on Linux you build the engine yourself, see [mac
 3. Click "Install". No administrator rights are needed.
 4. Start "re-freelancer" from the Start menu and press Play.
 
-The engine goes to `%LOCALAPPDATA%\Programs\re-freelancer`. Your save (`autosave.fl`) and your settings (`freelancer.ini`) are there too. Uninstalling keeps them.
+The engine goes to `%LOCALAPPDATA%\Programs\re-freelancer`. Your saved games (folder `saves`) and your settings (`freelancer.ini`) are there too. Uninstalling keeps them.
 
 The game writes `freelancer.log` beside its program: version, system, game folder, one line per step of the start and the error that ended it. If nothing comes up after Play, send that file with your report. Uninstalling removes it.
 
@@ -55,6 +55,14 @@ With `-story <mission>` (`M01a` to `M13`) a test pilot flies a new game up to th
 | Alt+Enter | windowed or borderless (full screen) |
 
 The keys can be changed in the options and in the launcher, F10 too ("Options menu" under Controls).
+
+## Saved games
+
+The game saves by itself into `saves/autosave.fl`, in the folder of the program (on an installed Windows game `%LOCALAPPDATA%\Programs\re-freelancer`): at every launch and landing, after trading, at the save points of the missions and after a mission. Every other `*.fl` in that folder is a saved game too.
+
+"Load game" in the main menu lists them, the autosave first, then the newest: description, place, mission, money and date. Choose with Up, Down, Page Up, Page Down or the mouse and load with Enter or a click. Delete (or Backspace) removes a saved game after asking once, the autosave stays. Escape goes back.
+
+A version before this one kept a single `autosave.fl` beside the program. The list shows it until the folder has its own autosave.
 
 ## Cheats: the teleporter
 

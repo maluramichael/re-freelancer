@@ -468,9 +468,7 @@ Controls Voyage::controls() const {
 }
 
 std::string Voyage::place_name(const std::string& base) const {
-    const auto found = bases_.find(lower(base));
-    const std::string name = found == bases_.end() ? "" : texts_.name(found->second.name);
-    return name.empty() ? base : name;
+    return base_title(bases_, texts_, base);
 }
 
 void Voyage::hear(const SpaceEvent& event) {

@@ -425,9 +425,10 @@ Image render_software(const Scene& scene, int width, int height, SoftwareOptions
     const int shrink = options.shrink;
     const int inner_width = (width + shrink - 1) / shrink, inner_height = (height + shrink - 1) / shrink;
     const size_t size = static_cast<size_t>(inner_width) * static_cast<size_t>(inner_height);
-    Target target{{inner_width, inner_height, std::vector<std::uint32_t>(size, scene.background)},
-                  std::vector<float>(size, 1.0f),
-                  scene.fog};
+    Target target;  // filled in steps: gcc 16 takes the list of all three for uninitialised memory
+    target.image = {inner_width, inner_height, std::vector<std::uint32_t>(size, scene.background)};
+    target.depth.assign(size, 1.0f);
+    target.fog = scene.fog;
     constexpr int kRows = 16, kMostThreads = 8;
     int threads = options.threads;
     if (threads <= 0) threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, kMostThreads);

@@ -58,6 +58,7 @@ Space | Docking | data_autopilot_flies_from_base_to_base,data_the_order_to_dock_
 Space | Formation flight goes round what is in the way | data_a_ship_joins_a_wing_behind_a_docking_ring
 Space | Trade lanes and jump gates | data_autopilot_flies_from_base_to_base
 Space | Jump holes | data_jump_hole_leads_to_its_system
+Space | Patrols fly through the systems outside the missions, neutral so far | population_same_seed_same_ships,population_respects_the_cap,population_zones_that_overlap,population_a_path_joins_its_stretches,data_population_patrols_new_york,data_population_leaves_when_the_player_does,data_population_keeps_out_of_missions_and_jobs,data_population_is_off_by_default
 Space | Navigation map | data_nav_map_sets_the_target,data_nav_map_docks,data_d3d9_matches_software_in_the_cockpit
 Space | Marks, edge pointers and a contact list for the ships around | data_hud_marks_ships_beyond_their_draw_distance
 Space | Contact list with stations, gates and loot, filter buttons and scrolling | data_hud_lists_stations_and_loot_and_filters_them

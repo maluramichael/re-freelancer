@@ -40,6 +40,9 @@ PopulationZone read_population_zone(const IniSection& section) {
     zone.nickname = nickname_of(section);
     zone.shape = read_zone(section);
     zone.density = to_int(value_of(section, "density"));
+    zone.closed = zone.density == 0 && find_entry(section, "density");
+    zone.lane = find_entry(section, "lane_id") != nullptr;
+    zone.additive = !same_name(text_value(section, "population_additive"), "false");
     zone.max_battle = to_int(value_of(section, "max_battle_size"));
     zone.toughness = to_int(value_of(section, "toughness"));
     zone.repop_seconds = value_of(section, "repop_time");

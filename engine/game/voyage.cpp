@@ -76,6 +76,7 @@ void Voyage::refit() {
         view_ship_ = player_.ship;
         view_.set_attached(attachments_.of(view_.ship()->model, player_.equipment, LevelsBy::Ini));
         park_ship();
+        clear_population();
         skirmish_.refit(player_.ship, player_.equipment, player_.cargo);
         skirmish_.set_hull(player_.hull);
         effects_.set_player(player_.ship, player_.equipment);
@@ -108,6 +109,7 @@ void Voyage::begin_mission(const std::string& name, Mixer* mixer) {
         system = found->second.system;
     }
     if (system.empty()) throw std::runtime_error("mission " + name + " does not say where it begins");
+    clear_population();
     shut_bay();
     space_.enter(system);
     const Sector& sector = space_.sector();
@@ -135,6 +137,7 @@ void Voyage::launch(const std::string& place, const std::string& in) {
     const std::string system = base != bases_.end() ? base->second.system
                                : !in.empty()        ? in
                                                     : place.substr(0, place.find('_'));
+    clear_population();
     shut_bay();
     space_.enter(system);
     skirmish_.enter(space_.sector().system);
@@ -160,7 +163,7 @@ void Voyage::launch(const std::string& place, const std::string& in) {
 
 // Without rooms (a damaged or unknown set) one still stands there and can launch.
 void Voyage::resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer, const Bytes& state) {
-    begin_mission(name, mixer);
+    begin_mission(name, mixer);  // without any other ships from here on
     if (trigger.empty()) return;
     const PlayerState before = player_;
     try {
@@ -224,6 +227,7 @@ void Voyage::io(Archive& a) {
 void Voyage::enter_save_system(const std::string& trigger) {
     const std::string system = story_->system_of(trigger);
     if (system.empty() || same_name(system, space_.sector().system)) return;
+    clear_population();
     space_.enter(system);
     skirmish_.enter(space_.sector().system);
     skirmish_.join(space_);
@@ -234,6 +238,7 @@ void Voyage::enter_save_system(const std::string& trigger) {
 }
 
 void Voyage::land(const std::string& base) {
+    clear_population();
     // A mission puts the player on a base of another system.
     const auto found = bases_.find(lower(base));
     if (found != bases_.end() && !same_name(found->second.system, space_.sector().system)) {
@@ -548,6 +553,7 @@ void Voyage::autosave_point() {
 // A mission goes back to its save point, which has the player with it. Without one (no mission, or a finished one) the
 // player is what the last autosave had. ponytail: the ship then stands at the last base, not where that save was made.
 void Voyage::destroyed() {
+    clear_population();
     ++losses_;
     shut_bay();
     if (story_ && story_->lost()) {
@@ -602,8 +608,12 @@ void Voyage::tick() {
         list_hold();
     }
     tick_job();
+    tick_population();
     Traffic traffic{skirmish_.fight(), skirmish_.player(), {}, helm.controls.thruster};
-    if (story_) traffic.riders = story_->fleet().riders();
+    if (story_)
+        traffic.riders = story_->fleet().riders();
+    else if (population_)
+        traffic.riders = population_->riders();
     effects_.tick(space_, traffic);
     if (skirmish_.lost()) destroyed();
 }

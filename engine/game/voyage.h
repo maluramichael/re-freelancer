@@ -23,6 +23,7 @@
 #include "game/jump_tunnel.h"
 #include "game/nav_map.h"
 #include "game/pilot.h"
+#include "game/population.h"
 #include "game/room_sound.h"
 #include "game/skirmish.h"
 #include "game/space.h"
@@ -148,6 +149,7 @@ public:
     // flight nobody watches jumps at once.
     void play_passages(bool on) { passages_ = on; }
     double passage_left() const { return passage_left_; }
+    void populate(bool on);  // other ships fly around outside the missions; off without a call
     // voyage_hud.cpp
     void draw_hud(Painter& painter) const;
 
@@ -205,6 +207,8 @@ private:
     void act_on_board();  // what the player wanted on it
     const JobBook& job_book();
     void tick_job();
+    void tick_population();
+    void clear_population();
     void settle_job();  // a finished one is paid, a lost one costs standing
     void load_job(const Bytes& saved);
     void tick_entrance();
@@ -271,6 +275,7 @@ private:
     std::vector<JobOffer> offers_;       // of the base one is on
     bool offers_made_ = false;
     std::unique_ptr<Job> job_;
+    std::unique_ptr<Population> population_;  // nullptr while off
     std::string notice_;
     double notice_until_ = 0, clock_ = 0;     // seconds, on a base as well
     PlayerState player_;                      // reputation and job stay empty here, see save()

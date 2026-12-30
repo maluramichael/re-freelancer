@@ -206,6 +206,7 @@ int run(const PlayOptions& options, const Install& install) {
     if (!background && options.story.empty()) front.set_save_folder(options.program + "/saves");
     choose_films(front, options);
     if (!options.story.empty()) return play_by_itself(options, install, display, front);
+    front.allow_traffic(!background);
     if (flies(options)) front.fly(options.flight);
 
     const std::uint32_t start = re::tick_ms();
@@ -244,6 +245,7 @@ int shoot(const PlayOptions& options, const Install& install) {
     Mixer mixer;
     FrontEnd front(install, ini, mixer, text_picture);
     front.skip_films();  // a picture of the menu, or of a flight after `after` seconds
+    front.allow_traffic(true);
     if (flies(options)) {
         front.fly(options.flight);
         for (int step = 0; step * 0.1 < options.after; ++step) front.voyage()->advance(0.1);

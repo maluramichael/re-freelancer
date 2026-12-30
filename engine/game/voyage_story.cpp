@@ -39,6 +39,7 @@ void Voyage::follow_on() {
 }
 
 void Voyage::start_story(const std::string& mission) {
+    clear_population();
     auto story = std::make_unique<Story>(*this, install_, texts_, mission, mixer_);
     story->set_german(german_);
     story->set_volume(volume_, music_volume_);

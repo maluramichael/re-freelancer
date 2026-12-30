@@ -49,7 +49,7 @@ The ships that fly through a system without a mission having placed them, and ho
 |---|---|---|
 | Of the zones the player is in, all those of a path count, and of the others only the one with the smallest radius. `sort` plays no part. A trade lane zone counts as radius 0, so it wins | `content.dll` `0x06f5b000` | read from the code |
 | If one of these zones has `density = 0`, nothing at all is created, also not by the others | `content.dll` `0x06f5b000` | read from the code |
-| The densities are not added. The limit is the highest `density` of the zones that count, and they are tried one after the other | `content.dll` `0x06f5b690` | read from the code |
+| The densities are not added. The limit is the highest `density` of the zones that count, one limit for all of them, and they are tried one after the other: the paths first, the other zone at a random place in this order. The first that creates something ends the tick | `content.dll` `0x06f5b690` | read from the code |
 | `population_additive` says whether a zone may already create ships while the player is still outside: when he is within 2,000 m of it, or in single player when it lies ahead of his ship (35 degrees to each side) up to 4,000 m. Without the line it is true, 129 zones of the game say false | `content.dll` `0x06f5b000`, default `0x06ef8f90` | read from the code and the data |
 | Such a neighbour raises the limit only if 0.6 x its `density` is above it. A zone ahead counts with 0.33 x its `density`, and its ships are placed around a point 5,000 m ahead | `content.dll` `0x06f5b690`, values `0x06fbbb38`, `0x06fbbb3c` | read from the code |
 
@@ -122,6 +122,22 @@ The ships that fly through a system without a mission having placed them, and ho
 | The target of the leader goes first. The player is only a candidate while the ship may target players | `common.dll` `0x062ed780` | read from the code |
 | Not under every order: some directives keep the ship from choosing a target | `common.dll` `0x062ed780` | assumption: which ones is not worked out |
 | Refused docking, attack on sight, ships in the fight and the filter for hostile factions share the one limit, -0.6 or less | the places above | read from the code |
+
+## What the engine does of it
+
+`engine/game/population_choice.cpp` and `population.cpp`, since FRL-7489. Beat, zones, limit, chance, formation, ship, place, life time and `wander` follow the tables above. Different or left out:
+
+| What | In the engine |
+|---|---|
+| Ships | only fighters, freighters and transports, at most 16 at once, all neutral: nobody shoots. A formation with a gunboat or a cruiser does not come |
+| Arrival | only `cruise`, whatever `arrival` says |
+| `patrol_path` | flies from point to point and turns round at the end of the path. It does not dock |
+| `trade` | only on a path, flown like a patrol. Without a path no traders come |
+| Missions and jobs | nobody comes at all, `Act_RandomPop` and its relatives are not read |
+| `max_battle_size`, `relief_time`, `density_restriction`, `times_to_create`, `allow_simultaneous_creation`, `zone_creation_distance` | not used, a place always lies inside the zone |
+| Player in a trade lane | nobody new comes; the ships along the lane do not count as near |
+
+Assumed, because it is not worked out: "ahead of the player" on a tick is where he is in 5 s, a wing on a path uses the cruise engine and a wandering one does not, and a new ship comes at 80 m/s.
 
 ## Open
 

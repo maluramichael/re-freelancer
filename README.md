@@ -37,19 +37,19 @@ Bring your own copy of the game, the engine does the rest.
 ## Status
 
 <!-- status:start -->
-**95 of 100 known features tested.** As of 30 Dec 2026, details in [docs/progress.md](docs/progress.md).
+**95 of 101 known features tested.** As of 30 Dec 2026, details in [docs/progress.md](docs/progress.md).
 
 <p align="center">
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.svg">
-<img src="docs/progress.svg" alt="95 of 100 known features tested" width="100%">
+<img src="docs/progress.svg" alt="95 of 101 known features tested" width="100%">
 </picture>
 </p>
 <!-- status:end -->
 
 Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
 
-Still missing: multiplayer, joystick support, the paid patrols and traffic outside the job board, and saving by hand. Trade lane and cruise speeds are estimates. The test pilot only gives the orders a player has ([how it flies the campaign](docs/durchspielen.md)).
+Still missing: multiplayer, joystick support, traders and fights among the ships outside the missions. Patrols fly through the systems, but do not shoot yet. Trade lane and cruise speeds are estimates. The test pilot only gives the orders a player has ([how it flies the campaign](docs/durchspielen.md)).
 
 ## Your ideas wanted
 

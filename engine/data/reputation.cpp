@@ -49,7 +49,12 @@ FactionBook load_factions(const Install& install) {
         Faction& faction = book.groups[group];
         faction.nickname = group;
         faction.lawful = same_name(text_value(section, "legality"), "lawful");
-        for_entries(section, "npc_ship", [&](const IniEntry& entry) { book.ship_group[word_at(entry, 0)] = group; });
+        for_entries(section, "npc_ship", [&](const IniEntry& entry) {
+            faction.ships.push_back(word_at(entry, 0));
+            book.ship_group[faction.ships.back()] = group;
+        });
+        for_entries(section, "formation",
+                    [&](const IniEntry& entry) { faction.formations[word_at(entry, 0)] = word_at(entry, 1); });
     }
     for (const IniSection& section : read_sections(install, "MISSIONS/empathy.ini")) {
         const auto found = book.groups.find(lower(text_value(section, "group")));

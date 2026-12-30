@@ -361,6 +361,7 @@ void FrontEnd::start(std::unique_ptr<Voyage> voyage, bool keeps) {
     voyage_ = std::move(voyage);
     mixer_.drop_held();  // what was left of the flight before
     voyage_->show_films(true);
+    voyage_->populate(traffic_allowed_);
     voyage_->hear_with(&mixer_);
     use_volumes(*voyage_);
     use_controls();

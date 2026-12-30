@@ -48,6 +48,11 @@ std::vector<std::string> Fleet::names() const {
     return out;
 }
 
+bool Fleet::finished(const std::string& name) const {
+    const Member* own = member(name);
+    return own && own->at >= own->orders.size();
+}
+
 void Fleet::add(const MissionSpawn& spawn, const ShipState& state) {
     remove(spawn.nickname);
     Member own;

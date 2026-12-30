@@ -23,6 +23,9 @@ struct PopulationZone {
     std::string nickname;  // lower case
     Zone shape;
     int density = 0, max_battle = 0, toughness = 0;
+    bool closed = false;   // density = 0 is written: nobody appears here
+    bool lane = false;     // of a trade lane (lane_id)
+    bool additive = true;  // population_additive: creates ships while the player is still outside
     double repop_seconds = 0, relief_seconds = 0;
     std::vector<std::string> path;  // the values of path_label
     std::vector<ZoneEncounter> encounters;

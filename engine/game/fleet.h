@@ -38,6 +38,7 @@ public:
     const std::set<std::string>& marked() const { return marked_; }  // mission targets, lower case
 
     void give(const std::string& name, const MissionOrderList& orders);
+    bool finished(const std::string& name) const;  // it has carried out all of its orders, or never had any
     // The ships of the order join the player in the shape (a list given to the player says who).
     void follow_player(const MissionOrder& order);
     void set_state(const std::string& name, const ShipState& state);

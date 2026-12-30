@@ -76,6 +76,8 @@ public:
     void set_save_folder(const std::string& folder);
     // false: the options never open (a run nobody watches).
     void allow_menu(bool on) { menu_allowed_ = on; }
+    // true: other ships fly around in the flights that begin from now on (Voyage::populate).
+    void allow_traffic(bool on) { traffic_allowed_ = on; }
     void key(int code);
     void release(int code);
     void button_up();
@@ -192,7 +194,7 @@ private:
     std::vector<MenuItem> items_;
     int selected_ = 0;
 
-    bool menu_allowed_ = true;
+    bool menu_allowed_ = true, traffic_allowed_ = false;
     std::vector<std::string> teleport_missions_, teleport_systems_, teleport_places_;
     std::vector<const char*> mission_choices_, system_choices_, place_choices_;  // re::menu keeps pointers
     std::map<std::string, std::string> teleport_labels_;

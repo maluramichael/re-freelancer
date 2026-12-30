@@ -23,11 +23,13 @@ struct Faction {
     std::map<std::string, float> events;   // `empathy.ini` event name to the change at the group itself
     std::map<std::string, float> empathy;  // other group to the share of that change it feels too
     std::map<std::string, float> toward;   // `initialworld.ini`: how this group feels about each other group
+    std::vector<std::string> ships;  // NPCShipArch nicknames of `faction_prop.ini`; several groups can fly the same
+    std::map<std::string, std::string> formations;  // class of a formation ("fighters") to its shape in formations.ini
 };
 
 struct FactionBook {
     std::map<std::string, Faction> groups;
-    std::map<std::string, std::string> ship_group;     // NPCShipArch nickname to group (`faction_prop.ini`)
+    std::map<std::string, std::string> ship_group;     // NPCShipArch nickname to the last group with it
     std::map<std::string, std::string> loadout_group;  // loadout to group, through the NPCShipArch that names it
 
     const Faction* find(const std::string& group) const;             // nullptr if unknown, any case

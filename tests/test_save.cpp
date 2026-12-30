@@ -73,6 +73,22 @@ RE_TEST(a_save_between_missions_has_no_mission) {
           "done, none under way");
 }
 
+RE_TEST(a_save_keeps_its_description_and_time) {
+    fl::PlayerState player;
+    player.base = "Li01_01_Base";
+    player.description =
+        "Trent: \xc3\x9c"
+        "ber New York \xf0\x9f\x9a\x80";  // UTF-8: an umlaut and a rocket
+    player.time = 1798675200;
+    const fl::PlayerState back = read(fl::player_text(player));
+    check(back.description == player.description && back.time == player.time, "both: " + back.description);
+    // the form of the original: UTF-16 in hex, a FILETIME with the high half first
+    const fl::PlayerState epoch = read("[Player]\ndescription = 00480069\ntstamp = 27111902,3577643008\n");
+    check(epoch.description == "Hi" && epoch.time == 0, "the start of 1970");
+    check(read("[Player]\ntstamp = 27111902,3587643008\n").time == 1, "one second later");
+    check(read("[Player]\ndescription = 0041zz\ntstamp = x\n").description == "A", "damage ends it");
+}
+
 RE_TEST(a_save_of_the_original_form_still_loads) {
     const fl::PlayerState player = read("[Player]\nmoney = 12\nbase = Li01_01_Base\n");
     check(player.money == 12 && player.done.empty() && player.mission.empty() && player.loadable(), "no story section");

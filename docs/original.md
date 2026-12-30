@@ -20,6 +20,7 @@ How the original does something is looked up in a private Ghidra repository, `re
 | Game id of a nickname (voice line nodes) | `common.dll` `0x0630d1f0` `CFLIDMaker::CreateStaticID`, export `CreateID` | read from the code |
 | Savegame cipher (`FLS1`), the same call encrypts and decrypts | `server.dll` `0x06d48b60` `FlsCipher` | read from the code |
 | Character file: load, create, save | `server.dll` `0x06d4a5d0`, `0x06d4b790`, `0x06d4ccd0` | assumption, from callers |
+| In `[Player]` of a save, `description` is every UTF-16 unit as four hex digits and `tstamp = high,low` is a `FILETIME` of the local time. The autosave has a `descrip_strid` as well or instead | `server.dll` `0x06d4ccd0` (writer), `IServerImpl::SaveGame`; `common.dll` `0x06303260` `WideToHex`, `0x063032b0` `HexToWide` | read from the code; which of the two the autosave writes is an assumption |
 | Mission scripts: one class per `Cnd_*` and `Act_*` key, created in one factory | `content.dll` `0x06ebb850` `ReadMissionTrigger` | read from the code |
 | Activating a trigger: reset, check the condition once without an event, run the actions at once if it already holds; a repeating trigger is armed again after its actions | `content.dll` `0x06eb82c0` `ActivateMissionTrigger` | read from the code |
 | Triggers switched on while an event is handed out wait until it has reached all others, they do not see that event | `content.dll` `0x06eb9af0` | read from the code |

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <stdexcept>
 
@@ -25,6 +26,43 @@ namespace {
 
 constexpr char kDigits[] = "0123456789abcdef";
 constexpr size_t kStateLine = 64;  // bytes of the state per line of the file
+
+// `tstamp` is a Windows FILETIME: 100 ns steps since 1601, the high half first (server.dll 0x06d4ccd0). The original
+// takes its local time, we write UTC.
+constexpr std::uint64_t kTicksPerSecond = 10000000;
+constexpr std::uint64_t kSecondsTo1970 = 11644473600;
+
+long long parse_time(const std::string& high, const std::string& low) {
+    const std::uint64_t ticks = static_cast<std::uint64_t>(std::strtoul(high.c_str(), nullptr, 10)) << 32 |
+                                (std::strtoul(low.c_str(), nullptr, 10) & 0xFFFFFFFFu);
+    const std::uint64_t seconds = ticks / kTicksPerSecond;
+    return seconds > kSecondsTo1970 ? static_cast<long long>(seconds - kSecondsTo1970) : 0;
+}
+
+std::string time_text(long long time) {
+    const std::uint64_t ticks = (static_cast<std::uint64_t>(time) + kSecondsTo1970) * kTicksPerSecond;
+    return std::to_string(ticks >> 32) + "," + std::to_string(ticks & 0xFFFFFFFFu);
+}
+
+// `description` is every UTF-16 unit as four hex digits (common.dll 0x06303260 WideToHex, 0x063032b0 HexToWide).
+std::string parse_wide_hex(const std::string& text) {
+    std::u16string units;
+    for (size_t i = 0; i + 4 <= text.size(); i += 4) {
+        const std::string digits = text.substr(i, 4);
+        if (digits.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) break;
+        const auto unit = static_cast<char16_t>(std::strtoul(digits.c_str(), nullptr, 16));
+        if (!unit) break;
+        units += unit;
+    }
+    return to_utf8(units);
+}
+
+std::string wide_hex(const std::string& utf8) {
+    std::string text;
+    for (const char16_t unit : to_utf16(utf8))
+        for (int shift = 12; shift >= 0; shift -= 4) text += kDigits[unit >> shift & 15];
+    return text;
+}
 
 // The bytes of a `state` line behind the ones before. A damaged line is caught by the state's own checksum.
 void parse_hex(const std::string& text, Bytes& out) {
@@ -56,6 +94,10 @@ void parse_player_entry(const IniEntry& entry, PlayerState& player) {
         player.hull = number(first) > 0 ? std::min(number(first), 1.0f) : 1.0f;
     if (same_name(entry.name, "base")) player.base = first.text;
     if (same_name(entry.name, "rank")) player.rank = to_int(number(first));
+    if (same_name(entry.name, "description")) player.description = parse_wide_hex(first.text);
+    // not through number(): a float loses the low digits
+    if (same_name(entry.name, "tstamp") && entry.values.size() >= 2)
+        player.time = parse_time(first.text, entry.values[1].text);
     // house = standing, group: as the original writes it
     if (same_name(entry.name, "house") && entry.values.size() >= 2)
         player.reputation[lower(entry.values[1].text)] = number(first);
@@ -101,6 +143,8 @@ std::string player_text(const PlayerState& player) {
     if (!player.base.empty()) text += "base = " + player.base + "\n";
     if (player.hull < 1) text += "base_hull_status = " + standing_text(player.hull) + "\n";
     if (player.rank) text += "rank = " + std::to_string(player.rank) + "\n";
+    if (!player.description.empty()) text += "description = " + wide_hex(player.description) + "\n";
+    if (player.time > 0) text += "tstamp = " + time_text(player.time) + "\n";
     for (const auto& house : player.reputation)
         text += "house = " + standing_text(house.second) + ", " + house.first + "\n";
     for (const Mounted& mounted : player.equipment)

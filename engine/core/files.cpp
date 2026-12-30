@@ -116,13 +116,14 @@ void collect(const std::string& dir, std::vector<std::string>& out) {
 
 }  // namespace
 
-Bytes read_file(const std::string& path) {
+Bytes read_file(const std::string& path, std::size_t limit) {
     const std::unique_ptr<std::FILE, int (*)(std::FILE*)> file(std::fopen(path.c_str(), "rb"), &std::fclose);
     if (!file) throw std::runtime_error("cannot open " + path);
     Bytes bytes;
     std::uint8_t chunk[65536];
     for (;;) {
         const size_t got = std::fread(chunk, 1, sizeof(chunk), file.get());
+        if (got > limit - bytes.size()) throw std::runtime_error("too large: " + path);
         bytes.insert(bytes.end(), chunk, chunk + got);
         // A short read is the end of the file or an error; reading on would be undefined after an error.
         if (got < sizeof(chunk)) break;
@@ -163,6 +164,25 @@ std::vector<std::string> list_files(const std::string& dir) {
     std::vector<std::string> out;
     collect(dir, out);
     return out;
+}
+
+std::vector<std::string> files_in(const std::string& dir) {
+    std::vector<std::string> out;
+    for (const Item& item : list_folder(dir))
+        if (!item.is_folder) out.push_back(dir + "/" + item.name);
+    return out;
+}
+
+bool make_folder(const std::string& path) {
+#ifdef _WIN32
+    if (CreateDirectoryA(path.c_str(), nullptr) != 0) return true;
+    const DWORD attributes = GetFileAttributesA(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+#else
+    if (mkdir(path.c_str(), 0777) == 0) return true;
+    struct stat info = {};
+    return stat(path.c_str(), &info) == 0 && S_ISDIR(info.st_mode);
+#endif
 }
 
 std::string extension(const std::string& path) {

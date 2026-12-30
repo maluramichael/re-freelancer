@@ -5,6 +5,8 @@
 #include <stdexcept>
 #include <vector>
 
+#include "core/text.h"
+
 namespace fl {
 namespace {
 
@@ -67,32 +69,12 @@ ByteView first_language(const Section& section, const Entry& resource, std::uint
     return section.file.sub(section.raw + (address - section.address), data.read<std::uint32_t>(4));
 }
 
-void append_utf8(std::string& out, std::uint32_t code) {
-    if (code < 0x80) {
-        out += static_cast<char>(code);
-        return;
-    }
-    const int extra = code < 0x800 ? 1 : code < 0x10000 ? 2 : 3;
-    out += static_cast<char>((0xF00u >> (extra + 1) & 0xFFu) | (code >> (6 * extra)));
-    for (int i = extra - 1; i >= 0; --i) out += static_cast<char>(0x80u | ((code >> (6 * i)) & 0x3Fu));
-}
-
 // UTF-16 little endian; a single trailing byte is ignored.
 std::string from_utf16(ByteView text) {
-    std::string out;
-    for (size_t at = 0; at + 1 < text.size; at += 2) {
-        std::uint32_t code = text.read<std::uint16_t>(at);
-        if (code >= 0xD800 && code < 0xDC00 && at + 3 < text.size) {
-            const std::uint32_t low = text.read<std::uint16_t>(at + 2);
-            if (low >= 0xDC00 && low < 0xE000) {
-                code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
-                at += 2;
-            }
-        }
-        if (at == 0 && code == 0xFEFF) continue;  // byte order mark
-        append_utf8(out, code);
-    }
-    return out;
+    std::u16string units;
+    for (size_t at = 0; at + 1 < text.size; at += 2) units += static_cast<char16_t>(text.read<std::uint16_t>(at));
+    if (!units.empty() && units[0] == 0xFEFF) units.erase(0, 1);  // byte order mark
+    return to_utf8(units);
 }
 
 // A block holds 16 strings, each with its length in front.

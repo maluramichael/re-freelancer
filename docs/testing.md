@@ -15,18 +15,13 @@ You do not have to finish anything. Ten minutes at one base or in one fight, loo
 
 ## What the release can play
 
-Probably the whole story: release 0.6.0 has all 13 missions, and our test pilot gets through all of them. The fights of missions 3, 4 and 9 to 13 are still really hard for a human: expect to lose your ship and go on from the last save point. There is no multiplayer yet. Before mission 9 buy the Hawk with a thruster, before missions 11 to 13 the Anubis. In the release you reach a mission by playing up to it. The next release and the source can [start in any mission](#start-in-a-mission). To only watch a mission, the launcher has "Story plays itself up to" under Workshop.
+Probably the whole story: all 13 missions are in, and our test pilot gets through all of them. The fights of missions 3, 4 and 8 to 13 are still really hard for a human: expect to lose your ship and go on from the last save point. There is no multiplayer yet. Before mission 8 buy the Hawk with a thruster, before mission 11 the Anubis. You need not play up to a mission, you can [start in any of them](#start-in-a-mission). To only watch one, the launcher has "Story plays itself up to" under Workshop.
 
-Two traps of 0.6.0 can end your campaign, both are fixed in the source:
-
-- **Mission 12:** a countdown of ten minutes goes on after loading. If you reach the save point in the core of the lair too late, that save cannot be won any more. There is only one save file, so copy `autosave.fl` before the mission.
-- **Offers of the story:** do not decline them. An offer declined a second time does not come back.
-
-The source is ahead of that release, so some things you find may be fixed already. Say which version you played.
+The source is often ahead of the latest release, so some things you find may be fixed already. Say which version you played.
 
 ## Start in a mission
 
-Comes with the next release, the source has it now. You need not play missions 1 to 8 to compare mission 9:
+Since 0.7.0. You need not play missions 1 to 8 to compare mission 9:
 
 1. Open the launcher, page Workshop, group Testing.
 2. Choose the mission at "Start in mission" and press Play. Without the launcher: `freelancer -mission M09` (`M01a`, `M01b`, `M02` to `M13`).

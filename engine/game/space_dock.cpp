@@ -13,7 +13,8 @@ namespace {
 constexpr float kBarsBefore = 120, kBarsBeforeRing = 25;
 // Granted the dock, the original's ship flies on for 3 s (freelancer.exe 0x005dfb34), faster by 50 m/s every second up
 // to 100 m/s (0x00542e10). The timer of the picture is 0.1 s ahead (0x0051ebd0) and its last second fades (0x0051eae0).
-constexpr float kFlyOnSeconds = 3, kFlyOnGains = 50, kFlyOnSpeed = 100;
+constexpr int kFlyOnTicks = 180;
+constexpr float kFlyOnGains = 50, kFlyOnSpeed = 100;
 constexpr float kFadeAhead = 0.1f, kFadeSeconds = 1;
 constexpr float kRiseRate = 1.5f;  // how fast the rising ship takes up its speed, per second (assumed)
 
@@ -30,7 +31,7 @@ bool Space::docking() const {
 
 float Space::darkness() const {
     if (!fly_on_.under_way) return 0;
-    const float left = kFlyOnSeconds - fly_on_.seconds - kFadeAhead;
+    const float left = static_cast<float>(kFlyOnTicks - fly_on_.ticks) * kTick - kFadeAhead;
     return std::max(0.0f, std::min(1.0f, 1 - left / kFadeSeconds));
 }
 
@@ -71,10 +72,11 @@ void Space::begin_fly_on(const Thing& to) {
 }
 
 void Space::fly_on() {
-    fly_on_.seconds += kTick;
-    ship_.velocity = fly_on_.way * std::min(kFlyOnSpeed, fly_on_.entered_at + kFlyOnGains * fly_on_.seconds);
+    ++fly_on_.ticks;
+    const float gained = kFlyOnGains * static_cast<float>(fly_on_.ticks) * kTick;
+    ship_.velocity = fly_on_.way * std::min(kFlyOnSpeed, fly_on_.entered_at + gained);
     ship_.position = ship_.position + ship_.velocity * kTick;
-    if (fly_on_.seconds >= kFlyOnSeconds) land();
+    if (fly_on_.ticks >= kFlyOnTicks) land();
 }
 
 void Space::land() {

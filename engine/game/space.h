@@ -157,7 +157,8 @@ private:
     } launch_;
     struct FlyOn {
         bool under_way = false;
-        float seconds = 0, entered_at = 0;  // since the dock was reached, and the speed then
+        int ticks = 0;         // since the dock was reached
+        float entered_at = 0;  // the speed then
         Vec3 way;
     } fly_on_;
     std::vector<SpaceEvent> events_;

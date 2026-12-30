@@ -48,7 +48,7 @@ With `-story <mission>` (`M01a` to `M13`) a test pilot flies a new game up to th
 | Ctrl+V | chase camera or cockpit |
 | Enter | launch again after docking |
 | F5, F9 | take and restore a snapshot (developer tool) |
-| F10 | options: window, size, renderer, half resolution (software renderer, faster and coarser, HUD and text stay sharp), performance display, music, sounds, intro films, keys; also in the main menu, the game stands still |
+| F10 | options: window, size, renderer, half resolution (software renderer, faster and coarser, HUD and text stay sharp), performance display, music, sounds, intro films, keys, saved games; also in the main menu, the game stands still |
 | Ctrl+F11 | performance display (frames per second and frame time): off, small, detailed |
 | Esc, Enter, Space or a click | skip an intro film |
 | Esc | stop the autopilot, open the menu, close the options |
@@ -61,6 +61,8 @@ The keys can be changed in the options and in the launcher, F10 too ("Options me
 The game saves by itself into `saves/autosave.fl`, in the folder of the program (on an installed Windows game `%LOCALAPPDATA%\Programs\re-freelancer`): at every launch and landing, after trading, at the save points of the missions and after a mission. Every other `*.fl` in that folder is a saved game too.
 
 "Load game" in the main menu lists them, the autosave first, then the newest: description, place, mission, money and date. Choose with Up, Down, Page Up, Page Down or the mouse and load with Enter or a click. Delete (or Backspace) removes a saved game after asking once, the autosave stays. Escape goes back.
+
+On a base you can also save by hand: F10, tab Saves, "Save game" writes a file of its own, named after the base and the system, and "Load game" opens the list. In flight, while a scene plays and in a flight that saves nothing the row is grey.
 
 A version before this one kept a single `autosave.fl` beside the program. The list shows it until the folder has its own autosave.
 

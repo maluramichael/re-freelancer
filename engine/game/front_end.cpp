@@ -121,6 +121,8 @@ std::string option_label(std::string_view id, bool german) {
                    {"keys_flight", "Flight", "Flug"},
                    {"keys_combat", "Combat", "Kampf"},
                    {"keys_other", "Controls", "Steuerung"},
+                   {"saves", "Saves", "Spielstände"},
+                   {"load_game", "Load game", "Spiel laden"},
                    {"teleporter", "Cheats", "Cheats"},
                    {"tp_kit", "Ship and money", "Schiff und Geld"},
                    {"kit_carried", "as carried", "wie jetzt"},
@@ -187,6 +189,7 @@ void FrontEnd::build_options() {
     const bool german = german_;
     re::menu::Hooks hooks;
     hooks.label = [this, german](std::string_view id) {
+        if (id == "save_game") return save_row_label();
         const auto found = teleport_labels_.find(std::string(id));
         return found != teleport_labels_.end() ? found->second : option_label(id, german);
     };
@@ -197,7 +200,7 @@ void FrontEnd::build_options() {
         if (std::string_view(id) == "reset_keys")
             reset_keys();
         else
-            teleport_go_ = id;  // the jump closes the menu: once it is done with the key
+            menu_action_ = id;  // a jump or a load closes the menu: once it is done with the key
     };
     // The hint takes a line on every tab: only where the teleporter is.
     if (settings_.cheats)
@@ -209,6 +212,7 @@ void FrontEnd::build_options() {
     hooks.key_code = [](std::string_view name) { return key_from_name(std::string(name)); };
     std::vector<re::menu::Entry> entries = option_entries(tabs_[0].c_str(), tabs_[1].c_str(), tabs_[2].c_str());
     for (const re::menu::Entry& entry : key_entries()) entries.push_back(entry);
+    saves_entries(entries);
     if (settings_.cheats) teleporter_entries(entries);
     options_ = std::make_unique<re::menu::Menu>(std::move(entries), std::move(hooks));
 }
@@ -348,6 +352,7 @@ void FrontEnd::fly(const FlightStart& start) {
 }
 
 void FrontEnd::start(std::unique_ptr<Voyage> voyage, bool keeps) {
+    keeps_ = keeps;
     if (keeps) voyage->on_save([this](const PlayerState& player) { autosave(player); });
     // The pictures of an earlier flight are gone. generation() adds the count of its voyage: that one goes in too, or
     // a new voyage could end on the same number and the renderer would keep the textures of the old one.
@@ -398,7 +403,9 @@ void FrontEnd::show_options() {
                         return value;
                     },
                     {}});
+    hand_save_ = HandSave::None;
     options_->open(true);
+    enable_save_rows();
 }
 
 void FrontEnd::options_changed() {

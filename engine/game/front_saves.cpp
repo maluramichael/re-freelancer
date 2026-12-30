@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "core/files.h"
+#include "core/text.h"
 #include "data/universe.h"
 #include "game/front_end.h"
 #include "re/vk.h"
@@ -124,6 +125,48 @@ void FrontEnd::autosave(const PlayerState& player) {
         items_[kLoadItem].enabled = true;
     else
         std::printf("cannot write %s\n", file.c_str());
+}
+
+void FrontEnd::saves_entries(std::vector<re::menu::Entry>& entries) const {
+    entries.push_back({"save_game", "saves", re::menu::Kind::Action});
+    entries.push_back({"load_game", "saves", re::menu::Kind::Action});
+}
+
+void FrontEnd::enable_save_rows() {
+    options_->set_enabled("save_game", can_save_by_hand());
+    options_->set_enabled("load_game", !offered_saves().empty());
+}
+
+// On a base, in a flight that keeps its games, and not while a scene plays.
+bool FrontEnd::can_save_by_hand() const {
+    return voyage_ && keeps_ && !save_folder_.empty() && !voyage_->docked().empty() && !voyage_->film();
+}
+
+std::string FrontEnd::save_row_label() const {
+    if (hand_save_ == HandSave::Done) return german_ ? "Gespeichert" : "Saved";
+    if (hand_save_ == HandSave::Failed) return german_ ? "Speichern ging nicht" : "Could not save";
+    std::string label = german_ ? "Spiel speichern" : "Save game";
+    if (!voyage_ || voyage_->docked().empty()) label += german_ ? " (nur auf einer Basis)" : " (only on a base)";
+    return label;
+}
+
+// A file of its own, named by where the player stands. Once until the menu closes.
+void FrontEnd::save_by_hand() {
+    if (hand_save_ == HandSave::Done) return;
+    const std::map<std::string, Base> bases = load_bases(install_);
+    std::string description = base_title(bases, names_, voyage_->docked());
+    for (const StarSystem& system : list_systems(install_))
+        if (same_name(system.nickname, voyage_->space().sector().system)) {
+            const std::string name = names_.name(system.name);
+            description += ", " + (name.empty() ? system.nickname : name);
+        }
+    const std::string file = write_save(save_folder_, voyage_->saved(), description);
+    hand_save_ = file.empty() ? HandSave::Failed : HandSave::Done;
+    if (file.empty())
+        std::printf("cannot write a saved game into %s\n", save_folder_.c_str());
+    else
+        items_[kLoadItem].enabled = true;
+    enable_save_rows();
 }
 
 void FrontEnd::fill_save_list() {

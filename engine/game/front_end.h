@@ -120,7 +120,12 @@ private:
     void roll_credits();
     void end_credits();  // back to the game, which has waited
     void new_game();
-    // The list of saves (front_saves.cpp).
+    // The tab Saves of the options and the list of saves (front_saves.cpp).
+    void saves_entries(std::vector<re::menu::Entry>& entries) const;
+    void enable_save_rows();
+    bool can_save_by_hand() const;
+    void save_by_hand();
+    std::string save_row_label() const;
     std::vector<SaveSlot> offered_saves() const;
     void autosave(const PlayerState& player);
     void load_game();  // opens the list
@@ -194,7 +199,11 @@ private:
     std::map<std::string, std::string> teleport_labels_;
     int teleport_kit_ = 0, teleport_mission_ = 0, teleport_system_ = 0, teleport_place_ = 0;
     bool teleport_stale_ = false;  // the menu shows the places of another system
-    std::string teleport_go_;      // the row that asked for a jump
+    std::string menu_action_;      // the row that was pressed, done once the menu is free again
+
+    enum class HandSave { None, Done, Failed };
+    HandSave hand_save_ = HandSave::None;  // since the menu was opened
+    bool keeps_ = false;                   // the flight writes saved games
 
     std::array<std::string, 3> tabs_;  // re::menu keeps pointers to them
     std::unique_ptr<re::menu::Menu> options_;

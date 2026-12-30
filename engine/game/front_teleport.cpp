@@ -106,7 +106,13 @@ void FrontEnd::settle_menu() {
         show_options();
         options_->select(tab, line);
     }
-    if (!teleport_go_.empty()) jump(std::exchange(teleport_go_, {}) == "tp_go_mission");
+    const std::string action = std::exchange(menu_action_, {});
+    if (action == "save_game") save_by_hand();
+    if (action == "load_game") {
+        options_->close();
+        load_game();
+    }
+    if (action == "tp_go_mission" || action == "tp_go_place") jump(action == "tp_go_mission");
 }
 
 // The player as they are now: of the flight, else of the saved game, else as a new game has it.

@@ -5,7 +5,6 @@
 #include <ctime>
 #include <iterator>
 #include <memory>
-#include <utility>
 
 #include "core/files.h"
 #include "data/universe.h"
@@ -44,13 +43,18 @@ struct Cell {
     float left, right, top;
 };
 
+struct Ink {
+    int size;
+    std::uint32_t color;
+};
+
 // Smaller if it has to be, so that it stays in its cell; in the middle of the height of a row.
-void write_cell(Painter& painter, const Cell& cell, const std::string& text, int size, std::uint32_t color) {
+void write_cell(Painter& painter, const Cell& cell, const std::string& text, const Ink& ink) {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const float inset = 0.008f * w;
-    const int fit = fitting(painter, text, size, (cell.right - cell.left) * w - 2 * inset);
+    const int fit = fitting(painter, text, ink.size, (cell.right - cell.left) * w - 2 * inset);
     painter.text({cell.left * w + inset, cell.top * h + (kRowHigh * h - static_cast<float>(fit)) * 0.5f}, text, fit,
-                 color);
+                 ink.color);
 }
 
 const char* button_label(SaveButton::Kind kind, bool german) {
@@ -77,17 +81,21 @@ std::string save_title(const SaveSlot& slot) {
     return name.substr(0, name.rfind('.'));
 }
 
-void draw_row(Painter& painter, const SaveList& list, const SaveButton& button, bool chosen, bool german) {
+void draw_row(Painter& painter, const SaveList& list, const SaveButton& button, bool german) {
     const auto at = static_cast<size_t>(button.row);
     const SaveSlot& slot = list.slots[at];
     const std::string cells[] = {save_title(slot), list.places[at],
                                  slot.player.mission.empty() ? "-" : slot.player.mission,
                                  std::to_string(slot.player.money) + " $", date_text(slot.time, german)};
-    const std::uint32_t color = chosen ? 0xFFFFFFFFu : 0xFF90B8E0u;
+    const bool chosen = button.row == list.row;
     const int size = static_cast<int>(0.032f * static_cast<float>(painter.height()));
-    for (size_t i = 0; i < std::size(kColumns); ++i)
-        write_cell(painter, {kColumns[i].left, kColumns[i].right, button.top}, cells[i], size,
-                   i == 0 && slot.autosave && !chosen ? kGold : color);
+    for (size_t i = 0; i < std::size(kColumns); ++i) {
+        const bool marked = i == 0 && slot.autosave && !chosen;
+        write_cell(painter, {kColumns[i].left, kColumns[i].right, button.top}, cells[i],
+                   {size, marked   ? kGold
+                          : chosen ? 0xFFFFFFFFu
+                                   : 0xFF90B8E0u});
+    }
 }
 
 }  // namespace
@@ -215,7 +223,10 @@ void FrontEnd::saves_move(int x, int y) {
 
 // A click beside the keys never deletes: while it asks, it only takes the question back.
 void FrontEnd::saves_click(int x, int y) {
-    if (std::exchange(saves_.asks, false)) return;
+    if (saves_.asks) {
+        saves_.asks = false;
+        return;
+    }
     const std::vector<SaveButton> buttons = save_buttons();
     const SaveButton* at = save_button_at(x, y, buttons);
     if (!at) return;
@@ -240,31 +251,30 @@ void FrontEnd::saves_click(int x, int y) {
 void FrontEnd::draw_saves(Painter& painter) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     const int size = static_cast<int>(0.032f * h);
-    write_cell(painter, {0.05f, 0.95f, 0.06f}, items_[kLoadItem].label, static_cast<int>(0.06f * h), 0xFFFFFFFFu);
+    write_cell(painter, {0.05f, 0.95f, 0.06f}, items_[kLoadItem].label, {static_cast<int>(0.06f * h), 0xFFFFFFFFu});
     // a box behind the heads: the planet is bright there
     painter.fill(
         {kColumns[0].left * w, (kListTop - kRowStep) * h, (kColumns[4].right - kColumns[0].left) * w, kRowHigh * h},
         0xC0101828u);
     for (const Column& column : kColumns)
         write_cell(painter, {column.left, column.right, kListTop - kRowStep}, german_ ? column.german : column.english,
-                   static_cast<int>(0.028f * h), 0xFF8890A0u);
+                   {static_cast<int>(0.028f * h), 0xFF8890A0u});
 
     for (const SaveButton& button : save_buttons()) {
         const bool row = button.kind == SaveButton::Kind::Row;
-        const bool chosen = row && button.row == saves_.row;
         painter.fill(
             {button.left * w, button.top * h, (button.right - button.left) * w, (button.bottom - button.top) * h},
-            chosen ? 0xC0204878u : 0x80101828u);
+            row && button.row == saves_.row ? 0xC0204878u : 0x80101828u);
         if (row)
-            draw_row(painter, saves_, button, chosen, german_);
+            draw_row(painter, saves_, button, german_);
         else
-            write_cell(painter, {button.left, button.right, button.top}, button_label(button.kind, german_), size,
-                       0xFF90B8E0u);
+            write_cell(painter, {button.left, button.right, button.top}, button_label(button.kind, german_),
+                       {size, 0xFF90B8E0u});
     }
 
     const bool own = !saves_.slots.empty() && !saves_.slots[static_cast<size_t>(saves_.row)].autosave;
-    write_cell(painter, {0.05f, 0.95f, 0.79f}, hint_text(own, saves_.asks, german_), size,
-               saves_.asks ? kGold : 0xFF90B8E0u);
+    write_cell(painter, {0.05f, 0.95f, 0.79f}, hint_text(own, saves_.asks, german_),
+               {size, saves_.asks ? kGold : 0xFF90B8E0u});
 }
 
 }  // namespace fl

@@ -128,7 +128,7 @@ void on_install(const Setup& setup, HWND dialog) {
 }
 
 void on_uninstall(Setup& setup, HWND dialog) {
-    const std::string question = "Remove re-freelancer? Your saved games and settings in " + setup.places.install_dir +
+    const std::string question = "Remove re-freelancer? Your save game and settings in " + setup.places.install_dir +
                                  " are kept.\n\nYour installation of Freelancer is not touched.";
     if (tell(setup, dialog, question, MB_YESNO | MB_ICONQUESTION) != IDYES) return;
     const std::string error = do_uninstall(setup);

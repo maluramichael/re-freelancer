@@ -35,7 +35,7 @@ bool is_installed(const Places& places);
 
 // Both return "" or what went wrong.
 std::string install(const Places& places, const Choice& choice);
-// Keeps the saved games, and freelancer.ini if it holds more than what the setup wrote.
+// Keeps the save game, and freelancer.ini if it holds more than what the setup wrote.
 std::string uninstall(const Places& places);
 
 // The setup that runs from the install folder can only delete itself after it has ended. Call last, after every

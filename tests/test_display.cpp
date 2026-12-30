@@ -116,7 +116,8 @@ RE_TEST(window_reports_key_up_and_button_up) {
     SendMessageA(window.handle(), WM_KEYUP, 'W', 0);
     SendMessageA(window.handle(), WM_LBUTTONUP, 0, MAKELPARAM(30, 40));
     const std::vector<fl::Event> events = window.take_events();
-    check(events.size() == 2 && events[0].type == fl::Event::Type::Release && events[0].key == 'W', "the key is let go");
+    check(events.size() == 2 && events[0].type == fl::Event::Type::Release && events[0].key == 'W',
+          "the key is let go");
     check(events.size() == 2 && events[1].type == fl::Event::Type::Up && events[1].x == 30 && events[1].y == 40,
           "the left button comes up at its place");
 }

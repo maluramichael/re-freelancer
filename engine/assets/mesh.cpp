@@ -80,7 +80,7 @@ VMesh parse_vmesh(ByteView data) {
     VMesh mesh;
     std::uint32_t first_index = 0;
     for (size_t i = 0; i < group_count; ++i) {
-        const ByteView entry = data.slice(kHeaderSize + i * kGroupSize, kGroupSize);
+        const ByteView entry = data.sub(kHeaderSize + i * kGroupSize, kGroupSize);
         const MeshGroup group{entry.read<std::uint32_t>(0), entry.read<std::uint16_t>(4), entry.read<std::uint16_t>(8),
                               first_index};
         first_index += group.index_count;
@@ -96,12 +96,12 @@ VMesh parse_vmesh(ByteView data) {
     const size_t vertex_offset = index_offset + index_count * size_t{2};
     mesh.vertices.reserve(vertex_count);
     for (size_t i = 0; i < vertex_count; ++i)
-        mesh.vertices.push_back(read_vertex(data.slice(vertex_offset + i * size, size), format));
+        mesh.vertices.push_back(read_vertex(data.sub(vertex_offset + i * size, size), format));
     return mesh;
 }
 
 MeshRef parse_mesh_ref(ByteView data) {
-    const ByteView record = data.slice(0, kRefSize);
+    const ByteView record = data.sub(0, kRefSize);
     MeshRef ref;
     ref.mesh = record.read<std::uint32_t>(4);
     ref.start_vertex = record.read<std::uint16_t>(8);

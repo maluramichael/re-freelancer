@@ -39,7 +39,7 @@ std::uint32_t unpack(std::uint32_t pixel, const Masks& masks) {
 }
 
 std::uint32_t read_pixel(ByteView data, size_t offset, size_t bytes) {
-    const ByteView field = data.slice(offset, bytes);
+    const ByteView field = data.sub(offset, bytes);
     std::uint32_t pixel = 0;
     for (size_t i = 0; i < bytes; ++i) pixel |= static_cast<std::uint32_t>(field.data[i]) << (8 * i);
     return pixel;
@@ -83,8 +83,8 @@ Image decode_dxt(ByteView data, int width, int height, int version) {
     size_t offset = 0;
     for (int by = 0; by < height; by += 4) {
         for (int bx = 0; bx < width; bx += 4, offset += block_size) {
-            const ByteView block = data.slice(offset, block_size);
-            const ByteView color = block.slice(block_size - 8, 8);
+            const ByteView block = data.sub(offset, block_size);
+            const ByteView color = block.sub(block_size - 8, 8);
             std::uint32_t colors[4];
             color_table(color, version == 1, colors);
             std::uint32_t alpha[16] = {};
@@ -106,7 +106,7 @@ Image decode_dds(ByteView data) {
     const auto height = static_cast<int>(data.read<std::uint32_t>(12));
     const auto width = static_cast<int>(data.read<std::uint32_t>(16));
     const auto four_cc = data.read<std::uint32_t>(84);
-    const ByteView body = data.slice(128, data.size < 128 ? 0 : data.size - 128);
+    const ByteView body = data.sub(128, data.size < 128 ? 0 : data.size - 128);
     if (four_cc == 0x31545844u) return decode_dxt(body, width, height, 1);  // "DXT1"
     if (four_cc == 0x33545844u) return decode_dxt(body, width, height, 3);
     if (four_cc == 0x35545844u) return decode_dxt(body, width, height, 5);
@@ -149,7 +149,7 @@ Image decode_tga(ByteView data, TgaRows rows) {
     if (has_palette == 1) {
         palette.entry_size = (palette_bits + 7) / 8;
         if (palette.entry_size < 2 || palette.entry_size > 4) throw std::runtime_error("unknown TGA palette");
-        palette.entries = data.slice(offset, palette_count * palette.entry_size);
+        palette.entries = data.sub(offset, palette_count * palette.entry_size);
         offset += palette.entries.size;
     }
 

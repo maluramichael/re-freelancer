@@ -116,7 +116,7 @@ int Job::bring_ship(const std::string& group, int rank, Vec3 at) {
         skirmish_.set_group(id, group);
         skirmish_.battle().attack(id, 0);
         return id;
-    } catch (const std::runtime_error& error) {
+    } catch (const std::exception& error) {
         std::printf("job: %s\n", error.what());
         return 0;
     }

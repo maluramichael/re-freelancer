@@ -118,9 +118,9 @@ void read_joints(const UtfNode& compound, Figure& figure) {
         const UtfNode* block = cons.child(kind.name);
         if (!block) continue;
         for (size_t at = 0; at + kind.size <= block->data.size; at += kind.size) {
-            const ByteView record = block->data.slice(at, kind.size);
-            Bone& child = figure.bones[static_cast<size_t>(bone_named(figure, record.slice(64, 64)))];
-            child.parent = bone_named(figure, record.slice(0, 64));
+            const ByteView record = block->data.sub(at, kind.size);
+            Bone& child = figure.bones[static_cast<size_t>(bone_named(figure, record.sub(64, 64)))];
+            child.parent = bone_named(figure, record.sub(0, 64));
             child.origin = {record.read<float>(128), record.read<float>(132), record.read<float>(136)};
             child.rest = turn_at(record, kind.rest);
             if (kind.size != 212) continue;  // a ball joint: lower and upper end of each axis follow the turn

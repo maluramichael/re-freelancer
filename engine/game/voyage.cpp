@@ -165,7 +165,7 @@ void Voyage::resume_mission(const std::string& name, const std::string& trigger,
     const PlayerState before = player_;
     try {
         if (story_->load(state, trigger)) return;
-    } catch (const std::runtime_error& error) {  // half read: all anew, then from the trigger alone
+    } catch (const std::exception& error) {  // half read: all anew, then from the trigger alone
         std::printf("saved state of %s: %s\n", name.c_str(), error.what());
         skirmish_.withdraw();
         space_.clear_rules();

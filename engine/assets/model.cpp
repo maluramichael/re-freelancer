@@ -49,7 +49,7 @@ std::string fixed_name(ByteView field) {
 ModelJoint read_joint(ByteView record, const JointKind& kind) {
     ModelJoint joint;
     joint.kind = kind.kind;
-    joint.parent = lower(fixed_name(record.slice(0, 64)));
+    joint.parent = lower(fixed_name(record.sub(0, 64)));
     joint.origin = read_vec3(record, 128);
     const Vec3 offset = kind.has_offset ? read_vec3(record, 140) : Vec3{};
     const size_t rotation = kind.has_offset ? 152 : 140;
@@ -74,8 +74,8 @@ Joints read_joints(const UtfNode& compound) {
         const UtfNode* block = cons->child(kind.name);
         if (!block) continue;
         for (size_t at = 0; at + kind.record_size <= block->data.size; at += kind.record_size) {
-            const ByteView record = block->data.slice(at, kind.record_size);
-            joints[lower(fixed_name(record.slice(64, 64)))] = read_joint(record, kind);
+            const ByteView record = block->data.sub(at, kind.record_size);
+            joints[lower(fixed_name(record.sub(64, 64)))] = read_joint(record, kind);
         }
     }
     return joints;

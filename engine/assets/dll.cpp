@@ -30,7 +30,7 @@ Section find_resources(ByteView file) {
     const size_t count = file.read<std::uint16_t>(header + 6);
     const size_t first = header + 24 + file.read<std::uint16_t>(header + 20);
     for (size_t i = 0; i < count; ++i) {
-        const ByteView section = file.slice(first + i * 40, 40);
+        const ByteView section = file.sub(first + i * 40, 40);
         if (std::memcmp(section.data, ".rsrc\0\0\0", 8) != 0) continue;
         return {file, section.read<std::uint32_t>(20), section.read<std::uint32_t>(12)};
     }
@@ -44,7 +44,7 @@ std::vector<Entry> directory(const Section& section, std::uint32_t offset) {
     const size_t numbered = section.file.read<std::uint16_t>(at + 14);
     std::vector<Entry> entries;
     for (size_t i = named; i < named + numbered; ++i) {
-        const ByteView entry = section.file.slice(at + 16 + i * 8, 8);
+        const ByteView entry = section.file.sub(at + 16 + i * 8, 8);
         entries.push_back({entry.read<std::uint32_t>(0), entry.read<std::uint32_t>(4)});
     }
     return entries;
@@ -60,10 +60,10 @@ ByteView first_language(const Section& section, const Entry& resource) {
     const std::vector<Entry> languages = directory(section, subdirectory(resource));
     if (languages.empty() || (languages[0].offset & kSubdirectory))
         throw std::runtime_error("damaged resource directory");
-    const ByteView data = section.file.slice(section.raw + languages[0].offset, 8);
+    const ByteView data = section.file.sub(section.raw + languages[0].offset, 8);
     const auto address = data.read<std::uint32_t>(0);
     if (address < section.address) throw std::runtime_error("resource outside its section");
-    return section.file.slice(section.raw + (address - section.address), data.read<std::uint32_t>(4));
+    return section.file.sub(section.raw + (address - section.address), data.read<std::uint32_t>(4));
 }
 
 void append_utf8(std::string& out, std::uint32_t code) {
@@ -101,7 +101,7 @@ void add_strings(ByteView block, std::uint32_t block_id, ResourceTexts& texts) {
     for (std::uint32_t i = 0; i < 16; ++i) {
         const size_t bytes = size_t{block.read<std::uint16_t>(at)} * 2;
         at += 2;
-        if (bytes) texts.names.emplace((block_id - 1) * 16 + i, from_utf16(block.slice(at, bytes)));
+        if (bytes) texts.names.emplace((block_id - 1) * 16 + i, from_utf16(block.sub(at, bytes)));
         at += bytes;
     }
 }

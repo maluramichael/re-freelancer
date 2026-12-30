@@ -88,7 +88,7 @@ std::vector<SurPart> parse_sur(ByteView data) {
                 at += 24;  // bounding box, not used: the hulls are exact
             } else if (tag == fourcc("surf")) {
                 const size_t size = data.read<std::uint32_t>(at);
-                const ByteView block = data.slice(at + 4, size);
+                const ByteView block = data.sub(at + 4, size);
                 if (size < kHeaderSize) throw std::runtime_error("sur surface too short");
                 read_surface(block, part.hulls);
                 at += 4 + size;

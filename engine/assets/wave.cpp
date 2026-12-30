@@ -46,7 +46,7 @@ Chunks read_chunks(ByteView file) {
         const auto name = file.read<std::uint32_t>(at);
         const auto size = file.read<std::uint32_t>(at + 4);
         const size_t left = file.size - at - 8;
-        const ByteView body = file.slice(at + 8, std::min<size_t>(size, left));
+        const ByteView body = file.sub(at + 8, std::min<size_t>(size, left));
         if (name == tag("fmt ")) chunks.format = body;
         if (name == tag("data")) chunks.data = body;
         if (name == tag("trim")) chunks.trim = body.read<std::uint32_t>(0);

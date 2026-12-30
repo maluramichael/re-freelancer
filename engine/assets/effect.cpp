@@ -41,7 +41,7 @@ struct Cursor {
     // Length, the characters with their zero, padded to an even length.
     std::string name() {
         const size_t length = read<std::uint16_t>();
-        const ByteView raw = data.slice(pos, length);
+        const ByteView raw = data.sub(pos, length);
         pos += length + (length & 1);
         size_t end = 0;
         while (end < raw.size && raw.data[end]) ++end;

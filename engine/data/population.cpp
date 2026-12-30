@@ -122,7 +122,7 @@ SystemPopulation load_population(const Install& install, const std::string& syst
             population.encounters.emplace(nickname_of(section), read_encounter(parse_ini(read_file(path))));
         }
         return population;
-    } catch (const std::runtime_error& error) {
+    } catch (const std::exception& error) {
         throw std::runtime_error(reading + ": " + error.what());
     }
 }

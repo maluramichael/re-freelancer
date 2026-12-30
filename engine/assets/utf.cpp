@@ -26,19 +26,19 @@ struct Reader {
     UtfNode node(std::uint32_t offset, int depth) {
         if (depth > kMaxDepth) throw std::runtime_error("UTF tree too deep");
         if (!visited.insert(offset).second) throw std::runtime_error("UTF node list loops");
-        const ByteView entry = nodes.slice(offset, kMinEntrySize);
+        const ByteView entry = nodes.sub(offset, kMinEntrySize);
         const auto flags = entry.read<std::uint32_t>(8);
         const auto target = entry.read<std::uint32_t>(16);  // first child or position of the data
 
         UtfNode result;
-        result.name = names.cstring(entry.read<std::uint32_t>(4));
+        result.name = ByteReader(names, entry.read<std::uint32_t>(4)).cstring();
         result.is_folder = (flags & kFolder) != 0;
         if (result.is_folder) {
             for (std::uint32_t next = target; next != 0; next = nodes.read<std::uint32_t>(next))
                 result.children.push_back(node(next, depth + 1));
         } else if ((flags & kFile) != 0) {
             const auto used = entry.read<std::uint32_t>(24);
-            if (used > 0) result.data = payload.slice(target, used);
+            if (used > 0) result.data = payload.sub(target, used);
         }
         return result;
     }
@@ -88,9 +88,9 @@ Utf Utf::parse(Bytes bytes) {
     if (payload_offset > file.size) throw std::runtime_error("UTF data block outside the file");
 
     Reader reader;
-    reader.nodes = file.slice(node_offset, node_size);
-    reader.names = file.slice(names_offset, names_size);
-    reader.payload = file.slice(payload_offset, file.size - payload_offset);
+    reader.nodes = file.sub(node_offset, node_size);
+    reader.names = file.sub(names_offset, names_size);
+    reader.payload = file.sub(payload_offset, file.size - payload_offset);
     utf.root_ = reader.node(0, 0);
     utf.node_count_ = reader.visited.size();
     return utf;

@@ -57,7 +57,7 @@ std::vector<Key> read_channel(const UtfNode& channel) {
     std::vector<Key> keys;
     if (count <= 0 || !stride || frames->data.size / stride < static_cast<size_t>(count)) return keys;
     for (size_t i = 0; i < static_cast<size_t>(count); ++i) {
-        const ByteView frame = frames->data.slice(i * stride, stride);
+        const ByteView frame = frames->data.sub(i * stride, stride);
         Key key;
         key.time = timed ? frame.read<float>(0) : interval * static_cast<double>(i);
         if (angle) key.angle = frame.read<float>(timed);

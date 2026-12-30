@@ -31,7 +31,7 @@ IniValue read_value(const ByteView& body, const ByteView& strings, size_t& pos) 
         value.type = IniValue::Type::Float;
         value.real = body.read<float>(pos);
     } else if (type == 3) {
-        value.text = strings.cstring(body.read<std::uint32_t>(pos));
+        value.text = ByteReader(strings, body.read<std::uint32_t>(pos)).cstring();
     } else {
         throw std::runtime_error("unknown BINI value type " + std::to_string(type));
     }
@@ -41,12 +41,12 @@ IniValue read_value(const ByteView& body, const ByteView& strings, size_t& pos) 
 
 IniSection read_section(const ByteView& body, const ByteView& strings, size_t& pos) {
     IniSection section;
-    section.name = strings.cstring(body.read<std::uint16_t>(pos));
+    section.name = ByteReader(strings, body.read<std::uint16_t>(pos)).cstring();
     const auto entry_count = body.read<std::uint16_t>(pos + 2);
     pos += 4;
     section.entries.resize(entry_count);
     for (IniEntry& entry : section.entries) {
-        entry.name = strings.cstring(body.read<std::uint16_t>(pos));
+        entry.name = ByteReader(strings, body.read<std::uint16_t>(pos)).cstring();
         const auto value_count = body.read<std::uint8_t>(pos + 2);
         pos += 3;
         entry.values.reserve(value_count);
@@ -59,8 +59,8 @@ std::vector<IniSection> parse_binary(const Bytes& bytes) {
     const ByteView file{bytes.data(), bytes.size()};
     if (file.read<std::uint32_t>(4) != 1) throw std::runtime_error("unknown BINI version");
     const size_t strings_offset = file.read<std::uint32_t>(8);
-    const ByteView body = file.slice(0, strings_offset);  // throws if the offset lies outside
-    const ByteView strings = file.slice(strings_offset, file.size - strings_offset);
+    const ByteView body = file.sub(0, strings_offset);  // throws if the offset lies outside
+    const ByteView strings = file.sub(strings_offset, file.size - strings_offset);
 
     std::vector<IniSection> sections;
     size_t pos = 12;

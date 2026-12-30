@@ -52,7 +52,7 @@ fl::Bytes sample_utf(std::uint32_t peer = 0) {
 bool throws_on(const fl::Bytes& bytes) {
     try {
         fl::Utf::parse(bytes);
-    } catch (const std::runtime_error&) {
+    } catch (const std::exception&) {
         return true;
     }
     return false;

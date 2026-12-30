@@ -39,7 +39,7 @@ public:
     void raw(T& value) {
         static_assert(std::is_trivially_copyable<T>::value && !std::is_pointer<T>::value, "plain data only");
         if (loading_) {
-            std::memcpy(&value, from_.slice(pos_, sizeof(T)).data, sizeof(T));
+            std::memcpy(&value, from_.sub(pos_, sizeof(T)).data, sizeof(T));
             pos_ += sizeof(T);
         } else {
             const auto* data = reinterpret_cast<const std::uint8_t*>(&value);

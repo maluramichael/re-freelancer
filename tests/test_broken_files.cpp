@@ -461,7 +461,7 @@ Bytes dds_file() {
 bool throws(const std::function<void()>& run) {
     try {
         run();
-    } catch (const std::runtime_error&) {
+    } catch (const std::exception&) {
         return true;
     }
     return false;

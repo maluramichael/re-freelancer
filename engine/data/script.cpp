@@ -75,7 +75,7 @@ struct Reader {
         return high << 16 | word();
     }
     ByteView block(size_t length) {
-        const ByteView out = view.slice(at, length);
+        const ByteView out = view.sub(at, length);
         at += length;
         return out;
     }

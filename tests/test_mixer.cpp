@@ -4,10 +4,12 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
 #include "assets/wave.h"
+#include "audio/cross_fade.h"
 #include "audio/mixer.h"
 #include "re/test.h"
 
@@ -40,6 +42,31 @@ void add_voices(fl::Mixer& mixer) {
 }
 
 }  // namespace
+
+RE_TEST(mixer_cross_fade_keeps_the_loudness) {
+    const auto tone = std::make_shared<const fl::Clip>(fl::Clip{fl::Mixer::kRate, 1, {1000, 1000}});
+    fl::Mixer mixer;
+    fl::CrossFade fade(mixer);
+    const auto heard = [&](double seconds) {
+        fade.step(seconds, 0.5f);
+        std::vector<std::int16_t> out(2);
+        mixer.mix(out.data(), 1);
+        return static_cast<int>(out[0]);
+    };
+    const auto near_to = [](int value, int wanted) { return std::abs(value - wanted) <= 1; };
+    fade.play({tone}, 2);
+    check(near_to(heard(0.5), 125) && near_to(heard(0.5), 250), "the first rises in a straight line");
+    check(near_to(heard(1), 500), "to the volume of the setting");
+    const int before = fade.voice();
+    fade.play({tone}, 4);
+    check(near_to(heard(1), 500) && near_to(heard(1), 500) && mixer.voices() == 2, "two that are as loud as one");
+    check(near_to(heard(2), 500) && !mixer.playing(before) && mixer.voices() == 1, "then the old one is gone");
+    fade.play({}, 1);
+    check(near_to(heard(0.5), 250) && heard(0.5) == 0 && mixer.voices() == 0 && !fade.voice(), "into silence");
+    fade.play({tone}, 1);
+    fade.cut();
+    check(mixer.voices() == 0, "cut at once");
+}
 
 RE_TEST(mixer_gives_the_same_in_any_block_size) {
     fl::Mixer whole;

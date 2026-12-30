@@ -1,7 +1,7 @@
 # Data formats
 
-What the files of the game hold, what is proven and what is assumed, one topic per file (parts in German and English).
-All values are little-endian. "Belegt" (proven) means: our reader reads all files of the game data with it (`tests/test_data.cpp`).
+What the files of the game hold, what is proven and what is assumed, one topic per file.
+All values are little-endian. "Proven" means: our reader reads all files of the game data with it (`tests/test_data.cpp`).
 Origin of the layouts: [quellen.md](quellen.md).
 
 | File | Contents |
@@ -17,10 +17,10 @@ Origin of the layouts: [quellen.md](quellen.md).
 | [missions-m08-m13.md](formate/missions-m08-m13.md) | M08 to M13 in the game |
 | [jobs.md](formate/jobs.md) | random missions of the job board |
 
-## Noch nicht gelesen
+## Not read yet
 
-| Format | Stand | Welle |
+| Format | State | Wave |
 |---|---|---|
-| Längere Beschreibungen (XML) | als Text gelesen, Auszeichnung nicht ausgewertet | 5 |
-| THN (Lua 3.2) | nur an der Kennung unterschieden | 5 |
-| Spielstand `.fl` | nicht untersucht | 5 |
+| Longer descriptions (XML) | read as text, the markup is not evaluated | 5 |
+| THN (Lua 3.2) | told apart by its signature only | 5 |
+| Save game `.fl` | not examined | 5 |

@@ -130,6 +130,22 @@ RE_TEST(job_offers_come_from_who_likes_the_player) {
     check(in.at_end() && back.pay == kept.pay && back.flags == kept.flags && back.place.x == 1000, "written and read");
 }
 
+RE_TEST_DATA(data_job_groups_keep_their_fighters) {
+    const fl::JobBook book = fl::load_job_book(fl::open_install(game_dir));
+    size_t groups = 0, ships = 0;
+    for (const auto& group : book.groups) {
+        groups += group.second.fighters.empty() ? 0 : 1;
+        ships += group.second.fighters.size();
+    }
+    const fl::JobGroup* navy = book.group("li_n_grp");
+    check(navy && !navy->fighters.empty(), "the Liberty Navy flies fighters");
+    const fl::JobShip& first = navy->fighters.front();
+    check(groups == 44 && ships == 353, "as many groups and fighters as npcships.ini and faction_prop.ini give");
+    check(first.arch == "li_elite" && first.loadout == "li_n_li_elite_loadout01" &&
+              first.pilot == "pilot_military_med",
+          "the navy's first fighter");
+}
+
 RE_TEST_DATA(data_job_boards_offer_jobs) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);

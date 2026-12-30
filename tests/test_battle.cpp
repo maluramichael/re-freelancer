@@ -144,6 +144,18 @@ RE_TEST(battle_shield_takes_the_hits_before_the_hull) {
     check(range.battle.nearest_enemy(range.shooter) == 0, "a wreck is no enemy");
 }
 
+RE_TEST(battle_forgets_a_removed_ship) {
+    fl::Battle battle;
+    const int stays = battle.add(fl::ShipSpec{}, 0, fl::ShipState{});
+    for (int i = 0; i < 1000; ++i) {
+        const int passing = battle.add(fl::ShipSpec{}, 0, fl::ShipState{});
+        battle.set_hostile(stays, passing, true);
+        battle.set_hostile(passing, stays, true);
+        battle.remove(passing);
+    }
+    check(battle.known_pairs() == 0, "nothing knows a removed ship");
+}
+
 RE_TEST(battle_a_cloaked_ship_is_nobodys_enemy) {
     Range range;
     range.pull({0, 0, -300});

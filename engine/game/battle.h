@@ -144,6 +144,7 @@ public:
     void io(Archive& a);  // all but the rules, written or read back
 
     const Fighter* find(int id) const;  // nullptr if there is none
+    size_t known_pairs() const { return views_.size(); }  // of set_hostile
     const std::map<int, Fighter>& fighters() const { return fighters_; }
     // Has `shape` give every ship its hulls again: io() reads them without.
     void shape_all(const std::function<void(ShipSpec&)>& shape);

@@ -171,6 +171,10 @@ int Battle::add(const ShipSpec& spec, int side, const ShipState& state) {
 
 void Battle::remove(int id) {
     fighters_.erase(id);
+    for (auto view = views_.begin(); view != views_.end();) {
+        const auto [of, toward] = view->first;
+        view = of == id || toward == id ? views_.erase(view) : std::next(view);
+    }
 }
 
 void Battle::clear() {

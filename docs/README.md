@@ -6,6 +6,7 @@
 | [formate.md](formate.md) | data formats: proven and open. Parts: [files](formate/files.md), [sound](formate/sound.md), [bases](formate/bases.md), [effects](formate/effects.md), [combat](formate/combat.md), [space](formate/space.md), [missions](formate/missions.md), [M03 to M07](formate/missions-m03-m07.md), [M08 to M13](formate/missions-m08-m13.md), [jobs](formate/jobs.md) |
 | [quellen.md](quellen.md) | existing work by others and its licenses |
 | [original.md](original.md) | the original program: private Ghidra repository and findings |
+| [original-population.md](original-population.md) | how the original populates space: creation, zones, patrols, refused docking, attack on sight, with addresses |
 | [loesungsweg.md](loesungsweg.md) | the way through all 13 story missions: goals, order, traps, known faults of the original, with evidence |
 | [durchspielen.md](durchspielen.md) | the whole story flown in one run by the test pilot: route, ships, money, variants, what is simpler than in the original |
 | [architecture.md](architecture.md) | layers and data flow |

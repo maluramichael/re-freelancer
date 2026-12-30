@@ -7,6 +7,7 @@
 #include "core/math.h"
 #include "core/text.h"
 #include "game/flight.h"
+#include "game/scene_path.h"
 
 namespace fl {
 namespace {
@@ -69,26 +70,6 @@ Mat4 axis_turn(const ScriptValue& value, float share) {
     if (axis.find("x_axis") != std::string::npos) return rotation_x(angle);
     if (axis.find("y_axis") != std::string::npos) return rotation_y(angle);
     return rotation_z(angle);
-}
-
-// The way from the second to the third of four points.
-Vec3 between(const std::array<Vec3, 4>& p, float t) {
-    const Vec3 a = p[0], b = p[1], c = p[2], d = p[3];
-    return (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * (t * t) + (b * 3 - a - c * 3 + d) * (t * t * t)) * 0.5f;
-}
-
-// Catmull-Rom through the points, each stretch taking the same time (assumed).
-Mat4 on_path(const std::vector<ScenePathPoint>& path, float share) {
-    const int last = static_cast<int>(path.size()) - 1;
-    if (last < 1) return last < 0 ? Mat4() : translation(path[0].place) * to_matrix(path[0].turn);
-    const float along = std::clamp(share, 0.0f, 1.0f) * static_cast<float>(last);
-    const int i = std::min(static_cast<int>(along), last - 1);
-    const float t = along - static_cast<float>(i);
-    const auto point = [&](int at) -> const ScenePathPoint& {
-        return path[static_cast<size_t>(std::clamp(at, 0, last))];
-    };
-    return translation(between({point(i - 1).place, point(i).place, point(i + 1).place, point(i + 2).place}, t)) *
-           to_matrix(slerp(point(i).turn, point(i + 1).turn, t));
 }
 
 }  // namespace
@@ -300,7 +281,6 @@ void SceneRun::begin(const SceneEvent& event) {
     const Thing& thing = things_[static_cast<size_t>(who)];
     if (run.whom >= 0) run.relative = inverse_rigid(target(run)) * thing.camera.world;
     run.lens = thing.camera;
-    take_lens(run.lens, event.props.find("cameraprops"));
     run.floor = number_in(&event.props, "floor_height", thing.floor);
     const ScriptValue* audio = event.props.find("audioprops");
     run.from = thing.level;
@@ -460,14 +440,32 @@ void SceneRun::apply(Running& run) {
             thing.sparam = run.sparam_from + (run.sparam_to - run.sparam_from) * share;
             break;
         case SceneEventKind::Lens:
-            thing.camera.half_width_degrees += (run.lens.half_width_degrees - thing.camera.half_width_degrees) * left;
-            thing.camera.near_plane += (run.lens.near_plane - thing.camera.near_plane) * left;
-            thing.camera.far_plane += (run.lens.far_plane - thing.camera.far_plane) * left;
+            change_lens(run, share);
             break;
         default:
             break;
     }
     run.before = share;
+}
+
+// What the event names goes from what it was at the start to what the second camera has now, whatever numbers stand
+// beside it, or without one to those numbers (thorn.dll 0x06f461c0). An angle is meant for the shape of its camera, so
+// that goes along: footage of the landing on Manhattan ends at 20 degrees for 1.85, coming from 25 for 1.33.
+void SceneRun::change_lens(const Running& run, float share) {
+    const ScriptValue* named = run.event->props.find("cameraprops");
+    if (!named) return;
+    const StageCamera& from = run.lens;
+    StageCamera to = from;
+    if (run.whom >= 0)
+        to = things_[static_cast<size_t>(run.whom)].camera;
+    else
+        take_lens(to, named);
+    StageCamera& camera = things_[static_cast<size_t>(run.who)].camera;
+    const auto mix = [share](float a, float b) { return a + (b - a) * share; };
+    if (named->find("fovh")) camera.half_width_degrees = mix(from.half_width_degrees, to.half_width_degrees);
+    if (named->find("hvaspect") || (run.whom >= 0 && named->find("fovh"))) camera.aspect = mix(from.aspect, to.aspect);
+    if (named->find("nearplane")) camera.near_plane = mix(from.near_plane, to.near_plane);
+    if (named->find("farplane")) camera.far_plane = mix(from.far_plane, to.far_plane);
 }
 
 // What the event names goes from what it was at the start to what the event says, or, with a second light, to what
@@ -540,7 +538,7 @@ void SceneRun::follow_path(const Running& run, float share) {
     if (!path.entity || path.entity->path.empty()) return;
     const float from = number_in(&run.event->props, "start_percent", 0),
                 to = number_in(&run.event->props, "stop_percent", 1);
-    const Mat4 place = path.camera.world * on_path(path.entity->path, from + (to - from) * share);
+    const Mat4 place = path.camera.world * along_path(path.entity->path, from + (to - from) * share);
     Mat4& world = things_[static_cast<size_t>(run.who)].camera.world;
     if (run.flags & kPosition) set_place(world, place_of(place));
     if (run.flags & kOrientation) set_turn(world, place);

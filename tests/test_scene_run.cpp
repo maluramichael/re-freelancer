@@ -611,10 +611,10 @@ RE_TEST_DATA(data_scene_camera_of_the_first_mission) {
     check(fl::length(look - fl::normalize(marker - place(camera.world))) < 0.001f,
           "looks at its marker: " + text(look));
     camera = fly_on(voyage, 5);
-    check(fl::length(place(camera.world) - fl::Vec3{2917.5f, 1286.9f, -21787.4f}) < 1,
+    check(fl::length(place(camera.world) - fl::Vec3{2891.0f, 1296.4f, -21789.0f}) < 1,
           "5 s: " + text(place(camera.world)));
     camera = fly_on(voyage, 15);
-    check(fl::length(place(camera.world) - fl::Vec3{3496.7f, 1146.8f, -21618.9f}) < 1,
+    check(fl::length(place(camera.world) - fl::Vec3{3396.5f, 1154.0f, -21683.3f}) < 1,
           "20 s: " + text(place(camera.world)));
     const fl::Scene seen = voyage.show(16.0f / 9);
     check(near_to(place(fl::inverse_rigid(seen.view)), place(camera.world)), "the picture is taken from there");

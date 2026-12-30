@@ -105,7 +105,7 @@ private:
         double period = 0;
         float before = 0;  // the share of the way it had gone
         Mat4 relative;     // who against whom at the start
-        StageCamera lens;
+        StageCamera lens;  // the camera at the start
         float floor = 0;
         SceneLevel from, to;
         StageLight lit;  // the light at the start
@@ -123,6 +123,7 @@ private:
     int index_of(const std::string& name) const;  // -1 for none
     void add_lamp(Thing& thing);
     void change_light(const Running& run, float share);
+    void change_lens(const Running& run, float share);
     Mat4 target(const Running& run) const;
     Mat4 part_of(int index, const std::string& name) const;  // of a thing, by hardpoint or bone
     void begin_reach(const SceneEvent& event, int who);

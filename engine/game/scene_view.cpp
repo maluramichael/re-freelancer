@@ -36,7 +36,9 @@ SceneView::SceneView(const Install& install, const Stage& stage, const std::stri
     std::set<std::string> wanted;
     for (const SceneEvent& event : script.events)
         if (event.kind == SceneEventKind::Motion) wanted.insert(lower(text_in(&event.props, "animation")));
-    for (const std::string& file : motion_files(install)) add_motions(Utf::parse(read_file(file)), wanted, motions_);
+    // The landings and launches move nobody, and the files are large.
+    const std::vector<std::string> files = wanted.empty() ? std::vector<std::string>() : motion_files(install);
+    for (const std::string& file : files) add_motions(Utf::parse(read_file(file)), wanted, motions_);
     run_ = std::make_unique<SceneRun>(
         std::move(script), motions_, stage,
         [this](const std::string& entity, const std::string& part, Mat4& out) { return find(entity, part, out); });
@@ -183,14 +185,11 @@ void SceneView::add(Scene& scene) {
         const LitBy by = lit_by(entry.first);
         for (size_t i = first; i < scene.draws.size(); ++i) lit[i - first].light(scene.draws[i], run_->lighting(), by);
     }
-    // Last: particles test the depth of what stands and leave none. As in flight, too far away is not drawn.
-    const Vec3 eye = transform_point(run_->lens().world, {});
-    for (const Glow& glow : glows_) {
-        if (!glow.system) continue;
-        const float range = glow.asset->type.range;
-        if (range <= 0 || length(transform_point(place_of(glow), {}) - eye) < range)
-            glow.system->draw(scene, glow.asset->sprites);
-    }
+    // Last: particles test the depth of what stands and leave none. The range of their effect type counts in flight
+    // only: freelancer.exe starts them without it (0x00557360, not 0x004f86c0), footage shows the engine from 240 m,
+    // not 75.
+    for (const Glow& glow : glows_)
+        if (glow.system) glow.system->draw(scene, glow.asset->sprites);
 }
 
 }  // namespace fl

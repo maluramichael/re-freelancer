@@ -8,7 +8,7 @@
 
 - Start on the base `Ku01_05_Base`, offer in the bar (room script with offer dialog, like M02). Way out of the game: the objective `path` leads over jump gate and trade ring; the autopilot flies to the objective and gives the order F3 there.
 - The player stays out of the fights (`run_away`: away from the nearest enemy, as long as there are allies that cannot go down) and flies with the transport. That is a tactic of the test, not an intervention.
-- `not_done` at the end (read, not done): `AdjHealth`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` is empty.
+- `not_done` at the end (read, not done): `AdjHealth`, `NNIds`, `NagDist*`, `NagOff`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` is empty.
 
 **The ship for M08 to M10.** The starting ship (1100 hull) wins neither M09 nor M10. Both are flown with the **Hawk** (`bhe_package`) with `ku_gun01_mark01` on all six weapon hardpoints and the thruster `ge_s_thruster_03`, all of it sold on Kyushu (`Ku03_01_base`), about 121,000 credits. The markets sell the ship from level 13, the gun from 10 and the thruster from 2; the player is at 14 in M08 and at 16 in M09.
 
@@ -41,7 +41,7 @@ Measured 2026-12-23 on macOS with `FREELANCER_HESITATE=<n>` (no new order for n 
 
 Two more dead ends of the pilot came up on later commits, both rare: circling one fighter in the battle at the start (fixed in FRL-5840), and docking for ever on New Berlin. There a scene moves the player into the bar; if that falls into the last tick before the pilot's next order, he launched before the story had seen him there (`room_m10`). The engine was not at fault.
 
-What the game reads in the files and does not do (`not_done`), for M08 to M10 together: `AdjHealth`, `LightFuse`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `RpopAttClamp`, `SetLifetime`, `SetNNState`, `SetOffer`, `SetPriority`, `SetTitle`.
+What the game reads in the files and does not do (`not_done`), for M08 to M10 together: `AdjHealth`, `LightFuse`, `NNIds`, `NagDist*`, `NagOff`, `RandomPop`, `RpopAttClamp`, `SetLifetime`, `SetNNState`, `SetOffer`, `SetPriority`, `SetTitle`.
 
 Fixed for the two flights in the game (proven by the runs):
 

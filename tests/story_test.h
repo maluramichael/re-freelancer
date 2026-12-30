@@ -1,6 +1,7 @@
 // What the story cases add to the story pilot (pilot/): its verdicts become checks, and what only a test may do.
 #pragma once
 #include <string>
+#include <vector>
 
 #include "re/test.h"
 #include "story_pilot.h"
@@ -40,6 +41,18 @@ inline void lose_ship(fl::Voyage& voyage) {
     const_cast<fl::Fighter*>(battle.find(voyage.skirmish().player()))->alive = false;
     voyage.advance(fl::kTick * 1.5);
     re::test::check(voyage.losses() == losses + 1, "the ship is lost");
+}
+
+// An act as a mission file has it.
+inline fl::MissionAct called(fl::MissionActKind kind, const std::vector<std::string>& args) {
+    fl::MissionAct act;
+    act.kind = kind;
+    for (const std::string& arg : args) {
+        fl::IniValue value;
+        value.text = arg;
+        act.args.push_back(value);
+    }
+    return act;
 }
 
 // Where every ship of the mission is, to the metre, after `seconds` with nothing held: the same after two loads of the

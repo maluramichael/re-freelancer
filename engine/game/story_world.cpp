@@ -27,6 +27,21 @@ bool yes_arg(const MissionAct& act, size_t at) {
     return same_name(text_arg(act, at), "true") || number_arg(act, at) != 0;
 }
 
+// Act_PlayMusic = space, danger, battle, motif, seconds, once (content.dll 0x06ecd160): each may be missing or "none".
+// Nothing at all, or "no_params", gives the system its music back.
+MissionMusic music_of(const MissionAct& act) {
+    if (text_arg(act, 0).empty() || same_name(text_arg(act, 0), "no_params")) return {};
+    const auto track = [&](size_t at) {
+        return same_name(text_arg(act, at), "none") ? std::string() : text_arg(act, at);
+    };
+    MissionMusic music;
+    music.tracks = {track(0), track(1), track(2)};
+    music.motif = track(3);
+    if (act.args.size() > 4 && !same_name(text_arg(act, 4), "none")) music.fade = number_arg(act, 4);
+    music.once = yes_arg(act, 5);
+    return music;
+}
+
 // A direction of its own for every name, the same in every run.
 Vec3 aside_of(const std::string& name) {
     unsigned hash = 2166136261u;
@@ -536,6 +551,9 @@ bool Story::act(const MissionAct& act) {
         case MissionActKind::EncounterOff:  // there are no random encounters to switch off
         case MissionActKind::LaneRaids:
         case MissionActKind::Debug:
+            return true;
+        case MissionActKind::Music:
+            music_ = music_of(act);
             return true;
         case MissionActKind::EnemyClamp:  // the first of the two numbers is not used, see Battle::choose_again
             fleet_.clamp_attackers(to_int(number_arg(act, 1)));

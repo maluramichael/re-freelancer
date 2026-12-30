@@ -49,6 +49,8 @@ A name in conditions and actions is a ship, a station, a `label`, a formation, `
 
 Done by the runner itself or through a call of its own on the interface: `ActTrig`, `DeactTrig`, `ChangeState`, `StartDialog`, `SendComm`, `EtherComm` (radio message with a face), `SpawnShip`, `SpawnFormation`, `SpawnSolar`, `Destroy` (`SILENT` does not count as a kill), `GiveObjList`, `RelocateShip`, `MovePlayer`, `SetInitialPlayerPos`, `SetVibe*` (who sees whom how), `SetNNObj`, `PlayerCanDock`, `PlayerCanTradelane`.
 
+`PlayMusic = space, danger, battle, motif, seconds, once` sets the music of space (proven, [original.md](../original.md)): `none` leaves a track to the system, `no_params` gives all back, the motif goes before the three. All 263 lines of the story name sounds that exist; most give only a motif, with `music_null` as silence.
+
 All other actions of M01a and M01b go with their arguments to `MissionWorld::act` (`MissionActKind`); if the game reports "not done", the runner remembers the name.
 
 `[ObjList]`: `GotoVec`, `GotoShip`, `GotoSpline` (kind of flight first), `Dock`, `Follow`, `StayInRange` (ship or point, distance), `MakeNewFormation`, `BreakFormation`, `Delay`, `Avoidance`, `SetPriority`, `SetLifetime`.
@@ -69,7 +71,7 @@ Code: `engine/game/story*.cpp` (runner, world, base, display) and `engine/game/f
 - The orientation of a ship stands as a quaternion in the order w, x, y, z.
 - Room scripts (`AddRTC`) count as played at once without a viewer. The camera flights in space (`CallThorn`, `StaticCam`, `RevertCam`) always run along, without a viewer too.
 
-Missing: stations and wrecks set by the mission are not drawn; music, sounds, admonitions (`Nag*`) and random traffic; the save game only remembers the last stopping point, not the whole state of the mission.
+Missing: stations and wrecks set by the mission are not drawn; the music for danger and battle and its cross-fade, sounds, admonitions (`Nag*`) and random traffic; the save game only remembers the last stopping point, not the whole state of the mission.
 
 ### Peculiarities of the files
 

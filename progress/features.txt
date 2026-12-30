@@ -89,6 +89,7 @@ Combat | Reputation with the factions | reputation_kill_moves_the_group_and_thos
 
 Story | New game up to the first launch | data_front_end_trades_and_loads
 Story | First three missions flown by the autopilot | data_story_first_mission_flown,data_story_second_and_third_mission_flown
+Story | Missions set the music of space, kept in the save | mission_play_music_reaches_the_world,data_story_plays_its_music,data_music_of_a_mission_gives_way_to_the_system,a_save_keeps_the_music_of_the_mission
 Story | Video of the autopilot run (-showcase-record) | launcher_passes_a_switch_without_a_control,mixer_run_ahead_neither_cuts_nor_stacks,data_showcase_hears_all_game_time
 Story | Missions M05 to M08 flown by the autopilot | data_story_m05_flown,data_story_m06_flown,data_story_m07_flown,data_story_m08_flown
 Story | Missions M09 and M10 flown by the autopilot with a ship a player can afford | data_story_m09_flown,data_story_m10_flown

@@ -20,6 +20,7 @@
 #include "game/mission.h"
 #include "game/scene_sound.h"
 #include "game/scene_view.h"
+#include "game/space_sound.h"
 #include "ui/painter.h"
 
 namespace fl {
@@ -76,6 +77,8 @@ public:
     float music_volume() const { return music_volume_; }
     // What the scene that plays says about the music and the ambience of the room, nullptr without one.
     const RoomLevels* room_levels() const { return film_sound_ ? &film_sound_->room_levels() : nullptr; }
+    const MissionMusic& music() const { return music_; }  // what it asks for in space
+    void end_music() { music_ = {}; }                     // the system has its own back
     // 0..1: of the radio and the scenes, and of the music in the scenes.
     void set_volume(float sound, float music) {
         volume_ = sound;
@@ -258,6 +261,7 @@ private:
     std::set<std::string> played_;
     bool refused_ = false;
     std::vector<Ambient> ambient_;
+    MissionMusic music_;
     std::unique_ptr<SceneView> film_;  // not in io(): read back, the scene begins again
     std::unique_ptr<SceneSound> film_sound_;
     size_t filmed_ = 0;      // the scene it belongs to

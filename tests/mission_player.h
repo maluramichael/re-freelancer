@@ -25,6 +25,7 @@ public:
     int spawned() const { return spawned_; }
     int lines() const { return lines_; }
     int objectives() const { return objectives_; }
+    int music() const { return music_; }  // how often the mission changed it
 
     void spawn(const fl::MissionSpawn& spawn) override;
     void remove(const std::string& name, fl::MissionRemoval removal) override;
@@ -85,6 +86,7 @@ private:
     int spawned_ = 0;
     int lines_ = 0;
     int objectives_ = 0;
+    int music_ = 0;
 };
 
 }  // namespace fltest

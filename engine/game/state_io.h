@@ -49,6 +49,9 @@ inline void io(Archive& a, MissionObjective& v) {
 inline void io(Archive& a, StoryPopup& v) {
     a(v.title, v.body);
 }
+inline void io(Archive& a, MissionMusic& v) {
+    a(v.tracks.space, v.tracks.danger, v.tracks.battle, v.motif, v.once, v.fade);
+}
 inline void io(Archive& a, CommLine& v) {
     a(v.voice, v.line, v.speaker);
 }

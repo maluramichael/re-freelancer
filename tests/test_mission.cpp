@@ -73,7 +73,8 @@ nickname = talked
 Cnd_CommComplete = line_two
 Act_SetNNObj = find_depot
 Act_PlayerCanDock = false, depot
-Act_PlayMusic = calm
+Act_PlayMusic = calm, none, none, cue, 2.5, true
+Act_NagDistLeaving = friend, Player, 500
 Act_ActTrig = arrive
 Act_ActTrig = dawdle
 [Trigger]
@@ -125,6 +126,7 @@ struct Notebook : fl::MissionWorld {
     std::vector<std::string> said, gone, objectives, acts;
     std::vector<fl::MissionPermit> permits;
     std::vector<fl::MissionSpawn> spawns;
+    std::vector<fl::MissionAct> music;
 
     void spawn(const fl::MissionSpawn& spawn) override {
         spawns.push_back(spawn);
@@ -160,7 +162,8 @@ struct Notebook : fl::MissionWorld {
         if (act.kind == fl::MissionActKind::AdjHealth)
             healths[act.target] = health(act.target) + fl::number(act.args[0]);
         acts.push_back(act.target);
-        return act.kind != fl::MissionActKind::Music;  // this world has no music
+        if (act.kind == fl::MissionActKind::Music) music.push_back(act);
+        return act.kind != fl::MissionActKind::NagLeaving;  // nobody nags in this world
     }
     bool heard(const std::string& line) const { return std::find(said.begin(), said.end(), line) != said.end(); }
 };
@@ -194,6 +197,22 @@ RE_TEST(mission_text_is_parsed) {
     check(list->orders[3].points.size() == 1 && list->orders[3].range == 400, "stay near a point");
 }
 
+RE_TEST(mission_play_music_reaches_the_world) {
+    Notebook world;
+    fl::MissionRunner runner(mission_of(kErrand), world);
+    runner.step(0.1);
+    done(runner, "line_one");
+    seconds(runner, 3);
+    check(world.music.empty(), "not before its trigger fires");
+    done(runner, "line_two");
+    check(world.music.size() == 1, "once");
+    if (world.music.size() != 1) return;
+    const std::vector<fl::IniValue>& args = world.music[0].args;
+    check(args.size() == 6 && args[0].text == "calm" && args[3].text == "cue" && fl::number(args[4]) == 2.5f,
+          "with all it says");
+    check(!runner.not_done().count("Act_PlayMusic"), "and is not listed as left undone");
+}
+
 RE_TEST(mission_runs_from_the_start_to_success) {
     Notebook world;
     fl::MissionRunner runner(mission_of(kErrand), world);
@@ -211,7 +230,7 @@ RE_TEST(mission_runs_from_the_start_to_success) {
     done(runner, "line_two");
     check(world.objectives == std::vector<std::string>{"find_depot"}, "objective");
     check(world.permits.size() == 1 && !world.permits[0].allowed && world.permits[0].except.size() == 1, "docking");
-    check(runner.not_done().count("Act_PlayMusic") == 1, "what the world turns down is listed");
+    check(runner.not_done() == std::set<std::string>{"Act_NagDistLeaving"}, "what the world turns down is listed");
 
     seconds(runner, 20);
     world.places["Player"] = {9000, 0, 100};

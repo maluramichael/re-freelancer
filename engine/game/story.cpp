@@ -16,7 +16,7 @@ namespace {
 constexpr Vec3 kWingPlace{60, 30, 150};
 constexpr float kPickUp = 150;  // how close the ship has to come to loot to take it
 // Of the saved state; a new one whenever an io() list changes, older saves then go on from their trigger alone.
-constexpr std::uint32_t kStateVersion = 8;  // 7: the ambient scripts, 8: no standings
+constexpr std::uint32_t kStateVersion = 9;  // 7: the ambient scripts, 8: no standings, 9: the music
 constexpr std::uint32_t kOldestRead = 6;
 
 bool steers(const Controls& controls) {
@@ -79,6 +79,7 @@ void Story::finish() {
     popups_.clear();
     comm_.clear();
     fleet_.clear();
+    end_music();
     voyage_.skirmish().take_events();
     voyage_.space().clear_rules();
 }
@@ -280,6 +281,7 @@ void Story::leave_system(const std::string& system) {
     solars_.clear();
     docks_.clear();
     formation_.clear();
+    end_music();  // freelancer.exe 0x005545a0
 }
 
 // Flying into loot picks it up, and the tractor beam takes it from as far as it reaches.
@@ -333,6 +335,7 @@ void Story::watch_place() {
                 post(MissionEvent::Type::BaseExit, docked_);
             post(MissionEvent::Type::BaseEnter, docked);
         } else {
+            end_music();  // coming into space loads the system: freelancer.exe 0x0054ab40, 0x005545a0
             post(MissionEvent::Type::BaseExit, docked_);
             post(MissionEvent::Type::PlayerLaunched);
             post(MissionEvent::Type::SpaceEnter);
@@ -413,6 +416,7 @@ void Story::io(Archive& a, std::uint32_t version) {
         played_.clear();
         refused_ = false;
         ambient_.clear();
+        end_music();
         film_sound_.reset();
         film_.reset();
         end_camera();
@@ -424,6 +428,7 @@ void Story::io(Archive& a, std::uint32_t version) {
     if (version < 8) a(standings);
     a(saved_, docked_, room_, started_);
     if (version >= 7) a(ambient_);
+    if (version >= 9) a(music_);
     runner_.io(a);
     fleet_.io(a);
     comm_.io(a);
@@ -478,6 +483,7 @@ bool Story::restore(const std::string& trigger) {
     popups_.clear();
     comm_.clear();
     fleet_.clear();
+    end_music();
     voyage_.skirmish().take_events();
     voyage_.space().permits().maneuvers_locked = false;
     if (!runner_.resume(trigger)) return false;

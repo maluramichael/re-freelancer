@@ -31,7 +31,7 @@ Assumed:
 - Platforms and docking rings that a mission sets up with `base` (M05: ring and depot in Bw01, M06: the mining station) can now be approached and docked at (`Space::add_dock`, `Story::place_docks`). They have no model and no collision, only a ring of 150 m; they can be selected with `T` (`Thing::added`). How the original shows them is not known.
 - Whoever is in a `GiveObjList(Player, FollowPlayer ...)` flies along behind the player (`Story::give_orders`). With that the companions in M05 ride through the trade lanes with the player, and `TLExited(juni, ...)` becomes true before `LockManeuvers(false)` comes.
 
-Not done (`not_done`, without effect): `NNIds`, `NagDistLeaving`, `NagDistTowards`, `NagOff`, `PlayMusic`, `PlaySoundEffect`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `Cloak` is done, see "Cloaked ships" below. `PlayerEnemyClamp` steers how many enemies attack the player (see below). Still, the heavy fighters (5800 and 10500 hull) stay strong against the starting ship (1100 hull); the autopilot leaves the fights to the companions, who cannot be destroyed (`Invulnerable`), and stays near them.
+Not done (`not_done`, without effect): `NNIds`, `NagDistLeaving`, `NagDistTowards`, `NagOff`, `PlaySoundEffect`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `Cloak` is done, see "Cloaked ships" below. `PlayerEnemyClamp` steers how many enemies attack the player (see below). Still, the heavy fighters (5800 and 10500 hull) stay strong against the starting ship (1100 hull); the autopilot leaves the fights to the companions, who cannot be destroyed (`Invulnerable`), and stays near them.
 
 How the autopilot flies (assumptions of the test, not of the game):
 

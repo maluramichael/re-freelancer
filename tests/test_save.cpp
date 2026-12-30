@@ -1,8 +1,15 @@
 // The save file without a window: what the player keeps and where the story stands.
+#include <set>
 #include <string>
 
+#include "audio/mixer.h"
+#include "data/install.h"
 #include "data/save.h"
+#include "data/texts.h"
+#include "game/voyage.h"
+#include "old_mission_state.h"
 #include "re/test.h"
+#include "story_test.h"
 
 namespace {
 
@@ -10,6 +17,20 @@ using re::test::check;
 
 fl::PlayerState read(const std::string& text) {
     return fl::parse_player(fl::Bytes(text.begin(), text.end()));
+}
+
+fl::Bytes unpacked(const std::string& hex) {
+    fl::Bytes bytes;
+    for (size_t i = 0; i < hex.size(); i += 2) {
+        const bool zeros = hex[i] == 'z';
+        if (zeros) ++i;
+        const int value = std::stoi(hex.substr(i, 2), nullptr, 16);
+        if (zeros)
+            bytes.resize(bytes.size() + static_cast<size_t>(value));
+        else
+            bytes.push_back(static_cast<std::uint8_t>(value));
+    }
+    return bytes;
 }
 
 }  // namespace
@@ -55,4 +76,41 @@ RE_TEST(a_save_of_the_original_form_still_loads) {
     check(player.money == 12 && player.done.empty() && player.mission.empty() && player.loadable(), "no story section");
     check(!read("[Player]\nmoney = 12\n").loadable(), "no base, no save point: nothing to load");
     check(read("[Story]\nmission = M01a\nresume = x\n").loadable(), "a save point is enough");
+}
+
+RE_TEST_DATA(a_save_keeps_the_music_of_the_mission) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Mixer mixer;
+    fl::Voyage voyage(install, texts, false);
+    voyage.begin_mission("M01b", &mixer);
+    voyage.launch("Li01_01_Base");
+    voyage.advance(fl::kTick * 1.5);
+    const std::string trigger = voyage.story()->runner().mission().triggers.front().nickname;
+    voyage.story()->act(fltest::called(fl::MissionActKind::Music, {"calm", "tense", "none", "cue", "2.5", "true"}));
+    voyage.story()->act(fltest::called(fl::MissionActKind::Save, {trigger}));
+    voyage.advance(fl::kTick * 1.5);
+    const fl::Bytes state = voyage.story()->state();
+
+    fl::Voyage again(install, texts, false);
+    again.resume_mission("M01b", trigger, nullptr, state);
+    check(again.story()->kept(), "the whole state is read");
+    const fl::MissionMusic& music = again.story()->music();
+    check(music.tracks.space == "calm" && music.tracks.danger == "tense" && music.tracks.battle.empty() &&
+              music.motif == "cue" && music.fade == 2.5f && music.once,
+          "with the music: " + music.motif);
+}
+
+RE_TEST_DATA(a_mission_state_of_version_7_still_loads) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, false);
+    voyage.begin_mission("M01a", nullptr);
+    voyage.advance(fl::kTick * 1.5);
+    const std::set<std::string> waiting = fltest::waiting_triggers(*voyage.story());
+    voyage.story()->act(fltest::called(fl::MissionActKind::Music, {"calm", "none", "none", "cue"}));
+    check(voyage.story()->load(unpacked(fltest::kMissionStateOfVersion7), ""), "read to its end");
+    check(voyage.story()->music().motif.empty() && voyage.story()->music().tracks.space.empty(), "without music");
+    voyage.advance(fl::kTick * 1.5);
+    check(fltest::waiting_triggers(*voyage.story()) == waiting, "the mission goes on from there");
 }

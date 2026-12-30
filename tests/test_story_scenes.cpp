@@ -28,6 +28,7 @@
 
 namespace {
 
+using fltest::called;
 using re::test::check;
 
 constexpr double kStep = 1.0 / 60;
@@ -57,17 +58,6 @@ Named named(const fl::Install& install, const std::string& action) {
         for (const fl::MissionTrigger& trigger : fl::load_mission(install, mission).triggers)
             for (const fl::MissionCall& call : trigger.actions) take(mission, call);
     return out;
-}
-
-fl::MissionAct called(fl::MissionActKind kind, const std::vector<std::string>& args) {
-    fl::MissionAct act;
-    act.kind = kind;
-    for (const std::string& arg : args) {
-        fl::IniValue value;
-        value.text = arg;
-        act.args.push_back(value);
-    }
-    return act;
 }
 
 // What a room script says about its scene.

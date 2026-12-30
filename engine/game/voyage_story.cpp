@@ -139,8 +139,10 @@ void Voyage::sound_surroundings(double seconds) {
         room_sound_->update(visit_ ? visit_->room_data() : nullptr, story_ ? story_->room_levels() : nullptr, seconds,
                             {volume_, music_volume_});
     // A film brings its own music, also one that plays in space (assumption: the original is not read on this).
-    if (space_sound_)
-        space_sound_->update(docked_.empty() && !film() ? space_.sector().system : std::string(), music_volume_);
+    if (!space_sound_) return;
+    if (story_ && space_sound_->ended()) story_->end_music();
+    space_sound_->update(docked_.empty() && !film() ? space_.sector().system : std::string(),
+                         story_ ? story_->music() : MissionMusic(), music_volume_);
 }
 
 bool Voyage::looks_away() const {

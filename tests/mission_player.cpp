@@ -480,6 +480,8 @@ bool MissionPlayer::act(const fl::MissionAct& act) {
         scenes_.insert(fl::lower(first));
     else if (act.kind == fl::MissionActKind::ForceLand)
         land_on_ = first;
+    else if (act.kind == fl::MissionActKind::Music)
+        ++music_;
     return true;
 }
 

@@ -47,9 +47,9 @@ void run_to_the_end(const fl::Install& install, const std::string& name, const s
         const bool defined = fl::find_named(mission.triggers, missing) != nullptr;
         check(!defined, name + " names a trigger the file does not have: " + missing);
     }
-    check(player.spawned() > 20 && player.lines() > 40 && player.objectives() > 5,
+    check(player.spawned() > 20 && player.lines() > 40 && player.objectives() > 5 && player.music() > 0,
           name + ": " + std::to_string(player.spawned()) + " spawns, " + std::to_string(player.lines()) + " lines, " +
-              std::to_string(player.objectives()) + " objectives");
+              std::to_string(player.objectives()) + " objectives, music " + std::to_string(player.music()));
 }
 
 }  // namespace

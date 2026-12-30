@@ -8,7 +8,9 @@
 #include "data/texts.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "story_test.h"
 
+using fltest::called;
 using re::test::check;
 
 namespace {
@@ -105,4 +107,55 @@ RE_TEST_DATA(data_space_music_is_silent_at_volume_zero) {
     voyage.set_volume(1, 0);
     fly(voyage, 0.1);
     check(silent(mixer), "and not at all at zero");
+}
+
+// The first act of M01a names its motif in the prologue; what a mission asked for ends when the player comes into
+// space.
+RE_TEST_DATA(data_story_plays_its_music) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Mixer mixer;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.begin_mission("M01a", &mixer);
+    const fl::SpaceSound* sound = voyage.space_sound();
+    if (!sound) return check(false, "a mixer brings the music of space");
+    fltest::Autopilot pilot = fltest::pilot_m01_m02(voyage);
+    while (pilot.time < 600 && voyage.story()->music().motif.empty()) pilot.step();
+    fly(voyage, 0.1);
+    const fl::MissionMusic& music = voyage.story()->music();
+    check(music.motif == "music_srtc_initial_cue" && music.fade == 3 && !music.once, "the first act: " + music.motif);
+    check(sound->track() == music.motif && mixer.playing(sound->voice()), "is what plays: " + sound->track());
+    while (pilot.time < fltest::kLongest &&
+           (!voyage.docked().empty() || !fl::same_name(voyage.space().sector().system, "Li01")))
+        pilot.step();
+    fly(voyage, 0.1);
+    check(music.motif.empty() && sound->track() == "music_li_space", "launched in New York: " + sound->track());
+}
+
+RE_TEST_DATA(data_music_of_a_mission_gives_way_to_the_system) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Mixer mixer;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.begin_mission("M01b", &mixer);
+    const fl::SpaceSound* sound = voyage.space_sound();
+    if (!sound) return check(false, "a mixer brings the music of space");
+    voyage.launch("Li01_01_Base");
+    fly(voyage, 0.1);
+    const auto play = [&](const std::vector<std::string>& args) {
+        voyage.story()->act(called(fl::MissionActKind::Music, args));
+        fly(voyage, 0.1);
+        return sound->track();
+    };
+    check(play({"music_br_space", "none", "none", "none", "5"}) == "music_br_space", "its track for space");
+    check(play({"none", "music_br_danger", "none"}) == "music_li_space", "none: the system's");
+    check(play({"music_br_space", "none", "none", "music_victory", "3", "true"}) == "music_victory", "the motif first");
+    std::vector<std::int16_t> out(fl::Mixer::kRate * 2);
+    int seconds = 0;
+    for (; seconds < 300 && !sound->ended(); ++seconds) mixer.mix(out.data(), fl::Mixer::kRate);
+    check(seconds < 300, "played once it runs out");
+    fly(voyage, 0.1);
+    check(sound->track() == "music_li_space" && mixer.playing(sound->voice()), "then all of it is over");
+    play({"music_br_space"});
+    check(play({"no_params"}) == "music_li_space", "no_params takes it back");
 }

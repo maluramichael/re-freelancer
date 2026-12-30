@@ -23,7 +23,7 @@ constexpr const char* kFolder = "freelancer-test-files";
 // A folder that has not changed for a while: only its listing is kept (engine/core/files.cpp). Two calls need two
 // times: Linux stamps a change only to the tick, so a time set back to the same value would leave the folder looking
 // unchanged.
-void age_folder(int hours) {
+void age_folder([[maybe_unused]] int hours) {
 #ifndef _WIN32
     const time_t then = std::time(nullptr) - static_cast<time_t>(hours) * 3600;
     const timeval old[2] = {{then, 0}, {then, 0}};

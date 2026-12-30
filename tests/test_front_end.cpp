@@ -171,17 +171,23 @@ RE_TEST(settings_keep_what_they_do_not_know) {
 RE_TEST_DATA(data_all_sounds_decode) {
     const fl::Install install = fl::open_install(game_dir);
     int total = 0, bad = 0;
+    long long frames = 0, channels = 0, rates = 0;
     for (const std::string& path : fl::list_files(fl::resolve(install.data_dir, "audio"))) {
         if (fl::extension(path) != ".wav") continue;
         ++total;
         try {
-            if (!load(path).frames()) ++bad;
+            const fl::Clip clip = load(path);
+            if (!clip.frames()) ++bad;
+            frames += static_cast<long long>(clip.frames());
+            channels += clip.channels;
+            rates += clip.rate;
         } catch (const std::exception& error) {
             std::printf("     %s: %s\n", path.c_str(), error.what());
             ++bad;
         }
     }
-    std::printf("     %d of %d sounds\n", total - bad, total);
+    std::printf("     %d of %d sounds, sums: %lld frames, %lld channels, %lld Hz\n", total - bad, total, frames,
+                channels, rates);
     check(total > 1500 && bad == 0, "all sounds");
     const fl::Clip rollover = load(fl::resolve(install.data_dir, "audio/sounds/ui/ui_rollover.wav"));
     check(rollover.rate == 22050 && rollover.channels == 1 && rollover.frames() == 4337, "cut to the length of fact");

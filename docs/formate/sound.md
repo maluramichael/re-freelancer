@@ -4,7 +4,7 @@
 
 | What | Layout | State |
 |---|---|---|
-| Sounds (`DATA/AUDIO/*.wav`) | RIFF with MP3 (format `0x55`, chunks `fmt`, `fact`, `trim`, `data`) or PCM 8/16 bit. Reader: `engine/assets/wave.cpp`, MP3 through minimp3 | proven: 1716 of 1716 decoded |
+| Sounds (`DATA/AUDIO/*.wav`) | RIFF with MP3 (format `0x55`, chunks `fmt`, `fact`, `trim`, `data`) or PCM 8/16 bit. Reader: `engine/assets/wave.cpp`, MP3 through anvil's `re/mp3.h` (dr_mp3) | proven: 1716 of 1716 decoded |
 | `fact`, `trim` | `fact` = length in samples, `trim` = lead-in of the MP3 encoder, which is cut off | guessed, the lengths fit the file sizes |
 | Films (`DATA/MOVIES/*.wmv`) | WMV2 and WMAv2 44.1 kHz stereo. Read with the Windows Media Format SDK (`wmvcore.dll`, loaded at run time) | proven: all three intro films. The headers of the two logo films name about 6 s more than the files hold (ffmpeg reads the same) |
 | List of the intro films | `EXE/Freelancer.ini`, `[Startup]`, `movie_file` | proven |

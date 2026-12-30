@@ -16,9 +16,9 @@ Only in the macOS build, as the library installed by Homebrew, https://www.libsd
 
 Only in the macOS build, as the libraries installed by Homebrew, https://ffmpeg.org, LGPL 2.1 or later, Homebrew's build GPL 3 or later. Decodes the films of the game. Not part of this repository; without the libraries the films are skipped.
 
-## minimp3
+## dr_mp3
 
-In `third_party/minimp3`, https://github.com/lieff/minimp3, commit `71eb11b5cd7c22f33204188610ace5fdcb92e6c3`, CC0 1.0 (public domain), see `third_party/minimp3/LICENSE`. Decodes the sounds and the music of the game.
+Part of anvil, https://github.com/mackron/dr_libs, public domain or MIT-0. Decodes the sounds and the music of the game.
 
 ## Librelancer
 

@@ -19,7 +19,6 @@ engine/   library without any dependency upwards
   config/   freelancer.ini next to the program, the key bindings
   ui/       flat pictures and text over a scene
   game/     the front end (films, main menu, options) and the flight: sector, flight model, autopilot, HUD
-third_party/ minimp3
 pilot/    the story pilot: flies the missions in the tests and in `freelancer -story`
 tests/    freelancer_test, format cases without game data and data cases with it
 tools/    build and check scripts

@@ -2,24 +2,9 @@
 
 #include <algorithm>
 #include <cstring>
-#include <memory>
 #include <stdexcept>
 
-#define MINIMP3_IMPLEMENTATION
-#define MINIMP3_ONLY_MP3
-#define MINIMP3_NO_SIMD  // plain C: also for CPUs without SSE2 and the same result everywhere
-#ifdef _MSC_VER
-#pragma warning(push, 0)  // third party code, not ours to change
-#else
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wconversion"
-#endif
-#include "minimp3.h"
-#ifdef _MSC_VER
-#pragma warning(pop)
-#else
-#pragma GCC diagnostic pop
-#endif
+#include "re/mp3.h"
 
 namespace fl {
 namespace {
@@ -70,21 +55,16 @@ void decode_pcm(ByteView data, int bits, Clip& clip) {
 }
 
 void decode_mp3(const Chunks& chunks, Clip& clip) {
-    const auto decoder = std::make_unique<mp3dec_t>();
-    mp3dec_init(decoder.get());
-    mp3d_sample_t frame[MINIMP3_MAX_SAMPLES_PER_FRAME];
-    const std::uint8_t* at = chunks.data.data;
-    size_t left = chunks.data.size;
-    while (left > 0) {
-        mp3dec_frame_info_t info{};
-        const int samples = mp3dec_decode_frame(decoder.get(), at, static_cast<int>(left), frame, &info);
-        if (info.frame_bytes <= 0) break;
-        if (samples > 0 && info.channels == clip.channels)
-            clip.samples.insert(clip.samples.end(), frame, frame + static_cast<size_t>(samples) * info.channels);
-        at += info.frame_bytes;
-        left -= static_cast<size_t>(info.frame_bytes);
-    }
     const auto channels = static_cast<size_t>(clip.channels);
+    // nullptr: no MP3 frame at all, the clip stays empty.
+    if (const auto decoder = re::Mp3Decoder::open(chunks.data.data, chunks.data.size)) {
+        std::int16_t stereo[2 * 1152];  // one MP3 frame
+        while (const size_t frames = decoder->pull(stereo, 1152)) {
+            // The decoder always gives stereo, a mono stream on both sides.
+            for (size_t i = 0; i < frames; ++i)
+                clip.samples.insert(clip.samples.end(), stereo + 2 * i, stereo + 2 * i + channels);
+        }
+    }
     const size_t skip = std::min(static_cast<size_t>(chunks.trim) * channels, clip.samples.size());
     clip.samples.erase(clip.samples.begin(), clip.samples.begin() + static_cast<std::ptrdiff_t>(skip));
     if (chunks.fact && chunks.fact * channels < clip.samples.size()) clip.samples.resize(chunks.fact * channels);

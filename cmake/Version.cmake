@@ -15,7 +15,7 @@ function(re_git_version out)
       OUTPUT_VARIABLE tag OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
     # Only what goes into the programs: a log file or a changed document does not make another game.
     execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${root}" status --porcelain --
-      CMakeLists.txt cmake app engine launcher pilot setup third_party
+      CMakeLists.txt cmake app engine launcher pilot setup
       OUTPUT_VARIABLE changes ERROR_QUIET)
     if(NOT failed)
       string(SUBSTRING "${commit}" 0 7 commit)

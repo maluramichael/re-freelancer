@@ -19,7 +19,7 @@ void put_vector(float (&out)[4], Vec3 value, float last) {
     out[3] = last;
 }
 
-void put_lighting(DrawParams& p, const SceneLighting& lighting) {
+void put_lighting(CardDraw& p, const SceneLighting& lighting) {
     put_vector(p.ambient, in_8_bit(lighting.ambient), static_cast<float>(lighting.count));
     for (size_t i = 0; i < lighting.count; ++i) {
         const SceneLight& light = lighting.lights[i];
@@ -35,8 +35,8 @@ bool drawable(const Draw& draw) {
     return draw.index_count >= 3 && draw.vertex_count > 0;
 }
 
-DrawParams params_of(const Draw& draw, const Scene& scene, PictureSize size, Loaded loaded) {
-    DrawParams p{};
+CardDraw params_of(const Draw& draw, const Scene& scene, PictureSize size, Loaded loaded) {
+    CardDraw p{};
     const Mat4 clip = clip_matrix(scene.projection, scene.view, draw.world);
     std::memcpy(p.clip, clip.m, sizeof(p.clip));
     std::memcpy(p.world, draw.world.m, sizeof(p.world));
@@ -58,7 +58,7 @@ DrawParams params_of(const Draw& draw, const Scene& scene, PictureSize size, Loa
     return p;
 }
 
-bool place(const Quad& quad, PictureSize size, bool textured, QuadParams& p) {
+bool place(const Quad& quad, PictureSize size, bool textured, CardQuad& p) {
     const float w = static_cast<float>(size.width), h = static_cast<float>(size.height);
     const float edges[4] = {quad.left * w, quad.top * h, quad.right * w, quad.bottom * h};
     if (edges[2] <= edges[0] || edges[3] <= edges[1]) return false;

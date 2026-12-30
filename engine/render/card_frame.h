@@ -11,8 +11,9 @@ namespace fl {
 
 static_assert(sizeof(Vertex) == 36, "the shaders read Vertex as it lies in memory");
 
-// Both with the layout of their namesakes in the shaders: only groups of four, so that std140 is the same.
-struct DrawParams {
+// Both with the layout that the shaders have (DrawParams and QuadParams for Metal, Params and quad for OpenGL): only
+// groups of four, so that std140 is the same.
+struct CardDraw {
     float clip[4][4];
     float world[3][4];
     float light_at[SceneLighting::kMost][4];
@@ -26,7 +27,7 @@ struct DrawParams {
     float fog[4];
     std::uint32_t flags[4];
 };
-struct QuadParams {
+struct CardQuad {
     float edges[4];
     float whole[4];
     float color[4];
@@ -41,9 +42,9 @@ struct PictureSize {
 struct Loaded {
     bool texture = false, glow = false;
 };
-DrawParams params_of(const Draw& draw, const Scene& scene, PictureSize size, Loaded loaded);
+CardDraw params_of(const Draw& draw, const Scene& scene, PictureSize size, Loaded loaded);
 // false if no pixel centre lies inside.
-bool place(const Quad& quad, PictureSize size, bool textured, QuadParams& p);
+bool place(const Quad& quad, PictureSize size, bool textured, CardQuad& p);
 
 // Many draws share one mesh and point into it at different places: what overlaps is copied once.
 class FrameData {

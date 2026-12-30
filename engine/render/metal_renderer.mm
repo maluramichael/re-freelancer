@@ -224,7 +224,7 @@ id<MTLRenderCommandEncoder> MetalRenderer::Device::draw_world(id<MTLCommandBuffe
         if (!drawable(draw)) continue;
         id<MTLTexture> picture = texture(draw.texture);
         id<MTLTexture> glow = texture(draw.glow_texture);
-        const DrawParams p = params_of(draw, scene, size_of(target), {picture != nil, glow != nil});
+        const CardDraw p = params_of(draw, scene, size_of(target), {picture != nil, glow != nil});
         const bool mixed = opacity_level(draw.opacity) < 255;
         [encoder setRenderPipelineState:draw.backdrop ? backdrop : mixed ? faded : solid];
         [encoder setDepthStencilState:draw.backdrop ? depth_test : depth_write];
@@ -249,7 +249,7 @@ void MetalRenderer::Device::draw_overlay(id<MTLRenderCommandEncoder> encoder, co
     [encoder setDepthStencilState:depth_off];
     [encoder setCullMode:MTLCullModeNone];
     for (const Quad& quad : scene.overlay) {
-        QuadParams p{};
+        CardQuad p{};
         id<MTLTexture> picture = texture(quad.texture);
         if (!place(quad, size_of(target), picture != nil, p)) continue;
         [encoder setVertexBytes:&p length:sizeof(p) atIndex:1];

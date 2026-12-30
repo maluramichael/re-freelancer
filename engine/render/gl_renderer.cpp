@@ -105,12 +105,12 @@ struct Programs {
     GLint quad = -1;
 
     explicit Programs(const Api& gl)
-        : solid(gl, "solid", std::string(kGlDrawParams) + kGlSceneVertex,
-                std::string(kGlDrawParams) + kGlSample + kGlShade + kGlSolidPixel),
-          backdrop(gl, "backdrop", std::string(kGlDrawParams) + kGlSceneVertex,
-                   std::string(kGlDrawParams) + kGlSample + kGlShade + kGlBackdropPixel),
-          flat(gl, "flat", std::string(kGlQuadParams) + kGlQuadVertex,
-               std::string(kGlQuadParams) + kGlSample + kGlQuadPixel),
+        : solid(gl, "solid", std::string(kGlDrawBlock) + kGlSceneVertex,
+                std::string(kGlDrawBlock) + kGlSample + kGlShade + kGlSolidPixel),
+          backdrop(gl, "backdrop", std::string(kGlDrawBlock) + kGlSceneVertex,
+                   std::string(kGlDrawBlock) + kGlSample + kGlShade + kGlBackdropPixel),
+          flat(gl, "flat", std::string(kGlQuadBlock) + kGlQuadVertex,
+               std::string(kGlQuadBlock) + kGlSample + kGlQuadPixel),
           quad(flat.uniform("quad")) {
         for (const Program* program : {&solid, &backdrop, &flat}) {
             program->use();
@@ -195,13 +195,13 @@ size_t GlRenderer::Device::send(const FrameData& data, size_t bytes, StreamBuffe
 
 // The numbers of all draws in one piece, `step` bytes apart: binding a part is cheaper than sending each by itself.
 size_t GlRenderer::Device::send_params(const Scene& scene) {
-    const size_t step = rounded_up(sizeof(DrawParams), block_step);
+    const size_t step = rounded_up(sizeof(CardDraw), block_step);
     staging.assign(scene.draws.size() * step, 0);
     for (size_t i = 0; i < scene.draws.size(); ++i) {
         const Draw& draw = scene.draws[i];
         if (!drawable(draw)) continue;
-        const DrawParams p = params_of(draw, scene, {frame.width(), frame.height()},
-                                       {texture(draw.texture) != nullptr, texture(draw.glow_texture) != nullptr});
+        const CardDraw p = params_of(draw, scene, {frame.width(), frame.height()},
+                                     {texture(draw.texture) != nullptr, texture(draw.glow_texture) != nullptr});
         std::memcpy(&staging[i * step], &p, sizeof(p));
     }
     return params.append(staging.data(), staging.size(), block_step);
@@ -247,7 +247,7 @@ void GlRenderer::Device::draw_world(const Scene& scene) {
     if (!corner_bytes) return;
     const size_t corners_at = send(corners, corner_bytes, vertices, sizeof(Vertex));
     const size_t order_at = send(order, order_bytes, indices, sizeof(std::uint16_t));
-    const size_t params_at = send_params(scene), step = rounded_up(sizeof(DrawParams), block_step);
+    const size_t params_at = send_params(scene), step = rounded_up(sizeof(CardDraw), block_step);
 
     scene_array.bind();
     gl.glEnable(GL_DEPTH_TEST);
@@ -267,7 +267,7 @@ void GlRenderer::Device::draw_world(const Scene& scene) {
         bind(draw.texture, kPictureUnit);
         bind(draw.glow_texture, kGlowUnit);
         gl.glBindBufferRange(GL_UNIFORM_BUFFER, kParamsBlock, params.id(), static_cast<GLintptr>(params_at + i * step),
-                             sizeof(DrawParams));
+                             sizeof(CardDraw));
         gl.glDrawElementsBaseVertex(
             GL_TRIANGLES, static_cast<GLsizei>(draw.index_count / 3 * 3), GL_UNSIGNED_SHORT,
             offset(order_at + order.offset_of(draw.indices)),
@@ -284,7 +284,7 @@ void GlRenderer::Device::draw_overlay(const Scene& scene) const {
     gl.glEnable(GL_BLEND);
     gl.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     for (const Quad& quad : scene.overlay) {
-        QuadParams p{};
+        CardQuad p{};
         if (!place(quad, {frame.width(), frame.height()}, texture(quad.texture) != nullptr, p)) continue;
         bind(quad.texture, kPictureUnit);
         gl.glUniform4fv(programs.quad, sizeof(p) / sizeof(p.edges), p.edges);

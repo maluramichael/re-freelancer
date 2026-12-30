@@ -6,8 +6,8 @@
 
 namespace fl {
 
-// DrawParams of render/card_frame.h. In front of both shaders of a draw.
-constexpr const char* kGlDrawParams = R"glsl(
+// CardDraw of render/card_frame.h. In front of both shaders of a draw.
+constexpr const char* kGlDrawBlock = R"glsl(
 layout(std140) uniform Params {
     vec4 clip[4];   // rows of projection * view * world
     vec4 world[3];  // rows
@@ -101,7 +101,7 @@ vec4 sample_at(usampler2D image, vec2 uv) {
 }
 )glsl";
 
-// Behind kGlDrawParams and kGlSample, in front of the shaders of a draw.
+// Behind kGlDrawBlock and kGlSample, in front of the shaders of a draw.
 constexpr const char* kGlShade = R"glsl(
 in vec2 uv;
 in vec4 color;
@@ -137,8 +137,8 @@ void main() {
 }
 )glsl";
 
-// QuadParams of render/card_frame.h. In front of both shaders of a flat rectangle.
-constexpr const char* kGlQuadParams = R"glsl(
+// CardQuad of render/card_frame.h. In front of both shaders of a flat rectangle.
+constexpr const char* kGlQuadBlock = R"glsl(
 uniform vec4 quad[4];  // edges in pixels, the same for the pixels whose centre is inside, colour, size (z: textured)
 )glsl";
 

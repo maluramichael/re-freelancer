@@ -68,6 +68,13 @@ jobs:
           python -I tools/build_setup.py --version $version
           if ($LASTEXITCODE -ne 0) { throw "tools/build_setup.py failed" }
 
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results
+          path: .local/bin/test-results.json
+          if-no-files-found: ignore
+
       # The setup with the programs inside it.
       - name: Runs on Windows XP
         run: python -I tools/xp_check.py .local/bin/re-freelancer-setup.exe .local/bin/freelancer_test.exe

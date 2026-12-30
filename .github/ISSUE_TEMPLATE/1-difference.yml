@@ -45,11 +45,11 @@ body:
     attributes:
       label: Screenshots or clip
       description: Drag them in here. Best are two of the same spot, the original and ours.
-  - type: input
+  - type: dropdown
     id: language
     attributes:
       label: Language of your game
-      placeholder: German
+      options: [English, German, French, Italian, Spanish, Other]
     validations:
       required: true
   - type: input

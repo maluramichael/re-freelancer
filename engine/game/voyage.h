@@ -47,8 +47,7 @@ public:
     void begin_mission(const std::string& name, Mixer* mixer);
     // Goes on with a saved game: `state` is the whole mission as it was at the save point `trigger` (a Save act named
     // it). Without a state that fits, the mission begins again and waits at that trigger; without a trigger, or one the
-    // mission does not have, it begins from the start.
-    // Throws std::runtime_error if the mission or its system cannot be read.
+    // mission does not have, it begins from the start. Throws like begin_mission.
     void resume_mission(const std::string& name, const std::string& trigger, Mixer* mixer, const Bytes& state = {});
     // When a mission has succeeded the next one begins where the player is. Before some the player flies free, with
     // the job board open, until they are worth player().worth_due (worth_before, game/story.h).
@@ -99,8 +98,7 @@ public:
     SceneView* film() const;
     // How far the bars of a camera of the mission are in the picture, 0..1. While they are, there is no HUD.
     float letterbox() const { return letterbox_; }
-    // For the story pilot: its mouse steers and shoots while such a camera looks, a person's does not. It does not wait
-    // for the ship to land and to take off in a room either.
+    // For the story pilot: its mouse steers and shoots while such a camera looks, and no landing or launch plays.
     void fly_through_cameras() { hands_free_ = false; }
     const PlayerState& player() const { return player_; }
     // The player with all they have now: the hold with what is on its way out, and the standings of the fight.
@@ -193,7 +191,6 @@ private:
     void shut_bay();  // what has not left yet stays aboard
     void hear(const SpaceEvent& event);
     void enter_passage();
-    void take_off();  // the player wants to leave the base: first what the room plays then
     void undock();
     void base_key(int code);  // on a base: the trader, the people, the rooms
     bool view_key(int code);  // map and cockpit; true if the map took the key

@@ -19,6 +19,8 @@ sh tools/build-linux.sh -t                    # Linux
 
 Windows builds go to `.local/bin/`: `freelancer.exe`, `re-freelancer-launcher.exe`, `re-freelancer-setup.exe` and `freelancer_test.exe`. With game data every case runs in a process of its own, half as many at once as the machine has cores, and the run ends with the list of failed cases; `--test-timeout` is the limit of each case in seconds. The output of each case is in `.local/bin/logs/`. Run a part of the tests with `freelancer_test.exe <game folder> <name>`. Cases that need game data are skipped without it.
 
+On Windows, `uv run --no-project python -I tools/desktop_link.py` puts a link "re-freelancer (dev)" on the desktop that starts the newest build from `.local/bin` with the data of `.local/game`.
+
 ## Checks
 
 ```

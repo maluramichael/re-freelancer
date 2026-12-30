@@ -227,25 +227,6 @@ bool flies(const JobGroup& group, int rank) {
                        [rank](const JobShip& ship) { return ship.ranks.count(rank) > 0; });
 }
 
-Zone shape_of(const IniSection& section) {
-    Zone zone;
-    if (const IniEntry* at = find_entry(section, "pos"))
-        zone.position = {number_at(*at, 0), number_at(*at, 1), number_at(*at, 2)};
-    Vec3 degrees;
-    if (const IniEntry* turn = find_entry(section, "rotate"))
-        degrees = {number_at(*turn, 0), number_at(*turn, 1), number_at(*turn, 2)};
-    zone.turn = turned(degrees);
-    if (const IniEntry* size = find_entry(section, "size")) {
-        zone.size = {number_at(*size, 0), number_at(*size, 1), number_at(*size, 2)};
-        if (size->values.size() == 1) zone.size = {zone.size.x, zone.size.x, zone.size.x};
-    }
-    const std::string shape = lower(text_value(section, "shape"));
-    if (shape == "ellipsoid") zone.shape = Zone::Shape::Ellipsoid;
-    if (shape == "box") zone.shape = Zone::Shape::Box;
-    if (shape == "cylinder") zone.shape = Zone::Shape::Cylinder;
-    return zone;
-}
-
 // How wide a square of the original's map is: 34 km over the scale the universe file gives the system (known from the
 // modding community, not checked in the program).
 float map_side(const Install& install, const std::string& system) {
@@ -327,11 +308,11 @@ JobPlaces load_job_places(const Install& install, const Texts& texts, const std:
             if (same_name(entry.name, "faction")) places.groups.insert(word_at(entry, 0));
         if (const IniEntry* ids = find_entry(section, "ids_name")) {
             const auto area = areas.find(texts.name(ids_at(*ids, 0)));
-            if (area != areas.end()) named.emplace_back(shape_of(section), area->second);
+            if (area != areas.end()) named.emplace_back(read_zone(section), area->second);
         }
         const std::string kind = lower(text_value(section, "vignette_type"));
         if (kind.empty()) continue;
-        const Zone shape = shape_of(section);
+        const Zone shape = read_zone(section);
         JobZone zone{lower(text_value(section, "nickname")), kind, shape.position, shape.size.x, true, true, 0,
                      sector_of(shape.position, side)};
         if (const IniEntry* who = find_entry(section, "mission_type")) {

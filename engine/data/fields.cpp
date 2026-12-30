@@ -19,19 +19,6 @@ Vec3 vector_of(const IniSection& section, const char* name) {
     return entry ? triple(entry->values, 0) : Vec3{};
 }
 
-Zone read_zone(const IniSection& section) {
-    Zone zone;
-    zone.position = vector_of(section, "pos");
-    zone.turn = turned(vector_of(section, "rotate"));
-    zone.size = vector_of(section, "size");
-    const std::string shape = lower(text_value(section, "shape"));
-    if (shape == "ellipsoid") zone.shape = Zone::Shape::Ellipsoid;
-    if (shape == "box") zone.shape = Zone::Shape::Box;
-    if (shape == "cylinder") zone.shape = Zone::Shape::Cylinder;
-    // ponytail: rings are treated as balls of their first size; no field or nebula of the game is one.
-    return zone;
-}
-
 // The [Zone] sections of a system by lower-case nickname.
 using Zones = std::map<std::string, Zone>;
 
@@ -99,6 +86,21 @@ Nebula read_nebula(const Filling& filling) {
 }
 
 }  // namespace
+
+Zone read_zone(const IniSection& section) {
+    Zone zone;
+    zone.position = vector_of(section, "pos");
+    zone.turn = turned(vector_of(section, "rotate"));
+    zone.size = vector_of(section, "size");
+    const IniEntry* size = find_entry(section, "size");
+    if (size && size->values.size() == 1) zone.size = {zone.size.x, zone.size.x, zone.size.x};
+    const std::string shape = lower(text_value(section, "shape"));
+    if (shape == "ellipsoid") zone.shape = Zone::Shape::Ellipsoid;
+    if (shape == "box") zone.shape = Zone::Shape::Box;
+    if (shape == "cylinder") zone.shape = Zone::Shape::Cylinder;
+    // ponytail: rings are treated as balls of their first size; no field or nebula of the game is one.
+    return zone;
+}
 
 float Zone::depth(Vec3 point) const {
     const Vec3 p = unturn_direction(turn, point - position);

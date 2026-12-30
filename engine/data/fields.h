@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "assets/ini.h"
 #include "core/math.h"
 #include "data/install.h"
 #include "data/universe.h"
@@ -23,6 +24,9 @@ struct Zone {
     // How far out a point is: 0 in the middle, 1 at the rim, more outside.
     float depth(Vec3 point) const;
 };
+
+// The shape of a [Zone] section of a system file.
+Zone read_zone(const IniSection& section);
 
 // A zone with the zones cut out of it.
 struct Region {

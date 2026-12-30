@@ -1,14 +1,14 @@
-# Missionen M08 bis M13 im Spiel
+# Missions M08 to M13 in the game
 
-### M08 bis M10 im Spiel
+### M08 to M10 in the game
 
-`tests/test_story_m08.cpp` startet M08, M09 und M10 jeweils unmittelbar mit `Voyage::begin_mission` (ohne Vorgänger) und lässt den Autopiloten des Tests fliegen: nur Tasten, Maus und die Befehle, die ein Spieler hat; der Test liest Ziel und Schiffe und setzt während des Flugs nichts. Alle drei sind im Spiel bis `SUCCEED` geflogen (belegt). Der Läufer kennt alle drei Dateien (`mission_unhandled` ist leer, belegt).
+`tests/test_story_m08.cpp` starts M08, M09 and M10 each directly with `Voyage::begin_mission` (without the one before) and lets the test's autopilot fly: only keys, mouse and the orders a player has; the test reads objective and ships and sets nothing during the flight. All three have been flown in the game to `SUCCEED` (proven). The runner knows all three files (`mission_unhandled` is empty, proven).
 
-**M08 (Ku01, Ku04, Ku06): von der Bar bis zum Erfolg geflogen.** `data_story_m08_flown` (belegt). Rund 930 s Spielzeit, 4 bis 8 s Rechenzeit.
+**M08 (Ku01, Ku04, Ku06): flown from the bar to success.** `data_story_m08_flown` (proven). Some 930 s of game time, 4 to 8 s of computing time.
 
-- Beginn auf der Basis `Ku01_05_Base`, Angebot in der Bar (Raumskript mit Angebotsdialog, wie M02). Ausgang des Spiels: das Ziel `path` führt über Sprungtor und Handelsring; der Autopilot fliegt das Ziel an und gibt dort den Befehl F3.
-- Der Spieler hält sich aus den Kämpfen heraus (`run_away`: vom nächsten Feind weg, solange Verbündete da sind, die nicht sinken können) und fliegt mit dem Transporter. Das ist eine Taktik des Tests, kein Eingriff.
-- `not_done` am Ende (gelesen, nicht getan): `AdjHealth`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` ist leer.
+- Start on the base `Ku01_05_Base`, offer in the bar (room script with offer dialog, like M02). Way out of the game: the objective `path` leads over jump gate and trade ring; the autopilot flies to the objective and gives the order F3 there.
+- The player stays out of the fights (`run_away`: away from the nearest enemy, as long as there are allies that cannot go down) and flies with the transport. That is a tactic of the test, not an intervention.
+- `not_done` at the end (read, not done): `AdjHealth`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `unknown` is empty.
 
 **The ship for M08 to M10.** The starting ship (1100 hull) wins neither M09 nor M10. Both are flown with the **Hawk** (`bhe_package`) with `ku_gun01_mark01` on all six weapon hardpoints and the thruster `ge_s_thruster_03`, all of it sold on Kyushu (`Ku03_01_base`), about 121,000 credits. The markets sell the ship from level 13, the gun from 10 and the thruster from 2; the player is at 14 in M08 and at 16 in M09.
 
@@ -30,7 +30,7 @@ Measured 2026-12-23 on macOS with `FREELANCER_HESITATE=<n>` (no new order for n 
 
 `FREELANCER_LATE` says nothing about M09 flown alone: with 0 to 11 all twelve flights were the same one, each leg equally long, only shifted by the delay. The run of the whole story does vary with it.
 
-**M09 (Ku06, Ku07): bis zum Erfolg geflogen.** `data_story_m09_flown` (belegt). Rund 670 s Spielzeit, wenige Sekunden Rechenzeit. Der Autopilot umkreist Ozu, fliegt die vier Generatoren mit offenen Waffen und seitlichem Ausweichen an, dockt am Bogen an, geht dort in Bar und Deck, fliegt nach Ku06 zurück und verlässt am Ende die `Cityscape` der Drachenbasis. Reparatursätze nimmt er früh (ab 85 % Hülle): Sind Schild und ein Drittel der Sätze verbraucht, setzt er sich mit dem Reiseantrieb ab und kommt aufgeladen zurück (`draws_back`).
+**M09 (Ku06, Ku07): flown to success.** `data_story_m09_flown` (proven). Some 670 s of game time, a few seconds of computing time. The autopilot circles Ozu, flies at the four generators with weapons free and dodging sideways, docks at the arch, goes into bar and deck there, flies back to Ku06 and at the end leaves the `Cityscape` of the dragon base. It takes repair kits early (below 85 % hull): once the shield and a third of the kits are used up, it gets away on the cruise engine and comes back charged (`draws_back`).
 
 **M10 (Ku06, Bw05, Rh01, Rh02, Rh04): flown to success.** `data_story_m10_flown` (verified on macOS and on Windows, there with `FREELANCER_HESITATE` 0 to 5 at 9875165 and 6819b7d). About 1780 to 2840 s of game time. The yards in Rh04 take about 80 s of it: one of the experimental ships has to be shot down to a tenth of its hull, and its floor under `Invulnerable(..., 0.99)` is a hundredth. Before the floor replaced the damage factor (see `Invulnerable` in [missions-m03-m07.md](missions-m03-m07.md)) this part alone took about 3200 s.
 
@@ -41,41 +41,41 @@ Measured 2026-12-23 on macOS with `FREELANCER_HESITATE=<n>` (no new order for n 
 
 Two more dead ends of the pilot came up on later commits, both rare: circling one fighter in the battle at the start (fixed in FRL-5840), and docking for ever on New Berlin. There a scene moves the player into the bar; if that falls into the last tick before the pilot's next order, he launched before the story had seen him there (`room_m10`). The engine was not at fault.
 
-Was das Spiel dabei in den Dateien liest und nicht tut (`not_done`), in M08 bis M10 zusammen: `AdjHealth`, `LightFuse`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `RpopAttClamp`, `SetLifetime`, `SetNNState`, `SetOffer`, `SetPriority`, `SetTitle`.
+What the game reads in the files and does not do (`not_done`), for M08 to M10 together: `AdjHealth`, `LightFuse`, `NNIds`, `NagDist*`, `NagOff`, `PlayMusic`, `RandomPop`, `RpopAttClamp`, `SetLifetime`, `SetNNState`, `SetOffer`, `SetPriority`, `SetTitle`.
 
-Für die beiden Flüge im Spiel behoben (belegt durch die Läufe):
+Fixed for the two flights in the game (proven by the runs):
 
-- `LockManeuvers(true)` ohne Freigabe (M09 am Bogen) endet jetzt mit dem Andocken. Vorher nahm das Schiff danach nie wieder einen Befehl an (`data_a_locked_dock_order_ends_with_the_dock`).
-- Verbündete, auf die erst ein Trigger zwei Schritte nach der Ankunft wartet (M10: `Hakkera` in Bw05, über einen `Cnd_True`), kommen mit durch das Sprungtor.
-- `PlayerCanTradelane(false, Ring_8, Ring_29)` in M10 nennt einen Ring, den es in Rh04 nicht gibt. Die Fahrt ab Ring 8 ist jetzt erlaubt (angenommen, so meint es die Datei); vorher blieb sie gesperrt.
-- `GiveObjList(Player, Follow ...)` (M10, Geleit durch Von Claussen) hält das Schiff des Spielers wie in einer Formation beim genannten Schiff. Abstand und Versatz aus der Befehlsliste werden nicht beachtet.
+- `LockManeuvers(true)` without a release (M09 at the arch) now ends with docking. Before, the ship never took an order again afterwards (`data_a_locked_dock_order_ends_with_the_dock`).
+- Allies that a trigger only waits for two steps after the arrival (M10: `Hakkera` in Bw05, through a `Cnd_True`) come along through the jump gate.
+- `PlayerCanTradelane(false, Ring_8, Ring_29)` in M10 names a ring that does not exist in Rh04. The ride from ring 8 is now allowed (assumed, that is how the file means it); before it stayed shut.
+- `GiveObjList(Player, Follow ...)` (M10, escort by Von Claussen) keeps the ship of the player at the named ship as in a formation. Distance and offset from the order list are not heeded.
 
-Schon früher gebaut, damit M08 und M09 laufen:
+Built earlier already, so that M08 and M09 run:
 
-- Beginn nicht im Planeten: Die Mission beginnt im System des ersten aktiven `NNPath` (`Story::start_system`, vorher das erste `SpaceEnter` mit System, das in M09 Ku07 ergab). Steht der Spieler dort am Ursprung in einem Himmelskörper, an dem man andocken kann (M09: `Ku06_01`), fliegt er von dessen Andockstelle aus los (`Voyage::begin_mission`); in einer Sonne (M08) bleibt er, wo er ist.
-- `GiveObjList(Player, ...)`: Ein `FollowPlayer` darin lässt die genannten Schiffe hinter dem Spieler fliegen (`Fleet::give_to_player`); der Rest bleibt, was der Spieler tut. Wer so folgt, gilt als befehligt und kämpft von selbst (`ordered`), statt zu warten, bis er getroffen wird. Dasselbe gilt für Schiffe, die ein geschützter Anführer (`Invulnerable`) aus der Formation entlässt (M08: Ozu); entlassen andere Anführer, warten die Schiffe weiter, bis sie getroffen werden (angenommen; sonst kämpfen die Freunde in M07 gegen die Schlachtschiffe der Sperre und die Läufe dauern Stunden).
-- Feindschaft nach Gruppe (angenommen): Zwei Schiffe, deren Gruppen in `initialworld.ini` den Wert -0,5 oder schlechter haben, sind einander feind, solange die Mission nichts anderes setzt (`Fleet::feel_by_group`). Vorher waren alle Schiffe der Mission neutral und griffen nur auf ausdrückliches `SetVibe` an.
-- `REP_NEUTRAL_HOSTILE` ist -0,3 (angenommen, das Spiegelbild von `REP_NEUTRAL_FRIENDLY`).
-- `PlayerCanDock(false)` sperrt das Andocken an Sprungtoren, bis die Geschichte es nahe dem Tor erlaubt (M09: unter 1000 m vom Tor). Der Autopilot fliegt darum bis auf rund 800 m heran und gibt erst dann F3.
-- Der Ersatzspieler (`tests/mission_player`) springt durch Sprungtore (`SystemEnter`, `NPCSystemEnter`, `JumpInComplete`), landet bei `LocEnter` an der Basis und löst `LocExit` aus. Das Ziel `objective mlog_dock_with_base` in M09 ist in der Datei nicht definiert (belegt); der Test lässt genau dieses Wort bei `unknown` durch.
+- Start not inside the planet: the mission begins in the system of the first active `NNPath` (`Story::start_system`, before the first `SpaceEnter` with a system, which gave Ku07 in M09). If the player stands there at the origin inside a celestial body that one can dock at (M09: `Ku06_01`), they fly off from its docking place (`Voyage::begin_mission`); inside a sun (M08) they stay where they are.
+- `GiveObjList(Player, ...)`: a `FollowPlayer` in it lets the named ships fly behind the player (`Fleet::give_to_player`); the rest stays what the player does. Whoever follows like that counts as under orders and fights by themselves (`ordered`), instead of waiting until they are hit. The same holds for ships that a protected leader (`Invulnerable`) releases from the formation (M08: Ozu); if other leaders release them, the ships keep waiting until they are hit (assumed; otherwise the friends in M07 fight the battleships of the barrier and the runs take hours).
+- Hostility by faction (assumed): two ships whose factions have the value -0.5 or worse in `initialworld.ini` are enemies of each other, as long as the mission sets nothing else (`Fleet::feel_by_group`). Before, all ships of the mission were neutral and only attacked on an explicit `SetVibe`.
+- `REP_NEUTRAL_HOSTILE` is -0.3 (assumed, the mirror image of `REP_NEUTRAL_FRIENDLY`).
+- `PlayerCanDock(false)` shuts docking at jump gates until the story allows it near the gate (M09: below 1000 m from the gate). So the autopilot flies up to some 800 m and only then gives F3.
+- The stand-in player (`tests/mission_player`) jumps through jump gates (`SystemEnter`, `NPCSystemEnter`, `JumpInComplete`), lands at the base on `LocEnter` and fires `LocExit`. The objective `objective mlog_dock_with_base` in M09 is not defined in the file (proven); the test lets exactly this word through in `unknown`.
 
-Annahmen, nicht belegt: der Wert -0,5 als Schwelle der Gruppenfeindschaft, `REP_NEUTRAL_HOSTILE = -0,3`, dass ein Schiff ohne Befehlsliste mit Anführer (nach `FollowPlayer`) von selbst kämpft.
+Assumptions, not proven: the value -0.5 as the threshold of faction hostility, `REP_NEUTRAL_HOSTILE = -0,3`, that a ship without an order list with a leader (after `FollowPlayer`) fights by itself.
 
-**Ersatzspieler.** `data_mission_m08_runs_to_its_end` bis `data_mission_m10_runs_to_its_end` (belegt) durchlaufen jede Mission bis `ChangeState(SUCCEED)`, ohne Fehlschlag und ohne `unknown`.
+**Stand-in player.** `data_mission_m08_runs_to_its_end` to `data_mission_m10_runs_to_its_end` (proven) run through each mission up to `ChangeState(SUCCEED)`, without a failure and without `unknown`.
 
-Was der Ersatzspieler dafür lernte (alles im Test, nichts im Spiel): `Destroyed(..., ALL)` trifft auch Schiffe, die ein anderes Schiff jagt (nicht nur die des Spielers). Eine Begleitung (`FollowPlayer`) und die Schiffe, die ein `NPCSystemEnter` erwartet, fliegen mit dem Spieler. Wer eine Strecke fliegt, nimmt zuerst den näheren Wegpunkt (`DistVec`) und springt zuletzt durch ein Tor. Wiederholte Trigger (`REPEAT`) ruft er nur einmal an, damit sie ihn nicht wieder auf die Basis holen. Der Stand-in spielt nur die Reihenfolge, die er für die Datei braucht: Dass die Geschichte so im Spiel läuft, ist damit nicht gezeigt.
+What the stand-in player learnt for this (all in the test, nothing in the game): `Destroyed(..., ALL)` also hits ships that another ship hunts (not only that of the player). An escort (`FollowPlayer`) and the ships that an `NPCSystemEnter` expects fly with the player. Whoever flies a course takes the nearer waypoint (`DistVec`) first and jumps through a gate last. It calls repeated triggers (`REPEAT`) only once, so that they do not fetch it back to the base again and again. The stand-in only plays the order it needs for the file: that the story runs like this in the game is not shown by that.
 
-### M11 bis M13 im Spiel
+### M11 to M13 in the game
 
-Alle drei laufen durch den Stand-in (`tests/mission_player.h`) und im Spiel bis zum Erfolg. Belegt durch `tests/test_story_m11.cpp`.
+All three run through the stand-in (`tests/mission_player.h`) and in the game to success. Proven by `tests/test_story_m11.cpp`.
 
-Belegt, Stand-in: `data_mission_m11_runs_to_its_end`, `data_mission_m12_runs_to_its_end` und `data_mission_m13_runs_to_its_end` enden mit `Succeeded`; `mission_unhandled`, `unknown` und `not_done` sind leer.
+Proven, stand-in: `data_mission_m11_runs_to_its_end`, `data_mission_m12_runs_to_its_end` and `data_mission_m13_runs_to_its_end` end with `Succeeded`; `mission_unhandled`, `unknown` and `not_done` are empty.
 
-Belegt, geflogen (Autopilot, `Voyage::begin_mission(name, nullptr)` ohne Kette, nur Tasten, Maus und die Befehle eines Spielers):
+Proven, flown (autopilot, `Voyage::begin_mission(name, nullptr)` without the chain, only keys, mouse and the orders of a player):
 
-- **M11** (`data_story_m11_flown`, rund 1400 bis 1900 s Spielzeit): Angebot in Li04, Sprungloch nach Li01, Satellitenkampf, Geleit der Walker-Schiffe zum Tor, Sprung nach Li05, Gefängnisbasis, Flucht zurück bis zum Erfolg.
-- **M12** (`data_story_m12_flown`, rund 600 s): Angebot in Li01_15, Versteck der Nomaden (St02, St02c), Kraftzelle mit dem Traktorstrahl, Schleuse, drei Schildgeneratoren, Sprungloch hinaus.
-- **M13** (`data_story_m13_flown`, rund 2400 s): Verteidigung der Basis, die zwei großen Nomadenschiffe, Geleit zur Osiris, Sprungloch nach St03, vier Generatoren der Sphäre, St03b, zwei Generatoren der Stadt, Landung auf Manhattan. Danach kommt keine Mission mehr.
+- **M11** (`data_story_m11_flown`, some 1400 to 1900 s of game time): offer in Li04, jump hole to Li01, satellite fight, escort of the Walker ships to the gate, jump to Li05, prison base, flight back to success.
+- **M12** (`data_story_m12_flown`, some 600 s): offer in Li01_15, lair of the Nomads (St02, St02c), power cell with the tractor beam, airlock, three shield generators, jump hole out.
+- **M13** (`data_story_m13_flown`, some 2400 s): defence of the base, the two big Nomad ships, escort to the Osiris, jump hole to St03, four generators of the sphere, St03b, two generators of the city, landing on Manhattan. No mission comes after that.
 
 **The ship: the Anubis**, as for M10. Guides recommend exactly this ship after M10 ([loesungsweg.md](../loesungsweg.md)). The test hands it over with full stocks before the mission begins and uses repair kits below 85 % hull. With the starting ship one dies in all three missions: the nomads have 4000 hull each and hit for 232.
 
@@ -98,25 +98,25 @@ What kept M12 and M13 from being won before, and where the fault was:
 
 All 13 missions in a row, in one game from "New game" on: [durchspielen.md](../durchspielen.md).
 
-**Was der Testpilot selbst wissen muss** (alles im Test, nichts im Spiel): Wo die Mission keinen Marker setzt (Treffen mit der `Orillion`, Weg zur Sphäre), fliegt er zum genannten Schiff oder zur Systemmitte. In den Höhlen von M12 hat er feste Wegpunkte, weil er Wänden nicht ausweicht, und er setzt zurück, wenn er hängt. Bei den großen Schiffen und Generatoren greift er nur diese an, die Jäger wachsen nach.
+**What the test pilot has to know itself** (all in the test, nothing in the game): where the mission sets no marker (meeting with the `Orillion`, way to the sphere), it flies to the named ship or to the middle of the system. In the caves of M12 it has fixed waypoints, because it does not avoid walls, and it backs up when it is stuck. With the big ships and generators it attacks only those, the fighters grow back.
 
-Für die Flüge im Spiel behoben (belegt durch die Läufe):
+Fixed for the flights in the game (proven by the runs):
 
-- `[CollisionGroup]`-Zünder mit `death_fuse = false` zerstören ein Schiff nicht mehr. Vorher zählte jeder genannte Zünder, und die Generatoren von M12 gingen zu früh verloren.
-- Aus einer Schleuse (`AIRLOCK_GATE`) kommt ein Schiff nicht in eine Wand: Steht vor der Öffnung etwas, kommt es auf der anderen Seite heraus (angenommen; die Schleuse im Kern des Verstecks).
-- Der Verlust des Schiffs führt in das System des Speicherpunkts zurück, auch wenn man in einem anderen gestorben ist. Vorher blieb man auf dem Weg aus dem Versteck im falschen System und die Mission stand.
-- Missionsbeute holt auch der Traktorstrahl.
-- Ein Logbuch-Eintrag löscht das Ziel desselben Triggers nicht (`mission_log_entry_leaves_the_objective_of_its_trigger`).
+- `[CollisionGroup]` fuses with `death_fuse = false` no longer destroy a ship. Before, every named fuse counted, and the generators of M12 were lost too early.
+- A ship does not come out of an airlock (`AIRLOCK_GATE`) into a wall: if something stands in front of the opening, it comes out on the other side (assumed; the airlock in the core of the lair).
+- The loss of the ship leads back into the system of the save point, even if one died in another one. Before, one stayed in the wrong system on the way out of the lair and the mission stood still.
+- The tractor beam fetches mission loot too.
+- A log entry does not delete the objective of the same trigger (`mission_log_entry_leaves_the_objective_of_its_trigger`).
 
-Neu im Ablauf (belegt durch Stand-in und Flüge):
+New in the runner (proven by stand-in and flights):
 
-- Start in einer Basis: `Story::start_base` liest, wo die Mission auf den Spieler wartet (`BaseEnter`, `LocEnter(Raum, Basis)`), zuerst entlang der Trigger, die sofort feuern (`True`), sonst entlang der aktiven. `SpaceEnter`, `PlayerLaunch` und `LaunchComplete` heißen Start im Raum. M01a wartet von Anfang an auf eine Basis, beginnt aber im Raum; die Reihenfolge ist deshalb so.
-- `relocate_player = Raum [Basis]`: der zweite Wert ist eine andere Basis (angenommen, für alle Skripte).
-- Start von einer Basis meldet `BaseExit`, `PlayerLaunched` (Bedingung `PlayerLaunch`), `SpaceEnter` und danach `LaunchDone` (`LaunchComplete`; a `Player`, b Basis, c das Andockobjekt der Basis, M11 nennt dieses). Die Reihenfolge ist aus den Dateien abgelesen: In M12 hängt `PlayerLaunch` die Ankunft (`SpaceEnter`) auf, in M05 hängt `SpaceEnter` das Warten auf `LaunchComplete` auf. `LaunchComplete(Player, Ort)` trifft Basis oder Andockobjekt. Das Laden eines Speicherpunkts, der auf einer Basis gesetzt wurde, wirkt wie ein Start (`Story::lost`, `Voyage::resume_mission` startet von der Anfangsbasis der Mission): beide Ereignisse vor `SpaceEnter`.
-- Schiffe, die durch ein Tor mitgenommen werden, melden nach dem Spieler `SystemEnter`; `leave_system` nimmt auch die Schiffe mit, auf die ein Trigger wartet, den ein wartender `SystemEnter` erst scharf macht.
-- `DockRequest(Objekt)`: das Schiff dockt an (Auswahl und Befehl). Missions-Solare mit `base` sind andockbar, ohne Modell und ohne feste Wand (`Story::open_dock`).
-- `[Trigger] system = ` (in M12 geschrieben `system St02`), `[MsnLoot] position` und `EncLaunched` werden gelesen; `EncLaunched` wird nie wahr (es gibt keine Zufallsbegegnungen).
-- `SetNNObj(0)` heißt: kein Ziel (angenommen). `REP_NEUTRAL_HOSTILE` ist -0,3 (angenommen). Befehlslisten und Schiffe, die die Mission nennt und die es nicht gibt (M13 `dock_with_St01`, M11 `chaser3` und `chaser4`), melden `dangling`.
-- Gelesen, nicht getan: `EnableEnc`, `DisableEnc`, `StayOutOfRange`.
+- Start in a base: `Story::start_base` reads where the mission waits for the player (`BaseEnter`, `LocEnter(room, base)`), first along the triggers that fire at once (`True`), else along the active ones. `SpaceEnter`, `PlayerLaunch` and `LaunchComplete` mean start in space. M01a waits for a base from the start, but begins in space; that is why the order is like this.
+- `relocate_player = room [base]`: the second value is another base (assumed, for all scripts).
+- A launch from a base reports `BaseExit`, `PlayerLaunched` (condition `PlayerLaunch`), `SpaceEnter` and after that `LaunchDone` (`LaunchComplete`; a `Player`, b base, c the docking object of the base, M11 names this one). The order is read from the files: in M12 `PlayerLaunch` hangs up the arrival (`SpaceEnter`), in M05 `SpaceEnter` hangs up the waiting for `LaunchComplete`. `LaunchComplete(Player, place)` matches base or docking object. Loading a save point that was set on a base acts like a launch (`Story::lost`, `Voyage::resume_mission` launches from the initial base of the mission): both events before `SpaceEnter`.
+- Ships that are taken along through a gate report `SystemEnter` after the player; `leave_system` also takes along the ships that a trigger waits for which a waiting `SystemEnter` only arms.
+- `DockRequest(object)`: the ship docks (selection and order). Mission solars with `base` can be docked at, without a model and without a solid wall (`Story::open_dock`).
+- `[Trigger] system = ` (in M12 written `system St02`), `[MsnLoot] position` and `EncLaunched` are read; `EncLaunched` never becomes true (there are no random encounters).
+- `SetNNObj(0)` means: no objective (assumed). `REP_NEUTRAL_HOSTILE` is -0.3 (assumed). Order lists and ships that the mission names and that do not exist (M13 `dock_with_St01`, M11 `chaser3` and `chaser4`) report `dangling`.
+- Read, not done: `EnableEnc`, `DisableEnc`, `StayOutOfRange`.
 
-Abweichungen und Hilfen: kein Teleport, keine gesetzten Zustände. Die einzige Hilfe ist das gekaufte Schiff (siehe oben).
+Deviations and help: no teleport, no set states. The only help is the bought ship (see above).

@@ -1,6 +1,6 @@
 # Linux build
 
-The engine, the game, the launcher and the tests build natively on Linux with gcc or clang and SDL2, without Wine. As of 2026-12-29. There is no download and no setup, you build it yourself.
+The engine, the game, the launcher and the tests build natively on Linux with gcc or clang and SDL2, without Wine. As of 2026-12-30. There is no download and no setup, you build it yourself.
 
 ## Build and start
 
@@ -24,7 +24,33 @@ The launcher takes the game it lies beside, writes `freelancer.ini` next to itse
 
 ## What differs from Windows
 
-The platform parts are those of macOS ([macos.md](macos.md)) with two exceptions: text comes from the fonts of the system through fontconfig and FreeType, and the picture is drawn in software.
+The platform parts are those of macOS ([macos.md](macos.md)) with two exceptions: text comes from the fonts of the system through fontconfig and FreeType, and the picture is drawn with OpenGL 3.3.
+
+## OpenGL renderer
+
+`render/gl_renderer.cpp` draws the same `Scene` as the others. `app/display.cpp` takes it if there is a graphics card with OpenGL 3.3; `-renderer gdi` or `renderer=gdi` in `freelancer.ini` forces software. Without a card the game prints `drawing in software` and the reason. That includes Mesa's llvmpipe, which draws on the processor and is slower than our own software renderer.
+
+- **Same arithmetic as in software:** the shaders (`render/gl_shader.h`) repeat the steps of `soft_renderer.cpp` as the Metal ones do. Textures are whole numbers (`GL_R32UI`), the shader blends the four texels itself. What a draw tells the card is the same for Metal and OpenGL (`render/card_frame.h`).
+- **Blending** is the card's: OpenGL 3.3 cannot read the target pixel in the shader. A mixed pixel may be one level off.
+- **Difference** (`tests/test_opengl.cpp`, the cases are those of Metal in `tests/card_cases.cpp`): none for flat triangles and textures one to one. Scenes from the game data, share of the pixels:
+
+| Card | At all | By more than one level | By more than 12 |
+|---|---|---|---|
+| Radeon Vega, Mesa 26.3 | up to 0.59 % | up to 0.0001 % | up to 0.0001 % |
+| llvmpipe (only in tests) | up to 34 % | up to 0.05 % | up to 0.0002 % |
+| Apple M5 Max (only in tests) | up to 0.04 % | up to 0.0004 % | up to 0.0001 % |
+
+- **Window:** every frame goes into a framebuffer object and from there into the window. If the card cannot draw, a window without OpenGL takes its place, for the pictures of the software renderer.
+
+Frame times on a PC with a Radeon Vega (in the processor, 12 threads), 2026-12-30, middle one of several frames, including the way back into memory (`data_opengl_frame_times` prints them):
+
+| Picture | Menu, OpenGL | Menu, software | Flight, OpenGL | Flight, software |
+|---|---|---|---|---|
+| 1280x720 | 1.2 ms | 7.5 ms | 1.4 ms | 14 ms |
+| 1920x1080 | 2.8 ms | 15 ms | 3.9 ms | 32 ms |
+| 3840x2160 | 7.0 ms | 54 ms | 10 ms | 139 ms |
+
+With all that the game does for a frame, the flight at 1280x720 takes 1.8 ms: real time needs less than 16.7 ms at 60 pictures a second.
 
 ## Tested
 

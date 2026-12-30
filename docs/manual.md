@@ -89,7 +89,7 @@ An unknown switch, or one that lacks its value, ends the program with exit code 
 | `-timefactor <n>` | run the flight n times as fast |
 | `-after <seconds>` | with `-shot`: the picture after that much flight; without `-shot`: end after that time |
 | `-ship <nickname>` | show one ship from `DATA/SHIPS/shiparch.ini` instead |
-| `-renderer gdi` | draw in software, without Direct3D 9 or Metal |
+| `-renderer gdi` | draw in software, without Direct3D 9, Metal or OpenGL |
 | `-shot <file.bmp>` | write one picture in 1920x1080 without a window |
 | `-showcase-record <file.mp4>` | film `-story` (without it M13), needs ffmpeg in PATH |
 | `-showcase-speed <n>` | game seconds in one second of the video |

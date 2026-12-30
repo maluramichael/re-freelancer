@@ -12,7 +12,7 @@ engine/   library without any dependency upwards
   core/     files, path lookup, bounds-checked byte views, vector math, BMP output
   assets/   one reader per file format (UTF, INI, mesh, model, sphere, material, texture, resource DLL)
   data/     what the game is made of, built from assets (installation, ships, texts, universe, scenery, fields)
-  render/   a scene (list of draws, built from a model or a star system) and the renderers for it: software, Direct3D 9 and Metal (macOS)
+  render/   a scene (list of draws, built from a model or a star system) and the renderers for it: software, Direct3D 9 (Windows), Metal (macOS) and OpenGL 3.3 (Linux)
   platform/ the window and text drawn by the system (Win32; SDL2 and Core Text on macOS, docs/macos.md)
   audio/    software mixer and the sound card (waveOut; SDL2 on macOS)
   video/    films through the Windows Media Format SDK (macOS: the FFmpeg libraries of the system)
@@ -56,7 +56,7 @@ The software renderer does what the card does, so that the pictures are as close
 
 The highest numbers are from the flight on a GeForce GTX 1080 Ti (driver 456.71): 14.3 % off, 0.24 % by more than one level. Most of those are two added sky layers that are one level off each, the rest is on solid objects. On that card the pictures come closest when the software renderer rounds 0.04 of a level below the half (flight 6.6 % and 0.07 %, all other scenes better too). That is not done: an earlier state of the code that had passed at about 0.07 % gives 0.24 % on this card too, so the rounding seems to differ between cards or drivers (assumption).
 
-The Metal renderer computes a pixel in its own shader with the steps above and so comes much closer ([macos.md](macos.md)).
+The Metal renderer computes a pixel in its own shader with the steps above and so comes much closer ([macos.md](macos.md)). So does the OpenGL renderer, except that the card does the blending ([linux.md](linux.md)).
 
 The software renderer computes the corners of a frame once and fills the picture in bands of 16 rows. Draws and bands are shared by up to eight threads; a pixel depends only on what was drawn at its own place before, so the number of threads does not change the picture. `[display] half_resolution` (off by default) draws the scene with half as many pixels each way, the overlay keeps every pixel. A flight at 1280x720 takes about 31 ms a frame on a PC with twelve logical processors, 150 ms on one thread and 14 ms in half resolution (`data_software_renderer_flight_time`).
 

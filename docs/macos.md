@@ -36,10 +36,11 @@ CMake picks one implementation per platform (`engine/CMakeLists.txt`).
 `render/metal_renderer.mm` draws the same `Scene` as the other two. `app/display.cpp` takes it if there is an Apple GPU; `-renderer gdi` or `renderer=gdi` in `freelancer.ini` forces software. The idea comes from re-sacredgold (`engine/gfx/metal_renderer.mm`).
 
 - **Same arithmetic as in software:** the shader (`render/metal_shader.h`) repeats the steps of `soft_renderer.cpp`, with fast math off: corners on 1/256 pixel, bilinear weights in 1/256, one rounding at the end. It blends by reading the target pixel, which every Apple GPU can do.
-- **Difference** (`tests/test_metal.cpp`): none for flat triangles, textures one to one, backdrops and the flat layer. Scenes from the game data differ in at most 0.06 % of the pixels, by more than one level in at most 0.008 %. The interpolation between the corners is the card's own.
+- **Difference** (`tests/test_metal.cpp`, cases in `tests/card_cases.cpp`): none for flat triangles, textures one to one, backdrops and the flat layer. Scenes from the game data differ in at most 0.06 % of the pixels, by more than one level in at most 0.008 %. The interpolation between the corners is the card's own.
 - **A shader that does not compile** means software and about 25 times the frame time; the game only prints `drawing in software`. macOS 26.6 refuses a fragment function that calls another one, so shared steps are plain `static` functions. The tests of `tests/test_metal.cpp` fail then, they skip only without an Apple GPU.
 - **Data per frame:** vertices and indices are copied every frame, each mesh once however many draws point into it. Textures only when they are new or their `revision` changed.
 - **Window:** the picture is drawn into a texture and copied into the Metal layer that SDL's renderer already has. A hidden window has no layer, there the picture can only be read back.
+- **OpenGL:** the renderer of Linux ([linux.md](linux.md)) is built on the Mac too, but only its tests use it. The Mac has a real card for them.
 
 Frame times on an M5 Max with 18 cores, 2026-12-23, middle one of several frames, including the way back into memory (`data_metal_is_faster_than_software` prints them):
 

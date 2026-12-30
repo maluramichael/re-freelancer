@@ -108,6 +108,7 @@ The performance display of anvil (Ctrl+F11, off by default) is one more flat qua
 | `game/space_effects` | engine flames and trails, thrusters, contrails, lit rings, the lane tunnel, what stations and jump holes keep around them, the rings of a gate and the effect in the jump tunnel. A tick notes only how hard an engine works; the particles run when a picture is drawn, at most two seconds at once |
 | `game/effect_library` | the effects by name, loaded once and shared by `battle_view` and `space_effects` |
 | `game/gun_view` | the guns on the hulls: seat, aim and the motion of a shot |
+| `game/attachment` | the equipment on the outside of the player's ship as models on their hardpoints, for rooms, films, flight and jump tunnel; in flight `game/gun_view` draws the guns |
 | `game/moving` | dock doors, jump gates and the turning parts of stations, only for the picture |
 | `game/cargo_bay` | throwing cargo out: the door of the bay, one crate after another, the sounds; `data/ships` finds the place of the bay in the model |
 | `game/hold_list` | the hold in flight as a list with buttons to throw things out; `Voyage` (`voyage_cargo.cpp`) joins it, the bay and the loot |

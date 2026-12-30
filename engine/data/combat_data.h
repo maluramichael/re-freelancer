@@ -170,7 +170,7 @@ private:
     std::map<std::string, GunArch> guns_;
     std::map<std::string, ShieldStats> shields_;
     std::map<std::string, PowerStats> powers_;
-    std::map<std::string, GunLook> looks_;                  // read with the first solar
+    std::map<std::string, EquipmentLook> looks_;            // read with the first solar
     std::map<std::string, float> lift_lows_;                // by weapon
     std::map<std::string, float> repair_kits_, batteries_;  // what one gives back
     std::map<std::string, float> tractors_;                 // reach of the beam

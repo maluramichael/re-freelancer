@@ -234,6 +234,7 @@ private:
     std::map<std::string, Base> bases_;
     Space space_;
     FlightView view_;
+    AttachmentLibrary attachments_{install_};
     GateTunnel passage_;
     std::string passage_effect_;
     JumpTunnel tunnel_;

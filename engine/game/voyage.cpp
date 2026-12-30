@@ -72,11 +72,10 @@ void Voyage::refit() {
     if (key == fitted_) return;
     try {
         space_.set_stats(load_flight_stats(install_, player_.ship, equipment));
-        if (!same_name(view_ship_, player_.ship)) {
-            view_ = FlightView(install_, player_.ship);
-            park_ship();
-        }
+        if (!same_name(view_ship_, player_.ship)) view_ = FlightView(install_, player_.ship);
         view_ship_ = player_.ship;
+        view_.set_attached(attachments_.of(view_.ship()->model, player_.equipment, LevelsBy::Ini));
+        park_ship();
         skirmish_.refit(player_.ship, player_.equipment, player_.cargo);
         skirmish_.set_hull(player_.hull);
         effects_.set_player(player_.ship, player_.equipment);

@@ -4,8 +4,7 @@
 #include <cmath>
 #include <cstdio>
 
-#include "core/files.h"
-#include "core/text.h"
+#include "game/attachment.h"
 #include "render/model_scene.h"
 
 namespace fl {
@@ -24,27 +23,19 @@ const GunView::Kind& GunView::kind(const std::string& weapon) {
     const auto known = kinds_.find(weapon);
     if (known != kinds_.end()) return known->second;
     Kind& kind = kinds_[weapon];
-    if (!read_) looks_ = load_gun_looks(install_);
+    if (!read_) looks_ = load_equipment_looks(install_);
     read_ = true;
     const auto look = looks_.find(weapon);
     if (look == looks_.end() || look->second.model.empty()) return kind;
     kind.look = look->second;
     try {
-        const Utf utf = Utf::parse(read_file(kind.look.model));
-        auto asset = std::make_unique<Asset>();
-        asset->model = load_model(utf);
-        set_lod_ranges(asset->model, kind.look.lod_ranges);
-        asset->materials.add(utf);
-        for (const std::string& path : kind.look.materials)
-            if (!path.empty()) asset->materials.add(Utf::parse(read_file(path)));
-        kind.asset = std::move(asset);
+        kind.asset = load_equipment(kind.look, LevelsBy::Ini);
     } catch (const std::exception& error) {
         std::printf("gun %s: %s\n", weapon.c_str(), error.what());
         return kind;
     }
     const Model& model = kind.asset->model;
-    for (const Hardpoint& point : model.hardpoints)
-        if (same_name(point.name, kind.look.connects)) kind.from_seat = inverse_rigid(point.transform);
+    kind.from_seat = from_seat(model, kind.look);
     for (const auto& joint : model.joints) {
         if (joint.second.kind != ModelJoint::Kind::Turn || std::fabs(joint.second.axis.x) < 0.9f) continue;
         kind.pitching = joint.first;

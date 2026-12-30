@@ -21,8 +21,15 @@ bool shoots(const IniSection& section) {
            same_name(section.name, "CounterMeasureDropper");
 }
 
-GunLook gun_look(const Install& install, const IniSection& section) {
-    GunLook look;
+// The classes the original derives from its CAttachedEquip (common.dll 0x062930d0), without the cargo pods of
+// transports.
+bool hangs_outside(const IniSection& section) {
+    return shoots(section) || same_name(section.name, "Thruster") || same_name(section.name, "ShieldGenerator");
+}
+
+EquipmentLook equipment_look(const Install& install, const IniSection& section) {
+    EquipmentLook look;
+    look.aims = shoots(section);
     look.lod_ranges[""] = numbers(section, "LODranges");
     for (const IniEntry& entry : section.entries) {
         if (entry.values.empty()) continue;
@@ -61,16 +68,17 @@ std::map<std::string, std::vector<std::string>> load_loadout_motions(const Insta
     return loadouts;
 }
 
-std::map<std::string, GunLook> load_gun_looks(const Install& install) {
-    std::map<std::string, GunLook> looks;
-    GunLook* last = nullptr;  // the [lod] sections after a gun name single parts of it
+std::map<std::string, EquipmentLook> load_equipment_looks(const Install& install) {
+    std::map<std::string, EquipmentLook> looks;
+    EquipmentLook* last = nullptr;  // the [lod] sections after a piece name single parts of it
     for_sections(install, "equipment", [&](const IniSection& section) {
         if (same_name(section.name, "lod")) {
             if (last) last->lod_ranges[lower(text_value(section, "obj"))] = numbers(section, "LODranges");
             return;
         }
         last = nullptr;
-        if (shoots(section)) last = &(looks[lower(text_value(section, "nickname"))] = gun_look(install, section));
+        if (hangs_outside(section))
+            last = &(looks[lower(text_value(section, "nickname"))] = equipment_look(install, section));
     });
     return looks;
 }

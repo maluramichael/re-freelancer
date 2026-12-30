@@ -3,11 +3,13 @@
 #pragma once
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "data/scenery.h"
 #include "data/script_values.h"
 #include "data/ships.h"
+#include "game/attachment.h"
 #include "game/cockpit.h"
 #include "game/moving.h"
 #include "game/space.h"
@@ -35,6 +37,8 @@ public:
     Scene ship_alone(const Space& space, float aspect);  // in the tunnel between two systems
     const Bay& bay() const { return bay_; }              // of the ship
     const std::shared_ptr<const Asset>& ship() const { return ship_; }
+    // The equipment on the outside of the ship. show() leaves out what aims, GunView draws that.
+    void set_attached(std::vector<Attachment> attached) { attached_ = std::move(attached); }
 
     // The point of the world about `distance` metres from the ship on the ray through the mouse cursor. The cursor is
     // measured from the middle of the picture in halves of its height.
@@ -51,6 +55,7 @@ private:
 
     Install install_;
     std::shared_ptr<const Asset> ship_;
+    std::vector<Attachment> attached_;
     Bay bay_;
     std::unique_ptr<Cockpit> cockpit_;
     bool inside_ = false;

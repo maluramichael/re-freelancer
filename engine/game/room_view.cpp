@@ -69,7 +69,7 @@ void RoomView::seat(const Install& install, const std::vector<Guest>& guests) {
 void RoomView::add_ship(Scene& scene, const Lighting& lighting) {
     if (!ship_ || !berth_) return;
     const size_t first = scene.draws.size();
-    add_model(scene, ship_->asset->model, ship_->asset->materials, *berth_ * ship_->seat);
+    add_own_ship(scene, *ship_, *berth_);
     ship_lit_.resize(scene.draws.size() - first);
     LitBy by;
     by.group = kShipLights;

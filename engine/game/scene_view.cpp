@@ -172,9 +172,12 @@ void SceneView::add(Scene& scene) {
         entry.second.puppet->draw(scene, place, run_->lighting(), lit_by(entry.first));
     }
     for (const auto& entry : models_) {
-        const Mat4 place = run_->world(entry.first) * seat_of(entry.first);
+        const Mat4 place = run_->world(entry.first);
         const size_t first = scene.draws.size();
-        add_model(scene, entry.second->model, entry.second->materials, place);
+        if (entry.first == ship_name_)
+            add_own_ship(scene, *ship_, place);
+        else
+            add_model(scene, entry.second->model, entry.second->materials, place);
         std::vector<LitDraw>& lit = lit_[entry.first];
         lit.resize(scene.draws.size() - first);
         const LitBy by = lit_by(entry.first);

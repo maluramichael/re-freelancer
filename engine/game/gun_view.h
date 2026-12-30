@@ -34,7 +34,7 @@ public:
 
 private:
     struct Kind {
-        GunLook look;
+        EquipmentLook look;
         std::unique_ptr<Asset> asset;  // nullptr: it has no model that can be read
         Mat4 from_seat;                // undoes the hardpoint the gun is held by
         std::string pitching;          // the part that lifts the barrel, "" for none
@@ -49,7 +49,7 @@ private:
 
     Install install_;
     bool read_ = false;
-    std::map<std::string, GunLook> looks_;
+    std::map<std::string, EquipmentLook> looks_;
     std::map<std::string, Kind> kinds_;
     std::map<std::pair<int, std::string>, double> shots_;  // when, by ship and weapon
     std::map<std::pair<int, size_t>, Aimed> aimed_;        // by ship and mount

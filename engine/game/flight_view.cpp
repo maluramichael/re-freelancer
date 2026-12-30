@@ -200,10 +200,13 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door, const 
     const auto door = ship_->model.motions.find(bay_.motion);
     if (bay_door > 0 && door != ship_->model.motions.end()) pose.motions.push_back({&door->second, bay_door});
     light(ship.position, kShipRadius);  // for its guns too, which come later
-    if (inside_ && !camera)
+    if (inside_ && !camera) {
         cockpit_->add(scene, hull);
-    else
+    } else {
         add_model(scene, ship_->model, ship_->materials, {hull, pose});
+        for (const Attachment& piece : attached_)
+            if (!piece.aims) add_attachment(scene, piece, hull);
+    }
     scene.fog = fog_at(sector.fields, eye);
     if (scene.fog.sky < 0.5f) add_sun(scene, space, camera ? eye : ship.position);
     if (scene.fog.sky > 0) scene.background = scene.fog.color;
@@ -219,10 +222,12 @@ Scene FlightView::ship_alone(const Space& space, float aspect) {
     scene.lightings = {grey_lighting(transform_direction(ship.rotation, normalize(Vec3{0.3f, 0.7f, 0.6f})), 0.3f)};
     scene.background = 0xFF02030Au;
     const Mat4 hull = translation(ship.position) * ship.rotation;
-    if (inside_)
+    if (inside_) {
         cockpit_->add(scene, hull);
-    else
-        add_model(scene, ship_->model, ship_->materials, hull);
+        return scene;
+    }
+    add_model(scene, ship_->model, ship_->materials, hull);
+    for (const Attachment& piece : attached_) add_attachment(scene, piece, hull);
     return scene;
 }
 

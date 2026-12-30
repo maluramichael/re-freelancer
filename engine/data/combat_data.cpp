@@ -346,7 +346,7 @@ std::shared_ptr<const std::vector<Solid>> Armory::hulls_beside(const std::string
 float Armory::lift_low(const std::string& weapon) {
     const auto known = lift_lows_.find(weapon);
     if (known != lift_lows_.end()) return known->second;
-    if (looks_.empty()) looks_ = load_gun_looks(install_);
+    if (looks_.empty()) looks_ = load_equipment_looks(install_);
     float& low = lift_lows_[weapon];
     const auto look = looks_.find(weapon);
     if (look == looks_.end() || look->second.model.empty()) return low;

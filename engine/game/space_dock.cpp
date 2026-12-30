@@ -8,8 +8,9 @@
 namespace fl {
 namespace {
 
-// Into a base its bars stand for the last 4 s before the landing, measured in footage: this far before the dock.
-constexpr float kBarsBefore = 120;
+// Into a base its bars stand for the last 4 s before the landing, measured in footage: this far before the dock. At a
+// ring 3 of the 4 are the flight through it.
+constexpr float kBarsBefore = 120, kBarsBeforeRing = 25;
 // Granted the dock, the original's ship flies on for 3 s (freelancer.exe 0x005dfb34), faster by 50 m/s every second up
 // to 100 m/s (0x00542e10). The timer of the picture is 0.1 s ahead (0x0051ebd0) and its last second fades (0x0051eae0).
 constexpr float kFlyOnSeconds = 3, kFlyOnGains = 50, kFlyOnSpeed = 100;
@@ -23,7 +24,8 @@ bool Space::docking() const {
     if (fly_on_.under_way) return true;
     const Thing& to = sector_.things[static_cast<size_t>(target_)];
     return !to.object.dock_with.empty() &&
-           length(to.mount - ship_.position) < to.mount_radius + kShipRadius + kBarsBefore;
+           length(to.mount - ship_.position) <
+               to.mount_radius + kShipRadius + (to.flies_on ? kBarsBeforeRing : kBarsBefore);
 }
 
 float Space::darkness() const {

@@ -29,6 +29,14 @@ struct SpaceEvent {
     Order order = Order::None;  // of Ordered
 };
 
+// Where the ship was, to go back there (F5 and F9 of the developer).
+struct FlightSnapshot {
+    bool taken = false;
+    std::string system;
+    ShipState ship;
+    int target = -1;
+};
+
 class Space {
 public:
     Space(Install install, const FlightStats& stats);

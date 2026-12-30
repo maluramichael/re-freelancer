@@ -289,12 +289,7 @@ private:
     double message_until_ = 0;
     double pending_ = 0;  // time not yet simulated
     int factor_ = 1;
-    struct Snapshot {
-        bool taken = false;
-        std::string system;
-        ShipState ship;
-        int target = -1;
-    } snapshot_;
+    FlightSnapshot snapshot_;
 };
 
 }  // namespace fl

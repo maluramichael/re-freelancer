@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <ctime>
 #include <fstream>
+#include <stdexcept>
 #include <string>
 
 #ifdef _WIN32
@@ -13,6 +14,7 @@
 
 #include "core/files.h"
 #include "re/test.h"
+#include "temp_folder.h"
 
 namespace {
 
@@ -35,6 +37,18 @@ void write(const std::string& name) {
     check(std::ofstream(std::string(kFolder) + "/" + name).good(), "written");
 }
 
+void write_file(const std::string& path) {
+    check(std::ofstream(path).good(), "written " + path);
+}
+
+void remove_folder(const std::string& path) {
+#ifdef _WIN32
+    _rmdir(path.c_str());
+#else
+    rmdir(path.c_str());
+#endif
+}
+
 }  // namespace
 
 RE_TEST(resolve_sees_what_was_added_and_removed) {
@@ -55,9 +69,64 @@ RE_TEST(resolve_sees_what_was_added_and_removed) {
     std::remove("freelancer-test-files/Later.ini");
     check(fl::resolve(kFolder, "later.ini").empty(), "a removed file is gone");
     std::remove("freelancer-test-files/First.ini");
-#ifdef _WIN32
-    _rmdir(kFolder);
-#else
-    rmdir(kFolder);
-#endif
+    remove_folder(kFolder);
+}
+
+// The cases below pin what fl::resolve and fl::read_file do today, so that a replacement shows where it differs.
+RE_TEST(resolve_ignores_case_and_takes_both_slashes) {
+    const std::string root = make_temp_folder("freelancer-test-resolve-case");
+    make_folder(root + "/Data");
+    make_folder(root + "/Data/Ships");
+    make_folder(root + "/Data/Ships/Liberty");
+    const std::string file = root + "/Data/Ships/Liberty/li_elite.ini";
+    write_file(file);
+    check(fl::resolve(root, "data\\SHIPS/liberty\\LI_ELITE.INI") == file, "the spelling on disk, joined with '/'");
+    check(fl::resolve(root, "\\data//.\\ships/liberty/li_elite.ini") == file, "empty parts and '.' are skipped");
+    check(fl::resolve(root, "data/ships/") == root + "/Data/Ships", "a folder is found too");
+    std::remove(file.c_str());
+    remove_folder(root + "/Data/Ships/Liberty");
+    remove_folder(root + "/Data/Ships");
+    remove_folder(root + "/Data");
+    remove_folder(root);
+}
+
+RE_TEST(resolve_says_when_a_file_is_missing) {
+    const std::string root = make_temp_folder("freelancer-test-resolve-missing");
+    write_file(root + "/There.ini");
+    check(fl::resolve(root, "gone.ini").empty(), "a missing file is an empty string");
+    check(fl::resolve(root, "gone/there.ini").empty(), "a missing folder too");
+    check(fl::resolve(root, "there.ini/more").empty(), "nothing lies below a file");
+    check(fl::resolve(root + "/gone", "there.ini").empty(), "a missing root");
+    // Nothing is looked up, so the root comes back even if it is not there.
+    check(fl::resolve(root + "/gone", "") == root + "/gone", "an empty path is the root");
+    std::remove((root + "/There.ini").c_str());
+    remove_folder(root);
+}
+
+RE_TEST(resolve_goes_up_with_two_dots) {
+    const std::string root = make_temp_folder("freelancer-test-resolve-up");
+    make_folder(root + "/EXE");
+    make_folder(root + "/DATA");
+    write_file(root + "/EXE/Freelancer.ini");
+    check(fl::resolve(root + "/EXE", "..\\data") == root + "/EXE/../DATA", "'..' stays in the path");
+    check(fl::resolve(root, "exe/../data") == root + "/EXE/../DATA", "also in the middle");
+    // Looks like a fault: '..' is appended without a look, so these name a path although nothing is there.
+    check(fl::resolve(root + "/gone", "..") == root + "/gone/..", "up from a missing folder");
+    check(fl::resolve(root, "exe/freelancer.ini/..") == root + "/EXE/Freelancer.ini/..", "up from a file");
+    std::remove((root + "/EXE/Freelancer.ini").c_str());
+    remove_folder(root + "/EXE");
+    remove_folder(root + "/DATA");
+    remove_folder(root);
+}
+
+RE_TEST(read_file_names_a_missing_file) {
+    const std::string path = make_temp_folder("freelancer-test-read") + "/gone.ini";
+    std::string what;
+    try {
+        fl::read_file(path);
+    } catch (const std::runtime_error& error) {
+        what = error.what();
+    }
+    check(what == "cannot open " + path, "the message names the path: " + what);
+    remove_folder(path.substr(0, path.size() - std::string("/gone.ini").size()));
 }

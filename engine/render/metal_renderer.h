@@ -7,27 +7,25 @@
 
 #include "assets/texture.h"
 #include "platform/window.h"
-#include "render/scene.h"
+#include "render/card_renderer.h"
 
 namespace fl {
 
-class MetalRenderer {
+class MetalRenderer final : public CardRenderer {
 public:
     // nullptr if there is no fitting device; `why` then says what is missing. A hidden window is fine: the picture is
     // drawn and can be read back, but not shown.
     static std::unique_ptr<MetalRenderer> create(const Window& window, std::string& why);
 
-    ~MetalRenderer();
+    ~MetalRenderer() override;
     MetalRenderer(const MetalRenderer&) = delete;
     MetalRenderer& operator=(const MetalRenderer&) = delete;
     MetalRenderer(MetalRenderer&&) = delete;
     MetalRenderer& operator=(MetalRenderer&&) = delete;
 
-    // Draws a picture of the given size and shows it in the window. With `picture` it is also read back. The textures
-    // of the scene must live as long as the renderer.
-    bool draw(const Scene& scene, int width, int height, Image* picture = nullptr);
-    // Forgets all textures. Call it before pictures of an earlier scene are freed.
-    void forget_textures();
+    using CardRenderer::draw;
+    bool draw(const Scene& scene, int width, int height, Image* picture) override;
+    void forget_textures() override;
 
 private:
     struct Device;

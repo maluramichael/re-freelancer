@@ -9,26 +9,24 @@
 #include <string>
 
 #include "assets/texture.h"
-#include "render/scene.h"
+#include "render/card_renderer.h"
 
 namespace fl {
 
-class D3d9Renderer {
+class D3d9Renderer final : public CardRenderer {
 public:
     // nullptr if there is no Direct3D 9 device; `why` then says what is missing.
     static std::unique_ptr<D3d9Renderer> create(HWND window, std::string& why);
 
-    ~D3d9Renderer();
+    ~D3d9Renderer() override;
     D3d9Renderer(const D3d9Renderer&) = delete;
     D3d9Renderer& operator=(const D3d9Renderer&) = delete;
     D3d9Renderer(D3d9Renderer&&) = delete;
     D3d9Renderer& operator=(D3d9Renderer&&) = delete;
 
-    // Draws into a back buffer of the given size and shows it in the window. With `picture` the back buffer is also
-    // read back. false while the device is lost. The textures of the scene must live as long as the renderer.
-    bool draw(const Scene& scene, int width, int height, Image* picture = nullptr);
-    // Forgets all textures. Call it before pictures of an earlier scene are freed.
-    void forget_textures();
+    using CardRenderer::draw;
+    bool draw(const Scene& scene, int width, int height, Image* picture) override;
+    void forget_textures() override;
 
 private:
     D3d9Renderer() = default;

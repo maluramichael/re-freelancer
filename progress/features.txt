@@ -1,7 +1,7 @@
 # Features of the game and their proof, read by tools/progress.py.
 # One line: area | feature (shown in the README) | test cases (comma separated) or "-"
 # A feature counts as done when all named cases passed in the last full test run. "-" means: no proof yet, open.
-# Areas follow the waves in docs/README.md.
+# The first column is the area a feature belongs to.
 
 Data | Read every UTF container | data_utf_files_parse
 Data | Read every INI file, binary and text | data_ini_files_parse

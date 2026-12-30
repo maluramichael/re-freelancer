@@ -102,8 +102,8 @@ The download is made for Windows XP and later; an XP machine has not been tried 
 | [Building](docs/building.md) | tools, tests, folders |
 | [Architecture](docs/architecture.md), [macOS](docs/macos.md), [Linux](docs/linux.md) | how the engine is built, the Mac and the Linux build |
 | [Campaign](docs/loesungsweg.md), [The original](docs/original.md) | the way through the story, what was read from the original programs |
-| [Formats](docs/formate.md), [Game data](docs/spieldaten.md) | file formats, unpacking (German) |
-| [Sources](docs/quellen.md) | other projects and their licenses (German) |
+| [Formats](docs/formate.md), [Game data](docs/spieldaten.md) | file formats (German), unpacking |
+| [Sources](docs/quellen.md) | other projects and their licenses |
 | [Index](docs/README.md) | every document, one line each |
 
 ## Contributors

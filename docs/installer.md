@@ -1,53 +1,53 @@
 # Setup (re-freelancer-setup.exe)
 
-Karte 4059. Vorgaben: re-playbook, Handbuch Abschnitte 12, 13, 14 und 18. Aufbau nach re-nfsu `setup/` (eigener Code desselben Autors).
+Card 4059. Requirements: re-playbook, handbook sections 12, 13, 14 and 18. Structure follows re-nfsu `setup/` (own code of the same author).
 
-## Was das Setup tut
+## What the setup does
 
-Ein Win32-Programm mit einem englischen Dialog, gebaut wie die Engine (v141_xp, statische Runtime, Subsystem 5.01). Es enthält nur eigene Programme und Dokumente als `RCDATA`: `freelancer.exe`, `re-freelancer-launcher.exe`, `LICENSE`, `NOTICE` und `THIRD_PARTY.md` (als Textdateien mit CRLF). Keine Datei des Spiels.
+A Win32 program with one English dialog, built like the engine (v141_xp, static runtime, subsystem 5.01). It holds only our own programs and documents as `RCDATA`: `freelancer.exe`, `re-freelancer-launcher.exe`, `LICENSE`, `NOTICE` and `THIRD_PARTY.md` (as text files with CRLF). No file of the game.
 
-1. Spielordner: aus `/game`, sonst der erste brauchbare aus: eigener Apps-Eintrag (letzte Installation), `HKLM\SOFTWARE\Microsoft\Microsoft Games\Freelancer\1.0`, Wert `AppPath` (als 32-Bit-Programm unter `WOW6432Node`), `%ProgramFiles%\Microsoft Games\Freelancer`. Sonst "Browse...".
-2. Prüfung (`setup/game_check.cpp`): `EXE\Freelancer.ini` und der Datenordner, den sie nennt, dazu die Listen für Universum, Objekte und Schiffe.
-3. Installation nach `%LOCALAPPDATA%\Programs\re-freelancer`, ohne Adminrechte: Programme, Dokumente, eine Kopie des Setups, `freelancer.ini` mit `[game] folder`, Verknüpfung "re-freelancer" auf den Launcher im Startmenü und auf Wunsch auf dem Desktop, Apps-Eintrag unter `HKCU\...\Uninstall\re-freelancer`. Der Ordner des Spiels wird nur gelesen.
-4. Deinstallieren (Knopf im Setup oder Apps-Eintrag): Programme, Dokumente, Setup-Kopie, Verknüpfungen und Apps-Eintrag weg. `autosave.fl` bleibt. `freelancer.ini` bleibt nur, wenn darin mehr steht als der vom Setup geschriebene Ordner; sonst geht sie mit, und vom Programmordner bleibt nichts. Die Setup-Kopie löscht sich über ein kurz wartendes `cmd`.
+1. Game folder: from `/game`, else the first usable one of: our own Apps entry (last installation), `HKLM\SOFTWARE\Microsoft\Microsoft Games\Freelancer\1.0`, value `AppPath` (as a 32-bit program under `WOW6432Node`), `%ProgramFiles%\Microsoft Games\Freelancer`. Else "Browse...".
+2. Check (`setup/game_check.cpp`): `EXE\Freelancer.ini` and the data folder it names, plus the lists for universe, objects and ships.
+3. Installation to `%LOCALAPPDATA%\Programs\re-freelancer`, without admin rights: programs, documents, a copy of the setup, `freelancer.ini` with `[game] folder`, a shortcut "re-freelancer" to the launcher in the start menu and on request on the desktop, an Apps entry under `HKCU\...\Uninstall\re-freelancer`. The game folder is only read.
+4. Uninstall (button in the setup or Apps entry): programs, documents, setup copy, shortcuts and Apps entry are removed. `autosave.fl` stays. `freelancer.ini` stays only if it holds more than the folder written by the setup; else it goes too, and nothing of the program folder is left. The setup copy deletes itself through a briefly waiting `cmd`.
 
-## So findet das Programm die Spieldaten
+## How the program finds the game data
 
-Ohne `-data` nimmt `freelancer.exe` den eigenen Ordner, wenn dort das Spiel liegt, sonst `[game] folder` aus der `freelancer.ini` daneben (`app/game_folder.cpp`). Den Ordner liest es auch im Hintergrundmodus, in dem die übrigen Einstellungen nicht gelesen werden. Die Pfade sind wie überall in der Engine schmale Zeichenketten: Ordner mit Zeichen außerhalb der ANSI-Codepage gehen nicht (aus dem Code abgeleitet, nicht ausprobiert).
+Without `-data`, `freelancer.exe` takes its own folder if the game is there, else `[game] folder` from the `freelancer.ini` next to it (`app/game_folder.cpp`). It reads the folder also in background mode, where the other settings are not read. As everywhere in the engine the paths are narrow strings: folders with characters outside the ANSI code page do not work (derived from the code, not tried).
 
-## Aufrufe
+## Calls
 
-Still: `re-freelancer-setup.exe /S [/game <ordner>] [/desktop] [/force]` und `/S /uninstall`. Protokoll immer in `%TEMP%\re-freelancer-setup.log`; diese Datei bleibt auch nach dem Deinstallieren.
+Silent: `re-freelancer-setup.exe /S [/game <folder>] [/desktop] [/force]` and `/S /uninstall`. The log is always in `%TEMP%\re-freelancer-setup.log`; this file stays even after uninstalling.
 
-| Exitcode | Bedeutung |
+| Exit code | Meaning |
 |---|---|
 | 0 | ok |
-| 1 | Fehler (Meldung im Protokoll) |
-| 3 | keine Spieldaten im Ordner |
+| 1 | error (message in the log) |
+| 3 | no game data in the folder |
 
-Der Code 2 (unbekannte Fassung) kommt nicht vor: Die Engine führt nichts aus den Programmen des Spiels aus und liest nur Daten, deshalb gibt es keinen Hashvergleich. `/force` wird angenommen, damit Aufrufe wie bei den anderen re-Projekten laufen, und hat keine Wirkung.
+Code 2 (unknown edition) does not occur: the engine runs nothing from the programs of the game and only reads data, so there is no hash comparison. `/force` is accepted so that calls work as in the other re projects, and has no effect.
 
-## Bauen und veröffentlichen
+## Build and release
 
-| Befehl | Wirkung |
+| Command | Effect |
 |---|---|
-| `uv run --no-project python -I tools/build_setup.py --version 0.1.0 [--full]` | baut alles, Tests ohne Spieldaten (mit `--full` auch mit), probt das Setup |
-| `uv run --no-project python -I tools/setup_test.py [--game <ordner>]` | nur die Probe des gebauten Setups |
-| `uv run --no-project python -I tools/release.py 0.1.0 [--dry-run]` | setzt das Tag `v0.1.0` und pusht es; `.github/workflows/build.yml` baut daraus das GitHub-Release mit dem Text aus `tools/release-notes.md` |
+| `uv run --no-project python -I tools/build_setup.py --version 0.1.0 [--full]` | builds everything, tests without game data (with `--full` also with), tries the setup |
+| `uv run --no-project python -I tools/setup_test.py [--game <folder>]` | only the trial of the built setup |
+| `uv run --no-project python -I tools/release.py 0.1.0 [--dry-run]` | sets the tag `v0.1.0` and pushes it; `.github/workflows/build.yml` builds the GitHub release from it with the text from `tools/release-notes.md` |
 
-`tools/release-notes.md` gehört vor jedem Release auf den neuen Stand.
+`tools/release-notes.md` has to be brought up to date before every release.
 
-## Testschalter
+## Test switches
 
-- `/testroot <ordner>`: Programm nach `<ordner>\app`, Verknüpfungen nach `<ordner>\startmenu` und `<ordner>\desktop`, der Eintrag nach `HKCU\Software\re-freelancer-test`. Nichts davon erscheint im Startmenü, auf dem Desktop oder unter den Apps des Benutzers.
+- `/testroot <folder>`: program to `<folder>\app`, shortcuts to `<folder>\startmenu` and `<folder>\desktop`, the entry to `HKCU\Software\re-freelancer-test`. None of this shows up in the start menu, on the desktop or among the apps of the user.
 - `-set -autopilot=<base>` (any switch of the program), `-play` presses Play; unattended, what the game prints goes to the launcher's output
-- `-background`, `-shot <bild.bmp>`, `-quit` für das Fenster: außerhalb aller Bildschirme, ohne Aktivierung, keine MessageBox.
+- `-background`, `-shot <picture.bmp>`, `-quit` for the window: outside all screens, without activation, no MessageBox.
 
-Aus Git Bash vorher `MSYS_NO_PATHCONV=1` setzen, sonst werden `/S`, `/game` und `/testroot` zu Dateipfaden.
+From Git Bash set `MSYS_NO_PATHCONV=1` first, else `/S`, `/game` and `/testroot` turn into file paths.
 
 ## Icon
 
-`app/freelancer.ico`, eigener Entwurf (`tools/make_icon.py`: "F" auf dunklem Petrol mit dem roten "re"-Abzeichen der re-Projekte), als Ressource 1 in Engine, Launcher und Setup.
+`app/freelancer.ico`, own design (`tools/make_icon.py`: "F" on dark petrol with the red "re" badge of the re projects), as resource 1 in engine, launcher and setup.
 
 ## Checked and open
 

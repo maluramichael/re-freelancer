@@ -114,6 +114,27 @@ void leave_flight(fl::FrontEnd& front) {
     check(front.screen() == fl::Screen::Menu, "the menu over the flight");
 }
 
+// The windows and scenes of the story that open in the room come before a launch: closes them all.
+void hear_the_story_out(fl::FrontEnd& front) {
+    for (int i = 0; i < 100; ++i) {
+        const fl::Voyage& voyage = *front.voyage();
+        if (voyage.film() || (voyage.story() && voyage.story()->paused())) front.key(re::kVkReturn);
+        front.frame(0.1, 640, 360);
+    }
+}
+
+// On Manhattan the button plays the scene in which the ship takes off. A key ends it, but not one still held.
+void launch_by(fl::FrontEnd& front, int key) {
+    hear_the_story_out(front);
+    front.key(key);
+    fl::Voyage& voyage = *front.voyage();
+    check(voyage.film() && voyage.visit()->plays() == fl::Visit::Play::Launch, "the ship takes off");
+    check(!voyage.docked().empty(), "in space before the scene is over");
+    for (int i = 0; i < 10; ++i) front.frame(0.1, 640, 360);
+    front.key(' ');
+    check(voyage.docked().empty(), "not in space after the launch");
+}
+
 // The last scene of the story: into the bar of Manhattan, the film, and out of it, until the story is over.
 void win_the_last_mission(fl::FrontEnd& front) {
     fl::Voyage& voyage = *front.voyage();
@@ -355,8 +376,7 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
     front->key('2');
     check(front->generation() != pictures, "the second button leads to another room");
     keep(*front, "room");
-    front->key(re::kVkReturn);  // the chosen button launches
-    check(front->voyage()->docked().empty(), "the ship is in space");
+    launch_by(*front, re::kVkReturn);  // the chosen button launches
     front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Menu, "back to the menu");
     front->key(re::kVkEscape);
@@ -662,8 +682,7 @@ RE_TEST_DATA(data_front_end_trades_and_loads) {
     front->key(re::kVkReturn);
     check(front->screen() == fl::Screen::Space && front->voyage()->player().money == money, "the money is kept");
     check(!front->voyage()->docked().empty() && !front->voyage()->player().cargo.empty(), "docked, with cargo");
-    front->key('1');  // the first button of a room launches
-    check(front->voyage()->docked().empty(), "not in space after the launch");
+    launch_by(*front, '1');  // the first button of a room launches
 }
 
 // A card of our own, in the markup of the game's: a centred title, a bold heading, a name and an empty line.

@@ -142,7 +142,8 @@ The fleet adds ships with `Skirmish::add`, orders them through `Skirmish::battle
 | `game/room_sound` | plays the music and the ambience of the room one stands in, across rooms and scenes |
 | `game/puppet`, `game/scene_view` | one person of body, head and hands in a pose; the people and things of a running scene in the pictures of the room |
 | `game/room_view`, `game/visit` | the picture of a room with its baked light, and the buttons to the other rooms |
-| `game/room_entrance` | the scene a room plays as the player comes in, and what it leaves there |
+| `game/scene_path` | the place at a share of a path's length |
+| `game/room_entrance` | the scene a room plays as the player comes in, lands or launches, and what it leaves there |
 | `data/market`, `game/trade` | what a base buys and sells, and the trader's list |
 | `data/dealer`, `game/outfit`, `game/dealer` | equipment and ships of the game with prices and hardpoint types, the rules of buying, selling and mounting, and the two dealers' list screens; `Voyage::refit` hands the ship as fitted to flight and fight |
 | `game/talk` | the guests of a bar: the tag under the cursor and what they tell |

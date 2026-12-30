@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cstdio>
 #include <stdexcept>
+#include <utility>
 
 #include "core/text.h"
 #include "re/vk.h"
@@ -49,7 +50,8 @@ void Visit::enter(const Room& room, const std::string& counter) {
         view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname));
         view_->set_ship(ship_);
         entrance_.reset();
-        entrance_waits_ = !room.entrance.empty();
+        waiting_ = room.entrance;
+        plays_ = Play::Entrance;
         if (same_name(room.nickname, "Bar"))
             view_->seat(install_,
                         seat_guests(load_crowd(install_, base_, room.nickname), view_->stage().markers, random_));
@@ -83,13 +85,34 @@ Scene Visit::scene(float aspect, double seconds, SceneView* film) {
 }
 
 void Visit::start_entrance(Mixer* mixer) {
-    entrance_waits_ = false;
+    const std::string script = std::exchange(waiting_, {});
+    entrance_.reset();
     try {
-        entrance_ = std::make_unique<RoomEntrance>(install_, stage(), room_data()->entrance, ship_);
+        entrance_ = std::make_unique<RoomEntrance>(install_, stage(), script, ship_);
         if (mixer) entrance_->hear_with(install_, *mixer);
     } catch (const std::exception& error) {  // a room without it is still a room
         std::printf("room %s: %s\n", room_.c_str(), error.what());
     }
+}
+
+void Visit::pass_entrance() {
+    waiting_.clear();
+    if (entrance_) entrance_->finish();
+    plays_ = Play::Entrance;
+}
+
+void Visit::landed() {
+    if (!ship_ || room_data()->landing.empty()) return;
+    waiting_ = room_data()->landing;
+    plays_ = Play::Landing;
+}
+
+bool Visit::start_launch(Mixer* mixer) {
+    if (!ship_ || room_data()->launching.empty()) return false;
+    waiting_ = room_data()->launching;
+    plays_ = Play::Launch;
+    start_entrance(mixer);
+    return entrance_ != nullptr;
 }
 
 void Visit::set_ship(std::shared_ptr<const OwnShip> ship) {

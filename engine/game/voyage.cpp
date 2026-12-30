@@ -293,7 +293,7 @@ void Voyage::step(Visit::Step step) {
         ++pictures_;
         open_counter();
     }
-    if (step == Visit::Step::Launch) undock();
+    if (step == Visit::Step::Launch) take_off();
     if (step == Visit::Step::Person && story_) story_->choose(visit_->person());
     if (step == Visit::Step::Repair) repair();
 }
@@ -476,6 +476,7 @@ void Voyage::hear(const SpaceEvent& event) {
     message_until_ = space_.time() + kMessageSeconds;
     if (event.type == SpaceEvent::Type::Docked) {
         land(event.name);
+        if (visit_ && films_ && hands_free_) visit_->landed();
         message_ = word("Docked: ", "Angedockt: ") + place_name(event.name);
         if (pilot_ && same_name(pilot_->base(), event.name)) pilot_.reset();
     } else if (event.type == SpaceEvent::Type::Jumped) {
@@ -505,6 +506,15 @@ void Voyage::enter_passage() {
     passage_effect_ = effect->second.tunnel_effect;
     passage_left_ = effect->second.out_tunnel + effect->second.in_tunnel;
     passage_time_ = 0;
+}
+
+// The original plays the script only where the ship stands: from a bar it goes straight into space (freelancer.exe
+// 0x00440f94, 0x00447cd0).
+void Voyage::take_off() {
+    if (visit_ && films_ && hands_free_ && visit_->start_launch(mixer_))
+        ++pictures_;
+    else
+        undock();
 }
 
 void Voyage::undock() {

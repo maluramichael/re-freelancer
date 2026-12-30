@@ -10,6 +10,7 @@ namespace {
 
 // The picture of a mission camera has this shape, whatever lens the script has (freelancer.exe 0x0041a140).
 constexpr float kLetterbox = 1.85f;
+constexpr float kFadeIn = 1;  // seconds: a landing comes out of the black (freelancer.exe 0x00447c30)
 
 // Black above and below a picture of that shape.
 void draw_bars(Painter& painter, float aspect) {
@@ -18,6 +19,13 @@ void draw_bars(Painter& painter, float aspect) {
     if (bar <= 0) return;
     painter.fill({0, 0, w, bar}, 0xFF000000u);
     painter.fill({0, h - bar, w, bar}, 0xFF000000u);
+}
+
+// Black over the whole picture, 0..1.
+void draw_darkness(Painter& painter, float black) {
+    if (black <= 0) return;
+    painter.fill({0, 0, static_cast<float>(painter.width()), static_cast<float>(painter.height())},
+                 static_cast<std::uint32_t>(std::lround(std::min(1.0f, black) * 255)) << 24);
 }
 
 std::string clock_text(double seconds) {
@@ -87,6 +95,8 @@ std::string Voyage::key_hint() const {
 
 void Voyage::draw_room_hud(Painter& painter) const {
     if (const SceneView* playing = film()) {
+        if (visit_->plays() == Visit::Play::Landing && visit_->entrance() && playing == visit_->entrance()->film())
+            draw_darkness(painter, 1 - static_cast<float>(playing->run().time()) / kFadeIn);
         draw_bars(painter, playing->run().lens().aspect);
         if (story_ && story_->paused()) story_->draw(painter, view_);  // the window of an offer over its scene
         return;
@@ -110,8 +120,7 @@ void Voyage::draw_hud(Painter& painter) const {
         draw_room_hud(painter);
         return;
     }
-    if (const float black = space_.darkness(); black > 0)
-        painter.fill({0, 0, w, h}, static_cast<std::uint32_t>(std::lround(black * 255)) << 24);
+    draw_darkness(painter, space_.darkness());
     // No HUD and no radio window, only what waits for an answer. A window the player opens in flight stays on top.
     if (looks_away() || (letterbox_ > 0 && !window_open())) {
         draw_bars(painter, w / h + (kLetterbox - w / h) * letterbox_);

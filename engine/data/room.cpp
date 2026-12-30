@@ -57,6 +57,8 @@ void take_section(Room& room, const IniSection& section) {
         room.camera = text_value(section, "name");
     } else if (same_name(section.name, "PlayerShipPlacement")) {
         room.ship_place = lower(text_value(section, "name"));
+        room.landing = text_value(section, "landing_script");
+        room.launching = text_value(section, "launching_script");
     } else if (same_name(section.name, "Hotspot")) {
         room.hotspots.push_back({text_value(section, "name"), text_value(section, "behavior"),
                                  text_value(section, "room_switch"), text_value(section, "set_virtual_room")});

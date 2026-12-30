@@ -99,7 +99,8 @@ public:
     SceneView* film() const;
     // How far the bars of a camera of the mission are in the picture, 0..1. While they are, there is no HUD.
     float letterbox() const { return letterbox_; }
-    // For the story pilot: its mouse steers and shoots while such a camera looks, a person's does not.
+    // For the story pilot: its mouse steers and shoots while such a camera looks, a person's does not. It does not wait
+    // for the ship to land and to take off in a room either.
     void fly_through_cameras() { hands_free_ = false; }
     const PlayerState& player() const { return player_; }
     // The player with all they have now: the hold with what is on its way out, and the standings of the fight.
@@ -192,6 +193,7 @@ private:
     void shut_bay();  // what has not left yet stays aboard
     void hear(const SpaceEvent& event);
     void enter_passage();
+    void take_off();  // the player wants to leave the base: first what the room plays then
     void undock();
     void base_key(int code);  // on a base: the trader, the people, the rooms
     bool view_key(int code);  // map and cockpit; true if the map took the key
@@ -209,6 +211,7 @@ private:
     void settle_job();  // a finished one is paid, a lost one costs standing
     void load_job(const Bytes& saved);
     void tick_entrance();
+    void end_entrance();                           // its scene is over
     bool skip_film();                              // of film(); false if none plays
     void sound_surroundings(double seconds);       // the room one stands in, or the music of space
     Scene show_room(Visit& visit, float aspect);   // with the scenes that run or play there

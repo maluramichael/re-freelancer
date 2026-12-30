@@ -1,5 +1,6 @@
-// The script a room plays as the player comes in: at an equipment dealer the ship floats to its place and carts bring
-// goods, seen by cameras of its own. What it has brought stays until the player leaves (docs/original.md).
+// A script a room plays by itself, seen by cameras of its own: at an equipment dealer the ship floats to its place and
+// carts bring goods, on a planet the ship comes down on its pad and takes off again. What it has brought stays until
+// the player leaves (docs/original.md).
 #pragma once
 #include <memory>
 #include <string>

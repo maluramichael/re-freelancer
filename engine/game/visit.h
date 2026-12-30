@@ -17,6 +17,7 @@ namespace fl {
 class Visit {
 public:
     enum class Step { Stay, Room, Launch, Person, Repair };  // Room: another room, so other pictures
+    enum class Play { Entrance, Landing, Launch };           // a script the room plays by itself
 
     // Throws std::runtime_error if the base or its start room cannot be loaded.
     Visit(const Install& install, const std::string& base, bool german);
@@ -28,10 +29,15 @@ public:
     const std::shared_ptr<const OwnShip>& ship() const { return ship_; }
     // What the room plays as one comes in. It waits from entering a room that has such a script until it is started or
     // passed over; entrance() is nullptr before and in rooms without.
-    bool entrance_waits() const { return entrance_waits_; }
+    bool entrance_waits() const { return !waiting_.empty(); }
     void start_entrance(Mixer* mixer);
-    void pass_entrance() { entrance_waits_ = false; }
+    void pass_entrance();  // one that already plays goes to its end, and a ship that takes off stays after all
     RoomEntrance* entrance() const { return entrance_.get(); }
+    // The ship has just docked: the script in which it comes down waits in its room, if that has one.
+    void landed();
+    // Plays the script in which the ship takes off as entrance(). false if this room has none that can be read.
+    bool start_launch(Mixer* mixer);
+    Play plays() const { return plays_; }  // what waits or was started last
     void draw(Painter& painter) const;
     // Left and right choose, Enter takes the chosen button, digits take theirs at once (Windows key codes).
     Step press(int code);
@@ -80,7 +86,8 @@ private:
     std::shared_ptr<const OwnShip> ship_;
     std::unique_ptr<RoomView> view_;
     std::unique_ptr<RoomEntrance> entrance_;
-    bool entrance_waits_ = false;
+    std::string waiting_;  // the script to start, "" for none
+    Play plays_ = Play::Entrance;
     std::vector<Button> buttons_;
     size_t chosen_ = 0;
     std::vector<std::string> people_;

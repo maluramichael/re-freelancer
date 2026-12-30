@@ -30,6 +30,7 @@ struct Room {
     std::string entrance;              // "goodscart_script": played as the player comes in, "" for none
     std::string camera;                // name of a camera in the set
     std::string ship_place;            // the marker of the set on which the player's ship stands, "" for none
+    std::string landing, launching;    // scripts in which that ship comes down on its place and takes off, "" for none
     std::vector<Hotspot> hotspots;
     std::string music, ambience;                     // nicknames of the sounds of the room, "" for none
     bool music_once = false, ambience_once = false;  // "oneshot": played once, not over and over

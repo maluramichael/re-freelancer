@@ -121,7 +121,6 @@ private:
     void end_credits();  // back to the game, which has waited
     void new_game();
     // The tab Saves of the options and the list of saves (front_saves.cpp).
-    void saves_entries(std::vector<re::menu::Entry>& entries) const;
     void enable_save_rows();
     bool can_save_by_hand() const;
     void save_by_hand();

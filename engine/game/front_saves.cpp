@@ -127,11 +127,6 @@ void FrontEnd::autosave(const PlayerState& player) {
         std::printf("cannot write %s\n", file.c_str());
 }
 
-void FrontEnd::saves_entries(std::vector<re::menu::Entry>& entries) const {
-    entries.push_back({"save_game", "saves", re::menu::Kind::Action});
-    entries.push_back({"load_game", "saves", re::menu::Kind::Action});
-}
-
 void FrontEnd::enable_save_rows() {
     options_->set_enabled("save_game", can_save_by_hand());
     options_->set_enabled("load_game", !offered_saves().empty());

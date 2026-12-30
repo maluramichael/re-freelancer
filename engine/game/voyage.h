@@ -103,8 +103,7 @@ public:
     const PlayerState& player() const { return player_; }
     // The player with all they have now: the hold with what is on its way out, and the standings of the fight.
     PlayerState carried() const;
-    // What a saved game holds: carried(), with the mission under way, its save point and state, and the job.
-    PlayerState saved() const;
+    PlayerState saved() const;  // what a saved game holds: also the mission under way, its save point, state and job
     // A saved game: the ship is fitted as the save says (as the first mission has it if the save does not say).
     void set_player(PlayerState player);
     // Goes on with a saved game: at the save point of its mission, else on the base of the save. A mission without a
@@ -116,7 +115,6 @@ public:
     void take_standings();
     Dealer* dealer() { return dealer_.get(); }  // of this room of the base, nullptr if it has none
     Trade* trade() { return trade_.get(); }     // the same for the trader
-
     // The job board of the bar one is in, nullptr elsewhere or if the base has none.
     JobBoard* board() { return board_.get(); }
     const Job* job() const { return job_.get(); }  // the one taken, nullptr without

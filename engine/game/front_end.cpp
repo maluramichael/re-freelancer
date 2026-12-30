@@ -212,7 +212,7 @@ void FrontEnd::build_options() {
     hooks.key_code = [](std::string_view name) { return key_from_name(std::string(name)); };
     std::vector<re::menu::Entry> entries = option_entries(tabs_[0].c_str(), tabs_[1].c_str(), tabs_[2].c_str());
     for (const re::menu::Entry& entry : key_entries()) entries.push_back(entry);
-    saves_entries(entries);
+    for (const char* id : {"save_game", "load_game"}) entries.push_back({id, "saves", re::menu::Kind::Action});
     if (settings_.cheats) teleporter_entries(entries);
     options_ = std::make_unique<re::menu::Menu>(std::move(entries), std::move(hooks));
 }

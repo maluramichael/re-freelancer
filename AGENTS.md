@@ -64,7 +64,7 @@ Write simple, direct code that reads from top to bottom, and leave every place y
 
 - Base branch `master`. Commit only your own files by path (`git add <paths>`). No merge commits, no force push. The one exception is a contributor's pull request: its commits keep their SHAs, and if `master` moved on, `master` is merged into the pull request's branch.
 - Python only through `uv run --no-project python -I`.
-- Docs in `docs/`, code comments and commit messages in English, no em dashes. README, LICENSE and THIRD_PARTY.md are English. `docs/formate.md` and its parts in `docs/formate/` are still partly German.
+- Docs in `docs/`, code comments and commit messages in English, no em dashes. README, LICENSE and THIRD_PARTY.md are English.
 - The original behaviour is the default or stays selectable. An improvement is an option.
 - Windows, tests and `-shot` run unseen and silent (`FREELANCER_BACKGROUND=1`). A test never opens a visible window.
 - Windows XP has to keep working: 32 bit, no newer imports (`tools/xp_check.py`).

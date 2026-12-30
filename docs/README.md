@@ -3,7 +3,7 @@
 | File | What it is for |
 |---|---|
 | [spieldaten.md](spieldaten.md) | game data: tested edition, unpacking, inventory |
-| [formate.md](formate.md) | data formats: proven and open (German) |
+| [formate.md](formate.md) | data formats: proven and open. Parts: [files](formate/files.md), [sound](formate/sound.md), [bases](formate/bases.md), [effects](formate/effects.md), [combat](formate/combat.md), [space](formate/space.md), [missions](formate/missions.md), [M03 to M07](formate/missions-m03-m07.md), [M08 to M13](formate/missions-m08-m13.md), [jobs](formate/jobs.md) |
 | [quellen.md](quellen.md) | existing work by others and its licenses |
 | [original.md](original.md) | the original program: private Ghidra repository and findings |
 | [loesungsweg.md](loesungsweg.md) | the way through all 13 story missions: goals, order, traps, known faults of the original, with evidence |

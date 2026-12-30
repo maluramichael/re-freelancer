@@ -418,6 +418,11 @@
   "wave_rejects_damaged_files",
   "way_round_a_planet",
   "window_alt_enter_and_escape",
+  "window_keeps_the_order_of_events",
+  "window_reports_a_lost_focus",
+  "window_reports_key_up_and_button_up",
+  "window_reports_the_mouse_moving",
+  "window_set_mode_gives_the_asked_size",
   "wreck_drops_follow_the_rules",
   "zones_know_what_they_hold"
  ],

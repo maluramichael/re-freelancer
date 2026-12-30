@@ -215,3 +215,64 @@ RE_TEST_DATA(data_launch_from_a_dock_of_a_mission) {
     space.step({});
     check(!space.launching_or_docking() && fl::length(space.ship().position - elsewhere.position) < 1, "put elsewhere");
 }
+
+namespace {
+
+// Orders the dock of that base and flies until its last seconds begin.
+void approach(fl::Voyage& voyage, const std::string& base) {
+    voyage.launch(base);
+    for (int i = 0; i < 90; ++i) voyage.advance(0.1);  // far enough away to come back the usual way
+    fl::Space& space = voyage.space();
+    space.select(space.sector().find_base(base));
+    space.order(fl::Order::Dock);
+    for (int i = 0; i < 3000 && !space.docking(); ++i) voyage.advance(0.1);
+    check(space.docking(), base + ": on the last leg");
+}
+
+}  // namespace
+
+// freelancer.exe 0x00542da0, 0x00542e10, 0x0051eae0: through a ring for 3 s, faster and faster, black at the end.
+RE_TEST_DATA(data_ring_is_flown_through_into_the_black) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kGerman);
+    approach(voyage, "Li01_02_Base");
+    const fl::Space& space = voyage.space();
+    const fl::Thing& ring = space.sector().things[static_cast<size_t>(space.target())];
+    const float gate = ring.mount_radius + fl::kShipRadius;
+    const auto off = [&] { return fl::length(space.ship().position - ring.mount); };
+    while (off() > gate && voyage.docked().empty()) voyage.advance(fl::kTick);
+    double flown = 0, dark_at = -1;
+    float darkest = 0, beyond = 0;
+    while (voyage.docked().empty() && flown < 10) {
+        check(space.launching_or_docking(), "the controls stay locked until the base is there");
+        beyond = -fl::dot(space.ship().position - ring.mount, ring.outward);
+        if (dark_at < 0 && space.darkness() > 0) dark_at = flown;
+        darkest = std::max(darkest, space.darkness());
+        voyage.advance(fl::kTick);
+        flown += fl::kTick;
+    }
+    check(std::fabs(flown - 3) < 0.1, "3 s through the ring: " + std::to_string(flown));
+    check(beyond > 100, "it is behind the ring then: " + std::to_string(beyond));
+    check(std::fabs(dark_at - 1.9) < 0.1 && darkest == 1, "black within the last second: " + std::to_string(dark_at));
+    check(space.darkness() == 0, "the base is not dark");
+}
+
+RE_TEST_DATA(data_ship_rises_level_into_a_battleship) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kGerman);
+    approach(voyage, "Li01_03_Base");
+    const fl::ShipState& ship = voyage.space().ship();
+    const float below = ship.position.y;
+    float tilt = 0;
+    for (int i = 0; i < 300 && voyage.docked().empty(); ++i) {
+        tilt = std::max(
+            {tilt, std::fabs(fl::forward_of(ship).y), std::fabs(fl::transform_direction(ship.rotation, {1, 0, 0}).y)});
+        check(voyage.space().darkness() == 0, "no fade at a battleship");
+        voyage.advance(0.1);
+    }
+    check(!voyage.docked().empty(), "docked");
+    check(ship.position.y - below > 80, "it came from below: " + std::to_string(ship.position.y - below));
+    check(tilt < 0.1f, "level all the way up: " + std::to_string(tilt));
+}

@@ -1,5 +1,6 @@
 // The HUD of a flight and of a base: what the player reads over the picture. It only draws, it changes no state.
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 #include "game/voyage.h"
@@ -109,6 +110,8 @@ void Voyage::draw_hud(Painter& painter) const {
         draw_room_hud(painter);
         return;
     }
+    if (const float black = space_.darkness(); black > 0)
+        painter.fill({0, 0, w, h}, static_cast<std::uint32_t>(std::lround(black * 255)) << 24);
     // No HUD and no radio window, only what waits for an answer. A window the player opens in flight stays on top.
     if (looks_away() || (letterbox_ > 0 && !window_open())) {
         draw_bars(painter, w / h + (kLetterbox - w / h) * letterbox_);

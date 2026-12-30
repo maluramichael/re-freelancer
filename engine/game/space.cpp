@@ -13,15 +13,12 @@ namespace {
 // Cubes of rocks further from the ship than this cannot be touched.
 constexpr float kRockReach = 600;
 
-constexpr float kApproach = 500;  // where the straight leg into a dock begins
 constexpr float kDoorFrom = 900;  // measured in footage of the original: a jump gate starts to open there
 // The original holds its launch for launch_coast_time 0.5 s + launch_decel_time 2.5 s (common.dll 0x062b0270).
 // A launched ship flies on rails (common.dll 0x062b0560): it brakes to 80 m/s and is let go 150 m before the mount.
 constexpr float kLaunchBrakes = 2.5f, kLaunchCoasts = 0.5f;  // seconds
 constexpr float kLaunchGoal = 150, kLaunchPush = 150;        // metres
-// Into a base its bars stand for the last 4 s before the landing, measured in footage: this far before the dock.
-constexpr float kBarsBefore = 120;
-constexpr float kCruiseFrom = 2500;  // further away the cruise engine pays
+constexpr float kCruiseFrom = 2500;                          // further away the cruise engine pays
 constexpr float kCruiseUntil = 700;
 // An order that has a ship standing against something for this long goes round it.
 constexpr float kBudged = 20;    // a ship that has moved less than this is standing
@@ -52,7 +49,10 @@ void Space::io(Archive& a) {
     a(system);
     if (a.loading() && !same_name(system, sector_.system)) enter(system);
     a(ship_, order_, target_, leaving_, final_, ride_, permits_, broken_);
-    if (a.loading()) forget_obstacle();
+    if (a.loading()) {
+        fly_on_ = {};  // the ship is close to the dock still and goes there once more
+        forget_obstacle();
+    }
     if (a.loading() && target_ >= static_cast<int>(sector_.things.size())) {  // a mission's dock: it is added anew
         target_ = -1;
         if (order_ != Order::Lane) order_ = Order::None;
@@ -64,6 +64,7 @@ void Space::enter(const std::string& system) {
     order_ = Order::None;
     target_ = leaving_ = -1;
     launch_ = {};
+    fly_on_ = {};
     forget_obstacle();
     ride_ = {};
     broken_.clear();
@@ -108,13 +109,6 @@ void Space::slide_out() {
     const float back = kExitSpeed * left + kLaunchPush * braking * braking;
     ship_.position = launch_.goal - launch_.way * back;
     ship_.velocity = launch_.way * (kExitSpeed + 2 * kLaunchPush * braking / kLaunchBrakes);
-}
-
-bool Space::docking() const {
-    if (order_ != Order::Dock || !final_) return false;
-    const Thing& to = sector_.things[static_cast<size_t>(target_)];
-    return !to.object.dock_with.empty() &&
-           length(to.mount - ship_.position) < to.mount_radius + kShipRadius + kBarsBefore;
 }
 
 std::optional<Vec3> Space::port_camera() const {
@@ -235,6 +229,7 @@ void Space::clear_waypoint() {
 
 void Space::hold() {
     if (order_ != Order::Lane) order_ = Order::None;
+    fly_on_ = {};
     ship_.throttle = 0;
     ship_.cruise = -1;
 }
@@ -292,10 +287,10 @@ bool Space::plan_way() {
     const auto ring = [&](int thing) {
         return same_name(sector_.things[static_cast<size_t>(thing)].type, "TRADELANE_RING");
     };
-    way_ = way_round(sector_, ship_.position, to.mount + to.outward * kApproach, ring);
+    way_ = way_round(sector_, ship_.position, to.mount + to.outward * kDockApproach, ring);
     // An airlock joins two places that are closed to each other, the ship may be in the one behind it.
     if (way_.empty() && same_name(to.type, "AIRLOCK_GATE"))
-        way_ = way_round(sector_, ship_.position, to.mount - to.outward * kApproach, ring);
+        way_ = way_round(sector_, ship_.position, to.mount - to.outward * kDockApproach, ring);
     if (way_.empty()) return false;
     std::reverse(way_.begin(), way_.end());
     detour_ = way_.back();
@@ -337,20 +332,6 @@ void Space::go_around(const Contact& contact) {
     final_ = false;
 }
 
-// Where the order to dock flies to: the start of the straight leg, then the mount.
-Vec3 Space::dock_goal(const Thing& to) {
-    // A lane ring is open to both sides.
-    const bool behind =
-        to.object.dock_with.empty() && to.object.goto_system.empty() && dot(ship_.position - to.mount, to.outward) < 0;
-    const Vec3 start = to.mount + to.outward * (behind ? -kApproach : kApproach);
-    // Once the ship has stood against something, a station is no longer entered from behind: the straight leg would
-    // lead through it. Only then: flights that get through that way stay as they are.
-    const bool behind_station = same_name(to.type, "STATION") && dot(ship_.position - to.mount, to.outward) <= 0;
-    const bool close = length(to.mount - ship_.position) < kApproach * 0.8f && (tries_ == 0 || !behind_station);
-    if (length(start - ship_.position) < 80 || close) final_ = true;
-    return final_ ? to.mount : start;
-}
-
 Controls Space::steer() {
     const Thing& to = sector_.things[static_cast<size_t>(target_)];
     Vec3 goal = to.object.position;
@@ -370,7 +351,7 @@ Controls Space::steer() {
         goal = dock_goal(to);
     }
     const bool straight = final_ || detouring_;
-    const Vec3 way = straight ? goal - ship_.position : around_obstacles(goal) - ship_.position;
+    const Vec3 way = rising() ? *to.level : straight ? goal - ship_.position : around_obstacles(goal) - ship_.position;
     const float distance = straight ? length(way) : length(goal - ship_.position);
     const Vec3 nose = forward_of(ship_);
     const Vec3 right = transform_direction(ship_.rotation, {1, 0, 0}),
@@ -448,11 +429,10 @@ void Space::arrive() {
     if (!to.object.goto_system.empty()) {
         jump(SystemObject(to.object));
     } else if (!to.object.dock_with.empty()) {
-        permits_.maneuvers_locked = false;  // a lock holds the maneuver under way, which ends here
-        events_.push_back({SpaceEvent::Type::Docked, to.object.dock_with});
-        order_ = Order::None;
-        ship_.velocity = {};
-        ship_.throttle = 0;
+        if (to.flies_on)
+            begin_fly_on(to);
+        else
+            land();
     } else {
         start_lane(target_);
     }
@@ -517,9 +497,16 @@ void Space::step(const Controls& player) {
         if (!launching()) launch_ = {};
         return;
     }
+    if (fly_on_.under_way) {
+        fly_on();
+        return;
+    }
     if (order_ != Order::None && steers(player) && !permits_.maneuvers_locked && !docking()) order_ = Order::None;
     const Controls controls = order_ == Order::None ? player : steer();
-    fly(ship_, controls, stats_);
+    if (rising())
+        rise(controls);
+    else
+        fly(ship_, controls, stats_);
     const Contact contact = collisions();
     if (order_ == Order::None) return;
     // Turning on the spot does not touch: only moving on starts the patience anew, sliding along a thing included.

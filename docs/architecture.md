@@ -83,6 +83,7 @@ The performance display of anvil (Ctrl+F11, off by default) is one more flat qua
 | `game/sector` | one system as a place: things with docks and collision hulls, fields, kinds of rock |
 | `game/field` | the rocks around a place: a field's cube repeated on a grid, the same every time |
 | `game/space` | the player's ship in a sector: orders (goto, dock), trade lanes, jumps, collisions, events |
+| `game/space_dock` | part of `Space`: the last leg into a dock, level into a battleship, on through a docking ring into the black |
 | `game/way_round` | a way past the collision hulls of a sector, for an order to dock that has the ship standing against something and for `game/formation_way` |
 | `game/formation_way` | where the player's ship flies to first when something solid lies between it and its place in a formation |
 | `game/lane` | riding a trade lane, ring by ring; the same for the player and for other ships |

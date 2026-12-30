@@ -17,6 +17,8 @@ namespace fl {
 
 class Archive;
 
+constexpr float kDockApproach = 500;  // where the straight leg into a dock begins
+
 enum class Order { None, Goto, Dock, Lane };
 
 struct SpaceEvent {
@@ -40,6 +42,8 @@ public:
     // the ship nor its guns.
     bool launching_or_docking() const { return launching() || docking(); }
     bool docking() const;
+    // How black the picture is at the end of a docking, 0 to 1.
+    float darkness() const;
     // Where the camera stands that watches this, if the base has one.
     std::optional<Vec3> port_camera() const;
 
@@ -105,7 +109,13 @@ private:
     int door_of(int thing) const;
     Controls steer();
     Vec3 around_obstacles(Vec3 goal) const;
+    // space_dock.cpp
     Vec3 dock_goal(const Thing& to);
+    bool rising() const;
+    void rise(const Controls& controls);
+    void begin_fly_on(const Thing& to);
+    void fly_on();
+    void land();
     Contact collisions();
     void go_around(const Contact& contact);
     bool plan_way();
@@ -145,6 +155,11 @@ private:
         Vec3 goal, way;  // where the ship is let go, and the way it flies there
         std::optional<Vec3> camera;
     } launch_;
+    struct FlyOn {
+        bool under_way = false;
+        float seconds = 0, entered_at = 0;  // since the dock was reached, and the speed then
+        Vec3 way;
+    } fly_on_;
     std::vector<SpaceEvent> events_;
 };
 

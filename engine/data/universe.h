@@ -47,8 +47,9 @@ struct Archetype {
     std::vector<std::string> materials;  // as written, relative to DATA
     float solar_radius = 0;
     std::vector<DockPoint> docks;
-    std::string opens;    // the motion of a jump gate
-    std::string loadout;  // lower case
+    bool docking_camera = true;  // off: the base is there as soon as the dock is reached (freelancer.exe 0x00542da0)
+    std::string opens;           // the motion of a jump gate
+    std::string loadout;         // lower case
     std::vector<float> lod_ranges;
 };
 

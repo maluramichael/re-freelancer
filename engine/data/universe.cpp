@@ -52,6 +52,7 @@ Archetype read_archetype(const IniSection& section) {
         if (entry.values.empty()) continue;
         if (same_name(entry.name, "material_library")) archetype.materials.push_back(entry.values[0].text);
         if (same_name(entry.name, "solar_radius")) archetype.solar_radius = number(entry.values[0]);
+        if (same_name(entry.name, "docking_camera")) archetype.docking_camera = number(entry.values[0]) != 0;
         if (same_name(entry.name, "docking_sphere") && entry.values.size() >= 3)
             archetype.docks.push_back({entry.values[0].text, entry.values[1].text, number(entry.values[2]),
                                        entry.values.size() > 3 ? entry.values[3].text : std::string()});

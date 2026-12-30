@@ -104,8 +104,13 @@ void place_mount(Thing& thing, const Archetype& archetype, const Asset* asset, V
     thing.launch_mount = thing.mount;
     thing.launch_way = thing.outward;
     if (archetype.docks.empty()) return;
+    thing.flies_on = archetype.docking_camera;
     if (const std::optional<Vec3> way = berth_way(thing, asset)) thing.outward = *way;
     place_ports(thing, archetype, asset);
+    // From below into a bay whose launches are level: nose in, the other way round than it comes out (seen in footage).
+    const Vec3 up = transform_direction(thing.world, {0, 1, 0});
+    if (std::fabs(dot(thing.outward, up)) > 0.9f && std::fabs(dot(thing.launch_way, up)) < 0.1f)
+        thing.level = thing.launch_way * -1.0f;
 }
 
 Vec3 nearest_planet(const StarSystem& system, const std::map<std::string, Archetype>& archetypes, Vec3 to,

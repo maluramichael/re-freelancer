@@ -33,6 +33,8 @@ struct Thing {
     Vec3 launch_mount, launch_way;
     // Where the cameras stand that watch a ship dock and being launched, world space; not every model has them.
     std::optional<Vec3> dock_camera, launch_camera;
+    bool flies_on = false;      // a docked ship flies on through it before the base is there: the docking rings
+    std::optional<Vec3> level;  // where the nose points while the ship rises into the bay of a battleship
 };
 
 // One kind of asteroid: what it looks like, and as a thing what it is hit by (its place is set per rock).

@@ -35,7 +35,10 @@
 #include "data/texts.h"
 #include "game/particles.h"
 #include "re/test.h"
+#include "utf_file.h"
 
+using fltest::set;
+using fltest::utf_file;
 using re::test::check;
 
 namespace {
@@ -289,55 +292,8 @@ Bytes nested_tables(int depth) {
 }
 
 // The smallest valid file of each kind, so that the cases reach behind the first checks without game data.
-struct Node {
-    std::string name;
-    Bytes data;
-    std::vector<Node> children;  // a folder if not empty
-};
-
-void set(Bytes& bytes, size_t at, std::uint32_t value, size_t width = 4) {
-    std::memcpy(bytes.data() + at, &value, width);
-}
-
 void set_float(Bytes& bytes, size_t at, float value) {
     std::memcpy(bytes.data() + at, &value, 4);
-}
-
-Bytes utf_file(const std::vector<Node>& top) {
-    constexpr std::uint32_t kHeader = 56, kEntry = 44;
-    Bytes nodes, names{0}, payload;
-    const std::function<std::uint32_t(const Node&)> add = [&](const Node& node) {
-        const auto at = static_cast<std::uint32_t>(nodes.size());
-        nodes.resize(nodes.size() + kEntry);
-        set(nodes, at + 4, static_cast<std::uint32_t>(names.size()));
-        names.insert(names.end(), node.name.begin(), node.name.end());
-        names.push_back(0);
-        set(nodes, at + 8, node.children.empty() ? 0x80u : 0x10u);
-        if (node.children.empty()) {
-            set(nodes, at + 16, static_cast<std::uint32_t>(payload.size()));
-            set(nodes, at + 24, static_cast<std::uint32_t>(node.data.size()));
-            payload.insert(payload.end(), node.data.begin(), node.data.end());
-        }
-        std::uint32_t last = 0;
-        for (const Node& child : node.children) {
-            const std::uint32_t added = add(child);
-            set(nodes, last ? last : at + 16, added);  // the first child, then the next of the one before
-            last = added;
-        }
-        return at;
-    };
-    add({"\\", {}, top});
-    Bytes out = text("UTF ");
-    out.resize(kHeader);
-    set(out, 4, 0x101);
-    set(out, 8, kHeader);
-    set(out, 12, static_cast<std::uint32_t>(nodes.size()));
-    set(out, 20, kEntry);
-    set(out, 24, static_cast<std::uint32_t>(kHeader + nodes.size()));
-    set(out, 32, static_cast<std::uint32_t>(names.size()));
-    set(out, 36, static_cast<std::uint32_t>(kHeader + nodes.size() + names.size()));
-    for (const Bytes* part : {&nodes, &names, &payload}) out.insert(out.end(), part->begin(), part->end());
-    return out;
 }
 
 // One triangle of one material.

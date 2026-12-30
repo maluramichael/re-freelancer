@@ -91,7 +91,11 @@ The pictures are drawn by this engine from the original game data.
 
 For macOS and Linux there is no download yet, you build it yourself ([macOS](docs/macos.md), [Linux](docs/linux.md)). On Linux it has not been tried on a visible desktop.
 
-The download is made for Windows XP and later; an XP machine has not been tried yet. Only the German version 1.0 of the game has been tested. The source is often ahead of the latest release. Everything else is in the [manual](docs/manual.md).
+The download is made for Windows XP and later and works on 64 bit Windows 10 and Windows 11; an XP machine has not been tried yet. Only the German version 1.0 of the game has been tested. The source is often ahead of the latest release.
+
+Your save (`autosave.fl`) and settings (`freelancer.ini`) lie beside the program, for an installed game in `%LOCALAPPDATA%\Programs\re-freelancer`.
+
+Something wrong? Report it with the [issue forms](https://github.com/maluramichael/re-freelancer/issues/new/choose), [how to help with testing](docs/testing.md) says what we need. Everything else is in the [manual](docs/manual.md).
 
 ## Documentation
 

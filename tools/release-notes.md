@@ -9,7 +9,8 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 
 **What you need**
 - Your own installed copy of Freelancer. No part of the game is included, and the engine only reads your copy.
-- Windows. The programs are built for Windows XP SP3 and later, but they have not been tried on a real XP machine yet.
+- Windows. 64 bit Windows 10 and Windows 11 work. The programs are built for Windows XP SP3 and later, but they have not been tried on a real XP machine yet.
+- On macOS and Linux there is no download yet, you build it yourself ([macOS](https://github.com/maluramichael/re-freelancer/blob/master/docs/macos.md), [Linux](https://github.com/maluramichael/re-freelancer/blob/master/docs/linux.md)).
 - Only the German version 1.0 of the game has been tested so far.
 
 **Install**
@@ -69,5 +70,6 @@ Picture and program
 - To change the game folder, choose another one in the launcher and press "Save".
 - Your save (`autosave.fl`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
 - Folder names with characters outside your Windows code page are not supported.
+- Something wrong? Report it with the [issue forms](https://github.com/maluramichael/re-freelancer/issues/new/choose), [how to help with testing](https://github.com/maluramichael/re-freelancer/blob/master/docs/testing.md) says what we need.
 
 Freelancer is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de).

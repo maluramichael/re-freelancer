@@ -15,6 +15,7 @@
 #include "display.h"
 #include "game/front_end.h"
 #include "game/voyage.h"
+#include "pacing.h"
 #include "platform/text.h"
 #include "re/background.h"
 #include "re/clock.h"
@@ -146,22 +147,18 @@ int play_by_itself(const PlayOptions& options, const Install& install, Display& 
     display.performance().set_allowed(false);  // not part of a run that the story pilot plays
     const int factor = options.flight.time_factor > 0 ? options.flight.time_factor : 1;
     int generation = 0;
-    double due = re::tick_ms(), draw_after = 0;
+    Pacing pacing(re::tick_ms());
     pilot.shown = [&] {
         stop_on_signal();
         if (!display.window().pump()) throw Closed{};
         display.window().take_events();
-        due += 100.0 / factor;
-        const double now = re::tick_ms();
-        if (now >= draw_after) {
+        const std::uint32_t now = re::tick_ms();
+        const std::uint32_t pause = pacing.pause(now, 100.0 / factor);
+        if (pacing.picture_due(now)) {
             show(display, front, generation, 0.0);
-            // Thirty pictures a second, fewer if drawing would take more than a fifth of the time.
-            draw_after = re::tick_ms() + std::max(33.0, 4 * (re::tick_ms() - now));
+            pacing.pictured(now, re::tick_ms());
         }
-        if (due > now + 1)
-            re::sleep_ms(static_cast<std::uint32_t>(due - now));
-        else
-            due = now;  // behind: no catching up
+        if (pause) re::sleep_ms(pause);
     };
     return tell_story(options, install, front, pilot);
 }

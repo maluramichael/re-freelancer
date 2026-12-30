@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -208,6 +209,46 @@ class Icon(unittest.TestCase):
             self.assertEqual(width, size % 256)
             self.assertEqual(struct.unpack_from("<Iii", data, offset), (40, size, 2 * size))
             self.assertEqual(length, 40 + size * size * 4 + (size + 31) // 32 * 4 * size)
+
+
+def tracked(*patterns: str) -> list[str]:
+    return subprocess.run(["git", "-C", TOOLS.parent, "ls-files", "-z", "--", *patterns], check=True,
+                          capture_output=True, encoding="utf-8").stdout.split("\0")[:-1]
+
+
+# Every tracked binary file and where it comes from. All are own work of this project, none is a file of the original.
+OWN_BINARIES = {
+    "app/freelancer.ico": "own design, drawn by tools/make_icon.py",
+    "docs/images/launcher.png": "picture of our own launcher",
+    "launcher/art/icon.png": "own artwork of the project",
+    "launcher/art/lettering.png": "own artwork of the project",
+    "launcher/art/spine.png": "own artwork of the project",
+    "launcher/art/title.png": "own artwork of the project",
+}
+
+
+class Reports(unittest.TestCase):
+    """The kinds of faults players of our games have reported (re-playbook, chapter "Player reports")."""
+
+    def test_report_no_original_content(self):
+        sources = tracked("engine", "app", "launcher", "setup", "pilot")
+        self.assertGreater(len(sources), 100)
+        machine_code = re.compile(r"__asm|(?<![A-Za-z0-9])_emit\b")
+        for name in sources:
+            text = (TOOLS.parent / name).read_bytes().decode("utf-8", "replace")
+            self.assertIsNone(machine_code.search(text), f"{name}: inline machine code")
+        binaries = tracked(*(f"*.{kind}" for kind in ("png", "ico", "bmp", "tga", "dds", "wav", "dll", "exe", "bin")))
+        self.assertEqual(sorted(binaries), sorted(OWN_BINARIES), "a binary file of unknown origin, or one that went")
+
+    def test_report_readme(self):
+        readme = (TOOLS.parent / "README.md").read_text(encoding="utf-8")
+        download = readme.split("\n## Get started\n")[1].split("\n## ")[0]
+        notes = (TOOLS / "release-notes.md").read_text(encoding="utf-8")
+        for name, text in (("README.md, Get started", download), ("tools/release-notes.md", notes)):
+            for what, words in (("Windows", r"64 bit"), ("Linux", r"Linux"), ("macOS", r"macOS"),
+                                ("editions", r"edition|version 1\.0"), ("settings and save", r"autosave\.fl"),
+                                ("reporting", r"[Rr]eport")):
+                self.assertRegex(text, words, f"{name}: {what}")
 
 
 if __name__ == "__main__":

@@ -66,9 +66,11 @@ struct Game {
         front.frame(0.0, 1280, 720);
         front.fly({"Li01_01_Base", "", 1});
     }
-    void sit_down() {  // into the pilot's seat
+    void sit_down() {                                               // into the pilot's seat
+        for (int i = 0; i < 40; ++i) front.voyage()->advance(0.1);  // the camera of the dock looks for the first 3 s
         front.key(re::kVkControl);
         front.key('V');
+        check(front.voyage()->cockpit(), "in the pilot's seat");
     }
 };
 

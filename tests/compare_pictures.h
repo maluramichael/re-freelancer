@@ -1,5 +1,5 @@
 // For the tests that compare a renderer on the graphics card with the software renderer (test_display.cpp for
-// Direct3D 9, test_metal.cpp for Metal).
+// Direct3D 9, card_cases.cpp for Metal and OpenGL).
 #pragma once
 #include <cstddef>
 #include <cstdint>

@@ -2,6 +2,7 @@
 // has a real card for them.
 #ifndef _WIN32
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <string>
 
@@ -32,6 +33,9 @@ fl::test::Card opengl(Driver driver = Driver::Any) {
         card.scenes = {0.5, 0.002, 0.0002};
     }
     if (!card.renderer) std::printf("     no comparison: %s\n", why.c_str());
+    // The CI has a driver, there nothing may skip.
+    if (std::getenv("FREELANCER_TEST_GL") && driver == Driver::Any)
+        check(card.renderer != nullptr, "OpenGL is there " + why);
     // A system without OpenGL may skip these cases. A shader that does not compile leaves every player with the
     // software renderer, that is a failure.
     check(why.find("compile") == std::string::npos && why.find("link") == std::string::npos, "the shaders compile");

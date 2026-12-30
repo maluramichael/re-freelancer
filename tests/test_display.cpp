@@ -269,8 +269,10 @@ RE_TEST_DATA(data_d3d9_matches_software_in_the_cockpit) {
     }
     front.frame(0.0, 1280, 720);
     front.fly({"Li01_01_Base", "", 1});
+    for (int i = 0; i < 40; ++i) front.voyage()->advance(0.1);  // the camera of the dock looks for the first 3 s
     front.key(VK_CONTROL);
     front.key('V');
+    check(front.voyage()->cockpit(), "in the pilot's seat");
     for (const int key : {0, VK_F6}) {
         if (key) front.key(key);
         const fl::Scene scene = front.frame(0.1, 1280, 720);

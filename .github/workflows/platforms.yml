@@ -59,6 +59,8 @@ jobs:
           SDL_VIDEODRIVER: offscreen
           SDL_AUDIODRIVER: dummy
           LIBGL_ALWAYS_SOFTWARE: 1
+          MESA_GL_VERSION_OVERRIDE: "3.3"  # the oldest version the OpenGL renderer has to work with
+          FREELANCER_TEST_GL: 1  # its tests must not skip
           UBSAN_OPTIONS: print_stacktrace=1
           # Leaks inside SDL and the software driver of Mesa are not ours.
           LSAN_OPTIONS: suppressions=${{ github.workspace }}/tests/lsan.supp

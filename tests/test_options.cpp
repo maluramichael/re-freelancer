@@ -14,6 +14,7 @@ namespace {
 Options read(std::vector<std::string> args) {
     args.insert(args.begin(), "freelancer");
     std::vector<char*> argv;
+    argv.reserve(args.size());
     for (std::string& arg : args) argv.push_back(arg.data());
     return read_options(static_cast<int>(argv.size()), argv.data());
 }

@@ -22,49 +22,45 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 
 Without an installer: unpack `re-freelancer-<version>-portable.zip` anywhere, start `re-freelancer-launcher.exe` and choose the game folder. To remove it, delete the folder; saved games and settings lie in it.
 
-**New in this version: the story without traps**
+**New in this version: looks and sounds like Freelancer**
 
-Two traps of 0.6.0 that could end a campaign are fixed:
-- A mission countdown stops when you load a save point, so a late save in mission 12 can still be won.
-- A story offer you decline comes back the next time you visit that room.
+Music
+- Flight has the music of the star system you are in. It stops on bases and during films.
+- Story missions set their own music at the points the original does, and a save keeps it.
+- The music follows what happens: danger, battle and the music of a zone, with a cross-fade.
 
-Story and missions
-- The offer, accept and decline scenes of the story play, and after the last mission the end credits of the original roll. Then free play goes on.
-- Changes of your standing made by a mission now work as in the original and last into the next mission.
-- Your rank in free play follows what you are worth.
-- Start in any story mission with a fitting ship and money ("Start in mission" in the launcher, nothing is saved), or jump to any mission, system or base with the teleporter for testers (F10).
+Pictures
+- In flight every object is lit by the ambient colour and the light sources of its star system.
+- Your ship shows its mounted equipment in flight, rooms, films and the jump tunnel, and in scenes it burns the small flame of its own engine.
+- Rooms play their smoke, flares, steam and hover rings, also while a film runs there.
+- On 29 planets your ship lands on its pad and takes off before the launch in the scenes of the original. A key ends either.
+- At the end of a docking your ship flies on through the ring into the black, or rises level into the bay of a battleship.
 
-Flight and combat
-- Every object is lit by the lights of its star system. Glowing materials and lit windows show on ships and stations.
-- Your ship shows the equipment mounted on it and burns the flame of its own engine.
-- Launching and docking look and move as in the original, with the cameras of the docks. Battleships are entered from below.
-- Marks, edge pointers and a list of contacts for other ships, stations, gates and loot.
-- The autopilot and docking find their way round obstacles.
-- Missile turrets of stations and platforms fire, and their armour counts: they last much longer than before.
-- Repair kits and shield batteries are used up for good. Dealers pay what the original pays for your old ship and equipment.
+Life in space
+- Neutral patrols fly through the systems around you, outside missions and jobs. They do not shoot yet.
+- Traders fly from base to base through the trade lanes and dock there.
 
-Bases and scenes
-- Guests stand in the bar and are named under the cursor. Carts and floating ships at the equipment dealers.
-- Cut scenes use their own lights, people in them look and reach, and rooms have their music and ambience.
+Saving and loading
+- "Load game" in the main menu lists your saved games with place, mission, money and date.
+- On a base you can also save by hand (F10, tab Saves). The game still saves by itself.
 
-Picture and program
-- The software renderer uses several threads and can draw in half resolution.
-- Performance display (Ctrl+F11, off by default).
-- A broken game file ends in an error message, not in a crash or a hang.
-- An unknown command line switch is refused, `-help` lists all of them.
-- From source, the engine now also builds natively on macOS and Linux.
+Program
+- A portable zip comes next to the setup: unpack and play, nothing goes into the registry.
+- A start that fails leaves `freelancer.log` beside the program. A file missing in your edition of the game is named, or left out and listed there, instead of stopping the start.
+- The story pilot keeps its pace when Windows has run for more than 49.7 days.
+- New download for Linux and the Steam Deck, without Proton. The game draws with OpenGL 3.3 on the graphics card there, so the flight runs in real time.
 
 **What you can do**
 - Play the story from the first mission to the thirteenth. A test autopilot gets through each of them: 1 and 2 with the starting ship, 3 to 7 with the Defender (sold on the Battleship Missouri), 8 to 10 with the Hawk (sold on Kyushu, with six guns and a thruster), 11 to 13 with the Anubis (sold on the Osiris).
 - Walk through the bases, talk in the bar, take jobs from the board, trade, and buy and sell equipment and ships.
 - Fly with mouse and keyboard: docking, trade lanes, jump gates, asteroid fields and nebulae. Right mouse button fires, R picks the nearest enemy, Q launches missiles, E drops mines, B pulls in loot.
 - Change the keys in the options (F10) or in the launcher.
-- Land or launch to save. A save also remembers the mission you are in.
+- The game saves at every launch and landing, after trading and at the save points of the missions, and you can save by hand on a base.
 
 **Not there yet**
 - The fights of missions 3, 4 and 8 to 13 are hard, expect to lose your ship and go on from the last save point. Buy the Hawk with a thruster before mission 8 and the Anubis before mission 11.
 - Some mission details are still missing.
-- Patrols and traffic that pay, outside the job board.
+- Fights among the ships outside the missions, and patrols that pay outside the job board.
 - No joystick support.
 - Cruise and trade lane speeds are estimates.
 

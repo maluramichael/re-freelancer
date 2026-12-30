@@ -89,8 +89,9 @@ RE_TEST(launcher_every_switch_has_a_control) {
     for (const Control& control : rig.launcher.model.controls())
         check(!control.has_arg || std::count(switches.begin(), switches.end(), control.arg.name),
               "the game knows " + control.arg.name);
-    // -check prints a report nobody would see after Play: it is the button that shows it.
-    switches.erase(std::remove(switches.begin(), switches.end(), "-check"), switches.end());
+    // -check prints a report nobody would see after Play: it is the button that shows it. -help is for a terminal.
+    for (const char* without : {"-check", "-help"})
+        switches.erase(std::remove(switches.begin(), switches.end(), without), switches.end());
     for (const std::string& name : rig.launcher.model.uncovered_switches(switches))
         check(false, "a control for " + name);
     check(rig.launcher.model.find("check") != nullptr, "the check of the installation");

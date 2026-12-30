@@ -1,6 +1,8 @@
 #include "options.h"
 
+#include <algorithm>
 #include <cstdlib>
+#include <iterator>
 #include <string_view>
 
 #include "game_folder.h"
@@ -9,13 +11,14 @@ namespace {
 
 struct Switch {
     std::string_view name;
-    bool takes_value;  // and is ignored as the last argument
+    bool takes_value;
     const char* help;
     void (*store)(Options& options, const std::string& next);  // next: the following argument, "" if there is none
 };
 
 // tests/test_launcher.cpp reads the names from these rows.
 constexpr Switch kSwitches[] = {
+    Switch{"-help", false, "print this list", [](Options& options, const std::string&) { options.help = true; }},
     Switch{"-data", true, "<game folder>: where the game lies",
            [](Options& options, const std::string& next) { options.game = next; }},
     Switch{"-skipintro", false, "[0]: leave the films out, 0 shows them even if the ini leaves them out",
@@ -62,15 +65,34 @@ std::string folder_of(const std::string& program) {
 
 }  // namespace
 
+std::string help_text() {
+    std::string text;
+    for (const Switch& row : kSwitches) {
+        std::string name(row.name);
+        name.resize(19, ' ');
+        text += name + row.help + "\n";
+    }
+    return text;
+}
+
 Options read_options(int argc, char** argv) {
     Options options;
     options.program = folder_of(argc > 0 ? argv[0] : "");
-    // A value is looked at as a switch name too, so no argument is skipped.
-    for (int i = 1; i < argc; ++i) {
-        const std::string_view name = argv[i];
-        const bool has_next = i + 1 < argc;
-        for (const Switch& row : kSwitches)
-            if (row.name == name && (has_next || !row.takes_value)) row.store(options, has_next ? argv[i + 1] : "");
+    for (int i = 1; i < argc && options.error.empty(); ++i) {
+        const std::string name = argv[i];
+        if (name.empty() || name[0] != '-') continue;
+        const auto* row = std::find_if(std::begin(kSwitches), std::end(kSwitches),
+                                       [&](const Switch& known) { return known.name == name; });
+        const std::string next = i + 1 < argc ? argv[i + 1] : "";
+        if (row == std::end(kSwitches)) {
+            options.error = "unknown switch " + name;
+        } else if (row->takes_value && i + 1 >= argc) {
+            options.error = name + " needs a value";
+        } else {
+            row->store(options, next);
+            // -skipintro takes a value only if it is 0.
+            if (row->takes_value || (name == "-skipintro" && next == "0")) ++i;
+        }
     }
     if (!options.record.empty() && options.story.empty()) options.story = "M13";
     if (options.game.empty()) options.game = fl::default_game_folder(options.program);

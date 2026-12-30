@@ -22,7 +22,11 @@ struct Options {
     std::string record;
     double speed = 1;
     bool nomusic = false;
+    bool help = false;
+    std::string error;  // what is wrong with the command line, "" if nothing is
 };
 
-// An unknown switch and a switch without its value are ignored.
+// The first unknown switch or switch without its value is named in error.
 Options read_options(int argc, char** argv);
+// One line per switch, its name first.
+std::string help_text();

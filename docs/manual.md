@@ -72,8 +72,11 @@ After a jump nothing is saved, your saved game stays as it was. "Load game" or "
 
 Without `-data` the program looks for the game in its own folder, then in the folder `freelancer.ini` names.
 
+An unknown switch, or one that lacks its value, ends the program with exit code 2.
+
 | Option | Effect |
 |---|---|
+| `-help` | list the switches |
 | `-data <folder>` | the game folder |
 | `-skipintro` | no intro films (also the default setting) |
 | `-skipintro 0` | show the intro films whatever the setting says |
@@ -88,4 +91,7 @@ Without `-data` the program looks for the game in its own folder, then in the fo
 | `-ship <nickname>` | show one ship from `DATA/SHIPS/shiparch.ini` instead |
 | `-renderer gdi` | draw in software, without Direct3D 9 or Metal |
 | `-shot <file.bmp>` | write one picture in 1920x1080 without a window |
+| `-showcase-record <file.mp4>` | film `-story` (without it M13), needs ffmpeg in PATH |
+| `-showcase-speed <n>` | game seconds in one second of the video |
+| `-showcase-nomusic` | leave the music out of the video |
 | `-check` | read every data file and report what fails |

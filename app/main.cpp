@@ -82,6 +82,14 @@ int main(int argc, char** argv) {
     if (GetConsoleProcessList(&owner, 1) == 1) FreeConsole();
 #endif
     const Options options = read_options(argc, argv);
+    if (!options.error.empty()) {
+        std::fprintf(stderr, "freelancer: %s\n", options.error.c_str());
+        return 2;
+    }
+    if (options.help) {
+        std::fputs(help_text().c_str(), stdout);
+        return 0;
+    }
     try {
         return options.check ? fl::check_installation(options.game) : show(options);
     } catch (const std::exception& error) {

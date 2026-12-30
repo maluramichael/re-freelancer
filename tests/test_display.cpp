@@ -87,6 +87,67 @@ RE_TEST(window_alt_enter_and_escape) {
     check(!window.pump(), "closing the window ends the program");
 }
 
+// What FRL-6604 must keep when anvil's window replaces ours: it keeps state, not the order of events.
+RE_TEST(window_reports_a_lost_focus) {
+    fl::Window window("test", 640, 480, kHidden);
+    SendMessageA(window.handle(), WM_KEYDOWN, 'W', 0);
+    window.take_events();
+    SendMessageA(window.handle(), WM_KILLFOCUS, 0, 0);
+    const std::vector<fl::Event> events = window.take_events();
+    check(events.size() == 1 && events[0].type == fl::Event::Type::Blur,
+          "one Blur, no Release for the key that is still held");
+}
+
+RE_TEST(window_reports_the_mouse_moving) {
+    fl::Window window("test", 640, 480, kHidden);
+    window.take_events();
+    SendMessageA(window.handle(), WM_MOUSEMOVE, 0, MAKELPARAM(30, 40));
+    SendMessageA(window.handle(), WM_MOUSEMOVE, 0, MAKELPARAM(-5, 400));  // left of the window, while captured
+    const std::vector<fl::Event> events = window.take_events();
+    check(events.size() == 2 && events[0].type == fl::Event::Type::Move && events[0].x == 30 && events[0].y == 40,
+          "the first place");
+    check(events.size() == 2 && events[1].type == fl::Event::Type::Move && events[1].x == -5 && events[1].y == 400,
+          "the second place, negative too");
+}
+
+RE_TEST(window_reports_key_up_and_button_up) {
+    fl::Window window("test", 640, 480, kHidden);
+    window.take_events();
+    SendMessageA(window.handle(), WM_KEYUP, 'W', 0);
+    SendMessageA(window.handle(), WM_LBUTTONUP, 0, MAKELPARAM(30, 40));
+    const std::vector<fl::Event> events = window.take_events();
+    check(events.size() == 2 && events[0].type == fl::Event::Type::Release && events[0].key == 'W', "the key is let go");
+    check(events.size() == 2 && events[1].type == fl::Event::Type::Up && events[1].x == 30 && events[1].y == 40,
+          "the left button comes up at its place");
+}
+
+RE_TEST(window_keeps_the_order_of_events) {
+    fl::Window window("test", 640, 480, kHidden);
+    window.pump();
+    window.take_events();
+    PostMessageA(window.handle(), WM_KEYDOWN, 'W', 0);
+    PostMessageA(window.handle(), WM_LBUTTONDOWN, 0, MAKELPARAM(1, 2));
+    PostMessageA(window.handle(), WM_KEYUP, 'W', 0);
+    PostMessageA(window.handle(), WM_LBUTTONUP, 0, MAKELPARAM(3, 4));
+    window.pump();
+    const std::vector<fl::Event> events = window.take_events();
+    check(events.size() == 4 && events[0].type == fl::Event::Type::Key && events[1].type == fl::Event::Type::Click &&
+              events[2].type == fl::Event::Type::Release && events[3].type == fl::Event::Type::Up,
+          "out in the order they went in");
+    check(window.take_events().empty(), "and only once");
+}
+
+RE_TEST(window_set_mode_gives_the_asked_size) {
+    fl::Window window("test", 640, 480, kHidden);
+    for (const auto& [asked_width, asked_height] : {std::pair<int, int>(800, 600), std::pair<int, int>(320, 240)}) {
+        window.set_mode(false, asked_width, asked_height);
+        int width = 0, height = 0;
+        window.client_size(width, height);
+        check(width == asked_width && height == asked_height && !window.fullscreen(),
+              "drawing area " + std::to_string(width) + " x " + std::to_string(height));
+    }
+}
+
 // What needs no arithmetic of the card's own is equal to the last bit: coverage with its top-left rule, corners between
 // pixels, the depth test and a texture shown one texel to one pixel.
 RE_TEST(d3d9_and_software_are_equal_where_they_can_be) {

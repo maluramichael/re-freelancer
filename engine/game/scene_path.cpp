@@ -56,10 +56,11 @@ Mat4 along_path(const std::vector<ScenePathPoint>& path, float share) {
     const auto i = static_cast<size_t>(after - starts.begin()) - 1;
     const Stretch points = stretch(path, static_cast<int>(i));
     const auto samples = lengths(points);
-    const auto sample = std::upper_bound(samples.begin() + 1, samples.end() - 1, gone - starts[i]);
-    const float step = *sample - *(sample - 1);
-    const float part = step > 0 ? std::min(1.0f, (gone - starts[i] - *(sample - 1)) / step) : 0;
-    const float t = (static_cast<float>(sample - samples.begin() - 1) + part) / kSamples;
+    const auto sample = static_cast<size_t>(std::upper_bound(samples.begin() + 1, samples.end() - 1, gone - starts[i]) -
+                                            samples.begin() - 1);
+    const float step = samples[sample + 1] - samples[sample];
+    const float part = step > 0 ? std::min(1.0f, (gone - starts[i] - samples[sample]) / step) : 0;
+    const float t = (static_cast<float>(sample) + part) / kSamples;
     return translation(between(points, t)) * to_matrix(slerp(path[i].turn, path[i + 1].turn, t));
 }
 

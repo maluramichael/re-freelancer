@@ -36,9 +36,9 @@ The platform parts are those of macOS ([macos.md](macos.md)) with two exceptions
 
 | Card | At all | By more than one level | By more than 12 |
 |---|---|---|---|
-| Radeon Vega, Mesa 26.3 | up to 0.59 % | up to 0.0001 % | up to 0.0001 % |
-| llvmpipe (only in tests) | up to 34 % | up to 0.05 % | up to 0.0002 % |
-| Apple M5 Max (only in tests) | up to 0.04 % | up to 0.0004 % | up to 0.0001 % |
+| Radeon Vega, Mesa 26.3 | up to 1.3 % | up to 0.009 % | up to 0.007 % |
+| llvmpipe (only in tests) | up to 38 % | up to 0.05 % | up to 0.008 % |
+| Apple M5 Max (only in tests) | up to 0.06 % | up to 0.010 % | up to 0.008 % |
 
 - **Window:** every frame goes into a framebuffer object and from there into the window. If the card cannot draw, a window without OpenGL takes its place, for the pictures of the software renderer.
 
@@ -54,6 +54,6 @@ With all that the game does for a frame, the flight at 1280x720 takes 1.8 ms: re
 
 ## Tested
 
-On Arch Linux (x86_64, gcc 16.2, sdl2-compat 2.32, FFmpeg 9.1) over SSH, with a virtual screen and without sound: all 375 test cases pass with game data, the launcher finds the game beside it, and Play starts the game with the chosen settings and switches. The CI (`.github/workflows/platforms.yml`) builds with clang on Ubuntu 24.04 and runs the launcher tests that need no game data.
+On Arch Linux (x86_64, gcc 16.2, sdl2-compat 2.32, FFmpeg 9.1) over SSH, with a virtual screen and without sound: all 404 test cases pass with game data (2026-12-30), the launcher finds the game beside it, and Play starts the game with the chosen settings and switches. The CI (`.github/workflows/platforms.yml`) builds with clang on Ubuntu 24.04 and runs the launcher tests that need no game data.
 
 Not tried: a visible window on a real desktop (X11 or Wayland), sound and films by ear and eye, the folder dialog, a gamepad, other distributions.

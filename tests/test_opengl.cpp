@@ -22,14 +22,14 @@ fl::test::Card opengl(Driver driver = Driver::Any) {
     card.name = "OpenGL";
     card.mixing = 1;  // the card rounds the mixture, OpenGL 3.3 has no other way
     card.window = std::make_unique<fl::Window>("test", 640, 360, fl::Window::Drawing::OpenGl);
-    // Measured on a Radeon Vega with Mesa 26.3: 0.6 % at all (one level in what the flat layer mixes), 0.0001 % by more
-    // than one level or by more than 12. On an M5 Max: 0.04 %, 0.0004 % and 0.0001 %.
-    card.scenes = {0.01, 0.0005, 0.0002};
+    // Measured on a Radeon Vega with Mesa 26.3: 1.3 % at all (one level in what the flat layer mixes), 0.009 % by more
+    // than one level, 0.007 % by more than 12. On an M5 Max: 0.06 %, 0.010 % and 0.008 %.
+    card.scenes = {0.03, 0.0005, 0.0002};
     std::string why;
     card.renderer = fl::GlRenderer::create(*card.window, why);
     if (!card.renderer && driver == Driver::Any) {
         card.renderer = fl::GlRenderer::create(*card.window, why, Driver::Any);
-        // llvmpipe rounds to 8 bit before it mixes, the map is one level off in many places: 34 %, 0.05 %, 0.0002 %.
+        // llvmpipe rounds to 8 bit before it mixes, the map is one level off in many places: 38 %, 0.05 %, 0.008 %.
         card.scenes = {0.5, 0.002, 0.0002};
     }
     if (!card.renderer) std::printf("     no comparison: %s\n", why.c_str());

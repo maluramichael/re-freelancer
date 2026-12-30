@@ -8,7 +8,8 @@ else()
   # libavcodec 59.37 (FFmpeg 5.1) brought AVChannelLayout.
   find_package(PkgConfig QUIET)
   if(PkgConfig_FOUND)
-    pkg_check_modules(FREELANCER_LIBAV QUIET libavformat libavcodec>=59.37 libavutil libswscale libswresample)
+    # The order counts for static libraries (tools/linux/Dockerfile): libavutil after all that use it.
+    pkg_check_modules(FREELANCER_LIBAV QUIET libavformat libavcodec>=59.37 libswscale libswresample libavutil)
   endif()
   if(FREELANCER_LIBAV_FOUND)
     list(FILTER FREELANCER_ENGINE_SOURCES EXCLUDE REGEX "/video/movie_none\\.cpp$")

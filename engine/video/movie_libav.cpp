@@ -44,12 +44,17 @@ struct Track {
     bool over = false;
 };
 
-// A weakly linked library that is not there leaves its functions empty: one of each decides.
+// macOS: a weakly linked library that is not there leaves its functions empty, one of each decides. Elsewhere the
+// program does not start without them, and dlsym would not find the ones built into it (the Linux download).
 bool libraries_present() {
+#ifndef __APPLE__
+    return true;
+#else
     static constexpr const char* kNames[] = {"av_frame_alloc", "avformat_open_input", "avcodec_open2", "swr_init",
                                              "sws_scale"};
     return std::all_of(std::begin(kNames), std::end(kNames),
                        [](const char* name) { return dlsym(RTLD_DEFAULT, name) != nullptr; });
+#endif
 }
 
 bool open_track(AVFormatContext* file, AVMediaType type, Track& track) {

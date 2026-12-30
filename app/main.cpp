@@ -67,6 +67,7 @@ int show_system(const Options& options, const fl::Install& install) {
 // freelancer.log beside the program, for the report of a start that failed. An unattended run and a test write none.
 fl::LogSink open_log(const std::string& program) {
     if (re::background_mode(fl::kBackgroundVariable)) return {};
+    // NOLINTNEXTLINE(misc-const-correctness): converted below on Windows
     std::string path = program + "/freelancer.log";
 #ifdef _WIN32
     // anvil takes UTF-8, argv[0] is in the code page of the system: a user name with an umlaut would get no log.

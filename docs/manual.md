@@ -21,9 +21,9 @@ The game writes `freelancer.log` beside its program: version, system, game folde
 
 ![The launcher](images/launcher.png)
 
-`re-freelancer-launcher.exe` shows Play and one card for each group of settings: Game, Picture, Sound, Controls, and Workshop with the switches for one start. It has a control for every setting, key and switch and writes `freelancer.ini`. "Browse" names another game folder.
+`re-freelancer-launcher.exe` shows Play and one card for each group of settings: Game, Picture, Sound and Controls. It has a control for every setting and key and writes `freelancer.ini`. "Browse" names another game folder, "Check installation" under Game reads all of it and says what is missing. The switches for one start are on the [command line](#command-line).
 
-Workshop also has "Story plays itself up to": give a mission from `M01a` to `M13` and a test pilot flies a new game up to the success of that mission while you watch. Your own save is left alone.
+With `-story <mission>` (`M01a` to `M13`) a test pilot flies a new game up to the success of that mission while you watch. Your own save is left alone.
 
 ## Keys
 
@@ -68,7 +68,7 @@ After a jump nothing is saved, your saved game stays as it was. "Load game" or "
 
 ## Start in a mission
 
-"Start in mission" under Workshop in the launcher (`-mission <mission>`) lets you play from the start of any story mission, with a ship and money that fit it. It counts for one start, and nothing is saved: your saved game stays as it was. More in [testing.md](testing.md#start-in-a-mission).
+`-mission <mission>` on the command line lets you play from the start of any story mission, with a ship and money that fit it. It counts for one start, and nothing is saved: your saved game stays as it was. More in [testing.md](testing.md#start-in-a-mission).
 
 ## Command line
 

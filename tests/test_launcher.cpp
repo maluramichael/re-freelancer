@@ -1,5 +1,6 @@
-// The launcher: a control for every switch and every entry of freelancer.ini (playbook section 11), the ini file as the
-// engine reads it, and the keys under the names the engine stores. The model runs without a window, on every system.
+// The launcher: a control for every entry of freelancer.ini and none for a developer switch (playbook section 11), the
+// ini file as the engine reads it, and the keys under the names the engine stores. The model runs without a window, on
+// every system.
 #include <algorithm>
 #include <chrono>
 #include <string>
@@ -10,7 +11,6 @@
 #include "config/settings.h"
 #include "core/files.h"
 #include "freelancer.h"
-#include "game/story.h"
 #include "re/launcher/system.h"
 #include "re/test.h"
 
@@ -80,21 +80,33 @@ ui::KeyInput key(const char* name, int code, bool shift = false) {
     return input;
 }
 
+// Switches of the game without a control: what a developer or a script needs for one start. Through the launcher they
+// go as -set -<switch>=<value>.
+const std::vector<std::string> command_line_only{
+    "-start",          "-autopilot",        "-timefactor", "-story", "-mission", "-showcase-record",
+    "-showcase-speed", "-showcase-nomusic", "-system",     "-at",    "-ship",    "-shot",
+    "-after",          "-skipintro",        "-renderer",   "-help"};
+
 }  // namespace
 
-RE_TEST(launcher_every_switch_has_a_control) {
+RE_TEST(launcher_every_switch_has_a_control_or_is_for_the_command_line) {
     std::vector<std::string> switches = quoted_after(source("app/options.cpp"), "Switch{\"");
     check(switches.size() >= 12, "switches found in app/options.cpp");
     Rig rig;
     for (const Control& control : rig.launcher.model.controls())
         check(!control.has_arg || std::count(switches.begin(), switches.end(), control.arg.name),
               "the game knows " + control.arg.name);
-    // -check prints a report nobody would see after Play: it is the button that shows it. -help is for a terminal.
-    for (const char* without : {"-check", "-help"})
-        switches.erase(std::remove(switches.begin(), switches.end(), without), switches.end());
-    for (const std::string& name : rig.launcher.model.uncovered_switches(switches))
-        check(false, "a control for " + name);
+    // -check prints a report nobody would see after Play: it is the button that shows it.
     check(rig.launcher.model.find("check") != nullptr, "the check of the installation");
+    switches.erase(std::remove(switches.begin(), switches.end(), "-check"), switches.end());
+    for (const std::string& name : command_line_only)
+        check(std::count(switches.begin(), switches.end(), name) == 1, "listed, but the game does not know " + name);
+    std::vector<std::string> uncovered = rig.launcher.model.uncovered_switches(switches);
+    for (const std::string& name : command_line_only)
+        check(std::count(uncovered.begin(), uncovered.end(), name) == 1, "listed, but it has a control: " + name);
+    for (const std::string& name : uncovered)
+        check(std::count(command_line_only.begin(), command_line_only.end(), name) == 1,
+              "a control for " + name + ", or put it on the list");
 }
 
 RE_TEST(launcher_every_setting_has_a_control) {
@@ -151,13 +163,15 @@ RE_TEST(launcher_binds_keys_as_the_game_spells_them) {
     for (const fl::KeyRow& row : fl::key_rows()) check(fl::key_from_name(row.fallback) > 0, row.id);
 }
 
-RE_TEST(launcher_passes_the_switches_of_one_start) {
-    Rig rig({}, {"-set", "-story=M01a", "-set", "-timefactor=1000", "-set", "-skipintro=0", "-set",
-                 "display.renderer=gdi"});
-    const std::vector<std::string> args = rig.launcher.model.arguments();
-    check(args == std::vector<std::string>{"-timefactor", "1000", "-story", "M01a", "-skipintro", "0"},
-          "as tools/prove.py starts it: " + rig.launcher.command_preview());
-    check(rig.value("renderer") == "gdi", "a setting by its section and key");
+// What tools/prove.py and a developer set without a control has to reach the game.
+RE_TEST(launcher_passes_a_switch_without_a_control) {
+    Rig rig({}, {"-set", "-story=M01a", "-set", "-timefactor=1000", "-set", "-skipintro=0", "-set", "-mission=M09",
+                 "-set", "-showcase-record=story.mp4", "-set", "-showcase-nomusic", "-set", "display.renderer=gdi"});
+    const std::string command = rig.launcher.command_preview();
+    check(command.find(" -story M01a -timefactor 1000 -skipintro 0 -mission M09 -showcase-record story.mp4"
+                       " -showcase-nomusic") != std::string::npos,
+          "as the game reads them: " + command);
+    check(rig.launcher.switches().errors.empty() && rig.value("renderer") == "gdi", "a setting by its section and key");
 }
 
 RE_TEST(launcher_shows_cheats_on_page_game) {
@@ -166,26 +180,6 @@ RE_TEST(launcher_shows_cheats_on_page_game) {
     check(cheats && cheats->page == "game" && cheats->label == "Cheats", "the one check, on page Game");
     check(rig.value("cheats") == "1", "read from the ini");
     check(rig.launcher.save() && content(rig.ini) == "[testing]\r\ncheats = 1\r\n", "and left as it was");
-}
-
-RE_TEST(launcher_starts_in_a_mission) {
-    Rig rig({}, {"-set", "-mission=M09"});
-    check(rig.launcher.model.arguments() == std::vector<std::string>{"-mission", "M09"},
-          "as the game reads it: " + rig.launcher.command_preview());
-    // Every mission of the story, in its order, behind the entry for none.
-    const std::vector<Choice>& choices = rig.launcher.model.find("-mission")->choices;
-    std::string expected = "M01a";
-    for (size_t i = 1; i < choices.size(); ++i, expected = fl::next_mission(expected))
-        check(choices[i].value == expected, "the entry for " + expected + ": " + choices[i].value);
-    check(expected.empty(), "none is missing");
-}
-
-RE_TEST(launcher_passes_the_switches_of_a_video) {
-    Rig rig({}, {"-set", "-showcase-record=story.mp4", "-set", "-showcase-speed=13", "-set", "-showcase-nomusic=1"});
-    const std::vector<std::string> args = rig.launcher.model.arguments();
-    check(
-        args == std::vector<std::string>{"-showcase-record", "story.mp4", "-showcase-speed", "13", "-showcase-nomusic"},
-        "as the game reads them: " + rig.launcher.command_preview());
 }
 
 RE_TEST(launcher_refuses_what_the_game_would_misread) {
@@ -205,7 +199,7 @@ RE_TEST_DATA(data_launcher_accepts_the_game_folder) {
     const Rig rig({}, {"-data", game_dir});
     check(rig.launcher.folder_state().ok, rig.launcher.folder_state().text);
 }
-// The button of the workshop runs the game's own check and shows the end of its report.
+// The button on page Game runs the game's own check and shows the end of its report.
 RE_TEST_DATA(data_launcher_shows_the_check_of_the_installation) {
     fl::launcher::View view{fl::launcher::theme()};
     fl::launcher::Launcher launcher{fl::launcher::info(), view};

@@ -40,7 +40,7 @@ Front end | Settings for controls | key_names_come_back_as_codes,bindings_come_f
 Front end | Music | data_front_end_starts_in_the_menu
 Front end | Performance display: frames per second and frame time, Ctrl+F11 | performance_settings_are_off_by_default,performance_display_lies_over_the_scene_only_when_allowed,data_ctrl_f11_cycles_the_performance_display,launcher_stores_the_performance_display
 Front end | Teleporter for testers into every mission, system and base | data_teleport_only_with_cheats,data_teleport_reaches_every_level,data_teleport_kits
-Front end | Start in any story mission with a ship and money that fit it | data_takes_over_at_every_mission,launcher_starts_in_a_mission
+Front end | Start in any story mission with a ship and money that fit it | data_takes_over_at_every_mission,data_teleport_reaches_every_level
 Front end | Save and load | a_save_keeps_the_missions,a_save_keeps_the_state_of_the_mission,a_save_between_missions_has_no_mission,a_save_of_the_original_form_still_loads,data_front_end_trades_and_loads,data_front_end_loads_a_save_point,data_story_goes_on_from_a_save_point
 Story | Losing the ship goes back to the whole mission of the save point | data_story_m12_lost_after_its_save_point
 Story | A ship lost before the first save point begins the mission again | data_story_lost_before_its_first_save_point
@@ -88,7 +88,7 @@ Combat | Reputation with the factions | reputation_kill_moves_the_group_and_thos
 
 Story | New game up to the first launch | data_front_end_trades_and_loads
 Story | First three missions flown by the autopilot | data_story_first_mission_flown,data_story_second_and_third_mission_flown
-Story | Video of the autopilot run (-showcase-record) | launcher_passes_the_switches_of_a_video,mixer_run_ahead_neither_cuts_nor_stacks,data_showcase_hears_all_game_time
+Story | Video of the autopilot run (-showcase-record) | launcher_passes_a_switch_without_a_control,mixer_run_ahead_neither_cuts_nor_stacks,data_showcase_hears_all_game_time
 Story | Missions M05 to M08 flown by the autopilot | data_story_m05_flown,data_story_m06_flown,data_story_m07_flown,data_story_m08_flown
 Story | Missions M09 and M10 flown by the autopilot with a ship a player can afford | data_story_m09_flown,data_story_m10_flown
 Story | M03 flown by the autopilot | data_story_m03_flown,data_story_m03_escort_opens_fire
@@ -99,7 +99,7 @@ Story | End credits after the last mission | credits_take_their_lines_from_infoc
 Story | Jobs between the missions until the player is worth enough | story_worth_counts_ship_equipment_and_wares,data_story_waits_for_money,data_story_third_mission_waits_for_its_worth
 Story | Rank after the story follows the worth | data_story_rank_in_free_play_follows_the_worth
 
-Extras | Launcher | launcher_every_switch_has_a_control,launcher_every_setting_has_a_control,launcher_keeps_the_ini_of_the_player,launcher_binds_keys_as_the_game_spells_them,launcher_passes_the_switches_of_one_start
+Extras | Launcher | launcher_every_switch_has_a_control_or_is_for_the_command_line,launcher_every_setting_has_a_control,launcher_keeps_the_ini_of_the_player,launcher_binds_keys_as_the_game_spells_them,launcher_passes_a_switch_without_a_control
 Extras | Installer | setup_refuses_a_folder_without_the_game,data_setup_accepts_the_installation,data_program_takes_the_folder_from_its_ini
 Extras | Autopilot from start to credits | data_playthrough
 Extras | Native macOS build | -

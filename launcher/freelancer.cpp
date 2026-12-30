@@ -20,7 +20,6 @@ namespace {
 constexpr const char* kIni = "main";  // freelancer.ini, the only one
 constexpr int kCheckTimeoutMs = 120000;
 constexpr size_t kReportLines = 6;
-constexpr bool kDeveloperPage = true;
 constexpr bool kWholeMachine = true;  // HKEY_LOCAL_MACHINE, not the user's part of the registry
 
 // The engine and its file functions take paths in the ANSI code page of Windows.
@@ -70,108 +69,14 @@ std::string last_lines(const std::string& text) {
     return out;
 }
 
-constexpr const char* kOneStart = "For one start";
-
-Control& add_text_switch(Model& model, const char* name, const char* label) {
-    return model.add("workshop", Kind::Text, name, label).as_switch(name);
-}
-
-void add_start_place(Model& model) {
-    add_text_switch(model, "-start", "Start at")
-        .in_group(kOneStart)
-        .with_help("A base or an object, the flight begins there.");
-    add_text_switch(model, "-autopilot", "Autopilot to")
-        .in_group(kOneStart)
-        .with_help("A base the ship flies to by itself.");
-    model.add("workshop", Kind::Number, "-timefactor", "Time factor")
-        .in_group(kOneStart)
-        .with_help("The flight runs that many times faster.")
-        .with_range(1, 100000)
-        .as_switch("-timefactor");
-    add_text_switch(model, "-story", "Story plays itself up to")
-        .in_group(kOneStart)
-        .with_help("A mission, M01a to M13. A new game, flown by the pilot.");
-}
-
-void add_story_video(Model& model) {
-    const char* const video = "Video of the story";
-    Control& film = model.add("workshop", Kind::Path, "-showcase-record", "Record into");
-    film.in_group(video)
-        .with_help("The pilot plays the story unseen and it is filmed. Needs ffmpeg in PATH.")
-        .as_switch("-showcase-record");
-    film.path_kind = PathKind::SaveFile;
-    film.filter = "Video|*.mp4";
-    model.add("workshop", Kind::Number, "-showcase-speed", "Speed of the video")
-        .in_group(video)
-        .with_help("Game seconds in a second of video. The whole story takes about 13 hours at 1.")
-        .with_range(1, 1000)
-        .as_switch("-showcase-speed");
-    model.add("workshop", Kind::Check, "-showcase-nomusic", "Without music")
-        .in_group(video)
-        .as_switch("-showcase-nomusic", Form::Flag);
-}
-
-void add_settings_this_time(Model& model) {
-    model.add("workshop", Kind::Choice, "-skipintro", "Intro films this time")
-        .in_group(kOneStart)
-        .with_choices({{"", "As set"}, {"1", "Skip"}, {"0", "Show"}})
-        .as_switch("-skipintro");
-    model.add("workshop", Kind::Choice, "-renderer", "Renderer this time")
-        .in_group(kOneStart)
-        .with_choices({{"", "As set"}, {"auto", "Automatic"}, {"gdi", "Software (GDI)"}})
-        .as_switch("-renderer");
-}
-
-void add_testing(Model& model) {
-    model.add("workshop", Kind::Choice, "-mission", "Start in mission")
-        .in_group("Testing")
-        .with_help("For one start: you play from there, with a ship and money that fit. Nothing is saved.")
-        .with_choices({{"", "No, main menu"},
-                       {"M01a", "1 Unsettling Developments"},
-                       {"M01b", "1 Second part"},
-                       {"M02", "2 Hunt Down Ashcroft"},
-                       {"M03", "3 Expose the Traitor"},
-                       {"M04", "4 Escape from New York"},
-                       {"M05", "5 Find Dr. Sinclair"},
-                       {"M06", "6 Unsafe at Any Speed"},
-                       {"M07", "7 The Search for Kress"},
-                       {"M08", "8 Capture Tekagi's Transport"},
-                       {"M09", "9 Retrieve the Proteus Tome"},
-                       {"M10", "10 Into the Lion's Den"},
-                       {"M11", "11 Free President Jacobi"},
-                       {"M12", "12 On the Edge of Victory and Defeat"},
-                       {"M13", "13 The Trouble with Nomads"}})
-        .as_switch("-mission");
-}
-
-void add_one_thing(Model& model) {
-    const char* const look = "Look at one thing";
-    add_text_switch(model, "-system", "Show system").in_group(look).with_help("A star system, Li01 for example.");
-    add_text_switch(model, "-at", "Look at object").in_group(look).with_help("An object of that system.");
-    add_text_switch(model, "-ship", "Show ship").in_group(look).with_help("The nickname of a ship.");
-}
-
-void add_pictures(Model& model) {
-    const char* const pictures = "Pictures";
-    Control& shot = model.add("workshop", Kind::Path, "-shot", "Write one picture and end");
-    shot.in_group(pictures).with_help("The game runs without a window.").as_switch("-shot");
-    shot.path_kind = PathKind::SaveFile;
-    shot.filter = "Picture|*.bmp";
-    model.add("workshop", Kind::Number, "-after", "Seconds before the picture")
-        .in_group(pictures)
-        .with_help("Without a picture the game ends after that time.")
-        .with_range(0, 100000)
-        .as_switch("-after");
-}
-
 void add_installation_check(Model& model) {
     const char* const install = "Installation";
-    Control& check = model.add("workshop", Kind::Button, "check", "Check installation");
+    Control& check = model.add("game", Kind::Button, "check", "Check installation");
     check.in_group(install).with_help("Reads the whole game folder, a few seconds.");
     check.long_running = true;
-    model.add("workshop", Kind::Message, "report", "Result")
-        .in_group(install)
-        .shown_when([](const re::launcher::Model& m) { return !m.value("report").empty(); });
+    model.add("game", Kind::Message, "report", "Result").in_group(install).shown_when([](const re::launcher::Model& m) {
+        return !m.value("report").empty();
+    });
 }
 
 }  // namespace
@@ -217,7 +122,6 @@ void Launcher::declare() {
     model.add("", Kind::Path, "game_dir", "Game folder").stored(kIni, "game", "folder").as_switch("-data");
     add_game_pages();
     add_keys();
-    add_workshop();
 }
 
 void Launcher::add_game_pages() {
@@ -235,6 +139,7 @@ void Launcher::add_game_pages() {
         .with_default(defaults.cheats ? "1" : "0")
         .with_help("In the game F10 has the tab Cheats: the teleporter to every mission, system and base.")
         .stored(kIni, "testing", "cheats");
+    add_installation_check(model);
 
     model.add_page("picture", "Picture");
     model.add("picture", Kind::Choice, "window", "Window")
@@ -295,18 +200,6 @@ void Launcher::add_keys() {
         }
         c.with_default(keys);
     }
-}
-
-// For one start only, passed to the game and never stored.
-void Launcher::add_workshop() {
-    model.add_page("workshop", "Workshop", kDeveloperPage);
-    add_start_place(model);
-    add_story_video(model);
-    add_settings_this_time(model);
-    add_testing(model);
-    add_one_thing(model);
-    add_pictures(model);
-    add_installation_check(model);
 }
 
 std::vector<std::string> Launcher::folder_candidates() {

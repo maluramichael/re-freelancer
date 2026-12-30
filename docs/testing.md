@@ -15,7 +15,7 @@ You do not have to finish anything. Ten minutes at one base or in one fight, loo
 
 ## What the release can play
 
-Probably the whole story: all 13 missions are in, and our test pilot gets through all of them. The fights of missions 3, 4 and 8 to 13 are still really hard for a human: expect to lose your ship and go on from the last save point. There is no multiplayer yet. Before mission 8 buy the Hawk with a thruster, before mission 11 the Anubis. You need not play up to a mission, you can [start in any of them](#start-in-a-mission). To only watch one, the launcher has "Story plays itself up to" under Workshop.
+Probably the whole story: all 13 missions are in, and our test pilot gets through all of them. The fights of missions 3, 4 and 8 to 13 are still really hard for a human: expect to lose your ship and go on from the last save point. There is no multiplayer yet. Before mission 8 buy the Hawk with a thruster, before mission 11 the Anubis. You need not play up to a mission, you can [start in any of them](#start-in-a-mission). To only watch one, start the game with `-story <mission>`.
 
 The source is often ahead of the latest release, so some things you find may be fixed already. Say which version you played.
 
@@ -23,15 +23,14 @@ The source is often ahead of the latest release, so some things you find may be 
 
 Since 0.7.0. You need not play missions 1 to 8 to compare mission 9:
 
-1. Open the launcher, page Workshop, group Testing.
-2. Choose the mission at "Start in mission" and press Play. Without the launcher: `freelancer -mission M09` (`M01a`, `M01b`, `M02` to `M13`).
-3. You play from the first moment of that mission, by hand. If you win it, the story goes on with the next one.
+1. Start the game with the mission: `freelancer -mission M09` (`M01a`, `M01b`, `M02` to `M13`).
+2. You play from the first moment of that mission, by hand. If you win it, the story goes on with the next one.
 
 You get the ship, the guns and about the money a player has there, with full repair kits and shield batteries: up to mission 2 the first ship, then the Defender, for missions 8 to 10 the Hawk with a thruster, from mission 11 the Anubis. The factions feel about you as the story has it by then: Liberty hunts you after mission 4, Kusari after mission 8. If you lose the ship, you go on from the last save point of the mission as always.
 
 **Your saved game stays as it was.** Nothing is saved in such a game, so what you reach in it is gone when you close it. The choice counts for one start.
 
-To jump around while the game runs, also to any system and base, there is the [teleporter](manual.md#teleporter-for-testers).
+To jump around while the game runs, also to any system and base, there is the [teleporter](manual.md#cheats-the-teleporter).
 
 ## Missions
 

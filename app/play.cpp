@@ -20,6 +20,7 @@
 #include "re/background.h"
 #include "render/soft_renderer.h"
 #include "showcase.h"
+#include "stop_signal.h"
 
 namespace fl {
 namespace {
@@ -73,6 +74,13 @@ void choose_films(FrontEnd& front, const PlayOptions& options) {
 // Thrown out of the story pilot when the window is closed.
 struct Closed {};
 
+// And when a signal asks for the end.
+struct Stopped {};
+
+void stop_on_signal() {
+    if (stop_signal() != 0) throw Stopped{};
+}
+
 // A new game at the start of the story, for the story pilot.
 void begin_story(FrontEnd& front) {
     FlightStart start;
@@ -93,6 +101,8 @@ int tell_story(const PlayOptions& options, const Install& install, FrontEnd& fro
                                 });
     } catch (const Closed&) {
         std::printf("story: the window was closed\n");
+    } catch (const Stopped&) {
+        std::printf("story: ended by signal %d\n", stop_signal());
     }
     // Every mission flown may have succeeded and the story still have ended before that one.
     const std::vector<std::string>& done = front.voyage()->player().done;
@@ -117,12 +127,13 @@ int record_story(const PlayOptions& options, const Install& install) {
     begin_story(front);
     fltest::Autopilot pilot(*front.voyage());
     pilot.shown = [&display] {
+        stop_on_signal();
         display.window().pump();
         display.window().take_events();
     };
     Showcase video({options.record, options.speed, display, front, mixer, text_picture});
     const int result = tell_story(options, install, front, pilot);
-    video.finish();
+    video.finish(stop_signal() == 0);
     return result;
 }
 
@@ -137,6 +148,7 @@ int play_by_itself(const PlayOptions& options, const Install& install, Display& 
     int generation = 0;
     double due = ticks(), draw_after = 0;
     pilot.shown = [&] {
+        stop_on_signal();
         if (!display.window().pump()) throw Closed{};
         display.window().take_events();
         due += 100.0 / factor;
@@ -185,7 +197,8 @@ int run(const PlayOptions& options, const Install& install) {
     Screen reported = front.screen();
     report(reported);
     std::string docked;
-    while (display.window().pump() && front.screen() != Screen::Quit && !time_is_up(options, start)) {
+    while (display.window().pump() && front.screen() != Screen::Quit && !time_is_up(options, start) &&
+           stop_signal() == 0) {
         for (const Event& event : display.window().take_events()) hand_over(front, event);
         const std::uint32_t now = ticks();
         show(display, front, generation, (now - last) / 1000.0);
@@ -226,8 +239,10 @@ int shoot(const PlayOptions& options, const Install& install) {
 
 int play(const PlayOptions& options) {
     const Install install = open_install(options.game);
-    if (!options.record.empty()) return record_story(options, install);
-    return options.shot.empty() ? run(options, install) : shoot(options, install);
+    if (!options.shot.empty() && options.record.empty()) return shoot(options, install);
+    watch_stop_signals();
+    const int result = options.record.empty() ? run(options, install) : record_story(options, install);
+    return stop_signal() == 0 ? result : 128 + stop_signal();  // as a shell reports a program that a signal ended
 }
 
 }  // namespace fl

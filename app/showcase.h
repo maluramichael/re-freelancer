@@ -33,9 +33,10 @@ public:
     Showcase(Showcase&&) = delete;
     Showcase& operator=(Showcase&&) = delete;
 
-    // The run is over: ten more seconds (after the last mission the credits roll), then the file is complete.
+    // The run is over: with `tail` ten more seconds (after the last mission the credits roll), which a stop signal cuts
+    // short, then the file is complete.
     // Throws std::runtime_error if it cannot be written.
-    void finish();
+    void finish(bool tail);
 
 private:
     void passed(double seconds);  // of game time: the pictures that are due by now

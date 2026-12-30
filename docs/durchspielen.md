@@ -88,6 +88,8 @@ Found by flying the missions one after another. Most of it stays hidden when eac
 
 `-showcase-speed <n>` puts n game seconds into a second of video. The whole story takes 37,700 to 46,710 s of game time, so under an hour of video needs about 13. Above 1 the sound cannot keep up: a radio line or a line of a cut scene is heard to its end and those that come meanwhile are left out, and a sound that is already playing does not start a second time (`Mixer::run_ahead`). `-showcase-nomusic` sets the music volume to 0; in the game's data every piece of music is of `type = music`. The launcher has the three on the page Workshop.
 
+On macOS and Linux Ctrl+C or `kill` (SIGINT, SIGTERM) ends a recording early: the program closes the video, which then holds everything up to that moment, and exits with code 130 or 143. `-story` in the window and the game itself end on them in the same way.
+
 ## Running it
 
 It needs the game data, no window, no sound and about six minutes (six variants side by side on a Mac with 18 cores).

@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 #include "core/clock.h"
+#include "stop_signal.h"
 
 namespace fl {
 namespace {
@@ -26,7 +27,10 @@ Showcase::Showcase(const ShowcaseSetup& setup)
     format.height = kHeight;
     format.fps = kFps;
     format.audio_rate = Mixer::kRate;
-    if (!recorder_.open(setup.file, format)) throw std::runtime_error(recorder_.error());
+    {
+        [[maybe_unused]] const StopSignalsHeld held;
+        if (!recorder_.open(setup.file, format)) throw std::runtime_error(recorder_.error());
+    }
     front_.voyage()->play_passages(true);  // as in the window of -story: a jump takes its time
     front_.voyage()->on_time([this](double seconds) { passed(seconds); });
 }
@@ -83,13 +87,14 @@ void Showcase::passed(double seconds) {
     for (; due_ >= step_; due_ -= step_) write();
 }
 
-void Showcase::finish() {
+void Showcase::finish(bool tail) {
     front_.voyage()->on_time({});
-    for (int i = 0; i < kTail; ++i) {
+    for (int i = 0; tail && i < kTail && stop_signal() == 0; ++i) {
         draw(1.0 / kFps);
         write();
     }
     const long long pictures = recorder_.frames();
+    [[maybe_unused]] const StopSignalsHeld held;  // finish starts ffmpeg once more, to join picture and sound
     if (!recorder_.finish()) throw std::runtime_error(recorder_.error());
     std::printf("video: %lld pictures, %.0f s\n", pictures, static_cast<double>(pictures) / kFps);
 }

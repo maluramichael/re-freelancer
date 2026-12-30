@@ -143,7 +143,7 @@ public:
     void step();          // one tick of kTick
     void io(Archive& a);  // all but the rules, written or read back
 
-    const Fighter* find(int id) const;  // nullptr if there is none
+    const Fighter* find(int id) const;                    // nullptr if there is none
     size_t known_pairs() const { return views_.size(); }  // of set_hostile
     const std::map<int, Fighter>& fighters() const { return fighters_; }
     // Has `shape` give every ship its hulls again: io() reads them without.

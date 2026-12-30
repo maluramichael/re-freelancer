@@ -122,20 +122,26 @@ RE_TEST_DATA(data_lights_of_the_systems_arrive_in_the_flight) {
     const fl::Texts texts = fl::load_texts(install);
     fl::Voyage voyage(install, texts, kEnglish);
     voyage.space().enter("Li01");
-    const fl::Vec3 at{-36500, 300, -25000};
-    voyage.space().ship().position = at;
-    const fl::Scene scene = voyage.show(16.0f / 9);
-    const fl::SceneLighting& ship = scene.lightings.at(scene.draws.back().light);
+    const auto lit_at = [&voyage](fl::Vec3 at) {
+        voyage.space().ship().position = at;
+        const fl::Scene scene = voyage.show(16.0f / 9);
+        return scene.lightings.at(scene.draws.back().light);
+    };
+    const fl::Vec3 at{8000, 100, -50500};  // Fort Bush is at 6173, 0, -50515
+    const fl::SceneLighting ship = lit_at(at);
     check(near_to(ship.ambient, ambient * (1.0f / 255)), "ambient light at the ship: " + text(ship.ambient * 255.0f));
     const fl::Vec3 way = sun_place - at;
     const float share = fl::length(way) / range;
-    check(near_to(ship.lights[0].at, fl::normalize(way)), "the sun stands where the file has it");
+    check(ship.count == 1 && near_to(ship.lights[0].at, fl::normalize(way)), "the sun stands where the file has it");
     // The curve DYNAMIC_DIRECTION is 1 - share * share, in five straight pieces.
     const fl::Vec3 expected = sun_color * ((1 - share * share) / 255);
     check(near_to(ship.lights[0].color, expected, 0.03f), "its colour: " + text(ship.lights[0].color));
-    check(ship.count == 2 && ship.lights[1].point && near_to(ship.lights[1].color, fl::Vec3{184, 194, 218} * (1 / 255.0f)),
-          "and the lamp at Manhattan: " + std::to_string(ship.count));
+    const fl::SceneLighting manhattan = lit_at({-36500, 300, -25000});
+    check(manhattan.count == 2 && manhattan.lights[1].point &&
+              near_to(manhattan.lights[1].color, fl::Vec3{184, 194, 218} * (1 / 255.0f)),
+          "a lamp hangs at Manhattan: " + std::to_string(manhattan.count));
 
+    const fl::Scene scene = voyage.show(16.0f / 9);
     size_t lit_as_the_file = 0;
     for (const fl::Draw& draw : scene.draws)
         lit_as_the_file += !draw.prelit && !draw.backdrop && draw.light > 0;

@@ -15,18 +15,24 @@
 namespace fl {
 
 struct Zone {
-    enum class Shape { Sphere, Ellipsoid, Box, Cylinder };
+    enum class Shape { Sphere, Ellipsoid, Box, Cylinder, Ring };
     Shape shape = Shape::Sphere;
     Vec3 position;
     Mat4 turn;
-    Vec3 size;  // radii; box: full sides; cylinder: radius and height
+    Vec3 size;          // radii; box: full sides; cylinder: radius and height; ring: outer and inner radius and height
+    std::string music;  // the sound that plays inside in place of the music of the system, "" for most
 
     // How far out a point is: 0 in the middle, 1 at the rim, more outside.
     float depth(Vec3 point) const;
+    float radius() const;  // of the ball around it (common.dll 0x06339100)
 };
 
 // The shape of a [Zone] section of a system file.
 Zone read_zone(const IniSection& section);
+// The zones of a system file that name a music.
+std::vector<Zone> read_music_zones(const std::vector<IniSection>& system);
+// What plays at that point: of the zones around it the smallest says it (common.dll 0x0633b620), "" outside of all.
+std::string zone_music(const std::vector<Zone>& zones, Vec3 point);
 
 // A zone with the zones cut out of it.
 struct Region {

@@ -1,6 +1,7 @@
 #include "data/fields.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "assets/ini.h"
 #include "core/files.h"
@@ -98,8 +99,40 @@ Zone read_zone(const IniSection& section) {
     if (shape == "ellipsoid") zone.shape = Zone::Shape::Ellipsoid;
     if (shape == "box") zone.shape = Zone::Shape::Box;
     if (shape == "cylinder") zone.shape = Zone::Shape::Cylinder;
-    // ponytail: rings are treated as balls of their first size; no field or nebula of the game is one.
+    if (shape == "ring") zone.shape = Zone::Shape::Ring;
+    zone.music = text_value(section, "music");
     return zone;
+}
+
+std::vector<Zone> read_music_zones(const std::vector<IniSection>& system) {
+    std::vector<Zone> zones;
+    for (const IniSection& section : system)
+        if (same_name(section.name, "Zone") && !text_value(section, "music").empty())
+            zones.push_back(read_zone(section));
+    return zones;
+}
+
+std::string zone_music(const std::vector<Zone>& zones, Vec3 point) {
+    const Zone* smallest = nullptr;
+    for (const Zone& zone : zones)
+        if ((!smallest || zone.radius() < smallest->radius()) && zone.depth(point) < 1) smallest = &zone;
+    return smallest ? smallest->music : std::string();
+}
+
+float Zone::radius() const {
+    switch (shape) {
+        case Shape::Sphere:
+            return size.x;
+        case Shape::Ellipsoid:
+            return std::max({size.x, size.y, size.z});
+        case Shape::Box:
+            return length(size) / 2;
+        case Shape::Cylinder:
+            return std::hypot(size.x, size.y / 2);
+        case Shape::Ring:
+            return std::hypot(size.x, size.z / 2);
+    }
+    return 0;
 }
 
 float Zone::depth(Vec3 point) const {
@@ -114,6 +147,10 @@ float Zone::depth(Vec3 point) const {
             return std::max({share(p.x, size.x / 2), share(p.y, size.y / 2), share(p.z, size.z / 2)});
         case Shape::Cylinder:
             return std::max(share(length({p.x, 0, p.z}), size.x), share(p.y, size.y / 2));
+        case Shape::Ring: {
+            const float out = length({p.x, 0, p.z});
+            return out < size.y ? 2.0f : std::max(share(out, size.x), share(p.y, size.z / 2));
+        }
     }
     return 2;
 }

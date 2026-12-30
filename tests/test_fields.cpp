@@ -1,6 +1,8 @@
 // Asteroid fields and nebulae: the shapes of the zones, and in the game data that rocks lie where the zones are.
 #include <string>
+#include <vector>
 
+#include "assets/ini.h"
 #include "data/fields.h"
 #include "data/install.h"
 #include "game/field.h"
@@ -9,6 +11,17 @@
 
 namespace {
 using re::test::check;
+}
+
+RE_TEST(zone_music_is_that_of_the_smallest_zone) {
+    const std::string text =
+        "[Zone]\nnickname = big\nshape = SPHERE\nsize = 100\nmusic = around\nsort = 1\n"
+        "[Zone]\nnickname = quiet\nshape = SPHERE\nsize = 5\n"
+        "[Zone]\nnickname = small\nshape = ELLIPSOID\nsize = 10, 20, 30\nmusic = within\nsort = 99\n";
+    const std::vector<fl::Zone> zones = fl::read_music_zones(fl::parse_ini(fl::Bytes(text.begin(), text.end())));
+    check(zones.size() == 2, "a zone without music is none of them");
+    check(fl::zone_music(zones, {}) == "within", "both hold the point: the smaller one");
+    check(fl::zone_music(zones, {50, 0, 0}) == "around" && fl::zone_music(zones, {101, 0, 0}).empty(), "one, none");
 }
 
 RE_TEST(zones_know_what_they_hold) {
@@ -26,6 +39,12 @@ RE_TEST(zones_know_what_they_hold) {
     zone.shape = fl::Zone::Shape::Box;
     zone.size = {20, 40, 60};
     check(zone.depth({109, 19, 29}) < 1 && zone.depth({111, 0, 0}) > 1, "box of full sides");
+    zone.shape = fl::Zone::Shape::Ring;
+    zone.size = {50, 30, 10};
+    check(zone.depth({140, 4, 0}) < 1 && zone.depth({140, 6, 0}) > 1, "ring as high as it says");
+    check(zone.depth({120, 0, 0}) > 1 && zone.depth({151, 0, 0}) > 1, "nothing in its middle, nothing outside");
+    zone.shape = fl::Zone::Shape::Box;
+    zone.size = {20, 40, 60};
 
     fl::Region region{zone, {}};
     fl::Zone cut;

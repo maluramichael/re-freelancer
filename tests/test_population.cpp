@@ -1,6 +1,7 @@
 // The population of the systems: which encounters the zones call for and what the encounter files say they consist of.
 #include <cstdio>
 #include <set>
+#include <stdexcept>
 #include <string>
 
 #include "data/install.h"

@@ -40,7 +40,7 @@ fl::SystemLight lamp(fl::Vec3 position, float range) {
 fl::SystemLight sun(fl::Vec3 position, float range) {
     fl::SystemLight light = lamp(position, range);
     light.point = false;
-    light.curve = {{0, 1}, {1, 0.5f}, {2, 0}};
+    light.curve = {{0.0f, 1.0f}, {1.0f, 0.5f}, {2.0f, 0.0f}};
     return light;
 }
 

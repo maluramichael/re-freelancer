@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "core/files.h"
 #include "render/model_scene.h"
 
 namespace fl {
@@ -37,7 +38,8 @@ Box on_screen(const Mat4& clip, Vec3 low, Vec3 high) {
 
 }  // namespace
 
-RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people)
+RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people,
+                   std::shared_ptr<EffectLibrary> effects)
     : stage_(load_stage(install, room)) {
     const std::map<std::string, Archetype> templates = load_templates(install);
     for (const StageModel& model : stage_.models) {
@@ -55,6 +57,26 @@ RoomView::RoomView(const Install& install, const Room& room, const std::vector<P
     const auto berth = stage_.markers.find(room.ship_place);
     if (berth != stage_.markers.end()) berth_ = &berth->second;
     cast_ = std::make_unique<Cast>(install, stage_, people);
+    if (!effects) effects = std::make_shared<EffectLibrary>(install);
+    SceneRole role;
+    role.room_effects = true;
+    role.effects = std::move(effects);
+    for (const std::string& script : room.ambient)  // load_stage has found them all
+        ambient_.push_back(std::make_unique<SceneView>(install, stage_, resolve(install.data_dir, script), role));
+}
+
+void RoomView::step() {
+    for (const auto& script : ambient_) script->step();
+}
+
+void RoomView::add_effects(Scene& scene) {
+    for (const auto& script : ambient_) script->add(scene);
+}
+
+size_t RoomView::particles() const {
+    size_t count = 0;
+    for (const auto& script : ambient_) count += script->particles();
+    return count;
 }
 
 void RoomView::seat(const Install& install, const std::vector<Guest>& guests) {

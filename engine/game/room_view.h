@@ -20,11 +20,17 @@ namespace fl {
 class RoomView {
 public:
     // Throws std::runtime_error if a script or a model of the room is missing or damaged.
-    RoomView(const Install& install, const Room& room, const std::vector<Person>& people = {});
+    RoomView(const Install& install, const Room& room, const std::vector<Person>& people = {},
+             std::shared_ptr<EffectLibrary> effects = nullptr);
 
     // Points into this view, which must outlive the scene. The people and the set move with `seconds`.
     // With a film its people are there too and its camera looks.
     Scene scene(float aspect, double seconds = 0, SceneView* film = nullptr);
+    // One kTick of the particle effects of the room's ambient scripts: smoke, fire, steam.
+    void step();
+    // Their particles. After all else of the picture: they test the depth of what stands and leave none.
+    void add_effects(Scene& scene);
+    size_t particles() const;  // of those effects, alive
     const Stage& stage() const { return stage_; }
     size_t people() const { return cast_->size(); }
     // The ship the player flies: it stands on its place, if the room has one, while no film has taken it.
@@ -58,6 +64,7 @@ private:
     std::vector<LitDraw> ship_lit_;  // per draw of the ship
     std::unique_ptr<Cast> cast_;
     std::unique_ptr<Cast> crowd_;  // the guests
+    std::vector<std::unique_ptr<SceneView>> ambient_;
     std::vector<Guest> guests_;
     std::vector<Box> boxes_;
 };

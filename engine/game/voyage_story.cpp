@@ -138,6 +138,7 @@ void Voyage::tick_entrance() {
 Scene Voyage::show_room(Visit& visit, float aspect) {
     Scene scene = visit.scene(aspect, room_time_, film());
     if (story_) story_->draw_ambient(scene);
+    visit.add_effects(scene);
     return scene;
 }
 

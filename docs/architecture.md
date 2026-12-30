@@ -165,7 +165,9 @@ The light of a film is the set's plus the scene's own lights, as `SceneRun::ligh
 
 Looks and reaches (`START_IK`) are held by `SceneRun` as joint chains with a target in the world; `SceneView` hands them to the `Puppet`, which turns the joints after the motions, from the hips outwards (`fl::aim` in `assets/motion`). Particle effects of a scene (`PSYS` entities, fades among them) run with the particle code of space, started and fed by the scene's events. The people of a room who play no scene blend from motion to motion (`Cast::running`).
 
-Not there yet: fog changes.
+A room also plays the effects of its own ambient scripts (smoke, flares and hover rings on a pad, steam on a deck): `RoomView` runs each as a `SceneView` that holds the effects only (`SceneRole::room_effects`), with one `EffectLibrary` for all rooms of a visit. `Voyage` steps them once a tick and adds their particles after everything else of the picture, also under a film. A script that is over starts again while its particles live on.
+
+Not there yet: fog changes; in a room without a scene, the moving lights and sky layers of its ambient scripts.
 
 ## Choices
 

@@ -268,7 +268,12 @@ void check_ambient(const std::string& game_dir, const std::string& name, Brings 
     settle(voyage);
     voyage.story()->act(remove);
     wait(voyage, 3);
-    const auto heard = [&] { return Heard{voyage.show(16.0f / 9).draws.size(), mixer.voices()}; };
+    const auto heard = [&] {
+        // The smoke and cushions of the room itself come and go from picture to picture: not counted.
+        fl::Scene room_effects;
+        voyage.visit()->add_effects(room_effects);
+        return Heard{voyage.show(16.0f / 9).draws.size() - room_effects.draws.size(), mixer.voices()};
+    };
     const Heard before = heard();
 
     voyage.story()->act(add);

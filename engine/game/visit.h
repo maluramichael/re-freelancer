@@ -19,10 +19,15 @@ public:
     enum class Step { Stay, Room, Launch, Person, Repair };  // Room: another room, so other pictures
     enum class Play { Entrance, Landing, Launch };           // a script the room plays by itself
 
-    // Throws std::runtime_error if the base or its start room cannot be loaded.
-    Visit(const Install& install, const std::string& base, bool german);
+    // Throws std::runtime_error if the base or its start room cannot be loaded. `effects`: nullptr for its own.
+    Visit(const Install& install, const std::string& base, bool german,
+          std::shared_ptr<EffectLibrary> effects = nullptr);
 
     Scene scene(float aspect, double seconds, SceneView* film = nullptr);
+    // The effects of the room (RoomView): a tick of them, their particles for the end of the picture, how many live.
+    void step() { view_->step(); }
+    void add_effects(Scene& scene) { view_->add_effects(scene); }
+    size_t particles() const { return view_->particles(); }
     const Stage& stage() const { return view_->stage(); }  // of the room, until one leaves it
     // The ship the player flies, from now on in every room.
     void set_ship(std::shared_ptr<const OwnShip> ship);
@@ -84,6 +89,7 @@ private:
     BaseRooms rooms_;
     std::string room_, counter_;
     std::shared_ptr<const OwnShip> ship_;
+    std::shared_ptr<EffectLibrary> effects_;  // of all rooms: textures and effects are read once
     std::unique_ptr<RoomView> view_;
     std::unique_ptr<RoomEntrance> entrance_;
     std::string waiting_;  // the script to start, "" for none

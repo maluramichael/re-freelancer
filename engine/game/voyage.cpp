@@ -249,7 +249,7 @@ void Voyage::land(const std::string& base) {
     skirmish_.stock(player_.cargo);
     ++pictures_;
     try {
-        visit_ = std::make_unique<Visit>(install_, base, german_);
+        visit_ = std::make_unique<Visit>(install_, base, german_, skirmish_.library());
         park_ship();
     } catch (const std::exception& error) {
         std::printf("rooms of %s: %s\n", base.c_str(), error.what());
@@ -654,6 +654,7 @@ void Voyage::advance(double seconds) {
         if (story_ && story_->halted()) break;
         if (docked_.empty()) tick();
         if (story_) story_->tick();
+        if (visit_) visit_->step();
         tick_entrance();
         note_outcome();
         if (passed_) passed_(kTick);

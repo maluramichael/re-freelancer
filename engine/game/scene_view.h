@@ -28,6 +28,10 @@ struct SceneRole {
     // ("Set_...") is not drawn a second time.
     bool beside = false;
     std::shared_ptr<const OwnShip> ship;  // of the player
+    // The ambient script of a room as the room plays it: only its particle effects, the room draws the rest itself. It
+    // starts over when it is over (assumption: many are shorter than a stay may be, and the smoke does not end).
+    bool room_effects = false;
+    std::shared_ptr<EffectLibrary> effects;  // the caller's, nullptr for one of its own
 };
 
 class SceneView {
@@ -63,6 +67,7 @@ private:
         const Mat4* nozzle = nullptr;  // in ship_, of a flame there; without, it plays where its entity is
         std::unique_ptr<ParticleSystem> system;
         double age = 0;  // of the system, seconds
+        std::uint32_t seed = 0;
     };
     // A person, an effect or a model of the script.
     void add_entity(const Install& install, const SceneEntity& entity, const std::map<std::string, Archetype>& known);
@@ -71,6 +76,7 @@ private:
     Mat4 place_of(const Glow& glow) const;
     void pose(Actor& actor, const std::string& name);
     LitBy lit_by(const std::string& name) const;
+    std::unique_ptr<SceneRun> make_run(SceneScript script, const Stage& stage);
     Mat4 seat_of(const std::string& name) const { return name == ship_name_ ? ship_->seat : Mat4{}; }
 
     std::set<std::string> taken_;
@@ -81,8 +87,9 @@ private:
     std::map<std::string, std::unique_ptr<Asset>> props_;  // by template
     std::map<std::string, const Asset*> models_;           // by the lower-case name of the entity
     std::map<std::string, std::vector<LitDraw>> lit_;      // of the models, by the same name
-    EffectLibrary effects_;                                // ponytail: read anew for every scene that has effects
+    std::shared_ptr<EffectLibrary> effects_;
     std::vector<Glow> glows_;
+    std::unique_ptr<Stage> again_;   // of a script that starts over: the places and lights it runs with
     std::unique_ptr<SceneRun> run_;  // last: it asks the others for hardpoints
 };
 

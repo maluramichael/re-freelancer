@@ -38,8 +38,12 @@ std::string room_label(const std::string& room, bool german) {
 
 }  // namespace
 
-Visit::Visit(const Install& install, const std::string& base, bool german)
-    : install_(install), base_(base), german_(german), rooms_(load_base_rooms(install, base)) {
+Visit::Visit(const Install& install, const std::string& base, bool german, std::shared_ptr<EffectLibrary> effects)
+    : install_(install),
+      base_(base),
+      german_(german),
+      rooms_(load_base_rooms(install, base)),
+      effects_(effects ? std::move(effects) : std::make_shared<EffectLibrary>(install)) {
     const Room* start = rooms_.room(rooms_.start);
     if (!start) throw std::runtime_error("no start room on " + base);
     enter(*start);
@@ -47,7 +51,7 @@ Visit::Visit(const Install& install, const std::string& base, bool german)
 
 void Visit::enter(const Room& room, const std::string& counter) {
     if (!view_ || !same_name(room.nickname, room_)) {
-        view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname));
+        view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname), effects_);
         view_->set_ship(ship_);
         entrance_.reset();
         waiting_ = room.entrance;

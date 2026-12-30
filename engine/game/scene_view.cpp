@@ -22,10 +22,14 @@ bool repeats_set(const SceneEntity& entity, const Stage& set) {
 }  // namespace
 
 SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role)
-    : taken_(std::move(role.taken)), ship_(std::move(role.ship)), effects_(install) {
+    : taken_(std::move(role.taken)),
+      ship_(std::move(role.ship)),
+      effects_(role.effects ? std::move(role.effects) : std::make_shared<EffectLibrary>(install)) {
     SceneScript script = read_scene_script(parse_script(read_file(path)));
-    const std::map<std::string, Archetype> known = load_templates(install);
+    const std::map<std::string, Archetype> known =
+        role.room_effects ? std::map<std::string, Archetype>() : load_templates(install);
     for (const SceneEntity& entity : script.entities) {
+        if (role.room_effects && entity.kind != SceneEntityKind::Effect) continue;
         if (role.beside && repeats_set(entity, stage)) continue;
         try {
             add_entity(install, entity, known);
@@ -35,11 +39,17 @@ SceneView::SceneView(const Install& install, const Stage& stage, const std::stri
     }
     std::set<std::string> wanted;
     for (const SceneEvent& event : script.events)
-        if (event.kind == SceneEventKind::Motion) wanted.insert(lower(text_in(&event.props, "animation")));
+        if (event.kind == SceneEventKind::Motion && !role.room_effects)
+            wanted.insert(lower(text_in(&event.props, "animation")));
     // The landings and launches move nobody, and the files are large.
     const std::vector<std::string> files = wanted.empty() ? std::vector<std::string>() : motion_files(install);
     for (const std::string& file : files) add_motions(Utf::parse(read_file(file)), wanted, motions_);
-    run_ = std::make_unique<SceneRun>(
+    if (role.room_effects) again_ = std::make_unique<Stage>(stage);
+    run_ = make_run(std::move(script), stage);
+}
+
+std::unique_ptr<SceneRun> SceneView::make_run(SceneScript script, const Stage& stage) {
+    return std::make_unique<SceneRun>(
         std::move(script), motions_, stage,
         [this](const std::string& entity, const std::string& part, Mat4& out) { return find(entity, part, out); });
 }
@@ -75,8 +85,9 @@ void SceneView::add_entity(const Install& install, const SceneEntity& entity,
 void SceneView::add_glow(const std::string& name, const std::string& effect, const Mat4* nozzle) {
     Glow glow;
     glow.entity = name;
-    glow.asset = effects_.find(effect);
+    glow.asset = effects_->find(effect);
     glow.nozzle = nozzle;
+    glow.seed = static_cast<std::uint32_t>(glows_.size() + 1);  // the same effect twice must not move in step
     if (glow.asset) glows_.push_back(std::move(glow));
 }
 
@@ -88,8 +99,7 @@ void SceneView::step_glow(Glow& glow) {
     SceneShine shine = run_->shine(glow.entity);
     if (glow.nozzle && !has_ship()) shine.on = false;  // the script burns the engines of a ship it does not show
     if (shine.on && !glow.system) {
-        glow.system = std::make_unique<ParticleSystem>(glow.asset->file, *glow.asset->effect,
-                                                       static_cast<std::uint32_t>(glow.entity.size()));
+        glow.system = std::make_unique<ParticleSystem>(glow.asset->file, *glow.asset->effect, glow.seed);
         glow.age = 0;
     }
     if (!glow.system) return;
@@ -125,6 +135,8 @@ void SceneView::pose(Actor& actor, const std::string& name) {
 
 void SceneView::step() {
     run_->step();
+    // The systems live on, so the smoke goes on where it was.
+    if (again_ && run_->over() && run_->script().length > 0) run_ = make_run(run_->script(), *again_);
     // What was posed while the step was made saw a scene only half moved.
     for (auto& entry : puppets_) entry.second.posed = -1;
     for (Glow& glow : glows_) step_glow(glow);

@@ -1,54 +1,54 @@
-# Dateien, Modelle, Texturen, Texte
+# Files, models, textures, texts
 
-## UTF (belegt)
+## UTF (proven)
 
-Baum aus Ordnern und Dateien. Benutzt von `.utf`, `.cmp`, `.3db`, `.dfm`, `.mat`, `.txm`, `.ale`, `.sph`, `.anm`. Leser: `engine/assets/utf.cpp`.
+A tree of folders and files. Used by `.utf`, `.cmp`, `.3db`, `.dfm`, `.mat`, `.txm`, `.ale`, `.sph`, `.anm`. Reader: `engine/assets/utf.cpp`.
 
-Kopf (56 Byte): Kennung `UTF `, Version `0x101`, dann Offset und Größe des Knotenblocks, ein ungenutztes Feld, Größe eines Knoteneintrags (44), Offset, reservierte und benutzte Größe des Namensblocks, Offset des Datenblocks, zwei ungenutzte Felder und ein Zeitstempel.
+Header (56 bytes): signature `UTF `, version `0x101`, then offset and size of the node block, one unused field, size of a node entry (44), offset, reserved and used size of the name block, offset of the data block, two unused fields and a timestamp.
 
-Knoteneintrag, die ersten 28 Byte: Offset des nächsten Geschwisters (0 = keins), Offset des Namens, Flags (`0x10` Ordner, `0x80` Datei), ungenutzt, Offset des ersten Kinds (Ordner) bzw. der Daten (Datei), reservierte Größe, benutzte Größe. Alle Offsets sind relativ zum jeweiligen Block. Namen werden ohne Beachtung der Groß- und Kleinschreibung verglichen.
+Node entry, the first 28 bytes: offset of the next sibling (0 = none), offset of the name, flags (`0x10` folder, `0x80` file), unused, offset of the first child (folder) or of the data (file), reserved size, used size. All offsets are relative to their block. Names are compared without regard to upper and lower case.
 
-## BINI und Text-INI (belegt)
+## BINI and text INI (proven)
 
-Leser: `engine/assets/ini.cpp`. Beide Formen ergeben Abschnitte mit Einträgen und Werten; Reihenfolge und doppelte Namen bleiben erhalten.
+Reader: `engine/assets/ini.cpp`. Both forms give sections with entries and values; order and repeated names are kept.
 
-BINI: Kennung `BINI`, Version 1, Offset des Stringblocks. Danach bis zum Stringblock Abschnitte: Name (u16, Offset im Stringblock), Anzahl Einträge (u16). Je Eintrag: Name (u16), Anzahl Werte (u8). Je Wert: Typ (u8) und Inhalt: 0 Bool (1 Byte), 1 Ganzzahl (4 Byte), 2 Gleitkomma (4 Byte), 3 String (4 Byte Offset).
+BINI: signature `BINI`, version 1, offset of the string block. Then sections up to the string block: name (u16, offset in the string block), number of entries (u16). Per entry: name (u16), number of values (u8). Per value: type (u8) and content: 0 bool (1 byte), 1 integer (4 bytes), 2 float (4 bytes), 3 string (4 bytes offset).
 
-Text-INI: `;` leitet einen Kommentar ein, `[;Name]` schaltet einen ganzen Abschnitt ab, Werte sind durch Kommas getrennt.
+Text INI: `;` starts a comment, `[;Name]` switches off a whole section, values are separated by commas.
 
-## Einstieg in die Daten (belegt)
+## The way into the data (proven)
 
-`EXE/Freelancer.ini` nennt im Abschnitt `[Freelancer]` den Datenordner (`data path`, relativ zu `EXE`), in `[Data]` alle Datendateien (relativ zum Datenordner, mit `\` und beliebiger Schreibweise) und in `[Resources]` sechs DLLs mit Namen und Texten. Leser: `engine/data/install.cpp`.
+`EXE/Freelancer.ini` names the data folder in the section `[Freelancer]` (`data path`, relative to `EXE`), all data files in `[Data]` (relative to the data folder, with `\` and in any case) and in `[Resources]` six DLLs with names and texts. Reader: `engine/data/install.cpp`.
 
-## Modelle, Materialien, Texturen (Welle 1)
+## Models, materials, textures
 
-Feldnamen und Aufbau stammen aus Librelancer (MIT), siehe `quellen.md`. "Belegt" heißt: an den Spieldaten gemessen.
+Field names and layout come from Librelancer (MIT), see `quellen.md`. "Proven" means: measured on the game data.
 
-| Was | Aufbau | Stand |
+| What | Layout | State |
 |---|---|---|
-| Netz (`VMeshData`) | 16 Byte Kopf (Anzahl Gruppen, Indizes, Vertexformat, Vertices), 12 Byte je Gruppe, 16-Bit-Indizes, Vertices nach dem Format | belegt: alle 1852 Modelle laden, kein Dreieck zeigt aus seinem Netz hinaus |
-| Basisvertex | Start des `VMeshRef` plus Start der Gruppe | belegt am Jäger `li_fighter`: nur so passen Dreiecke und Normalen zusammen |
-| Netzname | CRC-32 über den kleingeschriebenen Namen, Tabelle mit vorzeichenerhaltendem Schieben | belegt: alle Verweise des Jägers finden ihr Netz |
-| Dreiecke | von vorn gegen den Uhrzeigersinn, +Y oben, Schiffsnase entlang -Z | belegt am Jäger |
-| Gelenke (`Cmpnd/Cons`) | `Fix`, `Rev`, `Pris`, `Sphere`, `Loose` mit Namen, Ursprung, Versatz, 3x3-Drehung zeilenweise | Aufbau belegt, Drehsinn am Bild geprüft; bei `Rev` und `Pris` dahinter Achse (im Raum des Elternteils), kleinster und größter Wert: belegt, die Bewegungen bleiben in diesen Grenzen |
-| Bewegungen (`Animation/Script/<Name>`) | wie in `.anm` ([bases.md](bases.md)), je Gelenk ein `Joint map`; Art 1 ist der Weg ab der Ruhelage in Radiant oder Metern, Art 4 die Drehung ab der Ruhelage | belegt an 181 Modellen; Räder springen von +π auf -π |
-| Wer sie auslöst | vierter Wert von `docking_sphere`, `open_anim`, `bay_door_anim`, `use_animation` in `[Gun]` und `[InternalFX]`, `animation` in `[Room_Info]` | belegt |
-| Material | `Type`, `Dt_name`, `Dc`, `Ec` (the light it gives itself, added to what reaches it, before the texture), `Et_name` (a texture that glows, lit windows for example: added after the light and the first texture; a type with `Et` ignores `Ec`, one with `Bt` ignores `Et`); "Two" im Typ: beidseitig | vermutet für die Beidseitigkeit; `Ec` and `Et`: read from the code ([original.md](../original.md)), `Ec` also measured on the set of the bar of Manhattan (median error of the light 0.09 with it, 0.32 without) |
-| Texturen | DDS (DXT1, DXT3, DXT5, unkomprimiert) und TGA (Palette, 16, 24, 32 Bit), keine Lauflängen | belegt: 6847 von 6847 aus allen Texturbibliotheken dekodiert. In Modellen, Figuren und Effekten gelten die Zeilen einer TGA so, wie sie in der Datei liegen, das Kennzeichen für die Richtung im Kopf zählt nicht (`TgaRows::AsStored`): belegt an Gesichtern und Kleidung und an 300 von 334 TGA-Texturen der Raumszenen und an den Kanten der Himmel (Farbsprung zwischen zwei Texturen 12,5 statt 34,4) |
+| Mesh (`VMeshData`) | 16 bytes header (number of groups, indices, vertex format, vertices), 12 bytes per group, 16-bit indices, vertices as the format says | proven: all 1852 models load, no triangle points out of its mesh |
+| Base vertex | start of the `VMeshRef` plus start of the group | proven on the fighter `li_fighter`: only so do triangles and normals fit together |
+| Mesh name | CRC-32 over the name in lower case, table with sign-preserving shift | proven: all references of the fighter find their mesh |
+| Triangles | counterclockwise from the front, +Y up, nose of the ship along -Z | proven on the fighter |
+| Joints (`Cmpnd/Cons`) | `Fix`, `Rev`, `Pris`, `Sphere`, `Loose` with names, origin, offset, 3x3 rotation by rows | layout proven, sense of rotation checked on the picture; for `Rev` and `Pris` after that the axis (in the space of the parent), smallest and largest value: proven, the motions stay within these limits |
+| Motions (`Animation/Script/<Name>`) | as in `.anm` ([bases.md](bases.md)), one `Joint map` per joint; kind 1 is the way from the rest position in radians or metres, kind 4 the rotation from the rest position | proven on 181 models; wheels jump from +π to -π |
+| What sets them off | fourth value of `docking_sphere`, `open_anim`, `bay_door_anim`, `use_animation` in `[Gun]` and `[InternalFX]`, `animation` in `[Room_Info]` | proven |
+| Material | `Type`, `Dt_name`, `Dc`, `Ec` (the light it gives itself, added to what reaches it, before the texture), `Et_name` (a texture that glows, lit windows for example: added after the light and the first texture; a type with `Et` ignores `Ec`, one with `Bt` ignores `Et`); "Two" in the type: both sides | guessed for the two sides; `Ec` and `Et`: read from the code ([original.md](../original.md)), `Ec` also measured on the set of the bar of Manhattan (median error of the light 0.09 with it, 0.32 without) |
+| Textures | DDS (DXT1, DXT3, DXT5, uncompressed) and TGA (palette, 16, 24, 32 bit), no run lengths | proven: 6847 of 6847 from all texture libraries decoded. In models, figures and effects the rows of a TGA count as they lie in the file, the flag for the direction in the header does not count (`TgaRows::AsStored`): proven on faces and clothes and on 300 of 334 TGA textures of the room scenes and on the edges of the skies (colour jump between two textures 12,5 instead of 34,4) |
 
-Schiffe stehen in `DATA/SHIPS/shiparch.ini`: `DA_archetype` ist das Modell, `material_library` die Materialdateien.
+Ships are listed in `DATA/SHIPS/shiparch.ini`: `DA_archetype` is the model, `material_library` the material files.
 
-## Texte, Sternsysteme, Planeten (Welle 2)
+## Texts, star systems, planets
 
-| Was | Aufbau | Stand |
+| What | Layout | State |
 |---|---|---|
-| Text-DLLs | PE-Datei, Abschnitt `.rsrc`: Verzeichnis Typ, Name, Sprache. Typ 6 Stringtabelle (Blöcke zu 16 Texten, UTF-16), Typ 23 HTML mit XML. Leser: `engine/assets/dll.cpp`, die DLL wird nie geladen | belegt |
-| Textnummer (`ids_name`, `strid_name`) | (Stelle der DLL << 16) oder Nummer in der DLL. Stelle 0 ist `EXE/resources.dll`, die DLLs aus `[Resources]` folgen ab 1 | belegt: alle 2804 Namen der Systeme und ihrer Objekte werden gefunden |
-| `universe.ini` | `[system]` mit `nickname`, `file` (relativ zum Ordner der Datei), `strid_name` | belegt: 53 Systeme laden |
-| Systemdatei | `[Object]` mit `nickname`, `archetype`, `pos`, `rotate` (Grad). Schlüssel und Namen in beliebiger Schreibweise | belegt; Reihenfolge der Drehungen (Z, X, Y) aus Librelancer, nicht geprüft |
-| `solararch.ini` | `[Solar]` mit `type`, `DA_archetype` (`.cmp`, `.3db`, `.sph`), mehrfach `material_library` | belegt |
-| Planet (`.sph`) | Ordner `Sphere`: `Radius`, `M0` bis `M5` Materialnamen der sechs Würfelseiten (+Z, +X, -Z, -X, +Y, -Y), `M6` Atmosphäre | Aufbau belegt; Ausrichtung der Seiten am Bild ohne sichtbare Naht, nicht mit dem Original verglichen. Atmosphäre wird noch nicht gezeichnet |
-| Sonnen | `type = SUN`, im Spiel Effekte | noch nicht gezeichnet, nur als Lichtquelle im Ursprung angenommen (vermutet) |
+| Text DLLs | PE file, section `.rsrc`: directory type, name, language. Type 6 string table (blocks of 16 texts, UTF-16), type 23 HTML with XML. Reader: `engine/assets/dll.cpp`, the DLL is never loaded | proven |
+| Text number (`ids_name`, `strid_name`) | (place of the DLL << 16) or number in the DLL. Place 0 is `EXE/resources.dll`, the DLLs from `[Resources]` follow from 1 | proven: all 2804 names of the systems and their objects are found |
+| `universe.ini` | `[system]` with `nickname`, `file` (relative to the folder of the file), `strid_name` | proven: 53 systems load |
+| System file | `[Object]` with `nickname`, `archetype`, `pos`, `rotate` (degrees). Keys and names in any case | proven; order of the rotations (Z, X, Y) from Librelancer, not checked |
+| `solararch.ini` | `[Solar]` with `type`, `DA_archetype` (`.cmp`, `.3db`, `.sph`), `material_library` several times | proven |
+| Planet (`.sph`) | folder `Sphere`: `Radius`, `M0` to `M5` material names of the six cube faces (+Z, +X, -Z, -X, +Y, -Y), `M6` atmosphere | layout proven; orientation of the faces without a visible seam on the picture, not compared with the original. The atmosphere is not drawn yet |
+| Suns | `type = SUN`, effects in the game | not drawn yet, only assumed as a light source at the origin (guessed) |
 
 ## Levels of detail
 

@@ -650,7 +650,7 @@ void Voyage::advance(double seconds) {
     }
     follow_on();
     go_on_with_story();
-    sound_room(seconds);
+    sound_surroundings(seconds);
 }
 
 }  // namespace fl

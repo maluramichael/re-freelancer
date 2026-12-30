@@ -16,7 +16,7 @@
 
 ## Sounds in flight and on bases
 
-Reader: `engine/data/sounds.cpp`, played in `engine/game/flight_sound.cpp`.
+Reader: `engine/data/sounds.cpp`, played in `engine/game/flight_sound.cpp` and `engine/game/space_sound.cpp`.
 
 | What | Layout | State |
 |---|---|---|
@@ -27,9 +27,10 @@ Reader: `engine/data/sounds.cpp`, played in `engine/game/flight_sound.cpp`.
 | Rings and gates | `open_sound` in the solar archetype, played on the order to dock | field proven, the moment guessed |
 | Trade lane, jump | fixed nicknames `tl_enter`, `tl_wind_int`, `tl_leave_successful`, `jump_out` | guessed |
 | Target, launch, landing, afterburner | fixed nicknames `ui_target_change`, `engine_playership_launch`, `engine_playership_land`, `interior_thruster_sound` | guessed |
+| Music of space | `[Music]` in the system file: `space`, `danger`, `battle`, each the nickname of a sound with `type = music` | proven: all 53 systems name all three, the sounds exist. Only `space` plays, looped, silent on a base and during a film (assumed) |
 | Base | fixed nicknames `ui_select_confirm` (change of room), `ui_rollover` (button), `ui_select_item` (person, goods), `ui_execute_transaction` (purchase), `ui_receive_money` (sale) | guessed |
 
-Open: pitch (`character_pitch_range`, `rumble_pitch_range`, `crv_pitch`), distance and direction (`range`, sound cones; everything sounds as on your own ship), `close_sound`, cruise disruption and misfire, the whoosh of the lane rings passing, ambient sounds and music in space.
+Open: pitch (`character_pitch_range`, `rumble_pitch_range`, `crv_pitch`), distance and direction (`range`, sound cones; everything sounds as on your own ship), `close_sound`, cruise disruption and misfire, the whoosh of the lane rings passing, ambient sounds in space, the `danger` and `battle` music, the music of zones and the cross-fade between tracks.
 
 ## Radio and voices
 

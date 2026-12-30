@@ -4,7 +4,9 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
+#include "assets/ini.h"
 #include "assets/wave.h"
 #include "data/install.h"
 
@@ -46,6 +48,15 @@ struct WeaponSounds {
 };
 
 float decibel(float db);  // as a factor
+
+// The music of a star system, the nicknames of sounds; "" where it names none.
+struct SystemMusic {
+    std::string space, danger, battle;
+};
+
+SystemMusic read_system_music(const std::vector<IniSection>& system);  // [Music] of a system file
+// Throws std::runtime_error for an unknown system.
+SystemMusic load_system_music(const Install& install, const std::string& system);
 
 // Of the engine in that loadout. Throws std::runtime_error for an unknown loadout.
 EngineSounds load_engine_sounds(const Install& install, const std::string& loadout);

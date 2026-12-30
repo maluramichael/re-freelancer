@@ -9,6 +9,7 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/flight_stats.h"
+#include "data/universe.h"
 
 namespace fl {
 namespace {
@@ -43,6 +44,17 @@ void take_engine(const IniSection& section, EngineSounds& sounds) {
 
 float decibel(float db) {
     return std::pow(10.0f, db / 20.0f);
+}
+
+SystemMusic read_system_music(const std::vector<IniSection>& system) {
+    for (const IniSection& section : system)
+        if (same_name(section.name, "Music"))
+            return {text_value(section, "space"), text_value(section, "danger"), text_value(section, "battle")};
+    return {};
+}
+
+SystemMusic load_system_music(const Install& install, const std::string& system) {
+    return read_system_music(read_system(install, system));
 }
 
 SoundBank::SoundBank(const Install& install) : data_dir_(install.data_dir) {

@@ -82,8 +82,9 @@ void Voyage::hear_with(Mixer* mixer) {
     if (!mixer || room_sound_) return;
     try {
         room_sound_ = std::make_unique<RoomSound>(install_, *mixer);
+        space_sound_ = std::make_unique<SpaceSound>(install_, *mixer);
     } catch (const std::exception& error) {
-        std::printf("rooms without sound: %s\n", error.what());
+        std::printf("rooms and space without music: %s\n", error.what());
     }
 }
 
@@ -133,10 +134,13 @@ Scene Voyage::show_room(Visit& visit, float aspect) {
     return scene;
 }
 
-void Voyage::sound_room(double seconds) {
-    if (!room_sound_) return;
-    room_sound_->update(visit_ ? visit_->room_data() : nullptr, story_ ? story_->room_levels() : nullptr, seconds,
-                        {volume_, music_volume_});
+void Voyage::sound_surroundings(double seconds) {
+    if (room_sound_)
+        room_sound_->update(visit_ ? visit_->room_data() : nullptr, story_ ? story_->room_levels() : nullptr, seconds,
+                            {volume_, music_volume_});
+    // A film brings its own music, also one that plays in space (assumption: the original is not read on this).
+    if (space_sound_)
+        space_sound_->update(docked_.empty() && !film() ? space_.sector().system : std::string(), music_volume_);
 }
 
 bool Voyage::looks_away() const {

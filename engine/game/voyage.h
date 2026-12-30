@@ -27,6 +27,7 @@
 #include "game/skirmish.h"
 #include "game/space.h"
 #include "game/space_effects.h"
+#include "game/space_sound.h"
 #include "game/story.h"
 #include "game/talk.h"
 #include "game/trade.h"
@@ -55,9 +56,10 @@ public:
     int worth();  // money, ship and goods as the story counts them
     // Of the radio, the scenes and their music, for the mission under way and those that follow.
     void set_volume(float sound, float music);
-    // What the rooms of the bases, and the missions to come, are heard with; nullptr changes nothing that sounds.
+    // What the rooms of the bases, space, and the missions to come are heard with; nullptr changes nothing that sounds.
     void hear_with(Mixer* mixer);
     const RoomSound* room_sound() const { return room_sound_.get(); }  // nullptr without a mixer
+    const SpaceSound* space_sound() const { return space_sound_.get(); }
     // true once after the last mission of the story has been won: the credits are due.
     bool take_credits() { return std::exchange(credits_due_, {}); }
     Story* story() { return story_.get(); }  // nullptr without a mission
@@ -111,9 +113,8 @@ public:
     void refit();
     void park_ship();  // the ship as it is now into the rooms of the base
     void take_standings();
-    // The dealer of this room of the base, nullptr if it has none.
-    Dealer* dealer() { return dealer_.get(); }
-    Trade* trade() { return trade_.get(); }  // the same for the trader
+    Dealer* dealer() { return dealer_.get(); }  // of this room of the base, nullptr if it has none
+    Trade* trade() { return trade_.get(); }     // the same for the trader
 
     // The job board of the bar one is in, nullptr elsewhere or if the base has none.
     JobBoard* board() { return board_.get(); }
@@ -209,7 +210,7 @@ private:
     void load_job(const Bytes& saved);
     void tick_entrance();
     bool skip_film();                              // of film(); false if none plays
-    void sound_room(double seconds);               // the music and the ambience of the room one stands in
+    void sound_surroundings(double seconds);       // the room one stands in, or the music of space
     Scene show_room(Visit& visit, float aspect);   // with the scenes that run or play there
     void leave_story();                            // the mission under way is over
     void start_story(const std::string& mission);  // where the player is
@@ -220,13 +221,12 @@ private:
     void draw_room_hud(Painter& painter) const;
     void draw_notice(Painter& painter) const;
     void draw_waiting(Painter& painter, float top) const;  // what the story waits for
-    void note_outcome();  // a finished mission pays its reward and goes into the save, once
-    std::string place_name(const std::string& base) const;
-    const char* word(const char* english, const char* german) const { return german_ ? german : english; }
-    // voyage_hud.cpp
     void draw_target(Painter& painter) const;
     void draw_status(Painter& painter) const;
     std::string key_hint() const;
+    void note_outcome();  // a finished mission pays its reward and goes into the save, once
+    std::string place_name(const std::string& base) const;
+    const char* word(const char* english, const char* german) const { return german_ ? german : english; }
 
     Install install_;
     const Texts& texts_;
@@ -263,6 +263,7 @@ private:
     std::unique_ptr<Story> story_;           // the mission under way
     Mixer* mixer_ = nullptr;                 // and what the next one is heard with
     std::unique_ptr<RoomSound> room_sound_;  // with the first mixer
+    std::unique_ptr<SpaceSound> space_sound_;
     float volume_ = 1, music_volume_ = 1;
     int to_go_ = 0;                      // of the worth the next mission waits for
     std::unique_ptr<JobBook> job_book_;  // read with the first board

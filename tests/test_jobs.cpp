@@ -139,10 +139,10 @@ RE_TEST_DATA(data_job_groups_keep_their_fighters) {
     }
     const fl::JobGroup* navy = book.group("li_n_grp");
     check(navy && !navy->fighters.empty(), "the Liberty Navy flies fighters");
+    if (!navy || navy->fighters.empty()) return;
     const fl::JobShip& first = navy->fighters.front();
     check(groups == 44 && ships == 353, "as many groups and fighters as npcships.ini and faction_prop.ini give");
-    check(first.arch == "li_elite" && first.loadout == "li_n_li_elite_loadout01" &&
-              first.pilot == "pilot_military_med",
+    check(first.arch == "li_elite" && first.loadout == "li_n_li_elite_loadout01" && first.pilot == "pilot_military_med",
           "the navy's first fighter");
 }
 

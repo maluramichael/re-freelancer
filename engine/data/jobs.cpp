@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 #include <stdexcept>
 
 #include "assets/ini.h"
@@ -10,6 +9,7 @@
 #include "core/math.h"
 #include "core/text.h"
 #include "data/fields.h"
+#include "data/npc_ships.h"
 #include "data/universe.h"
 
 namespace fl {
@@ -176,24 +176,13 @@ void read_critical_loot(const Install& install, JobBook& book) {
     }
 }
 
-// The fighters of npcships.ini by nickname: npc_class = lawful | unlawful, class_fighter, d4, d5 ...
+// The fighters of npcships.ini by nickname.
 std::map<std::string, JobShip> read_fighters(const Install& install) {
     std::map<std::string, JobShip> fighters;
-    for (const IniSection& section : sections(install, "MISSIONS/npcships.ini")) {
-        const IniEntry* kinds = find_entry(section, "npc_class");
-        if (!kinds || !same_name(section.name, "NPCShipArch")) continue;
-        JobShip ship{lower(text_value(section, "ship_archetype")),
-                     lower(text_value(section, "loadout")),
-                     lower(text_value(section, "pilot")),
-                     {}};
-        bool fighter = false;
-        for (const IniValue& value : kinds->values) {
-            const std::string kind = lower(value.text);
-            fighter = fighter || kind == "class_fighter";
-            if (kind.size() > 1 && kind[0] == 'd' && kind.find_first_not_of("0123456789", 1) == std::string::npos)
-                ship.ranks.insert(std::atoi(kind.c_str() + 1));
-        }
-        if (fighter) fighters[lower(text_value(section, "nickname"))] = std::move(ship);
+    for (const auto& entry : load_npc_ships(install)) {
+        const NpcShip& ship = entry.second;
+        if (ship.kinds.count("class_fighter"))
+            fighters[entry.first] = {ship.arch, ship.loadout, ship.pilot, ship.ranks};
     }
     return fighters;
 }

@@ -89,6 +89,7 @@ The performance display of anvil (Ctrl+F11, off by default) is one more flat qua
 | `game/lane` | riding a trade lane, ring by ring; the same for the player and for other ships |
 | `game/permits` | what a mission forbids: docking, lanes, maneuvers |
 | `game/pilot` | the autopilot: a route across systems, given as the orders a player would give |
+| `data/npc_ships` | every ship computer pilots fly (`npcships.ini`): arch, loadout, pilot, ranks and classes |
 | `data/mission`, `game/mission` | a story mission read from its ini and run; `MissionWorld` and `MissionEvent` are its only tie to the game |
 | `game/flight_view` | chase camera or cockpit view, sky, fog, sun glow |
 | `game/cockpit` | the cockpit model of the ship from its ini, and the eye at the camera node inside it |

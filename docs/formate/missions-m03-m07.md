@@ -1,46 +1,46 @@
-# Missionen M03 bis M07 im Spiel
+# Missions M03 to M07 in the game
 
-### M03 bis M13
+### M03 to M13
 
-Alle elf werden gelesen. Was der Ablauf noch nicht kennt, meldet `mission_unhandled`; eine unbekannte Bedingung wird nie wahr. Gemeinsam gebaut (Welle 8):
+All eleven are read. What the runner does not know yet, `mission_unhandled` reports; an unknown condition never becomes true. Built together (wave 8):
 
-- `SystemEnter` (neues System[, altes System]) und `JumpInComplete`: der Spieler ist durch ein Sprungtor gekommen, nach den Begleitschiffen. `PlayerLaunch` (`no_params`): Start von einer Basis.
-- `HasMsn`: Der Spieler hat nie einen Auftrag neben der Geschichte, weil es keine Auftragstafel gibt: `HasMsn(no)` ist wahr, `HasMsn(yes)` nie (angenommen).
-- `SetPriority` (`ALWAYS_EXECUTE`: hält nicht zum Kämpfen an, `NORMAL`: tut es). `Jumper`, `DisableFriendlyFire`, `DisableEnc` und `RpopTLAttacksEnabled` sind ohne Wirkung: Die Schiffe der Mission springen nie von selbst, schießen nicht nach Freund und Feind aus, und es gibt keine Zufallsbegegnungen.
-- Befehl `FollowPlayer = Form, Schiff, Schiff, ...`: die Schiffe fliegen in der Form hinter dem Spieler (der Spieler führt, das erste Schiff nimmt Platz 1). `StayOutOfRange` wird gelesen und tut nichts.
+- `SystemEnter` (new system[, old system]) and `JumpInComplete`: the player has come through a jump gate, after the escorts. `PlayerLaunch` (`no_params`): launch from a base.
+- `HasMsn`: the player never has a job beside the story, because there is no job board: `HasMsn(no)` is true, `HasMsn(yes)` never (assumed).
+- `SetPriority` (`ALWAYS_EXECUTE`: does not stop to fight, `NORMAL`: does). `Jumper`, `DisableFriendlyFire`, `DisableEnc` and `RpopTLAttacksEnabled` have no effect: the ships of the mission never jump by themselves, do not shoot by friend and foe, and there are no random encounters.
+- Order `FollowPlayer = shape, ship, ship, ...`: the ships fly in the shape behind the player (the player leads, the first ship takes place 1). `StayOutOfRange` is read and does nothing.
 
-Noch offen (`mission_unhandled`): nichts, für alle elf.
+Still open (`mission_unhandled`): nothing, for all eleven.
 
-- Gelesen, aber vom Spiel nicht getan (`not_done`): Zufallsverkehr (`RandomPop*`, `EnableEnc`).
+- Read, but not done by the game (`not_done`): random traffic (`RandomPop*`, `EnableEnc`).
 
-### M05 bis M07 im Spiel
+### M05 to M07 in the game
 
-Alle drei laufen von `Voyage::begin_mission` bis `SUCCEED`, zuerst mit dem Platzhalter-Spieler (`tests/mission_player`), dann vom Autopiloten geflogen (`tests/test_story_m05.cpp`, `data_story_m05_flown`, `data_story_m06_flown`, `data_story_m07_flown`). Der einzige Eingriff des Tests ist die Platzierung: nach `begin_mission` landet er mit `Voyage::land("Br04_01_Base")` auf der Basis, an der die Mission davor endet (`begin_mission` setzt M05 sonst in den Raum von Bw01). Sonst nur Tasten und Maus; nichts wird gesetzt oder geschenkt, es gibt keine Abkürzung.
+All three run from `Voyage::begin_mission` to `SUCCEED`, first with the placeholder player (`tests/mission_player`), then flown by the autopilot (`tests/test_story_m05.cpp`, `data_story_m05_flown`, `data_story_m06_flown`, `data_story_m07_flown`). The only intervention of the test is the placing: after `begin_mission` it lands with `Voyage::land("Br04_01_Base")` on the base where the mission before ends (`begin_mission` otherwise puts M05 into the space of Bw01). Otherwise only keys and mouse; nothing is set or given, there is no shortcut.
 
-Belegt (aus den Dateien oder gemessen):
+Proven (from the files or measured):
 
-- `DistCircle` (M06, Ringrennen): die Strecke ist eine Liste von `Br05_track_ring_*`, die Reihenfolge ergibt sich aus der Mission, nicht aus den Nummern. Der Ring zählt als erreicht auf 110 m an der Mitte; gemessen reicht ein Flug durch den Ring bis auf 108,7 m heran. Der Wert 110 ist angenommen, die Messung stützt ihn.
-- `WatchVibe` kennt nur `eq`; die Stimmung kommt aus `SetVibe*`.
-- `GiveMB` (und der Name `mb_to_Leeds`): das Verhalten ist in der Datei nicht definiert. Der Aufruf wird als `dangling` gemeldet und tut nichts. Dasselbe für Befehlslisten und Ziele, die kein Abschnitt hat (`ol_stay_put`, `stay_in_range_of_stokes`, `mlog_1a`).
-- `[MetaBehavior]` wird jetzt gelesen (`Mission::behaviors`, Spitznamen), ausgeführt wird es nicht.
+- `DistCircle` (M06, ring race): the course is a list of `Br05_track_ring_*`, the order follows from the mission, not from the numbers. The ring counts as reached at 110 m from its centre; as measured, a flight through the ring comes as close as 108.7 m. The value 110 is assumed, the measurement supports it.
+- `WatchVibe` only knows `eq`; the mood comes from `SetVibe*`.
+- `GiveMB` (and the name `mb_to_Leeds`): the behaviour is not defined in the file. The call is reported as `dangling` and does nothing. The same for order lists and objectives that have no section (`ol_stay_put`, `stay_in_range_of_stokes`, `mlog_1a`).
+- `[MetaBehavior]` is read now (`Mission::behaviors`, nicknames), it is not carried out.
 
-Angenommen:
+Assumed:
 
-- `InZone`: Es gibt keine Zone als Raumobjekt (`OBJECT_ZONE`), die der Ablauf kennt. Niemand ist darin, die Bedingung bleibt also falsch für `true` und wahr für `false`. M05 kommt ohne sie aus.
-- `REP_NEUTRAL_HOSTILE` ist -0,3 (zwischen `REP_NEUTRAL` und `REP_HOSTILE_THRESHOLD`).
-- Plattformen und Andockringe, die eine Mission mit `base` aufstellt (M05: Ring und Depot in Bw01, M06: die Bergbaustation), sind jetzt anfliegbar und andockbar (`Space::add_dock`, `Story::place_docks`). Sie haben kein Modell und keine Kollision, nur einen Ring von 150 m; sie lassen sich mit `T` anwählen (`Thing::added`). Wie das Original sie anzeigt, ist nicht bekannt.
-- Wer in einer `GiveObjList(Player, FollowPlayer ...)` steht, fliegt hinter dem Spieler her (`Story::give_orders`). Damit fahren die Begleiter in M05 mit dem Spieler durch die Handelsrouten, und `TLExited(juni, ...)` wird wahr, bevor `LockManeuvers(false)` kommt.
+- `InZone`: there is no zone as an object in space (`OBJECT_ZONE`) that the runner knows. Nobody is in it, so the condition stays false for `true` and true for `false`. M05 gets along without it.
+- `REP_NEUTRAL_HOSTILE` is -0.3 (between `REP_NEUTRAL` and `REP_HOSTILE_THRESHOLD`).
+- Platforms and docking rings that a mission sets up with `base` (M05: ring and depot in Bw01, M06: the mining station) can now be approached and docked at (`Space::add_dock`, `Story::place_docks`). They have no model and no collision, only a ring of 150 m; they can be selected with `T` (`Thing::added`). How the original shows them is not known.
+- Whoever is in a `GiveObjList(Player, FollowPlayer ...)` flies along behind the player (`Story::give_orders`). With that the companions in M05 ride through the trade lanes with the player, and `TLExited(juni, ...)` becomes true before `LockManeuvers(false)` comes.
 
-Nicht getan (`not_done`, ohne Wirkung): `NNIds`, `NagDistLeaving`, `NagDistTowards`, `NagOff`, `PlayMusic`, `PlaySoundEffect`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `Cloak` is done, see "Cloaked ships" below. `PlayerEnemyClamp` lenkt, wie viele Feinde den Spieler angreifen (siehe unten). Trotzdem bleiben die schweren Jäger (5800 und 10500 Hülle) gegen das Startschiff (1100 Hülle) stark; der Autopilot überlässt die Kämpfe den Begleitern, die nicht zerstört werden können (`Invulnerable`), und bleibt in ihrer Nähe.
+Not done (`not_done`, without effect): `NNIds`, `NagDistLeaving`, `NagDistTowards`, `NagOff`, `PlayMusic`, `PlaySoundEffect`, `RandomPop`, `SetLifetime`, `SetOffer`, `SetTitle`. `Cloak` is done, see "Cloaked ships" below. `PlayerEnemyClamp` steers how many enemies attack the player (see below). Still, the heavy fighters (5800 and 10500 hull) stay strong against the starting ship (1100 hull); the autopilot leaves the fights to the companions, who cannot be destroyed (`Invulnerable`), and stays near them.
 
-Wie der Autopilot fliegt (Annahmen des Tests, nicht des Spiels):
+How the autopilot flies (assumptions of the test, not of the game):
 
-- M06, Rennen: Er beginnt erst, wenn die Mission zählt (der Countdown), fliegt durch den Ring entlang seiner Achse (zuerst vor den Ring, dann hindurch) und bleibt bis zum nächsten Ziel auf dem Weg dahinter (der Ring zählt vor dem Durchflug). Das erste Rennen darf verloren gehen; die Mission läuft ein zweites.
+- M06, race: it only begins once the mission counts (the countdown), flies through the ring along its axis (first in front of the ring, then through it) and stays on the way behind it until the next objective (the ring counts before the passage). The first race may be lost; the mission runs a second one.
 - M06, ambush: enemies go for whoever is nearest when they first attack and do not let go (`Fleet::engage`, `Battle::fight`). To protect Quintaine the pilot flies 1500 m ahead of the convoy and is the nearest. As soon as the ambush drops its cloak it turns round behind `q_escort3`, who cannot be killed, and stays there (`behind_the_escort`). Flying on to the gunboat costs the ship within twenty seconds.
-- M06, Sprungloch nach Br04: Die Gegner dort tun nichts, bis jemand nahe kommt (`Fleet::waits`); der Autopilot führt die Begleiter bis auf 2000 m heran.
-- M07: Das Angebot liegt im Raum `Equipment` von Br04_01 (Skript mit `offer` und `autoplay`). In Bw08 muss der Spieler erst in die Bar, dann auf das Deck; in Ku03 in die Bar und wieder hinaus (`LocExit(Bar, Ku03_01_Base)` beendet die Mission).
+- M06, jump hole to Br04: the enemies there do nothing until someone comes close (`Fleet::waits`); the autopilot leads the companions up to 2000 m.
+- M07: the offer lies in the room `Equipment` of Br04_01 (script with `offer` and `autoplay`). In Bw08 the player first has to go to the bar, then to the deck; in Ku03 into the bar and out again (`LocExit(Bar, Ku03_01_Base)` ends the mission).
 
-Zeiten (echt, ein Lauf des Autopiloten, unsichtbar im Hintergrund): M05 etwa 105 s (rund 1950 Spielsekunden), M06 etwa 148 s (1479 Spielsekunden), M07 etwa 24 s (2022 Spielsekunden). Das Ziel „keine Abkürzung" ist erreicht: gesetzt oder geschenkt wird nichts.
+Times (real, one run of the autopilot, invisible in the background): M05 about 105 s (some 1950 seconds of game time), M06 about 148 s (1479 seconds of game time), M07 about 24 s (2022 seconds of game time). The goal "no shortcut" is reached: nothing is set or given.
 
 ### Cloaked ships
 

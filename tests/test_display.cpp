@@ -28,6 +28,7 @@ using fl::test::share_off;
 using re::test::check;
 
 constexpr bool kHidden = true;  // background mode
+constexpr bool kBorderless = true;
 
 // What a scene from the game data may differ by. Exact equality is out of reach with a perspective correct, bilinear
 // picture: the card interpolates and filters with its own arithmetic (docs/architecture.md, "Two renderers"). The two
@@ -141,7 +142,7 @@ RE_TEST(window_keeps_the_order_of_events) {
 RE_TEST(window_set_mode_gives_the_asked_size) {
     fl::Window window("test", 640, 480, kHidden);
     for (const auto& [asked_width, asked_height] : {std::pair<int, int>(800, 600), std::pair<int, int>(320, 240)}) {
-        window.set_mode(false, asked_width, asked_height);
+        window.set_mode(!kBorderless, asked_width, asked_height);
         int width = 0, height = 0;
         window.client_size(width, height);
         check(width == asked_width && height == asked_height && !window.fullscreen(),

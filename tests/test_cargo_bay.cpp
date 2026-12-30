@@ -88,8 +88,7 @@ fl::Scene from_below(const fl::Asset& ship, const fl::Bay& bay, double door) {
     const fl::Vec3 eye = bay.mouth + (bay.way + fl::Vec3{0.5f, 0, 0.6f}) * (radius * 0.9f);
     scene.view = fl::look_at(eye, bay.mouth, {0, 0, -1});
     scene.projection = fl::perspective(0.9f, 16.0f / 9, 0.1f, 1000);
-    scene.to_light = fl::normalize(bay.way + fl::Vec3{0.4f, 0, 0.4f});
-    scene.ambient = 0.4f;
+    scene.lightings = {fl::grey_lighting(fl::normalize(bay.way + fl::Vec3{0.4f, 0, 0.4f}), 0.4f)};
     scene.background = 0xFF203040u;
     fl::ModelPose pose;
     if (door > 0) pose.motions.push_back({&ship.model.motions.at(bay.motion), door});

@@ -91,6 +91,8 @@ Nebula read_nebula(const Filling& filling) {
     Nebula nebula;
     nebula.region = filling.region;
     for (const IniSection& section : filling.sections) {
+        if (same_name(section.name, "NebulaLight") && find_entry(section, "ambient"))
+            nebula.ambient = vector_of(section, "ambient") * (1.0f / 255.0f);
         if (!same_name(section.name, "Fog") || value_of(section, "fog_enabled") == 0) continue;
         nebula.fog_near = value_of(section, "near");
         nebula.fog_far = value_of(section, "distance");
@@ -122,6 +124,14 @@ float Zone::depth(Vec3 point) const {
 bool Region::holds(Vec3 point) const {
     if (zone.depth(point) >= 1) return false;
     return std::none_of(exclusions.begin(), exclusions.end(), [&](const Zone& cut) { return cut.depth(point) < 1; });
+}
+
+float Nebula::share(Vec3 point) const {
+    const float depth = region.zone.depth(point);
+    if (depth >= 1) return 0;
+    if (depth <= 0 || fog_far <= 0) return 1;
+    const float from_middle = length(point - region.zone.position);
+    return std::min(1.0f, (from_middle / depth - from_middle) / fog_far);
 }
 
 Fields load_fields(const Install& install, const std::string& system) {

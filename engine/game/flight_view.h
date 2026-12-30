@@ -45,6 +45,7 @@ public:
 
 private:
     Vec3 eye_of(const Space& space) const;
+    void enter(const Sector& sector);
     void load_sky(const std::string& system);
     void add_sun(Scene& scene, const Space& space, Vec3 eye) const;
 
@@ -55,6 +56,7 @@ private:
     bool inside_ = false;
     std::vector<std::unique_ptr<Asset>> sky_;  // the star spheres of the system
     std::string sky_of_;
+    std::vector<SceneLighting> body_lights_;  // what reaches each body of the system: they all keep their places
     MovingParts moving_;
     Image glow_;
     Mat4 to_clip_;

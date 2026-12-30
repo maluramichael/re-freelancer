@@ -10,12 +10,6 @@
 namespace fl {
 namespace {
 
-std::string data_file(const Install& install, const char* key) {
-    for (const DataFile& file : install.data_files)
-        if (file.key == key && !file.path.empty()) return file.path;
-    throw std::runtime_error(std::string("Freelancer.ini names no file for ") + key);
-}
-
 Vec3 vector_value(const IniSection& section, const char* name) {
     const IniEntry* entry = find_entry(section, name);
     if (!entry || entry->values.size() < 3) return {};
@@ -66,6 +60,12 @@ Archetype read_archetype(const IniSection& section) {
 }
 
 }  // namespace
+
+std::string data_file(const Install& install, const char* key) {
+    for (const DataFile& file : install.data_files)
+        if (file.key == key && !file.path.empty()) return file.path;
+    throw std::runtime_error(std::string("Freelancer.ini names no file for ") + key);
+}
 
 std::map<std::string, Base> load_bases(const Install& install) {
     std::map<std::string, Base> bases;

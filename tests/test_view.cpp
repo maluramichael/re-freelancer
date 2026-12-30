@@ -37,7 +37,7 @@ RE_TEST(render_the_front_layer) {
     const std::uint16_t indices[3] = {0, 1, 2};
     fl::Scene scene;
     scene.projection = fl::perspective(1.0f, 1.0f, 0.1f, 100.0f);
-    scene.to_light = {0, 0, 1};
+    scene.lightings = {fl::grey_lighting({0, 0, 1})};
     for (int i = 0; i < 2; ++i) {
         const float z = i == 0 ? -3.0f : -6.0f;
         const fl::Vec3 at[3] = {{-1, -1, z}, {1, -1, z}, {0, 1, z}};

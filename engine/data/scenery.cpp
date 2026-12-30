@@ -32,6 +32,7 @@ Scenery load_scenery(const Install& install, const StarSystem& system) {
     const std::map<std::string, Archetype> archetypes = load_archetypes(install);
     const std::map<std::string, std::vector<std::string>> motions = load_loadout_motions(install);
     Scenery scenery;
+    scenery.lights = load_system_lights(install, system.nickname);
     for (const SystemObject& object : system.objects) {
         const auto found = archetypes.find(object.archetype);
         if (found == archetypes.end() || found->second.model.empty() || same_name(found->second.type, "SUN")) continue;

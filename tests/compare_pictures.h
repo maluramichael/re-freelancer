@@ -62,8 +62,7 @@ struct Panel {
 // What a material gives itself, without light: its colour alone, before the texture, and a texture over both.
 inline fl::Scene glowing_scene(const Panel& panel, const Panel& windows, const fl::Image& texture) {
     fl::Scene scene;
-    scene.ambient = 0;
-    scene.to_light = {0, 0, -1};  // the panels face away from it
+    scene.lightings = {fl::grey_lighting({0, 0, -1}, 0)};  // the panels face away from it
     for (const Panel* one : {&panel, &windows}) {
         scene.draws.push_back(one->draw(0xFFFFFFFFu));
         scene.draws.back().prelit = false;
@@ -74,6 +73,32 @@ inline fl::Scene glowing_scene(const Panel& panel, const Panel& windows, const f
     for (fl::Draw* one : {&scene.draws[1], &scene.draws[2]}) one->texture = &texture;
     scene.draws[2].glow_texture = &texture;
     scene.draws[2].world.m[1][3] = -1;  // lower half
+    return scene;
+}
+
+// Light in colours: an ambient light, two directions that together go over white, and a point light near the panel,
+// which counts for each corner.
+inline fl::Scene coloured_light_scene(const Panel& above, const Panel& below) {
+    fl::Scene scene;
+    fl::SceneLighting directions, lamp;
+    directions.ambient = {30 / 255.0f, 50 / 255.0f, 80 / 255.0f};
+    directions.count = 2;
+    directions.lights[0].color = {0.9f, 0.5f, 0.1f};
+    directions.lights[0].at = {0, 0, 1};
+    directions.lights[1].color = {0.8f, 0.2f, 0.3f};
+    directions.lights[1].at = {0, 0.6f, 0.8f};
+    lamp.ambient = directions.ambient;
+    lamp.lights[0].color = {0.2f, 0.9f, 0.6f};
+    lamp.lights[0].at = {-0.5f, -0.5f, 1.1f};
+    lamp.lights[0].point = true;
+    lamp.lights[0].range = 1.2f;
+    lamp.lights[0].fading = {0.5f, 0.1f, 0.8f};
+    scene.lightings = {directions, lamp};
+    for (const Panel* one : {&above, &below}) {
+        scene.draws.push_back(one->draw(0xFF80C0FFu));
+        scene.draws.back().prelit = false;
+        scene.draws.back().light = scene.draws.size() - 1;
+    }
     return scene;
 }
 

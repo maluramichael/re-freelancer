@@ -11,7 +11,7 @@ namespace fl {
 // Throws std::runtime_error for an unknown nickname or an empty system.
 size_t focus_body(const Scenery& scenery, const std::string& nickname);
 
-// The camera circles the focus by `angle`, lit by the sun in the middle of the system.
+// The camera circles the focus by `angle`. The lights are those of the system, nebulae do not count here.
 Scene show_system(const Scenery& scenery, size_t focus, float angle, float aspect);
 
 }  // namespace fl

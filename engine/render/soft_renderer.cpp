@@ -233,8 +233,28 @@ struct ClipVertex {
     Colour color{};  // 0..1: of the vertex, or the light times the colour of the draw
 };
 
+// What reaches a corner, before the colour of the material.
+Vec3 light_on(const SceneLighting& lighting, Vec3 point, Vec3 normal) {
+    Vec3 sum = in_8_bit(lighting.ambient);
+    for (size_t i = 0; i < lighting.count; ++i) {
+        const SceneLight& light = lighting.lights[i];
+        Vec3 towards = light.at;
+        float strength = 1;
+        if (light.point) {
+            const Vec3 way = light.at - point;
+            const float distance = length(way);
+            if (distance > light.range || distance <= 0) continue;
+            towards = way * (1.0f / distance);
+            const Vec3 fading = light.fading;
+            strength = 1.0f / (fading.x + (fading.y + fading.z * distance) * distance);
+        }
+        sum = sum + light.color * (std::max(0.0f, dot(normal, towards)) * strength);
+    }
+    return sum;
+}
+
 struct Projector {
-    const Scene& scene;
+    const SceneLighting& lighting;
     Mat4 to_clip;
     int width = 0, height = 0;
 
@@ -247,11 +267,10 @@ struct Projector {
         for (int i = 0; i < 4; ++i) out.color[i] = channel(vertex.color, i) / 255.0f;
         if (draw.backdrop || draw.prelit) return out;
         const Vec3 normal = normalize(transform_direction(draw.world, vertex.normal));
-        // Direct3D 9 takes the ambient light as a colour, so in 8 bit
-        const float ambient = std::round(scene.ambient * 255.0f) / 255.0f;
-        const float lit = std::min(1.0f, ambient + (1 - scene.ambient) * std::max(0.0f, dot(normal, scene.to_light)));
+        const Vec3 light = light_on(lighting, transform_point(draw.world, p), normal);
+        const float lit[3] = {light.z, light.y, light.x};  // blue first, as the channels
         for (int i = 0; i < 3; ++i)
-            out.color[i] = std::min(1.0f, channel(draw.color, i) / 255.0f * lit + channel(draw.glow, i) / 255.0f);
+            out.color[i] = std::min(1.0f, channel(draw.color, i) / 255.0f * lit[i] + channel(draw.glow, i) / 255.0f);
         return out;
     }
 
@@ -307,7 +326,8 @@ void add_triangle(std::vector<Triangle>& out, const Draw& draw, Corner (&corner)
 }
 
 void add_draw(std::vector<Triangle>& out, const Scene& scene, const Draw& draw, const Image& on) {
-    const Projector projector{scene, clip_matrix(scene.projection, scene.view, draw.world), on.width, on.height};
+    const Projector projector{scene.lightings.at(draw.light), clip_matrix(scene.projection, scene.view, draw.world),
+                              on.width, on.height};
     for (size_t i = 0; i + 2 < draw.index_count; i += 3) {
         ClipVertex triangle[3], front[4];
         for (int v = 0; v < 3; ++v) triangle[v] = projector.clip(draw, draw.vertices[draw.indices[i + v]]);

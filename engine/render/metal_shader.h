@@ -20,11 +20,14 @@ struct VertexIn {  // fl::Vertex
 struct DrawParams {
     float4 clip[4];   // rows of projection * view * world
     float4 world[3];  // rows
-    float4 light;     // towards the light; w: share of the directional light
+    float4 light_at[4];      // fl::SceneLight: towards the light; w: 1 for a point light, then its place
+    float4 light_color[4];   // 0..1; w: range
+    float4 light_fading[4];
+    float4 ambient;   // 0..1; w: number of lights
     float4 color;     // 0..255
     float4 glow;      // 0..255, the material's own light; w: 1 with a texture that glows
     float4 fog_color; // 0..255
-    float4 size;      // of the target; z: ambient light; w: share of the fog on the backdrop
+    float4 size;      // of the target; z: share of the fog on the backdrop
     float4 fog;       // from, to; z: opacity, 0..255
     uint4 flags;      // textured, prelit or backdrop, fog, Blend
 };
@@ -36,6 +39,26 @@ struct Varying {
 
 static float4 unpacked(uint argb) {
     return float4((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, argb >> 24);
+}
+
+// What reaches a corner, before the colour of the material.
+static float3 light_on(constant DrawParams& p, float3 point, float3 normal) {
+    float3 sum = p.ambient.rgb;
+    for (int i = 0; i < int(p.ambient.w); ++i) {
+        float3 towards = p.light_at[i].xyz;
+        float strength = 1;
+        if (p.light_at[i].w > 0) {
+            const float3 way = towards - point;
+            const float apart = sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
+            if (apart > p.light_color[i].w || apart <= 0) continue;
+            towards = way * (1.0f / apart);
+            const float4 fading = p.light_fading[i];
+            strength = 1.0f / (fading.x + (fading.y + fading.z * apart) * apart);
+        }
+        const float facing = normal.x * towards.x + normal.y * towards.y + normal.z * towards.z;
+        sum = sum + p.light_color[i].rgb * (max(0.0f, facing) * strength);
+    }
+    return sum;
 }
 
 vertex Varying scene_vertex(uint id [[vertex_id]], const device VertexIn* in [[buffer(0)]],
@@ -61,8 +84,10 @@ vertex Varying scene_vertex(uint id [[vertex_id]], const device VertexIn* in [[b
         for (int i = 0; i < 3; ++i) normal[i] = p.world[i].x * n.x + p.world[i].y * n.y + p.world[i].z * n.z;
         const float len = sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
         if (len > 0) normal *= 1.0f / len;
-        const float facing = normal.x * p.light.x + normal.y * p.light.y + normal.z * p.light.z;
-        const float lit = min(1.0f, p.size.z + p.light.w * max(0.0f, facing));
+        float3 point;
+        for (int i = 0; i < 3; ++i)
+            point[i] = p.world[i].x * at.x + p.world[i].y * at.y + p.world[i].z * at.z + p.world[i].w;
+        const float3 lit = light_on(p, point, normal);
         out.color.rgb = min(1.0f, p.color.rgb / 255.0f * lit + p.glow.rgb / 255.0f);
     }
     return out;
@@ -126,7 +151,7 @@ fragment float4 backdrop_fragment(Varying in [[stage_in]], float4 target [[color
     const float4 colour = p.flags.x ? sample_at(tex, in.uv) : float4(255);
     const bool adds = p.flags.w == 2;
     const float3 away = adds ? float3(0) : p.fog_color.rgb;
-    const uint3 top = uint3(shaded(in, colour.rgb, float3(0), away, p.size.w, p) + 0.5f);
+    const uint3 top = uint3(shaded(in, colour.rgb, float3(0), away, p.size.z, p) + 0.5f);
     const uint alpha = uint(colour.a * clamp(in.color.a, 0.0f, 1.0f) + 0.5f);
     const uint3 below = uint3(target.rgb * 255.0f + 0.5f);
     uint3 out = top;

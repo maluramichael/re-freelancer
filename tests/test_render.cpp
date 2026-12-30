@@ -45,13 +45,13 @@ RE_TEST(render_light_depth_and_culling) {
     const Triangle near_one(-3), far_one(-6);
     fl::Scene scene;
     scene.projection = fl::perspective(1.0f, 1.0f, 0.1f, 100.0f);
-    scene.to_light = {0, 0, 1};
+    scene.lightings = {fl::grey_lighting({0, 0, 1})};
     scene.draws = {near_one.draw(0xFF00FF00u), far_one.draw(0xFFFF0000u)};
     fl::Image image = fl::render_software(scene, 64, 64);
     check(middle(image) == 0xFF00FF00u, "the nearer triangle hides the farther one, fully lit");
     check(image.pixels[0] == scene.background, "the corner stays empty");
 
-    scene.to_light = {0, 0, -1};
+    scene.lightings = {fl::grey_lighting({0, 0, -1})};
     check(middle(fl::render_software(scene, 64, 64)) == 0xFF004000u, "without light only the ambient share");
 
     fl::Draw back = near_one.draw(0xFFFFFFFFu);
@@ -62,6 +62,29 @@ RE_TEST(render_light_depth_and_culling) {
     check(middle(fl::render_software(scene, 64, 64)) != scene.background, "two-sided materials show their back");
 }
 
+// A light has a colour, several add up, and only the sum with the ambient light ends at white.
+RE_TEST(render_coloured_lights) {
+    const Triangle triangle(-3);
+    fl::Scene scene;
+    scene.projection = fl::perspective(1.0f, 1.0f, 0.1f, 100.0f);
+    scene.draws = {triangle.draw(0xFF808080u)};
+    fl::SceneLighting& lighting = scene.lightings[0];
+    lighting.ambient = {30 / 255.0f, 50 / 255.0f, 80 / 255.0f};
+    lighting.count = 0;
+    scene.draws[0].color = 0xFFFFFFFFu;
+    check(middle(fl::render_software(scene, 64, 64)) == 0xFF1E3250u, "the ambient light of New York alone");
+    lighting.count = 2;
+    lighting.lights[0].at = lighting.lights[1].at = {0, 0, 1};
+    lighting.lights[0].color = {0.2f, 0, 0};
+    lighting.lights[1].color = {0, 0, 0.4f};
+    check(middle(fl::render_software(scene, 64, 64)) == 0xFF5132B6u, "a red and a blue light on top");
+    lighting.lights[0].color = {1.5f, 1.5f, 1.5f};
+    lighting.ambient = {};
+    lighting.count = 1;
+    scene.draws[0].color = 0xFF808080u;
+    check(middle(fl::render_software(scene, 64, 64)) == 0xFFC0C0C0u, "more than white on a grey material");
+}
+
 // A 4x4 DXT1 block with one colour, and a 2x1 TGA stored bottom-up with a palette.
 // "Ec" counts before the texture and "Et" after it, both without light.
 RE_TEST(render_materials_that_glow) {
@@ -69,8 +92,7 @@ RE_TEST(render_materials_that_glow) {
     const fl::Image grey{1, 1, {0xFF808080u}}, lamps{1, 1, {0xFF102030u}};
     fl::Scene scene;
     scene.projection = fl::perspective(1.0f, 1.0f, 0.1f, 100.0f);
-    scene.to_light = {0, 0, -1};
-    scene.ambient = 0;
+    scene.lightings = {fl::grey_lighting({0, 0, -1}, 0)};
     scene.draws = {triangle.draw(0xFFFFFFFFu)};
     fl::Draw& draw = scene.draws[0];
     draw.glow = 0x00406080u;
@@ -79,7 +101,7 @@ RE_TEST(render_materials_that_glow) {
     check(middle(fl::render_software(scene, 64, 64)) == 0xFF203040u, "times the texture");
     draw.glow_texture = &lamps;
     check(middle(fl::render_software(scene, 64, 64)) == 0xFF305070u, "and the texture that glows on top");
-    scene.to_light = {0, 0, 1};
+    scene.lightings = {fl::grey_lighting({0, 0, 1}, 0)};
     check(middle(fl::render_software(scene, 64, 64)) == 0xFF90A0B0u, "light and glow end at white before the texture");
     draw.backdrop = true;
     check(middle(fl::render_software(scene, 64, 64)) == 0xFF808080u, "the sky takes neither");

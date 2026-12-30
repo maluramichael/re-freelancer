@@ -94,7 +94,8 @@ RE_TEST_DATA(data_ship_picture) {
     const fl::Scene turned = fl::show_model(ship.model, ship.materials, 1.8f, 16.0f / 9.0f);
     check(fl::render_software(turned, 1920, 1080).pixels != image.pixels, "turning changes the picture");
 
-    scene.to_light = scene.to_light * -1.0f;
+    fl::Vec3& to_light = scene.lightings[0].lights[0].at;
+    to_light = to_light * -1.0f;
     check(fl::render_software(scene, 1920, 1080).pixels != image.pixels, "the light direction changes the picture");
 
     fl::write_bmp(game_dir + "/../ship.bmp", image);  // .local/ship.bmp, to look at

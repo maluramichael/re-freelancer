@@ -30,7 +30,10 @@ static_assert(sizeof(Vertex) == 36, "the shader reads Vertex as it lies in memor
 struct DrawParams {
     float clip[4][4];
     float world[3][4];
-    float light[4];
+    float light_at[SceneLighting::kMost][4];
+    float light_color[SceneLighting::kMost][4];
+    float light_fading[SceneLighting::kMost][4];
+    float ambient[4];
     float color[4];
     float glow[4];
     float fog_color[4];
@@ -107,23 +110,36 @@ bool drawable(const Draw& draw) {
     return draw.index_count >= 3 && draw.vertex_count > 0;
 }
 
+void put_vector(float (&out)[4], Vec3 value, float last) {
+    out[0] = value.x;
+    out[1] = value.y;
+    out[2] = value.z;
+    out[3] = last;
+}
+
+void put_lighting(DrawParams& p, const SceneLighting& lighting) {
+    put_vector(p.ambient, in_8_bit(lighting.ambient), static_cast<float>(lighting.count));
+    for (size_t i = 0; i < lighting.count; ++i) {
+        const SceneLight& light = lighting.lights[i];
+        put_vector(p.light_at[i], light.at, light.point ? 1.0f : 0.0f);
+        put_vector(p.light_color[i], light.color, light.range);
+        put_vector(p.light_fading[i], light.fading, 0);
+    }
+}
+
 DrawParams params_of(const Draw& draw, const Scene& scene, int width, int height, bool textured, bool glows) {
     DrawParams p{};
     const Mat4 clip = clip_matrix(scene.projection, scene.view, draw.world);
     std::memcpy(p.clip, clip.m, sizeof(p.clip));
     std::memcpy(p.world, draw.world.m, sizeof(p.world));
-    p.light[0] = scene.to_light.x;
-    p.light[1] = scene.to_light.y;
-    p.light[2] = scene.to_light.z;
-    p.light[3] = 1 - scene.ambient;
+    put_lighting(p, scene.lightings.at(draw.light));
     put_color(p.color, draw.color);
     put_color(p.glow, draw.glow);
     p.glow[3] = glows ? 1.0f : 0.0f;
     put_color(p.fog_color, scene.fog.color);
     p.size[0] = static_cast<float>(width);
     p.size[1] = static_cast<float>(height);
-    p.size[2] = std::round(scene.ambient * 255.0f) / 255.0f;
-    p.size[3] = scene.fog.sky;
+    p.size[2] = scene.fog.sky;
     p.fog[0] = scene.fog.from;
     p.fog[1] = scene.fog.to;
     p.fog[2] = static_cast<float>(opacity_level(draw.opacity));

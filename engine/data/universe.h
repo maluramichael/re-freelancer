@@ -58,6 +58,8 @@ struct Base {
     std::uint32_t name = 0;
 };
 
+// The path of a file that Freelancer.ini names under this key. Throws std::runtime_error if it names none.
+std::string data_file(const Install& install, const char* key);
 // The turn of an object or zone of a system from its "rotate" degrees.
 Mat4 turned(Vec3 degrees);
 // The sections of a system's own file. Throws std::runtime_error for an unknown system.

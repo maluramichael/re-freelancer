@@ -7,6 +7,7 @@
 
 #include "assets/material.h"
 #include "assets/model.h"
+#include "data/system_lights.h"
 #include "data/universe.h"
 
 namespace fl {
@@ -30,6 +31,7 @@ struct Body {
 struct Scenery {
     std::map<std::string, std::unique_ptr<Asset>> assets;  // by archetype
     std::vector<Body> bodies;
+    SystemLights lights;
 };
 
 // Loads a model with its material libraries; `model` and `materials` are relative to DATA.

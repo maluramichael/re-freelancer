@@ -96,7 +96,7 @@ double seen(fl::Voyage& voyage) {
     const fl::Scene full = voyage.show(16.0f / 9);
     fl::Scene own;
     own.view = full.view;
-    voyage.skirmish().draw(own);
+    voyage.skirmish().draw(own, voyage.space().sector());
     fl::Scene bare = voyage.show(16.0f / 9);
     bare.draws.resize(bare.draws.size() - own.draws.size());
     const fl::Image without = fl::render_software(bare, 640, 360);

@@ -636,7 +636,7 @@ Scene Voyage::show(float aspect) {
     }
     const bool inside = view_.inside() && !elsewhere;
     Scene scene = view_.show(space_, aspect, bay_.door(), elsewhere ? &away : nullptr);
-    skirmish_.draw(scene, inside ? nullptr : &hull, trigger().aim);
+    skirmish_.draw(scene, space_.sector(), inside ? nullptr : &hull, trigger().aim);
     effects_.draw(scene, space_, inside);
     return scene;
 }

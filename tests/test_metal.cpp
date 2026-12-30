@@ -178,6 +178,20 @@ RE_TEST(metal_draws_what_glows_by_itself) {
     check(at(32, 40) == (checker.pixels[16 * 32 + 16] & 0xFFFFFFu), "and the texture that glows alone");
 }
 
+// Coloured lights of a star system, and a lamp that fades.
+RE_TEST(metal_draws_coloured_lights) {
+    Card gpu;
+    if (!gpu.renderer) return;
+    const Panel above({16, 16, 240, 100}, 0.5f), below({16, 120, 240, 250}, 0.5f);
+    const fl::Scene scene = fl::test::coloured_light_scene(above, below);
+    fl::Image card;
+    check(gpu.renderer->draw(scene, 256, 256, &card), "drawn and read back");
+    check(share_off(card, fl::render_software(scene, 256, 256), 1) == 0, "at most one level off");
+    const auto at = [&card](size_t x, size_t y) { return card.pixels[y * 256 + x] & 0xFFFFFFu; };
+    check(std::abs(static_cast<int>(at(128, 50) >> 16) - 212) <= 1, "ambient light and two directions, red: " + std::to_string(at(128, 50) >> 16));
+    check(at(17, 240) != at(238, 122), "the corners have their own share of the lamp");
+}
+
 // On a Retina screen sizes and mouse positions are pixels as soon as the card draws.
 RE_TEST(metal_window_counts_in_pixels) {
     fl::Window window("test", 640, 480, kHidden);

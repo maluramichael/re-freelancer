@@ -29,6 +29,7 @@ void add_group(Scene& scene, const Placement& place, const MeshGroup& group, con
     draw.indices = place.mesh.indices.data() + group.first_index;
     draw.index_count = group.index_count;
     draw.world = place.world;
+    draw.light = scene.lightings.size() - 1;
     if (const Material* material = materials.material(group.material)) {
         draw.texture = materials.texture(material->texture);
         draw.color = material->color;
@@ -76,7 +77,7 @@ Scene show_model(const Model& model, const MaterialLibrary& materials, float ang
     Scene scene;
     scene.view = look_at(center + normalize({0.0f, 0.45f, -1.0f}) * distance, center, {0, 1, 0});
     scene.projection = perspective(kFov, aspect, distance * 0.05f, distance + radius * 2.0f);
-    scene.to_light = normalize({0.5f, 0.8f, -0.6f});
+    scene.lightings = {grey_lighting(normalize({0.5f, 0.8f, -0.6f}))};
     scene.background = 0xFF05060Au;
     add_model(scene, model, materials, translation(center) * rotation_y(angle) * translation(center * -1.0f));
     return scene;

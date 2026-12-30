@@ -365,12 +365,12 @@ void Skirmish::press(int code, bool shift) {
     if (code == 'F' && battle_) battle_->use_batteries(player_);
 }
 
-void Skirmish::draw(Scene& scene, const Mat4* hull, Vec3 aim) {
+void Skirmish::draw(Scene& scene, const Sector& sector, const Mat4* hull, Vec3 aim) {
     const ShipSpec* own = hull ? own_spec() : nullptr;
     if (own) view().draw_guns(scene, {player_, *own, *hull, &aim});
     if (!battle_) return;
     view_->show_loot(&field_, loot_table_.get());
-    view_->draw(scene, *battle_, player_);
+    view_->draw(scene, *battle_, player_, &sector);
 }
 
 }  // namespace fl

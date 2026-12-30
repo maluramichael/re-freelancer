@@ -149,6 +149,25 @@ RE_TEST(d3d9_draws_what_glows_by_itself) {
     check(at(32, 40) == (checker.pixels[16 * 32 + 16] & 0xFFFFFFu), "and the texture that glows alone");
 }
 
+// Coloured lights of a star system, and a lamp that fades.
+RE_TEST(d3d9_draws_coloured_lights) {
+    const fl::Window window("test", 256, 256, kHidden);
+    std::string why;
+    const auto renderer = fl::D3d9Renderer::create(window.handle(), why);
+    if (!renderer) {
+        std::printf("     no comparison: %s\n", why.c_str());
+        return;
+    }
+    const Panel above({16, 16, 240, 100}, 0.5f), below({16, 120, 240, 250}, 0.5f);
+    const fl::Scene scene = fl::test::coloured_light_scene(above, below);
+    fl::Image card;
+    check(renderer->draw(scene, 256, 256, &card), "drawn and read back");
+    check(share_off(card, fl::render_software(scene, 256, 256), 1) == 0, "at most one level off");
+    const auto at = [&card](size_t x, size_t y) { return card.pixels[y * 256 + x] & 0xFFFFFFu; };
+    check(std::abs(static_cast<int>(at(128, 50) >> 16) - 212) <= 1, "ambient light and two directions, red: " + std::to_string(at(128, 50) >> 16));
+    check(at(17, 240) != at(238, 122), "the corners have their own share of the lamp");
+}
+
 // Direct3D 9 draws nearly the same picture as the software renderer. Without a device there is nothing to compare.
 RE_TEST_DATA(data_d3d9_matches_software) {
     const fl::ShipArch arch = fl::find_ship(fl::open_install(game_dir), "li_fighter");

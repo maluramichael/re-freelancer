@@ -66,7 +66,7 @@ fl::Scene look(const fl::Body& body, const fl::ModelPose& pose, fl::Vec3 eye, fl
     fl::Scene scene;
     scene.view = fl::look_at(eye, at, {0, 1, 0});
     scene.projection = fl::perspective(0.9f, 16.0f / 9, 1, 20000);
-    scene.to_light = fl::normalize({0.4f, 0.6f, 0.7f});
+    scene.lightings = {fl::grey_lighting(fl::normalize({0.4f, 0.6f, 0.7f}))};
     fl::add_model(scene, body.asset->model, body.asset->materials, {{}, pose});
     return scene;
 }

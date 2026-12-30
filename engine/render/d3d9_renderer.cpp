@@ -128,8 +128,6 @@ void D3d9Renderer::set_state(const Scene& scene, int width, int height) {
     device_->SetTransform(D3DTS_VIEW, &view);
     device_->SetTransform(D3DTS_PROJECTION, &projection);
 
-    const auto level = static_cast<DWORD>(std::lround(scene.ambient * 255.0f));
-    device_->SetRenderState(D3DRS_AMBIENT, D3DCOLOR_XRGB(level, level, level));
     device_->SetRenderState(D3DRS_LIGHTING, TRUE);
     device_->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
     device_->SetRenderState(D3DRS_COLORVERTEX, FALSE);
@@ -146,18 +144,36 @@ void D3d9Renderer::set_state(const Scene& scene, int width, int height) {
     device_->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
     device_->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESS);
 
-    D3DLIGHT9 light{};
-    light.Type = D3DLIGHT_DIRECTIONAL;
-    const float share = 1.0f - scene.ambient;
-    light.Diffuse = {share, share, share, 1.0f};
-    light.Direction = {-scene.to_light.x, -scene.to_light.y, -scene.to_light.z};
-    device_->SetLight(0, &light);
-    device_->LightEnable(0, TRUE);
-
     device_->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     device_->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     device_->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
     device_->SetFVF(kVertexFormat);
+}
+
+void D3d9Renderer::set_lighting(const SceneLighting& lighting) {
+    const auto level = [](float share) { return static_cast<DWORD>(std::lround(share * 255.0f)); };
+    const Vec3 ambient = lighting.ambient;
+    device_->SetRenderState(D3DRS_AMBIENT, D3DCOLOR_XRGB(level(ambient.x), level(ambient.y), level(ambient.z)));
+    for (size_t i = 0; i < SceneLighting::kMost; ++i) {
+        const auto slot = static_cast<DWORD>(i);
+        if (i < lighting.count) {
+            const SceneLight& from = lighting.lights[i];
+            D3DLIGHT9 light{};
+            light.Type = from.point ? D3DLIGHT_POINT : D3DLIGHT_DIRECTIONAL;
+            light.Diffuse = {from.color.x, from.color.y, from.color.z, 1.0f};
+            if (from.point) {
+                light.Position = {from.at.x, from.at.y, from.at.z};
+                light.Range = from.range;
+                light.Attenuation0 = from.fading.x;
+                light.Attenuation1 = from.fading.y;
+                light.Attenuation2 = from.fading.z;
+            } else {
+                light.Direction = {-from.at.x, -from.at.y, -from.at.z};
+            }
+            device_->SetLight(slot, &light);
+        }
+        device_->LightEnable(slot, i < lighting.count ? TRUE : FALSE);
+    }
 }
 
 // Vertex fog along the view, as the software renderer has it. The backdrop gets one share of it: a ramp so long that
@@ -308,9 +324,13 @@ bool D3d9Renderer::draw(const Scene& scene, int width, int height, Image* pictur
     if (FAILED(device_->BeginScene())) return false;
     set_state(scene, width, height);
     bool in_front = false;
+    const SceneLighting* lit_by = nullptr;
     for (const Draw& item : scene.draws) {
         if (item.front && !in_front) device_->Clear(0, nullptr, D3DCLEAR_ZBUFFER, 0, 1.0f, 0);
         in_front = in_front || item.front;
+        const SceneLighting& lighting = scene.lightings.at(item.light);
+        if (&lighting != lit_by) set_lighting(lighting);
+        lit_by = &lighting;
         set_fog(item, scene.fog);
         draw_one(item);
     }

@@ -152,7 +152,7 @@ public:
     Attitude attitude(int ship);           // of its group to the player, Neutral without a group
 
     // `hull`: of the player's ship if it is in the picture, so that its guns are too; they turn towards `aim`.
-    void draw(Scene& scene, const Mat4* hull = nullptr, Vec3 aim = {});
+    void draw(Scene& scene, const Sector& sector, const Mat4* hull = nullptr, Vec3 aim = {});
     // All within the scanner's reach: living ships that are not wholly cloaked, the places of the system and the
     // crates; the waypoint of a job from anywhere. Enemies first, then the nearest.
     std::vector<Contact> contacts(const Space& space) const;

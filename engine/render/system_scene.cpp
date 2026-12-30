@@ -5,6 +5,7 @@
 
 #include "core/text.h"
 #include "render/model_scene.h"
+#include "render/world_light.h"
 
 namespace fl {
 namespace {
@@ -65,9 +66,11 @@ Scene show_system(const Scenery& scenery, size_t focus, float angle, float aspec
     const Vec3 eye = ball.center + transform_direction(rotation_y(angle), direction) * distance;
     scene.view = look_at(eye, ball.center, {0, 1, 0});
     scene.projection = perspective(kFov, aspect, distance * 0.02f, distance + 500000.0f);
-    scene.to_light = to_sun;
     scene.background = 0xFF05060Au;
-    for (const Body& body : scenery.bodies) add_model(scene, body.asset->model, body.asset->materials, body.world);
+    for (const Body& body : scenery.bodies) {
+        scene.lightings.push_back(lighting_at(scenery.lights, {}, place_of(body.asset->model, body.world)));
+        add_model(scene, body.asset->model, body.asset->materials, body.world);
+    }
     return scene;
 }
 

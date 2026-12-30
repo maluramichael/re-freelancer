@@ -11,6 +11,7 @@
 #include "data/ships.h"
 #include "game/beam.h"
 #include "render/model_scene.h"
+#include "render/world_light.h"
 
 namespace fl {
 namespace {
@@ -25,6 +26,11 @@ constexpr std::uint32_t kTetherColor = 0xFF7070FFu;  // the tractor's own colour
 // At `place`, looking along `direction` (the nose of models and effects is -Z).
 Mat4 looking(Vec3 place, Vec3 direction) {
     return translation(place) * heading(direction);
+}
+
+// For what is added next.
+void light(Scene& scene, const Sector* sector, const LitPlace& place) {
+    if (sector) scene.lightings.push_back(lighting_at(sector->scenery.lights, sector->fields.nebulae, place));
 }
 
 }  // namespace
@@ -228,7 +234,7 @@ void BattleView::add_bolt(Scene& scene, const Shot& shot) {
     scene.draws.push_back(draw);
 }
 
-void BattleView::add_ship(Scene& scene, int id, const Fighter& ship) {
+void BattleView::add_ship(Scene& scene, int id, const Fighter& ship, const Sector* sector) {
     const Asset* asset = model(ship.spec.arch, ship.spec.type == "solar");
     if (!asset) return;
     const size_t first = scene.draws.size();
@@ -236,20 +242,21 @@ void BattleView::add_ship(Scene& scene, int id, const Fighter& ship) {
     ModelPose pose = pose_of(ship, asset->model);
     const auto broken = broken_.find(id);
     if (broken != broken_.end()) pose.broken = broken->second;
+    light(scene, sector, {ship.ship.position, ship.spec.radius});  // for its guns too
     add_model(scene, asset->model, asset->materials, {hull, pose});
     const Vec3& aim = ship.helm.trigger.aim;  // the middle of the system: it aims at nothing
     guns_.add(scene, {id, ship.spec, hull, length(aim) > 0 ? &aim : nullptr});
     for (size_t i = first; i < scene.draws.size(); ++i) scene.draws[i].opacity = 1 - ship.cloak;
 }
 
-void BattleView::draw(Scene& scene, const Battle& battle, int own) {
+void BattleView::draw(Scene& scene, const Battle& battle, int own, const Sector* sector) {
     const size_t before = scene.draws.size();
     // The half cloaked last: what lies behind them shines through.
     for (const bool faded : {false, true})
         for (const auto& entry : battle.fighters()) {
             const Fighter& ship = entry.second;
             if (entry.first != own && ship.alive && !ship.cloaked() && (ship.cloak > 0) == faded)
-                add_ship(scene, entry.first, ship);
+                add_ship(scene, entry.first, ship, sector);
         }
     bolts_.clear();
     bolts_.reserve(battle.shots().size());
@@ -261,7 +268,7 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own) {
         else if (playing == shots_.end() || !playing->second.system)
             add_bolt(scene, shot);
     }
-    add_loot(scene, battle, own);
+    add_loot(scene, battle, own, sector);
     // Particles last: they test the depth of what is solid and leave none.
     const Vec3 eye = transform_point(inverse_rigid(scene.view), {});
     for (auto& entry : shots_)
@@ -293,14 +300,17 @@ const Asset* BattleView::crate_model(const LootCrate& crate) {
 }
 
 // The crates as models, and a plain ribbon from the ship to each one the tractor holds.
-void BattleView::add_loot(Scene& scene, const Battle& battle, int own) {
+void BattleView::add_loot(Scene& scene, const Battle& battle, int own, const Sector* sector) {
     if (!loot_ || !loot_table_) return;
     const Fighter* ship = battle.find(own);
     const Vec3 eye = transform_point(inverse_rigid(scene.view), {});
     for (const Crate& crate : loot_->crates()) {
         const LootCrate* look = loot_table_->crate_of(crate.item);
         const Asset* asset = look ? crate_model(*look) : nullptr;
-        if (asset) add_model(scene, asset->model, asset->materials, translation(crate.position));
+        if (asset) {
+            light(scene, sector, {crate.position});
+            add_model(scene, asset->model, asset->materials, translation(crate.position));
+        }
         if (!crate.pulled || !ship) continue;
         const Vec3 way = ship->ship.position - crate.position;
         const Vec3 side = normalize(cross(way, crate.position - eye)) * kTetherWidth;

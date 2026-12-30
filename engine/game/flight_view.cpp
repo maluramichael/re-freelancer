@@ -8,6 +8,7 @@
 #include "core/text.h"
 #include "game/field.h"
 #include "render/model_scene.h"
+#include "render/world_light.h"
 
 namespace fl {
 namespace {
@@ -77,6 +78,14 @@ FlightView::FlightView(const Install& install, const std::string& ship) : instal
     }
 }
 
+void FlightView::enter(const Sector& sector) {
+    load_sky(sector.system);
+    body_lights_.clear();
+    for (const Body& body : sector.scenery.bodies)
+        body_lights_.push_back(lighting_at(sector.scenery.lights, sector.fields.nebulae,
+                                           place_of(body.asset->model, body.world)));
+}
+
 // [Background] of the system file: the star spheres.
 void FlightView::load_sky(const std::string& system) {
     sky_.clear();
@@ -142,7 +151,8 @@ Vec3 FlightView::aim_point(const Space& space, Point pointer, float distance) co
 }
 
 Scene FlightView::show(const Space& space, float aspect, double bay_door, const StageCamera* camera) {
-    if (!same_name(sky_of_, space.sector().system)) load_sky(space.sector().system);
+    const Sector& sector = space.sector();
+    if (!same_name(sky_of_, sector.system)) enter(sector);
     const ShipState& ship = space.ship();
     aspect_ = aspect;
 
@@ -158,8 +168,6 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door, const 
         fov = 2 * std::atan(std::tan(camera->half_width_degrees * 3.14159265f / 180) / shape);
     }
     scene.projection = perspective(fov, aspect, kNear, kFar);
-    scene.to_light = length(ship.position) > 1 ? normalize(ship.position * -1.0f) : Vec3{0, 1, 0};
-    scene.ambient = 0.3f;
     scene.background = 0xFF02030Au;
     to_clip_ = scene.projection * scene.view;
 
@@ -175,20 +183,28 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door, const 
         }
     }
     moving_.update(space);
-    const std::vector<Body>& bodies = space.sector().scenery.bodies;
-    for (size_t i = 0; i < bodies.size(); ++i)
+    const std::vector<Body>& bodies = sector.scenery.bodies;
+    for (size_t i = 0; i < bodies.size(); ++i) {
+        scene.lightings.push_back(body_lights_.at(i));
         add_model(scene, bodies[i].asset->model, bodies[i].asset->materials,
-                  {bodies[i].world, moving_.pose(space.sector(), i)});
-    for (const PlacedRock& rock : rocks_near(space.sector(), eye, kRockView))
+                  {bodies[i].world, moving_.pose(sector, i)});
+    }
+    const auto light = [&](Vec3 position, float radius) {
+        scene.lightings.push_back(lighting_at(sector.scenery.lights, sector.fields.nebulae, {position, radius}));
+    };
+    for (const PlacedRock& rock : rocks_near(sector, eye, kRockView)) {
+        light(rock.position, rock.kind->thing.radius);
         add_model(scene, rock.kind->asset->model, rock.kind->asset->materials, rock.world);
+    }
     ModelPose pose;
     const auto door = ship_->model.motions.find(bay_.motion);
     if (bay_door > 0 && door != ship_->model.motions.end()) pose.motions.push_back({&door->second, bay_door});
+    light(ship.position, kShipRadius);  // for its guns too, which come later
     if (inside_ && !camera)
         cockpit_->add(scene, hull);
     else
         add_model(scene, ship_->model, ship_->materials, {hull, pose});
-    scene.fog = fog_at(space.sector().fields, eye);
+    scene.fog = fog_at(sector.fields, eye);
     if (scene.fog.sky < 0.5f) add_sun(scene, space, camera ? eye : ship.position);
     if (scene.fog.sky > 0) scene.background = scene.fog.color;
     return scene;
@@ -200,8 +216,7 @@ Scene FlightView::ship_alone(const Space& space, float aspect) {
     const Vec3 eye = eye_of(space);
     scene.view = look_at(eye, eye + forward_of(ship), transform_direction(ship.rotation, {0, 1, 0}));
     scene.projection = perspective(kFov, aspect, kNear, kFar);
-    scene.to_light = transform_direction(ship.rotation, normalize(Vec3{0.3f, 0.7f, 0.6f}));
-    scene.ambient = 0.3f;
+    scene.lightings = {grey_lighting(transform_direction(ship.rotation, normalize(Vec3{0.3f, 0.7f, 0.6f})), 0.3f)};
     scene.background = 0xFF02030Au;
     const Mat4 hull = translation(ship.position) * ship.rotation;
     if (inside_)

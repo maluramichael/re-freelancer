@@ -16,6 +16,7 @@
 #include "game/gun_view.h"
 #include "game/loot.h"
 #include "game/particles.h"
+#include "game/sector.h"
 #include "render/scene.h"
 
 namespace fl {
@@ -36,8 +37,8 @@ public:
     void burn(int id, Fuse fuse) { fires_.push_back({id, std::move(fuse)}); }
     void tick();  // time goes by for the moving parts, in a fight or not
     // Appends the ships except `own`, the shots and the bursts, before what lies in front (a cockpit). The scene must
-    // not outlive the next update.
-    void draw(Scene& scene, const Battle& battle, int own);
+    // not outlive the next update. Lit by the system they are in, without one as the last thing in the scene.
+    void draw(Scene& scene, const Battle& battle, int own, const Sector* sector = nullptr);
     // The guns on the player's hull, which the flight draws itself.
     void draw_guns(Scene& scene, const Armed& own) { guns_.add(scene, own); }
     // The crates to draw with the next draws, and the tractor beams that hold some: from the ship `own`. nullptr for
@@ -88,11 +89,11 @@ private:
     void feed_fires(const Battle& battle);
     void blaze(const Fighter& ship, int id, const FuseEffect& effect);
     static void age(std::vector<Playing>& bursts, const Battle& battle);
-    void add_ship(Scene& scene, int id, const Fighter& ship);
+    void add_ship(Scene& scene, int id, const Fighter& ship, const Sector* sector);
     void add_beam(Scene& scene, const Shot& shot, const BeamStyle& style);
     void add_bolt(Scene& scene, const Shot& shot);
     const Asset* crate_model(const LootCrate& crate);
-    void add_loot(Scene& scene, const Battle& battle, int own);
+    void add_loot(Scene& scene, const Battle& battle, int own, const Sector* sector);
 
     Install install_;
     std::shared_ptr<EffectLibrary> library_;

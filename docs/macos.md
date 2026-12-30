@@ -26,7 +26,7 @@ CMake picks one implementation per platform (`engine/CMakeLists.txt`).
 | Text | `platform/text.cpp` (GDI) | `platform/text_mac.cpp` (Core Text) |
 | Sound | `audio/output.cpp` (waveOut) | `audio/output_sdl.cpp`, on `re::sdl::AudioOutput` of anvil |
 | Drawing | `render/d3d9_renderer.cpp`, else software | `render/metal_renderer.mm`, else software |
-| Clock | `core/clock.h` | the same file |
+| Clock | `re/clock.h` of anvil | the same header |
 | Films | `video/movie.cpp` (Windows Media Format) | `video/movie_libav.cpp` (FFmpeg libraries of the system), without them `video/movie_none.cpp` |
 
 `app/display.cpp` joins window and renderer, so that `play.cpp` and `viewer.cpp` are the same on both. With Metal, sizes and mouse positions are real pixels (`Window::use_pixels`); in software they are points, so on a Retina screen that picture is drawn at half the pixels and enlarged. Alt+Enter, Option+Enter and Cmd+Enter switch to the full screen.

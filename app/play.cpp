@@ -11,13 +11,13 @@
 #include "campaign.h"
 #include "config/settings.h"
 #include "core/bmp.h"
-#include "core/clock.h"
 #include "data/install.h"
 #include "display.h"
 #include "game/front_end.h"
 #include "game/voyage.h"
 #include "platform/text.h"
 #include "re/background.h"
+#include "re/clock.h"
 #include "render/soft_renderer.h"
 #include "showcase.h"
 #include "stop_signal.h"
@@ -146,20 +146,20 @@ int play_by_itself(const PlayOptions& options, const Install& install, Display& 
     display.performance().set_allowed(false);  // not part of a run that the story pilot plays
     const int factor = options.flight.time_factor > 0 ? options.flight.time_factor : 1;
     int generation = 0;
-    double due = ticks(), draw_after = 0;
+    double due = re::tick_ms(), draw_after = 0;
     pilot.shown = [&] {
         stop_on_signal();
         if (!display.window().pump()) throw Closed{};
         display.window().take_events();
         due += 100.0 / factor;
-        const double now = ticks();
+        const double now = re::tick_ms();
         if (now >= draw_after) {
             show(display, front, generation, 0.0);
             // Thirty pictures a second, fewer if drawing would take more than a fifth of the time.
-            draw_after = ticks() + std::max(33.0, 4 * (ticks() - now));
+            draw_after = re::tick_ms() + std::max(33.0, 4 * (re::tick_ms() - now));
         }
         if (due > now + 1)
-            pause(static_cast<int>(due - now));
+            re::sleep_ms(static_cast<std::uint32_t>(due - now));
         else
             due = now;  // behind: no catching up
     };
@@ -168,7 +168,7 @@ int play_by_itself(const PlayOptions& options, const Install& install, Display& 
 
 // -after without -shot: an unattended run ends by itself.
 bool time_is_up(const PlayOptions& options, std::uint32_t start) {
-    return options.after > 0 && (ticks() - start) / 1000.0 >= options.after;
+    return options.after > 0 && (re::tick_ms() - start) / 1000.0 >= options.after;
 }
 
 int run(const PlayOptions& options, const Install& install) {
@@ -192,7 +192,7 @@ int run(const PlayOptions& options, const Install& install) {
     if (!options.story.empty()) return play_by_itself(options, install, display, front);
     if (flies(options)) front.fly(options.flight);
 
-    const std::uint32_t start = ticks();
+    const std::uint32_t start = re::tick_ms();
     std::uint32_t last = start;
     Screen reported = front.screen();
     report(reported);
@@ -200,7 +200,7 @@ int run(const PlayOptions& options, const Install& install) {
     while (display.window().pump() && front.screen() != Screen::Quit && !time_is_up(options, start) &&
            stop_signal() == 0) {
         for (const Event& event : display.window().take_events()) hand_over(front, event);
-        const std::uint32_t now = ticks();
+        const std::uint32_t now = re::tick_ms();
         show(display, front, generation, (now - last) / 1000.0);
         last = now;
         const Settings& settings = front.settings();
@@ -214,7 +214,7 @@ int run(const PlayOptions& options, const Install& install) {
             std::printf("docked: %s\n", docked.empty() ? "-" : docked.c_str());
             std::fflush(stdout);
         }
-        pause(5);
+        re::sleep_ms(5);
     }
     front.skip_films();  // one that still runs reports its sound
     if (front.settings_changed() && !background && !save_ini(ini_path, ini))

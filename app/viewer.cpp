@@ -1,8 +1,8 @@
 #include "viewer.h"
 
-#include "core/clock.h"
 #include "display.h"
 #include "re/background.h"
+#include "re/clock.h"
 #include "re/vk.h"
 #ifndef _WIN32
 #include "re/sdl/window.h"
@@ -14,7 +14,7 @@ int run_viewer(const std::string& title, const SceneAt& scene_at, const std::str
     Display display(1280, 720, re::background_mode(kBackgroundVariable), renderer == "gdi");
     Window& window = display.window();
     window.set_title(title);
-    const std::uint32_t start = ticks();
+    const std::uint32_t start = re::tick_ms();
     bool control = false;
     while (window.pump()) {
         bool escape = false;
@@ -29,9 +29,9 @@ int run_viewer(const std::string& title, const SceneAt& scene_at, const std::str
         int width = 0, height = 0;
         if (display.drawing_area(width, height)) {
             const float aspect = static_cast<float>(width) / static_cast<float>(height);
-            display.draw(scene_at((ticks() - start) / 1000.0, aspect), width, height);
+            display.draw(scene_at((re::tick_ms() - start) / 1000.0, aspect), width, height);
         }
-        pause(10);
+        re::sleep_ms(10);
     }
     return 0;
 }

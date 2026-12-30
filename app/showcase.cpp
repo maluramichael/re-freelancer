@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <stdexcept>
 
-#include "core/clock.h"
+#include "re/clock.h"
 #include "stop_signal.h"
 
 namespace fl {
@@ -68,7 +68,7 @@ void Showcase::draw(double seconds) {
     for (int tries = 0; !display_.capture(scene, kWidth, kHeight, picture_); ++tries) {
         if (tries == kLostTries) throw std::runtime_error("video: the picture cannot be drawn");
         display_.window().pump();
-        pause(1000);
+        re::sleep_ms(1000);
     }
 }
 

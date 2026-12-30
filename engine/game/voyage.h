@@ -148,6 +148,7 @@ public:
     // flight nobody watches jumps at once.
     void play_passages(bool on) { passages_ = on; }
     double passage_left() const { return passage_left_; }
+    // voyage_hud.cpp
     void draw_hud(Painter& painter) const;
 
     void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
@@ -215,12 +216,14 @@ private:
     // The mission that waits, once the player is worth enough and has no job; after the story the rank.
     void go_on_with_story();
     void notify(const std::string& text);
+    // voyage_hud.cpp
     void draw_room_hud(Painter& painter) const;
     void draw_notice(Painter& painter) const;
     void draw_waiting(Painter& painter, float top) const;  // what the story waits for
     void note_outcome();  // a finished mission pays its reward and goes into the save, once
     std::string place_name(const std::string& base) const;
     const char* word(const char* english, const char* german) const { return german_ ? german : english; }
+    // voyage_hud.cpp
     void draw_target(Painter& painter) const;
     void draw_status(Painter& painter) const;
     std::string key_hint() const;

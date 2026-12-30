@@ -121,13 +121,4 @@ void Voyage::notify(const std::string& text) {
     notice_until_ = clock_ + kNoticeSeconds;
 }
 
-void Voyage::draw_notice(Painter& painter) const {
-    if (clock_ >= notice_until_) return;
-    const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
-    const int size = static_cast<int>(0.03f * h);
-    const float wide = painter.text_width(notice_, size);
-    painter.fill({(w - wide) / 2 - 8, 0.03f * h, wide + 16, 0.045f * h}, 0xD0101828u);
-    painter.text({(w - wide) / 2, 0.037f * h}, notice_, size, 0xFFFFD040u);
-}
-
 }  // namespace fl

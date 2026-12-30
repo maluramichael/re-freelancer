@@ -51,6 +51,7 @@ private:
     Vec3 eye_of(const Space& space) const;
     void enter(const Sector& sector);
     void load_sky(const std::string& system);
+    void add_sky(Scene& scene, Vec3 eye) const;
     void add_sun(Scene& scene, const Space& space, Vec3 eye) const;
 
     Install install_;

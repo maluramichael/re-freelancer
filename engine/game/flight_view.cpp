@@ -150,6 +150,20 @@ Vec3 FlightView::aim_point(const Space& space, Point pointer, float distance) co
     return eye + transform_direction(space.ship().rotation, ray) * (distance + length(eye - space.ship().position));
 }
 
+void FlightView::add_sky(Scene& scene, Vec3 eye) const {
+    for (const std::unique_ptr<Asset>& sky : sky_) {
+        Vec3 center;
+        float radius = 1;
+        model_bounds(sky->model, center, radius);
+        const size_t first = scene.draws.size();
+        add_model(scene, sky->model, sky->materials, translation(eye) * scaled(kSkySize / std::max(1.0f, radius)));
+        for (size_t i = first; i < scene.draws.size(); ++i) {
+            scene.draws[i].backdrop = true;
+            scene.draws[i].two_sided = true;
+        }
+    }
+}
+
 Scene FlightView::show(const Space& space, float aspect, double bay_door, const StageCamera* camera) {
     const Sector& sector = space.sector();
     if (!same_name(sky_of_, sector.system)) enter(sector);
@@ -171,17 +185,7 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door, const 
     scene.background = 0xFF02030Au;
     to_clip_ = scene.projection * scene.view;
 
-    for (const std::unique_ptr<Asset>& sky : sky_) {
-        Vec3 center;
-        float radius = 1;
-        model_bounds(sky->model, center, radius);
-        const size_t first = scene.draws.size();
-        add_model(scene, sky->model, sky->materials, translation(eye) * scaled(kSkySize / std::max(1.0f, radius)));
-        for (size_t i = first; i < scene.draws.size(); ++i) {
-            scene.draws[i].backdrop = true;
-            scene.draws[i].two_sided = true;
-        }
-    }
+    add_sky(scene, eye);
     moving_.update(space);
     const std::vector<Body>& bodies = sector.scenery.bodies;
     for (size_t i = 0; i < bodies.size(); ++i) {

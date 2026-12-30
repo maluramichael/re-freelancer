@@ -15,6 +15,8 @@ namespace {
 
 using re::test::check;
 
+constexpr bool kGerman = false;
+
 fl::PlayerState read(const std::string& text) {
     return fl::parse_player(fl::Bytes(text.begin(), text.end()));
 }
@@ -82,7 +84,7 @@ RE_TEST_DATA(a_save_keeps_the_music_of_the_mission) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
     fl::Mixer mixer;
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kGerman);
     voyage.begin_mission("M01b", &mixer);
     voyage.launch("Li01_01_Base");
     voyage.advance(fl::kTick * 1.5);
@@ -92,7 +94,7 @@ RE_TEST_DATA(a_save_keeps_the_music_of_the_mission) {
     voyage.advance(fl::kTick * 1.5);
     const fl::Bytes state = voyage.story()->state();
 
-    fl::Voyage again(install, texts, false);
+    fl::Voyage again(install, texts, kGerman);
     again.resume_mission("M01b", trigger, nullptr, state);
     check(again.story()->kept(), "the whole state is read");
     const fl::MissionMusic& music = again.story()->music();
@@ -104,7 +106,7 @@ RE_TEST_DATA(a_save_keeps_the_music_of_the_mission) {
 RE_TEST_DATA(a_mission_state_of_version_7_still_loads) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::Texts texts = fl::load_texts(install);
-    fl::Voyage voyage(install, texts, false);
+    fl::Voyage voyage(install, texts, kGerman);
     voyage.begin_mission("M01a", nullptr);
     voyage.advance(fl::kTick * 1.5);
     const std::set<std::string> waiting = fltest::waiting_triggers(*voyage.story());

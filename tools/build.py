@@ -7,8 +7,8 @@ v141_xp) into .local/bin and runs the tests (Windows).
 With game data every case runs in a process of its own, several at once (tools/test_cases.py), and --test-timeout is the
 limit of each. Without, all run in one process within that limit.
 
---version sets the version of the setup, else the last one set stays. Needs Visual Studio 2022 with "MSVC v141 x86/x64
-(14.16)" and "C++ Windows XP Support for VS 2017 (v141)". On macOS it is sh tools/build-mac.sh (docs/macos.md).
+--version sets the version of launcher and setup, else it comes from git (cmake/Version.cmake).
+Needs Visual Studio 2022 with "MSVC v141 x86/x64 (14.16)" and "C++ Windows XP Support for VS 2017 (v141)". On macOS it is sh tools/build-mac.sh (docs/macos.md).
 """
 from __future__ import annotations
 
@@ -56,11 +56,11 @@ def main(argv: list[str] | None = None) -> None:
     game = o.game.resolve() if o.game else game_folder()
     build, bin_ = REPO / ".local/build", REPO / ".local/bin"
 
-    if not (build / "CMakeCache.txt").is_file():
-        run("cmake", "-S", REPO, "-B", build, "-G", "Visual Studio 17 2022", "-A", "Win32", "-T", "v141_xp",
-            failure="CMake configure failed")
-    if o.version:
-        run("cmake", "-S", REPO, "-B", build, f"-DFREELANCER_VERSION={o.version}", failure="CMake configure failed")
+    generator = () if (build / "CMakeCache.txt").is_file() else (
+        "-G", "Visual Studio 17 2022", "-A", "Win32", "-T", "v141_xp")
+    # Configures on every run: cmake/Version.cmake reads git then. Empty means from git, not the last --version.
+    run("cmake", "-S", REPO, "-B", build, *generator, f"-DFREELANCER_VERSION={o.version or ''}",
+        failure="CMake configure failed")
     # At most two heavy builds on the machine at a time.
     with machine.mutex(machine.SLOTS, o.build_timeout, f"no free build slot after {o.build_timeout} s"):
         step("build", o.build_timeout, "cmake", "--build", build, "--config", "Release", "--", "/nologo", "/v:minimal",

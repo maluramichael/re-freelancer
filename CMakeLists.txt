@@ -9,8 +9,9 @@ if(WIN32 AND NOT RE_CHECK AND (NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR
   message(FATAL_ERROR "Configure with -A Win32 -T v141_xp only (tools/build.py)")
 endif()
 
-# Version of the setup and its Apps entry; tools/build.py --version sets it.
-set(FREELANCER_VERSION "0.1.0-dev" CACHE STRING "Version number of re-freelancer")
+# Version of the launcher, the setup and its Apps entry: from git, tools/build.py --version overrides it.
+include(cmake/Version.cmake)
+re_version(freelancer)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

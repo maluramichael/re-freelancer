@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -152,6 +153,16 @@ class Recomp(unittest.TestCase):
         self.assertIn("unknown field 'version'", bad)
         self.assertIn("never ROM, ISO", bad)
         self.assertIn("not valid JSON", check_recomp.problems(b"{")[0])
+
+
+class Version(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("cmake"), "needs cmake")
+    def test_the_version_comes_from_the_commit(self):
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=TOOLS, capture_output=True, text=True,
+                              check=True).stdout[:7]
+        version = subprocess.run(["cmake", "-P", TOOLS.parent / "cmake/Version.cmake"], capture_output=True,
+                                 text=True, check=True).stdout.strip().rstrip("+")
+        self.assertRegex(version, rf"^(dev-{head}|\d+\.\d+\.\d+)$")
 
 
 class Windows(unittest.TestCase):

@@ -3,8 +3,8 @@
 
     uv run --no-project python -I tools/build_setup.py [--version 0.1.0] [--full]
 
-The same steps as in .github/workflows/build.yml, so the setup is the same here and on GitHub. Without --version the
-last one stays in the CMake cache (handy locally); the workflow always gives one (tag or "dev-<commit>"). --full runs
+The same steps as in .github/workflows/build.yml, so the setup is the same here and on GitHub. Without --version it
+comes from git (cmake/Version.cmake); the workflow always gives one (tag or "dev-<commit>"). --full runs
 the tests and the trial of the setup with the game data too (only locally, GitHub has none).
 
 Template: re-playbook/templates/tools/build_setup.py (handbook 13), plus the trial of the setup.
@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> None:
         run(test, game, failure=f"{TEST_EXE} with game data failed")
     run(sys.executable, "-I", REPO / "tools/setup_test.py", *(["--game", game] if game else []),
         failure="tools/setup_test.py failed")
-    print(f"setup {o.version or '(version from the CMake cache)'}: {setup}")
+    print(f"setup {o.version or '(version from git)'}: {setup}")
     print(f"SHA256 {hashlib.sha256(setup.read_bytes()).hexdigest()}")
 
 

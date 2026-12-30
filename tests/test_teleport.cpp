@@ -110,6 +110,15 @@ RE_TEST_DATA(data_teleport_only_with_cheats) {
     check(rebound->screen() == fl::Screen::Menu, "and closes it");
 }
 
+// No release before the teleporter wrote the entry: these are the lines as the launcher writes them since.
+RE_TEST_DATA(settings_of_0_6_0_still_turn_cheats_on) {
+    fl::IniFile ini("[display]\r\nwidth = 1280\r\n[testing]\r\ncheats = 1\r\n");
+    fl::Mixer mixer;
+    const auto front = front_end(game_dir, ini, mixer);
+    front->key(re::kVkF10);
+    check(front->options().tabs().back() == "teleporter", "the old entry still brings the tab");
+}
+
 namespace {
 
 // Starts every mission from the menu and lets it run for a moment. The names of those that did not start.

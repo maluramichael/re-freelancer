@@ -115,7 +115,7 @@ std::string option_label(std::string_view id, bool german) {
                    {"keys_flight", "Flight", "Flug"},
                    {"keys_combat", "Combat", "Kampf"},
                    {"keys_other", "Controls", "Steuerung"},
-                   {"teleporter", "Teleporter", "Teleporter"},
+                   {"teleporter", "Cheats", "Cheats"},
                    {"tp_kit", "Ship and money", "Schiff und Geld"},
                    {"kit_carried", "as carried", "wie jetzt"},
                    {"kit_fresh", "as in a new game", "wie im neuen Spiel"},
@@ -125,8 +125,8 @@ std::string option_label(std::string_view id, bool german) {
                    {"tp_system", "Star system", "Sternsystem"},
                    {"tp_place", "Place", "Ort"},
                    {"tp_go_place", "Go there", "Dorthin springen"},
-                   {"windowed", "windowed", "Fenster"},
-                   {"borderless", "full screen", "Vollbild"},
+                   {"windowed", "Windowed", "Fenster"},
+                   {"borderless", "Borderless", "Randlos"},
                    {"on", "on", "an"},
                    {"off", "off", "aus"}};
     for (const auto& label : kLabels)

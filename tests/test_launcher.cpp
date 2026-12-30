@@ -160,6 +160,14 @@ RE_TEST(launcher_passes_the_switches_of_one_start) {
     check(rig.value("renderer") == "gdi", "a setting by its section and key");
 }
 
+RE_TEST(launcher_shows_cheats_on_page_game) {
+    Rig rig("[testing]\r\ncheats = 1\r\n");
+    const Control* cheats = rig.launcher.model.find("cheats");
+    check(cheats && cheats->page == "game" && cheats->label == "Cheats", "the one check, on page Game");
+    check(rig.value("cheats") == "1", "read from the ini");
+    check(rig.launcher.save() && content(rig.ini) == "[testing]\r\ncheats = 1\r\n", "and left as it was");
+}
+
 RE_TEST(launcher_starts_in_a_mission) {
     Rig rig({}, {"-set", "-mission=M09"});
     check(rig.launcher.model.arguments() == std::vector<std::string>{"-mission", "M09"},

@@ -1,4 +1,4 @@
-// The teleporter of the options: a tab that testers get with [testing] cheats = 1 (the launcher switches it). Every
+// The teleporter of the options, the tab Cheats that [testing] cheats = 1 brings (the launcher switches it). Every
 // story mission, every star system and every base of the data can be jumped to. A flight begun that way saves nothing:
 // the player's saved game stays as it was.
 #include <algorithm>

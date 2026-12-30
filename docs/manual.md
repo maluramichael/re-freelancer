@@ -50,13 +50,13 @@ Workshop also has "Story plays itself up to": give a mission from `M01a` to `M13
 | Ctrl+F11 | performance display (frames per second and frame time): off, small, detailed |
 | Esc, Enter, Space or a click | skip an intro film |
 | Esc | stop the autopilot, open the menu, close the options |
-| Alt+Enter | window or full screen |
+| Alt+Enter | windowed or borderless (full screen) |
 
 The keys can be changed in the options and in the launcher, F10 too ("Options menu" under Controls).
 
-## Teleporter for testers
+## Cheats: the teleporter
 
-Tick "Teleporter for testers" under Workshop in the launcher (or write `cheats = 1` below `[testing]` in `freelancer.ini`). The options (F10) then have one more tab, Teleporter; Page Up from the first tab goes straight to it.
+Tick "Cheats" under Game in the launcher (or write `cheats = 1` below `[testing]` in `freelancer.ini`). The options (F10) then have one more tab, Cheats, with the teleporter; Page Up from the first tab goes straight to it.
 
 1. **Ship and money** says what you have after the jump: as carried (in the main menu before the first flight: as your saved game has it), as in a new game, or everything (the dearest ship with the best guns, missiles, repair kits and ten million credits).
 2. **Mission** and "Start this mission" begin any of the story missions `M01a` to `M13`.

@@ -142,11 +142,6 @@ void add_testing(Model& model) {
                        {"M12", "12 On the Edge of Victory and Defeat"},
                        {"M13", "13 The Trouble with Nomads"}})
         .as_switch("-mission");
-    model.add("workshop", Kind::Check, "cheats", "Teleporter for testers")
-        .with_default("0")
-        .in_group("Testing")
-        .with_help("In the game F10 has a tab that jumps to every mission, system and base.")
-        .stored(kIni, "testing", "cheats");
 }
 
 void add_one_thing(Model& model) {
@@ -236,6 +231,10 @@ void Launcher::add_game_pages() {
     model.add("game", Kind::Check, "skip_intro", "Skip intro films")
         .with_default(defaults.skip_intro ? "1" : "0")
         .stored(kIni, "game", "skip_intro");
+    model.add("game", Kind::Check, "cheats", "Cheats")
+        .with_default(defaults.cheats ? "1" : "0")
+        .with_help("In the game F10 has the tab Cheats: the teleporter to every mission, system and base.")
+        .stored(kIni, "testing", "cheats");
 
     model.add_page("picture", "Picture");
     model.add("picture", Kind::Choice, "window", "Window")
@@ -298,7 +297,7 @@ void Launcher::add_keys() {
     }
 }
 
-// For one start only, passed to the game and never stored; the switch for testers alone stays.
+// For one start only, passed to the game and never stored.
 void Launcher::add_workshop() {
     model.add_page("workshop", "Workshop", kDeveloperPage);
     add_start_place(model);

@@ -55,11 +55,12 @@ std::uint32_t subdirectory(const Entry& entry) {
     return entry.offset & ~kSubdirectory;
 }
 
-// The data of the first language of one resource.
-ByteView first_language(const Section& section, const Entry& resource) {
+// The data of the first language of one resource, its number in `language`.
+ByteView first_language(const Section& section, const Entry& resource, std::uint32_t& language) {
     const std::vector<Entry> languages = directory(section, subdirectory(resource));
     if (languages.empty() || (languages[0].offset & kSubdirectory))
         throw std::runtime_error("damaged resource directory");
+    language = languages[0].id;
     const ByteView data = section.file.sub(section.raw + languages[0].offset, 8);
     const auto address = data.read<std::uint32_t>(0);
     if (address < section.address) throw std::runtime_error("resource outside its section");
@@ -115,11 +116,14 @@ ResourceTexts parse_resource_dll(ByteView file) {
     for (const Entry& type : directory(section, 0)) {
         if (type.id != kStringTable && type.id != kHtml) continue;
         for (const Entry& resource : directory(section, subdirectory(type))) {
-            const ByteView data = first_language(section, resource);
-            if (type.id == kStringTable)
+            std::uint32_t language = 0;
+            const ByteView data = first_language(section, resource, language);
+            if (type.id == kStringTable) {
+                texts.language = language;
                 add_strings(data, resource.id, texts);
-            else
+            } else {
                 texts.infocards.emplace(resource.id, from_utf16(data));
+            }
         }
     }
     return texts;

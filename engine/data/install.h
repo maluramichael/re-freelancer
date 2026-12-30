@@ -21,4 +21,10 @@ struct Install {
 // Throws std::runtime_error if `root` is not a game folder.
 Install open_install(const std::string& root);
 
+// The data files Freelancer.ini names that this installation does not have.
+std::vector<DataFile> missing_files(const Install& install);
+
+// The end of a start or a mission: a file the game cannot do without. Always throws std::runtime_error.
+[[noreturn]] void missing_file(const std::string& name);
+
 }  // namespace fl

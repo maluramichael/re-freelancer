@@ -2,6 +2,7 @@
 #pragma once
 #include <string>
 
+#include "core/log_sink.h"
 #include "game/front_end.h"
 
 namespace fl {
@@ -19,6 +20,7 @@ struct PlayOptions {
     std::string record;    // -showcase-record: the video that -story is filmed into, "" for none
     double speed = 1;      // -showcase-speed: game seconds in a second of the video
     bool nomusic = false;  // -showcase-nomusic
+    LogSink log;           // freelancer.log, empty in unattended runs
 };
 
 // Returns the exit code of the program.

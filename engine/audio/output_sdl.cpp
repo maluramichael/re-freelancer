@@ -10,4 +10,8 @@ AudioOutput::AudioOutput(Mixer& mixer)
 
 AudioOutput::~AudioOutput() = default;
 
+bool AudioOutput::ready() const {
+    return device_->has_output();
+}
+
 }  // namespace fl

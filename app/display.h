@@ -22,6 +22,8 @@ public:
     Display& operator=(Display&&) = delete;
 
     Window& window() { return window_; }
+    // What draws, for the log: the graphics card or the software renderer and why.
+    const std::string& renderer() const { return renderer_; }
     // false for a minimised window: there is nothing to draw on.
     bool drawing_area(int& width, int& height) const;
     void draw(Scene scene, int width, int height);
@@ -37,6 +39,7 @@ public:
 private:
     Window window_;
     int shrink_ = 1;
+    std::string renderer_ = "software";
     PerformanceOverlay performance_;      // before card_, which keeps its texture
     std::unique_ptr<CardRenderer> card_;  // null: in software
 };

@@ -15,6 +15,8 @@ On a Mac with Apple Silicon and on Linux you build the engine yourself, see [mac
 
 The engine goes to `%LOCALAPPDATA%\Programs\re-freelancer`. Your save (`autosave.fl`) and your settings (`freelancer.ini`) are there too. Uninstalling keeps them.
 
+The game writes `freelancer.log` beside its program: version, system, game folder, one line per step of the start and the error that ended it. If nothing comes up after Play, send that file with your report. Uninstalling removes it.
+
 ## Launcher
 
 ![The launcher](images/launcher.png)

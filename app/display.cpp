@@ -16,6 +16,13 @@ namespace fl {
 namespace {
 
 constexpr const char* kTitle = "re-freelancer";
+#ifdef _WIN32
+constexpr const char* kCardName = "Direct3D 9";
+#elif defined(__APPLE__)
+constexpr const char* kCardName = "Metal";
+#else
+constexpr const char* kCardName = "OpenGL";
+#endif
 
 // Null if the card cannot draw, `why` then says what is missing.
 std::unique_ptr<CardRenderer> make_card(Window& window, std::string& why) {
@@ -47,7 +54,12 @@ Display::Display(int width, int height, bool background, bool software)
     if (software) return;
     std::string why;
     card_ = make_card(window_, why);
-    if (!card_) std::printf("drawing in software: %s\n", why.c_str());
+    if (card_) {
+        renderer_ = kCardName;
+    } else {
+        std::printf("drawing in software: %s\n", why.c_str());
+        renderer_ += ": " + why;
+    }
 }
 
 Display::~Display() = default;

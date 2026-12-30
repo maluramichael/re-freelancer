@@ -33,6 +33,8 @@ public:
     AudioOutput& operator=(const AudioOutput&) = delete;
     AudioOutput(AudioOutput&&) = delete;
     AudioOutput& operator=(AudioOutput&&) = delete;
+    // false without a sound card: it then stays silent.
+    bool ready() const;
 
 private:
 #ifdef _WIN32

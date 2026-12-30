@@ -193,6 +193,7 @@ std::string uninstall(const Places& places) {
         if (exists(path) && !DeleteFileA(path.c_str()) && file.program)
             return "Could not remove " + path + ". Is the game or the launcher still running?";
     }
+    DeleteFileA((dir + "\\freelancer.log").c_str());  // of the game, about its last start
     remove_untouched_ini(dir + "\\" + kIniName);
     DeleteFileA((places.start_menu_dir + "\\" + kLinkName).c_str());
     RemoveDirectoryA(places.start_menu_dir.c_str());

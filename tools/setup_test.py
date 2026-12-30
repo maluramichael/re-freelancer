@@ -140,6 +140,7 @@ def main(argv: list[str] | None = None) -> None:
     check(program(APP / "re-freelancer-launcher.exe", "-background", "-quit") == 0, "the installed launcher starts")
 
     print("== uninstall")
+    (APP / "freelancer.log").write_text("test\n", encoding="ascii")  # as after a start of the game
     uninstall = ("/S", "/uninstall", "/testroot", ROOT)
     code = program(APP / "re-freelancer-setup.exe", *uninstall)
     check(code == 0, f"exit code 0 (was {code})")

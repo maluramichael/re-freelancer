@@ -14,8 +14,10 @@
 #include "app/game_folder.h"
 #include "app/options.h"
 #include "app/pacing.h"
+#include "app/start.h"
 #include "audio/mixer.h"
 #include "config/settings.h"
+#include "core/files.h"
 #include "data/install.h"
 #include "game/front_end.h"
 #include "platform/text.h"
@@ -86,6 +88,19 @@ int row_at(fl::FrontEnd& front, Place place, Place other) {
     front.move(place.x, place.y);
     return front.options().row() == before ? -1 : front.options().row();
 }
+
+// The lines a start would write to freelancer.log.
+struct Log {
+    std::string text;
+    std::string last;
+    fl::LogSink sink() {
+        return [this](const std::string& line) {
+            text += line + "\n";
+            last = line;
+        };
+    }
+    bool has(const std::string& words) const { return text.find(words) != std::string::npos; }
+};
 
 }  // namespace
 
@@ -234,4 +249,21 @@ RE_TEST(report_movies_unreadable_film_is_skipped) {
     fl::Mixer mixer;
     const fl::FrontEnd front(fl::open_install(game), ini, mixer, blocks);
     check(front.screen() == fl::Screen::Menu, "the menu comes after it");
+}
+
+// A start that fails: the message names the file it needs, and the log says how far the start came.
+RE_TEST(report_start_failure_log) {
+    const std::string game = make_temp_folder("re-freelancer-test-report-log");
+    Log log;
+    std::string error;
+    try {
+        fl::open_game(game, log.sink());
+    } catch (const std::exception& failed) {
+        error = failed.what();
+    }
+    check(error.find("EXE/Freelancer.ini is missing (check your installation)") != std::string::npos,
+          "the message names the file: " + error);
+    check(log.text.compare(0, 14, "re-freelancer ") == 0, "the version comes first: " + log.text);
+    check(log.has("game folder: " + game), "the folder: " + log.text);
+    check(log.last == "start: game data", "the last step: " + log.last);
 }

@@ -69,6 +69,7 @@ Picture and program
 - A console window flashes for a moment when the game starts.
 - To change the game folder, choose another one in the launcher and press "Save".
 - Your save (`autosave.fl`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
+- Play does nothing? `freelancer.log` in the same folder says how far the start came and what was missing. Send it with your report.
 - Folder names with characters outside your Windows code page are not supported.
 - Something wrong? Report it with the [issue forms](https://github.com/maluramichael/re-freelancer/issues/new/choose), [how to help with testing](https://github.com/maluramichael/re-freelancer/blob/master/docs/testing.md) says what we need.
 

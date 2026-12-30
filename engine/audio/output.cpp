@@ -38,6 +38,10 @@ AudioOutput::~AudioOutput() {
     if (ready_) CloseHandle(ready_);
 }
 
+bool AudioOutput::ready() const {
+    return device_ != nullptr;
+}
+
 // Fills every block the card has finished.
 void AudioOutput::run() {
     for (Block& block : blocks_) {

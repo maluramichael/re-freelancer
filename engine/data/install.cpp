@@ -13,7 +13,9 @@ Install open_install(const std::string& root) {
     Install install;
     install.root = root;
     const std::string config = resolve(root, "EXE/Freelancer.ini");
-    if (config.empty()) throw std::runtime_error("no Freelancer installation in " + root + " (EXE/Freelancer.ini)");
+    if (config.empty())
+        throw std::runtime_error("no Freelancer installation in " + root +
+                                 ": EXE/Freelancer.ini is missing (check your installation)");
     const std::vector<IniSection> sections = parse_ini(read_file(config));
 
     std::string data_path;
@@ -29,9 +31,21 @@ Install open_install(const std::string& root) {
     }
     // "data path" is relative to EXE.
     install.data_dir = resolve(resolve(root, "EXE"), data_path);
-    if (data_path.empty() || install.data_dir.empty()) throw std::runtime_error("data folder not found in " + config);
+    if (data_path.empty() || install.data_dir.empty())
+        throw std::runtime_error("data folder not found in " + config + " (check your installation)");
     for (DataFile& file : install.data_files) file.path = resolve(install.data_dir, file.name);
     return install;
+}
+
+std::vector<DataFile> missing_files(const Install& install) {
+    std::vector<DataFile> missing;
+    for (const DataFile& file : install.data_files)
+        if (file.path.empty() && file.key != "fonts_dir") missing.push_back(file);  // a folder, not a file
+    return missing;
+}
+
+void missing_file(const std::string& name) {
+    throw std::runtime_error("missing game file: " + name + " (check your installation)");
 }
 
 }  // namespace fl

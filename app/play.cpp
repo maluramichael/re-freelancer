@@ -11,7 +11,6 @@
 #include "campaign.h"
 #include "config/settings.h"
 #include "core/bmp.h"
-#include "data/install.h"
 #include "display.h"
 #include "game/front_end.h"
 #include "game/voyage.h"
@@ -21,6 +20,7 @@
 #include "re/clock.h"
 #include "render/soft_renderer.h"
 #include "showcase.h"
+#include "start.h"
 #include "stop_signal.h"
 
 namespace fl {
@@ -54,10 +54,14 @@ void hand_over(FrontEnd& front, const Event& event) {
     if (event.type == Event::Type::Blur) front.blur();
 }
 
+const char* screen_name(Screen screen) {
+    static constexpr const char* kNames[] = {"film", "menu", "options", "space", "quit", "credits"};
+    return kNames[static_cast<int>(screen)];
+}
+
 // For logs and the start test: what the player sees now.
 void report(Screen screen) {
-    static constexpr const char* kNames[] = {"film", "menu", "options", "space", "quit", "credits"};
-    std::printf("screen: %s\n", kNames[static_cast<int>(screen)]);
+    std::printf("screen: %s\n", screen_name(screen));
     std::fflush(stdout);
 }
 
@@ -172,14 +176,21 @@ int run(const PlayOptions& options, const Install& install) {
     const bool background = re::background_mode(kBackgroundVariable);
     // Unattended runs neither read nor write the ini (playbook section 10).
     const std::string ini_path = options.program + "/freelancer.ini";
+    tell(options.log, "start: settings");
     IniFile ini = background ? IniFile() : load_ini(ini_path);
+    Settings shown = read_settings(ini);
+    tell(options.log, "start: sound");
     Mixer mixer;
     const AudioOutput output(mixer);
-    Settings shown = read_settings(ini);
+    if (!output.ready()) tell(options.log, "no sound card: silent");
     const bool software = options.renderer == "gdi" || (options.renderer.empty() && shown.gdi);
+    tell(options.log, "start: window " + std::to_string(shown.width) + "x" + std::to_string(shown.height) +
+                          (shown.borderless ? " borderless" : " windowed"));
     Display display(shown.width, shown.height, background, software);
     display.window().set_mode(shown.borderless, shown.width, shown.height);
+    tell(options.log, "renderer: " + display.renderer());
     int generation = 0;
+    tell(options.log, "start: menu");
     FrontEnd front(install, ini, mixer, text_picture);
     // Unattended, the options stay shut.
     front.allow_menu(!background);
@@ -192,6 +203,7 @@ int run(const PlayOptions& options, const Install& install) {
     const std::uint32_t start = re::tick_ms();
     std::uint32_t last = start;
     Screen reported = front.screen();
+    tell(options.log, std::string("first screen: ") + screen_name(reported));
     report(reported);
     std::string docked;
     while (display.window().pump() && front.screen() != Screen::Quit && !time_is_up(options, start) &&
@@ -235,7 +247,7 @@ int shoot(const PlayOptions& options, const Install& install) {
 }  // namespace
 
 int play(const PlayOptions& options) {
-    const Install install = open_install(options.game);
+    const Install install = open_game(options.game, options.log);
     if (!options.shot.empty() && options.record.empty()) return shoot(options, install);
     watch_stop_signals();
     const int result = options.record.empty() ? run(options, install) : record_story(options, install);

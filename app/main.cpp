@@ -10,6 +10,7 @@
 #include "assets/material.h"
 #include "assets/model.h"
 #include "check.h"
+#include "core/background.h"
 #include "core/bmp.h"
 #include "core/files.h"
 #include "data/install.h"
@@ -19,6 +20,8 @@
 #include "game/story_kit.h"
 #include "options.h"
 #include "play.h"
+#include "re/background.h"
+#include "re/log.h"
 #include "render/model_scene.h"
 #include "render/soft_renderer.h"
 #include "render/system_scene.h"
@@ -61,13 +64,30 @@ int show_system(const Options& options, const fl::Install& install) {
                    });
 }
 
-int show(const Options& options) {
+// freelancer.log beside the program, for the report of a start that failed. An unattended run and a test write none.
+fl::LogSink open_log(const std::string& program) {
+    if (re::background_mode(fl::kBackgroundVariable)) return {};
+    std::string path = program + "/freelancer.log";
+#ifdef _WIN32
+    // anvil takes UTF-8, argv[0] is in the code page of the system: a user name with an umlaut would get no log.
+    std::wstring wide(path.size(), L'\0');
+    wide.resize(static_cast<size_t>(MultiByteToWideChar(CP_ACP, 0, path.data(), static_cast<int>(path.size()), &wide[0],
+                                                        static_cast<int>(wide.size()))));
+    path.assign(wide.size() * 3, '\0');
+    path.resize(static_cast<size_t>(WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
+                                                        &path[0], static_cast<int>(path.size()), nullptr, nullptr)));
+#endif
+    re::log_open(path);
+    return [](const std::string& line) { re::log_line("%s", line.c_str()); };
+}
+
+int show(const Options& options, const fl::LogSink& log) {
     // The pilot would never reach an unknown mission and play the whole story.
     const std::string story = options.story.empty() ? "" : fl::story_mission(options.story);
     if (options.ship.empty() && options.system.empty() && options.at.empty())
         return fl::play({options.game, options.program, options.renderer, options.shot, options.skip_films,
                          options.play_films, options.flight, options.after, story, options.record, options.speed,
-                         options.nomusic});
+                         options.nomusic, log});
     const fl::Install install = fl::open_install(options.game);
     return options.ship.empty() ? show_system(options, install) : show_ship(options, install);
 }
@@ -90,9 +110,13 @@ int main(int argc, char** argv) {
         std::fputs(help_text().c_str(), stdout);
         return 0;
     }
+    fl::LogSink log;
     try {
-        return options.check ? fl::check_installation(options.game) : show(options);
+        if (options.check) return fl::check_installation(options.game);
+        log = open_log(options.program);
+        return show(options, log);
     } catch (const std::exception& error) {
+        fl::tell(log, std::string("error: ") + error.what());
         std::printf("%s\n", error.what());
         fl::show_error(error.what());
         return 2;

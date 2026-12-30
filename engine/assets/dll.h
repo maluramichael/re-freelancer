@@ -12,6 +12,7 @@ namespace fl {
 struct ResourceTexts {
     std::map<std::uint32_t, std::string> names;      // string table, by id inside the DLL, UTF-8
     std::map<std::uint32_t, std::string> infocards;  // HTML resources, by id inside the DLL, UTF-8
+    std::uint32_t language = 0;                      // of the first string table, as Windows numbers them (1031)
 };
 
 // Throws std::runtime_error if `file` is not a PE file or its resources are damaged. A DLL without resources is empty.

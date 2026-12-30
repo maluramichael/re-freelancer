@@ -45,6 +45,8 @@ public:
 
     const EngineGlow& engine() const { return player_.engine; }  // of the player
     void set_player(const std::string& ship, std::vector<Mounted> equipment);
+    // What burns at the nozzles of a ship with this equipment; empty if its files cannot be read.
+    std::vector<EffectMount> flames(const std::string& ship, const std::vector<Mounted>& equipment);
     void tick(const Space& space, const Traffic& traffic);  // after the flight's tick
     // Appends the particles before what lies in front (a cockpit), without the player's own from `inside` it. The scene
     // must not outlive the next draw.

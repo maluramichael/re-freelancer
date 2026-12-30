@@ -228,11 +228,11 @@ RE_TEST_DATA(data_scene_effects_of_the_game_run) {
     check(named > 500 && known * 10 > named * 9, "most have particles");
 
     const fl::Stage stage;
-    fl::SceneView view(install, stage, fl::resolve(install.data_dir, "scripts/bases/br_01_cityscape_land_01.thn"));
+    fl::SceneView view(install, stage, fl::resolve(install.data_dir, "scripts/bases/br_03_cityscape_ambi_day_01.thn"));
     size_t most = 0;
     for (int tick = 0; tick < 60 * 5 && !view.run().over(); ++tick) {
         view.step();
         most = std::max(most, view.particles());
     }
-    check(most > 0, "particles in the landing over the city: " + std::to_string(most));
+    check(most > 0, "particles in the smoke over the city: " + std::to_string(most));
 }

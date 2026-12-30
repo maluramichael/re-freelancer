@@ -12,6 +12,8 @@ namespace fl {
 
 // The template by which rooms and scenes name the ship the player flies, lower case.
 constexpr const char* kPlayerShip = "playership";
+// An effect scenes name for the engines of that ship. The original never plays the particles of this name.
+constexpr const char* kPlayerShipEngines = "playershipengines";
 
 struct Hotspot {
     std::string label;     // the IDS_ name of the button

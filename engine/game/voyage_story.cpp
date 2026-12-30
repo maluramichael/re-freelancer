@@ -89,7 +89,7 @@ void Voyage::hear_with(Mixer* mixer) {
 
 void Voyage::park_ship() {
     if (!visit_) return;
-    visit_->set_ship(own_ship(view_.ship()));
+    visit_->set_ship(own_ship(view_.ship(), effects_.flames(player_.ship, player_.equipment)));
     ++pictures_;
 }
 

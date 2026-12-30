@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/bmp.h"
+#include "core/files.h"
 #include "core/text.h"
 #include "data/install.h"
 #include "data/mission.h"
@@ -15,6 +16,7 @@
 #include "data/universe.h"
 #include "game/own_ship.h"
 #include "game/room_view.h"
+#include "game/scene_view.h"
 #include "game/story.h"
 #include "game/voyage.h"
 #include "re/test.h"
@@ -223,4 +225,49 @@ RE_TEST_DATA(data_own_ship_stands_in_every_room_that_has_a_place_for_it) {
     }
     check(rooms > 200, "rooms with a place for the ship: " + std::to_string(rooms));
     check(wrong.empty(), "no ship in:" + wrong);
+}
+
+// Scenes name the effect "PlayerShipEngines" for the engines of the ship. What plays is the flame of the engine it has
+// mounted, at each nozzle: the particles of that name are a flare many times as large.
+RE_TEST_DATA(data_own_ship_burns_its_own_engine_in_a_scene) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    constexpr bool kGerman = false;
+    fl::Voyage voyage(install, texts, kGerman);
+    voyage.land("Li01_01_Base");
+    const fl::OwnShip& own = *voyage.visit()->ship();
+    check(own.flames.size() == 1 && own.flames[0].drive == fl::EffectDrive::Flame, "one nozzle, one flame");
+    if (own.flames.empty()) return;
+
+    const std::string script = fl::resolve(install.data_dir, "scripts/bases/li_01_equipment_carts_01.thn");
+    const auto play = [&](std::vector<fl::EffectMount> flames) {
+        fl::SceneRole role;
+        role.ship = fl::own_ship(own.asset, std::move(flames));
+        auto view = std::make_unique<fl::SceneView>(install, voyage.visit()->stage(), script, role);
+        for (int tick = 0; tick < 60 * 3; ++tick) view->step();
+        return view;
+    };
+    const auto bare = play({}), burning = play(own.flames);
+    check(burning->particles() > bare->particles(), "the engine does not burn");
+
+    // The effects are drawn last, so what the flame adds is at the end of one scene and missing in the other.
+    fl::Scene without, with;
+    bare->add(without);
+    burning->add(with);
+    const fl::Vec3 nozzle = place_of(burning->ship_place() * own.seat * own.flames[0].place);
+    float reach = 0;
+    size_t near_nozzle = 0;
+    for (const fl::Draw& draw : with.draws) {
+        if (!draw.backdrop) continue;
+        for (size_t i = 0; i + 3 < draw.vertex_count; i += 4) {
+            const fl::Vec3 middle = (draw.vertices[i].position + draw.vertices[i + 3].position) * 0.5f;
+            if (fl::length(middle - nozzle) > 3) continue;
+            ++near_nozzle;
+            reach = std::max(reach, fl::length(draw.vertices[i].position - nozzle));
+        }
+    }
+    std::printf("     particles %zu and %zu, %zu at the nozzle, reach %.2f m\n", bare->particles(),
+                burning->particles(), near_nozzle, reach);
+    check(with.draws.size() > without.draws.size() && near_nozzle > 0, "no flame at the nozzle");
+    check(reach < 1.5f, "the flame of an idling engine reaches " + std::to_string(reach) + " m");
 }

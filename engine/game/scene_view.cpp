@@ -49,8 +49,14 @@ void SceneView::add_entity(const Install& install, const SceneEntity& entity,
         const Person person = load_costume(install, look);
         if (!person.body.empty()) puppets_[name].puppet = std::make_unique<Puppet>(person);
     }
-    if (entity.kind == SceneEntityKind::Effect)
-        if (EffectAsset* asset = effects_.find(look)) glows_[name].asset = asset;
+    if (entity.kind == SceneEntityKind::Effect && look == kPlayerShipEngines) {
+        // The name stands for the flames of the engine the player has mounted, whatever the effect table says of it
+        // (freelancer.exe 0x00447d70).
+        if (ship_)
+            for (const EffectMount& flame : ship_->flames) add_glow(name, flame.effect, &flame.place);
+    } else if (entity.kind == SceneEntityKind::Effect) {
+        add_glow(name, look, nullptr);
+    }
     // Hidden or not: the original draws it either way, s006x lands with a ship marked so (freelancer.exe 0x0044ed90).
     if (entity.kind == SceneEntityKind::Model && look == kPlayerShip && ship_) {
         ship_name_ = name;
@@ -62,6 +68,34 @@ void SceneView::add_entity(const Install& install, const SceneEntity& entity,
     std::unique_ptr<Asset>& asset = props_[look];
     if (!asset) asset = load_asset(install, found->second);
     models_[name] = asset.get();
+}
+
+void SceneView::add_glow(const std::string& name, const std::string& effect, const Mat4* nozzle) {
+    Glow glow;
+    glow.entity = name;
+    glow.asset = effects_.find(effect);
+    glow.nozzle = nozzle;
+    if (glow.asset) glows_.push_back(std::move(glow));
+}
+
+Mat4 SceneView::place_of(const Glow& glow) const {
+    return glow.nozzle ? ship_place() * ship_->seat * *glow.nozzle : run_->world(glow.entity);
+}
+
+void SceneView::step_glow(Glow& glow) {
+    SceneShine shine = run_->shine(glow.entity);
+    if (glow.nozzle && !has_ship()) shine.on = false;  // the script burns the engines of a ship it does not show
+    if (shine.on && !glow.system) {
+        glow.system = std::make_unique<ParticleSystem>(glow.asset->file, *glow.asset->effect,
+                                                       static_cast<std::uint32_t>(glow.entity.size()));
+        glow.age = 0;
+    }
+    if (!glow.system) return;
+    const double run_time = glow.asset->type.run_time;
+    glow.system->set_emitting(shine.on && (run_time <= 0 || glow.age < run_time));
+    glow.system->update(kTick, place_of(glow), shine.sparam);
+    glow.age += kTick;
+    if (!shine.on && glow.system->finished()) glow.system.reset();
 }
 
 void SceneView::pose(Actor& actor, const std::string& name) {
@@ -91,21 +125,7 @@ void SceneView::step() {
     run_->step();
     // What was posed while the step was made saw a scene only half moved.
     for (auto& entry : puppets_) entry.second.posed = -1;
-    for (auto& entry : glows_) {
-        Glow& glow = entry.second;
-        const SceneShine shine = run_->shine(entry.first);
-        if (shine.on && !glow.system) {
-            glow.system = std::make_unique<ParticleSystem>(glow.asset->file, *glow.asset->effect,
-                                                           static_cast<std::uint32_t>(entry.first.size()));
-            glow.age = 0;
-        }
-        if (!glow.system) continue;
-        const double run_time = glow.asset->type.run_time;
-        glow.system->set_emitting(shine.on && (run_time <= 0 || glow.age < run_time));
-        glow.system->update(kTick, run_->world(entry.first), shine.sparam);
-        glow.age += kTick;
-        if (!shine.on && glow.system->finished()) glow.system.reset();
-    }
+    for (Glow& glow : glows_) step_glow(glow);
 }
 
 void SceneView::leave_props() {
@@ -118,8 +138,8 @@ void SceneView::leave_props() {
 
 size_t SceneView::particles() const {
     size_t count = 0;
-    for (const auto& entry : glows_)
-        if (entry.second.system) count += entry.second.system->count();
+    for (const Glow& glow : glows_)
+        if (glow.system) count += glow.system->count();
     return count;
 }
 
@@ -162,11 +182,10 @@ void SceneView::add(Scene& scene) {
     }
     // Last: particles test the depth of what stands and leave none. As in flight, too far away is not drawn.
     const Vec3 eye = transform_point(run_->lens().world, {});
-    for (const auto& entry : glows_) {
-        const Glow& glow = entry.second;
+    for (const Glow& glow : glows_) {
         if (!glow.system) continue;
         const float range = glow.asset->type.range;
-        if (range <= 0 || length(transform_point(run_->world(entry.first), {}) - eye) < range)
+        if (range <= 0 || length(transform_point(place_of(glow), {}) - eye) < range)
             glow.system->draw(scene, glow.asset->sprites);
     }
 }

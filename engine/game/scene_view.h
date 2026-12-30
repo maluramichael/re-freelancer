@@ -58,12 +58,17 @@ private:
         double posed = -1;  // the time of its pose
     };
     struct Glow {
+        std::string entity;            // of the script, lower case: when it runs and how strong
         EffectAsset* asset = nullptr;  // in effects_
+        const Mat4* nozzle = nullptr;  // in ship_, of a flame there; without, it plays where its entity is
         std::unique_ptr<ParticleSystem> system;
         double age = 0;  // of the system, seconds
     };
     // A person, an effect or a model of the script.
     void add_entity(const Install& install, const SceneEntity& entity, const std::map<std::string, Archetype>& known);
+    void add_glow(const std::string& name, const std::string& effect, const Mat4* nozzle);
+    void step_glow(Glow& glow);
+    Mat4 place_of(const Glow& glow) const;
     void pose(Actor& actor, const std::string& name);
     LitBy lit_by(const std::string& name) const;
     Mat4 seat_of(const std::string& name) const { return name == ship_name_ ? ship_->seat : Mat4{}; }
@@ -77,8 +82,8 @@ private:
     std::map<std::string, const Asset*> models_;           // by the lower-case name of the entity
     std::map<std::string, std::vector<LitDraw>> lit_;      // of the models, by the same name
     EffectLibrary effects_;                                // ponytail: read anew for every scene that has effects
-    std::map<std::string, Glow> glows_;                    // by the lower-case name of the entity
-    std::unique_ptr<SceneRun> run_;                        // last: it asks the others for hardpoints
+    std::vector<Glow> glows_;
+    std::unique_ptr<SceneRun> run_;  // last: it asks the others for hardpoints
 };
 
 }  // namespace fl

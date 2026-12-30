@@ -176,6 +176,18 @@ const EffectFittings* SpaceEffects::fittings() {
     return fittings_.get();
 }
 
+std::vector<EffectMount> SpaceEffects::flames(const std::string& ship, const std::vector<Mounted>& equipment) {
+    std::vector<EffectMount> found;
+    if (!fittings()) return found;
+    try {
+        for (EffectMount& mount : fittings()->of(ship, equipment))
+            if (mount.drive == EffectDrive::Flame) found.push_back(std::move(mount));
+    } catch (const std::exception& error) {
+        std::printf("flames of %s: %s\n", ship.c_str(), error.what());
+    }
+    return found;
+}
+
 SpaceEffects::Playing SpaceEffects::start(const std::string& effect, const Mat4& place, EffectDrive drive) {
     Playing playing;
     playing.asset = library_->find(effect);

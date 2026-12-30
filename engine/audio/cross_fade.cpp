@@ -5,7 +5,7 @@
 
 namespace fl {
 
-void CrossFade::play(Track track, float seconds) {
+void CrossFade::play(Track track, double seconds) {
     for (Part& part : parts_)
         if (part.voice == voice_) {
             part.target = 0;

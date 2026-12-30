@@ -22,7 +22,7 @@ public:
         bool loop = true;
     };
     // From the next step() on, over that many seconds.
-    void play(Track track, float seconds);
+    void play(Track track, double seconds);
     void cut();  // silence at once
     // `volume`: the setting for music, 0..1.
     void step(double seconds, float volume);

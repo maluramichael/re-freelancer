@@ -1,4 +1,4 @@
-# Builds engine and setup on every push of code, runs the checks and tests without game data and attaches the setup;
+# Builds engine and setup on every push of code, runs the checks and tests without game data and attaches the setup and the portable zip;
 # a tag v* (tools/release.py) makes a GitHub release. After the template of the playbook (section 13).
 # tools/build_setup.py builds the same locally.
 name: build
@@ -65,7 +65,7 @@ jobs:
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
-          python -I tools/build_setup.py --version $version
+          python -I tools/build_setup.py --version $version --portable
           if ($LASTEXITCODE -ne 0) { throw "tools/build_setup.py failed" }
 
       - uses: actions/upload-artifact@v7
@@ -85,6 +85,12 @@ jobs:
           path: .local/bin/re-freelancer-setup.exe
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: re-freelancer-portable
+          path: .local/bin/re-freelancer-*-portable.zip
+          if-no-files-found: error
+
       - name: Release
         if: github.ref_type == 'tag'
         shell: pwsh
@@ -93,5 +99,5 @@ jobs:
         run: |
           $version = $env:GITHUB_REF_NAME.TrimStart("v")
           # LICENSE, NOTICE and THIRD_PARTY.md as assets of their own: they have to travel with the programs.
-          gh release create $env:GITHUB_REF_NAME .local/bin/re-freelancer-setup.exe LICENSE NOTICE THIRD_PARTY.md --title "re-freelancer $version" --notes-file tools/release-notes.md
+          gh release create $env:GITHUB_REF_NAME .local/bin/re-freelancer-setup.exe ".local/bin/re-freelancer-$version-portable.zip" LICENSE NOTICE THIRD_PARTY.md --title "re-freelancer $version" --notes-file tools/release-notes.md
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }

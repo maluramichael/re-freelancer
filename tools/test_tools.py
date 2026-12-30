@@ -18,6 +18,7 @@ import sys
 import tempfile
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -225,6 +226,26 @@ OWN_BINARIES = {
     "launcher/art/spine.png": "own artwork of the project",
     "launcher/art/title.png": "own artwork of the project",
 }
+
+
+class Portable(unittest.TestCase):
+    def test_the_zip_holds_what_the_setup_installs_and_is_reproducible(self):
+        installer = (TOOLS.parent / "setup/installer.cpp").read_text(encoding="utf-8")
+        payload = re.findall(r'\{IDR_\w+, "([^"]+)"', installer)
+        self.assertEqual([name for _, name in build_setup.PORTABLE], payload)
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Path(folder)
+            for source, name in build_setup.PORTABLE:
+                (repo / source).parent.mkdir(parents=True, exist_ok=True)
+                (repo / source).write_text(name, encoding="utf-8")
+            archive = build_setup.portable("1.0.0", repo)
+            first = archive.read_bytes()
+            self.assertEqual(build_setup.portable("1.0.0", repo).read_bytes(), first)
+            with zipfile.ZipFile(archive) as zipped:
+                self.assertEqual(zipped.namelist(), [f"re-freelancer/{name}" for name in [*payload, "README.txt"]])
+            (repo / "NOTICE").unlink()
+            with self.assertRaisesRegex(SystemExit, "NOTICE"):
+                build_setup.portable("1.0.0", repo)
 
 
 class Reports(unittest.TestCase):

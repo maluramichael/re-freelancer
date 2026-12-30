@@ -19,6 +19,8 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 3. Click "Install". No administrator rights are needed.
 4. Start "re-freelancer" from the Start menu and press "Play" in the launcher. It shows the game folder you chose in the setup.
 
+Without an installer: unpack `re-freelancer-<version>-portable.zip` anywhere, start `re-freelancer-launcher.exe` and choose the game folder. To remove it, delete the folder; save and settings lie in it.
+
 **New in this version: the story without traps**
 
 Two traps of 0.6.0 that could end a campaign are fixed:

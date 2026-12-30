@@ -31,7 +31,7 @@ Code 2 (unknown edition) does not occur: the engine runs nothing from the progra
 
 | Command | Effect |
 |---|---|
-| `uv run --no-project python -I tools/build_setup.py --version 0.1.0 [--full]` | builds everything, tests without game data (with `--full` also with), tries the setup |
+| `uv run --no-project python -I tools/build_setup.py --version 0.1.0 [--full] [--portable]` | builds everything, tests without game data (with `--full` also with), tries the setup; `--portable` also packs `re-freelancer-0.1.0-portable.zip`, the files of the setup to unpack |
 | `uv run --no-project python -I tools/setup_test.py [--game <folder>]` | only the trial of the built setup |
 | `uv run --no-project python -I tools/release.py 0.1.0 [--dry-run]` | sets the tag `v0.1.0` and pushes it; `.github/workflows/build.yml` builds the GitHub release from it with the text from `tools/release-notes.md` |
 

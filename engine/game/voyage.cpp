@@ -274,7 +274,10 @@ PlayerState Voyage::carried() const {
 }
 
 void Voyage::save() const {
-    if (!save_) return;
+    if (save_) save_(saved());
+}
+
+PlayerState Voyage::saved() const {
     PlayerState state = carried();
     state.mission.clear();
     state.resume.clear();
@@ -285,7 +288,7 @@ void Voyage::save() const {
         state.resume = story_->saved();
         if (!state.resume.empty()) state.state = story_->state();
     }
-    save_(state);
+    return state;
 }
 
 void Voyage::step(Visit::Step step) {

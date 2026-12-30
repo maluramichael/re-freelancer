@@ -103,6 +103,8 @@ public:
     const PlayerState& player() const { return player_; }
     // The player with all they have now: the hold with what is on its way out, and the standings of the fight.
     PlayerState carried() const;
+    // What a saved game holds: carried(), with the mission under way, its save point and state, and the job.
+    PlayerState saved() const;
     // A saved game: the ship is fitted as the save says (as the first mission has it if the save does not say).
     void set_player(PlayerState player);
     // Goes on with a saved game: at the save point of its mission, else on the base of the save. A mission without a

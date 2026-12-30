@@ -267,3 +267,53 @@ RE_TEST(report_start_failure_log) {
     check(log.has("game folder: " + game), "the folder: " + log.text);
     check(log.last == "start: game data", "the last step: " + log.last);
 }
+
+// Another edition: a film or a piece of music it does not have is left out, the start ends at a file it needs.
+RE_TEST(report_other_edition_missing_film_is_left_out) {
+    const std::string game = make_temp_folder("re-freelancer-test-report-edition");
+    make_folder(game + "/EXE");
+    make_folder(game + "/DATA");
+    write_file(game + "/EXE/Freelancer.ini",
+               "[Freelancer]\ndata path = ..\\DATA\n[Resources]\ndll = InfoCards.dll\n"
+               "[Startup]\nmovie_file = movies\\intro.wmv\n[Data]\nuniverse = universe.ini\n");
+    Log log;
+    std::string error;
+    try {
+        fl::IniFile ini("[game]\nskip_intro = 0\n");
+        fl::Mixer mixer;
+        const fl::FrontEnd front(fl::open_game(game, log.sink()), ini, mixer, blocks);
+    } catch (const std::exception& failed) {
+        error = failed.what();
+    }
+    check(error == "missing game file: universe.ini (check your installation)", "the needed file: " + error);
+    for (const char* name : {"EXE/resources.dll", "EXE/InfoCards.dll", "movies\\intro.wmv", "front_freelancerlogo.tga",
+                             "music_awe_and_wonderment.wav", "ui_rollover.wav", "ui_select_confirm.wav"}) {
+        const size_t at = log.text.find(name);
+        check(at != std::string::npos && log.text.rfind("left out: ", at) != std::string::npos,
+              std::string("left out and named: ") + name + "\n" + log.text);
+    }
+}
+
+// The same with the real game: without its films, music, menu sounds, logo and texts it still reaches the main menu.
+RE_TEST_DATA(data_report_other_edition_start_without_films) {
+    const std::set<std::string> gone{"mgs_logo_final.wmv",
+                                     "da_logo_final.wmv",
+                                     "fl_intro.wmv",
+                                     "front_freelancerlogo.tga",
+                                     "music_awe_and_wonderment.wav",
+                                     "ui_rollover.wav",
+                                     "ui_select_confirm.wav",
+                                     "resources.dll",
+                                     "infocards.dll",
+                                     "misctext.dll"};
+    fl::pretend_missing(gone);
+    Log log;
+    fl::IniFile ini("[game]\nskip_intro = 0\n");
+    fl::Mixer mixer;
+    const fl::FrontEnd front(fl::open_game(game_dir, log.sink()), ini, mixer, blocks);
+    fl::pretend_missing({});
+    check(front.screen() == fl::Screen::Menu, "the main menu\n" + log.text);
+    for (const char* name : {"MGS_Logo_Final.wmv", "DA_Logo_Final.wmv", "FL_Intro.wmv", "front_freelancerlogo.tga",
+                             "music_awe_and_wonderment.wav", "resources.dll", "InfoCards.dll"})
+        check(log.has(name), std::string("named: ") + name + "\n" + log.text);
+}

@@ -11,7 +11,7 @@ namespace {
 
 std::string path_of(const Install& install, const std::string& script) {
     const std::string path = resolve(install.data_dir, script);
-    if (path.empty()) throw std::runtime_error("missing game file: " + script);
+    if (path.empty()) missing_file(script);
     return path;
 }
 

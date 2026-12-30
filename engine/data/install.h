@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "core/log_sink.h"
+
 namespace fl {
 
 struct DataFile {
@@ -16,6 +18,7 @@ struct Install {
     std::string data_dir;  // resolved DATA folder
     std::vector<DataFile> data_files;
     std::vector<std::string> resource_dlls;  // [Resources]: names and texts
+    LogSink log;                             // told what of this installation is left out
 };
 
 // Throws std::runtime_error if `root` is not a game folder.

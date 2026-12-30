@@ -106,7 +106,10 @@ Texts load_texts(const Install& install) {
     Texts texts;
     for (size_t i = 0; i < files.size(); ++i) {
         const std::string path = resolve(install.root, "EXE/" + files[i]);
-        if (path.empty()) continue;
+        if (path.empty()) {
+            tell(install.log, "left out: EXE/" + files[i] + " (texts)");
+            continue;
+        }
         const Bytes bytes = read_file(path);
         const ResourceTexts dll = parse_resource_dll({bytes.data(), bytes.size()});
         const auto base = static_cast<std::uint32_t>(i) << 16;

@@ -94,6 +94,11 @@ std::vector<Item> folder_items(const std::string& dir) {
 }
 #endif
 
+std::set<std::string>& pretended() {
+    static std::set<std::string> names;
+    return names;
+}
+
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
@@ -141,12 +146,17 @@ std::string resolve(const std::string& root, const std::string& relative) {
         }
         std::string match;
         const std::string wanted = lower(part);
+        if (pretended().count(wanted)) return "";
         for (const Item& item : folder_items(path))
             if (lower(item.name) == wanted) match = item.name;
         if (match.empty()) return "";
         path += "/" + match;
     }
     return path;
+}
+
+void pretend_missing(std::set<std::string> names) {
+    pretended() = std::move(names);
 }
 
 std::vector<std::string> list_files(const std::string& dir) {

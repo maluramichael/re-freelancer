@@ -11,7 +11,7 @@ namespace {
 
 std::vector<IniSection> read_data(const Install& install, const std::string& relative) {
     const std::string path = resolve(install.data_dir, relative);
-    if (path.empty()) throw std::runtime_error("missing game file: " + relative);
+    if (path.empty()) missing_file(relative);
     return parse_ini(read_file(path));
 }
 

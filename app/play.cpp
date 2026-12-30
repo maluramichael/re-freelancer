@@ -172,6 +172,15 @@ bool time_is_up(const PlayOptions& options, std::uint32_t start) {
     return options.after > 0 && (re::tick_ms() - start) / 1000.0 >= options.after;
 }
 
+void log_sound(const LogSink& log, const AudioOutput& output) {
+    if (!output.ready()) tell(log, "no sound card: silent");
+}
+
+void log_window(const LogSink& log, const Settings& settings) {
+    tell(log, "start: window " + std::to_string(settings.width) + "x" + std::to_string(settings.height) +
+                  (settings.borderless ? " borderless" : " windowed"));
+}
+
 int run(const PlayOptions& options, const Install& install) {
     const bool background = re::background_mode(kBackgroundVariable);
     // Unattended runs neither read nor write the ini (playbook section 10).
@@ -182,10 +191,9 @@ int run(const PlayOptions& options, const Install& install) {
     tell(options.log, "start: sound");
     Mixer mixer;
     const AudioOutput output(mixer);
-    if (!output.ready()) tell(options.log, "no sound card: silent");
+    log_sound(options.log, output);
     const bool software = options.renderer == "gdi" || (options.renderer.empty() && shown.gdi);
-    tell(options.log, "start: window " + std::to_string(shown.width) + "x" + std::to_string(shown.height) +
-                          (shown.borderless ? " borderless" : " windowed"));
+    log_window(options.log, shown);
     Display display(shown.width, shown.height, background, software);
     display.window().set_mode(shown.borderless, shown.width, shown.height);
     tell(options.log, "renderer: " + display.renderer());

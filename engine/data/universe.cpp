@@ -62,9 +62,14 @@ Archetype read_archetype(const IniSection& section) {
 }  // namespace
 
 std::string data_file(const Install& install, const char* key) {
-    for (const DataFile& file : install.data_files)
-        if (file.key == key && !file.path.empty()) return file.path;
-    throw std::runtime_error(std::string("Freelancer.ini names no file for ") + key);
+    std::string named;
+    for (const DataFile& file : install.data_files) {
+        if (file.key != key) continue;
+        if (!file.path.empty()) return file.path;
+        named = file.name;
+    }
+    if (!named.empty()) missing_file(named);
+    throw std::runtime_error(std::string("Freelancer.ini names no file for ") + key + " (check your installation)");
 }
 
 std::map<std::string, Base> load_bases(const Install& install) {
@@ -96,7 +101,7 @@ std::vector<IniSection> read_system(const Install& install, const std::string& n
     for (const IniSection& section : parse_ini(read_file(universe))) {
         if (!same_name(section.name, "system") || !same_name(text_value(section, "nickname"), nickname)) continue;
         const std::string path = resolve(folder, text_value(section, "file"));
-        if (path.empty()) throw std::runtime_error("missing file of system " + nickname);
+        if (path.empty()) missing_file(text_value(section, "file"));
         return parse_ini(read_file(path));
     }
     throw std::runtime_error("unknown system: " + nickname);

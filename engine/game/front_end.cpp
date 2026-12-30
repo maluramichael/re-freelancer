@@ -33,12 +33,16 @@ constexpr const char* kRenderers[] = {"auto", "gdi"};
 
 std::shared_ptr<const Clip> load_sound(const Install& install, const char* name) {
     const std::string path = resolve(install.data_dir, name);
-    if (path.empty()) return nullptr;
+    if (path.empty()) {
+        tell(install.log, std::string("left out: ") + name);
+        return nullptr;
+    }
     try {
         const Bytes bytes = read_file(path);
         return std::make_shared<const Clip>(decode_wave({bytes.data(), bytes.size()}));
     } catch (const std::exception& error) {
         std::printf("%s: %s\n", name, error.what());
+        tell(install.log, std::string("left out: ") + name + " (" + error.what() + ")");
         return nullptr;
     }
 }
@@ -52,7 +56,10 @@ std::vector<std::string> startup_films(const Install& install) {
         for (const IniEntry& entry : section.entries) {
             if (!same_name(entry.name, "movie_file") || entry.values.empty()) continue;
             const std::string path = resolve(install.data_dir, entry.values.front().text);
-            if (!path.empty()) films.push_back(path);
+            if (path.empty())
+                tell(install.log, "left out: " + entry.values.front().text);
+            else
+                films.push_back(path);
         }
     }
     return films;
@@ -148,7 +155,6 @@ FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSourc
       texts_(std::move(texts)) {
     build_menu();
     load_assets(install);
-    if (!settings_.skip_intro) films_ = startup_films(install);
     start_film();
 }
 
@@ -208,17 +214,22 @@ void FrontEnd::build_options() {
     options_ = std::make_unique<re::menu::Menu>(std::move(entries), std::move(hooks));
 }
 
+// What may be missing comes first: the log then names it even when a needed file ends the start.
 void FrontEnd::load_assets(const Install& install) {
-    scenery_ = load_scenery(install, load_system(install, "Li01"));
-    focus_ = focus_body(scenery_, "");
-    const std::string logo = resolve(install.data_dir, "interface/intro/images/front_freelancerlogo.tga");
-    if (!logo.empty()) {
+    constexpr char kLogo[] = "interface/intro/images/front_freelancerlogo.tga";
+    const std::string logo = resolve(install.data_dir, kLogo);
+    if (logo.empty()) {
+        tell(install.log, std::string("left out: ") + kLogo);
+    } else {
         const Bytes bytes = read_file(logo);
         logo_ = decode_texture({bytes.data(), bytes.size()});
     }
     music_ = load_sound(install, kMenuMusic);
     rollover_ = load_sound(install, kRollover);
     confirm_ = load_sound(install, kConfirm);
+    if (!settings_.skip_intro) films_ = startup_films(install);
+    scenery_ = load_scenery(install, load_system(install, "Li01"));
+    focus_ = focus_body(scenery_, "");
 }
 
 void FrontEnd::sound(const std::shared_ptr<const Clip>& clip) {
@@ -233,6 +244,7 @@ void FrontEnd::start_film() {
         films_.erase(films_.begin());
         if (!movie_) {
             std::printf("film skipped: %s\n", why.c_str());
+            tell(install_.log, "film skipped: " + why);
             continue;
         }
         screen_ = Screen::Film;

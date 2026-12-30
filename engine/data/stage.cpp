@@ -59,7 +59,7 @@ void take_event(Stage& stage, const ScriptValue& event) {
 
 void take_script(Stage& stage, const Install& install, const Room& room, const std::string& name) {
     const std::string path = resolve(install.data_dir, name);
-    if (path.empty()) throw std::runtime_error("missing game file: " + name);
+    if (path.empty()) missing_file(name);
     const ScriptValue script = parse_script(read_file(path));
     if (const ScriptValue* entities = script.find("entities")) {
         for (const ScriptValue& entity : entities->items) take_entity(stage, room, entity);

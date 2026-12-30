@@ -32,6 +32,7 @@ struct CardLine {
 std::vector<CardLine> card_lines(const std::string& xml);
 
 // Reads EXE/resources.dll and the DLLs of [Resources]; a number is (position of the DLL << 16) | number inside it.
+// A DLL that is not there is left out, the log of the installation names it.
 Texts load_texts(const Install& install);
 
 }  // namespace fl

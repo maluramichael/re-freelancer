@@ -57,6 +57,7 @@ Install open_game(const std::string& game, const LogSink& log) {
     tell(log, "edition: " + edition(game));
     tell(log, "start: game data");
     Install install = open_install(game);
+    install.log = log;
     for (const DataFile& file : missing_files(install))
         tell(log, "not in this installation: " + file.name + " (" + file.key + ")");
     return install;

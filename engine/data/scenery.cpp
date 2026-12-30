@@ -12,7 +12,7 @@ namespace {
 
 Utf open_utf(const Install& install, const std::string& name) {
     const std::string path = resolve(install.data_dir, name);
-    if (path.empty()) throw std::runtime_error("missing game file: " + name);
+    if (path.empty()) missing_file(name);
     return Utf::parse(read_file(path));
 }
 

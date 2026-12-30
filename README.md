@@ -91,11 +91,13 @@ The pictures are drawn by this engine from the original game data.
 
 Without an installer: unpack `re-freelancer-<version>-portable.zip` anywhere, start `re-freelancer-launcher.exe`, choose the game folder and press Play. To remove it, delete the folder. The zip is in releases made from now on.
 
-For macOS and Linux there is no download yet, you build it yourself ([macOS](docs/macos.md), [Linux](docs/linux.md)). On Linux it has not been tried on a visible desktop.
+On Linux and the Steam Deck, without Proton: unpack `re-freelancer-linux-x86_64.tar.gz` to a folder you may write to, start `./re-freelancer-launcher`, choose the folder of your copy of the game (it may lie anywhere, for example the one Proton installed) and press Play. In Steam, add the launcher with "Add a Non-Steam Game". The archive is in releases made from now on, what it needs from the system is in [docs/linux.md](docs/linux.md). It has not been tried on a visible desktop.
+
+For macOS there is no download yet, you build it yourself ([macOS](docs/macos.md)).
 
 The download is made for Windows XP and later and works on 64 bit Windows 10 and Windows 11; an XP machine has not been tried yet. Only the German version 1.0 of the game has been tested. The source is often ahead of the latest release.
 
-Your saved games (folder `saves`) and settings (`freelancer.ini`) lie beside the program, for an installed game in `%LOCALAPPDATA%\Programs\re-freelancer`.
+Your saved games (folder `saves`, the automatic one is `autosave.fl`) and settings (`freelancer.ini`) lie beside the program, for an installed game in `%LOCALAPPDATA%\Programs\re-freelancer`.
 
 Something wrong? Report it with the [issue forms](https://github.com/maluramichael/re-freelancer/issues/new/choose), [how to help with testing](docs/testing.md) says what we need. Everything else is in the [manual](docs/manual.md).
 

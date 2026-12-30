@@ -10,11 +10,11 @@ Part of anvil, embedded in the launcher. Archivo (https://github.com/Omnibus-Typ
 
 ## SDL2
 
-Only in the macOS build, as the library installed by Homebrew, https://www.libsdl.org, zlib license. Not part of this repository.
+In the macOS build the library installed by Homebrew, in the Linux download built into the programs, https://www.libsdl.org, zlib license. Not part of this repository.
 
 ## FFmpeg
 
-Only in the macOS build, as the libraries installed by Homebrew, https://ffmpeg.org, LGPL 2.1 or later, Homebrew's build GPL 3 or later. Decodes the films of the game. Not part of this repository; without the libraries the films are skipped.
+Decodes the films of the game, https://ffmpeg.org, LGPL 2.1 or later. Not part of this repository. In the macOS build the libraries installed by Homebrew (Homebrew's build is GPL 3 or later); without them the films are skipped. The Linux download has an unchanged FFmpeg linked statically, only the demuxer and decoders for those films: `tools/linux/Dockerfile` names the version, its source and how it is configured, so it can be rebuilt with another FFmpeg by `tools/linux_package.py build`.
 
 ## dr_mp3
 

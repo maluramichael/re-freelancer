@@ -1,6 +1,18 @@
 # Linux build
 
-The engine, the game, the launcher and the tests build natively on Linux with gcc or clang and SDL2, without Wine. As of 2026-12-30. There is no download and no setup, you build it yourself.
+The engine, the game, the launcher and the tests build natively on Linux with gcc or clang and SDL2, without Wine. As of 2026-12-30. There is no setup: a release carries an archive (from the next release on), or you build it yourself.
+
+## Download
+
+`re-freelancer-linux-x86_64.tar.gz` holds `freelancer`, `re-freelancer-launcher`, the licences and a `README.txt` with the steps.
+
+1. Unpack it to a folder you may write to: settings, saved games and the log are kept beside the programs.
+2. Start `./re-freelancer-launcher`, choose the folder of your copy of the game (with `EXE` and `DATA`) and press Play. That folder can lie anywhere, for example where Steam's Proton, Lutris or Wine installed it. It is only read. The launcher also takes a game folder it lies in without asking.
+3. In Steam, also on a Steam Deck in desktop mode: Games, "Add a Non-Steam Game to My Library", "Browse", choose `re-freelancer-launcher`. Do not force a compatibility tool for it.
+
+Needed from the system: glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29, SteamOS 3), FreeType (`libfreetype.so.6`), fontconfig (`libfontconfig.so.1`), X11 or Wayland and OpenGL 3.3. SDL2 is built in, and so are the decoders of FFmpeg for the films, no FFmpeg package is needed.
+
+`tools/linux_package.py build --version <x.y.z>` builds the archive in the container of `tools/linux/Dockerfile` (AlmaLinux 8, needs Docker), `tools/linux_package.py try` starts both programs in a fresh container of another distribution. The job `linux` of `.github/workflows/build.yml` does the same and attaches the archive to a release.
 
 ## Build and start
 
@@ -56,4 +68,6 @@ With all that the game does for a frame, the flight at 1280x720 takes 1.8 ms: re
 
 On Arch Linux (x86_64, gcc 16.2, sdl2-compat 2.32, FFmpeg 9.1) over SSH, with a virtual screen and without sound: all 404 test cases pass with game data (2026-12-30), the launcher finds the game beside it, and Play starts the game with the chosen settings and switches. The CI (`.github/workflows/platforms.yml`) builds with clang on Ubuntu 24.04 and runs the launcher tests that need no game data.
 
-Not tried: a visible window on a real desktop (X11 or Wayland), sound and films by ear and eye, the folder dialog, a gamepad, other distributions.
+The archive (2026-12-30, built on arm64 under Docker): the tests without game data pass in the build container, both programs start on Debian 12 and Fedora 41 on a virtual screen, the game draws its menu with game data, and the three films decode with the built-in FFmpeg.
+
+Not tried: a Steam Deck, a visible window on a real desktop (X11 or Wayland), sound and films by ear and eye, the folder dialog, a gamepad, other distributions.

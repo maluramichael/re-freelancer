@@ -10,7 +10,8 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 **What you need**
 - Your own installed copy of Freelancer. No part of the game is included, and the engine only reads your copy.
 - Windows. 64 bit Windows 10 and Windows 11 work. The programs are built for Windows XP SP3 and later, but they have not been tried on a real XP machine yet.
-- On macOS and Linux there is no download yet, you build it yourself ([macOS](https://github.com/maluramichael/re-freelancer/blob/master/docs/macos.md), [Linux](https://github.com/maluramichael/re-freelancer/blob/master/docs/linux.md)).
+- Linux and Steam Deck, without Proton: `re-freelancer-linux-x86_64.tar.gz` ([how to install](https://github.com/maluramichael/re-freelancer/blob/master/docs/linux.md)). Not tried on a visible desktop yet.
+- On macOS there is no download yet, you build it yourself ([macOS](https://github.com/maluramichael/re-freelancer/blob/master/docs/macos.md)).
 - Only the German version 1.0 of the game has been tested so far.
 
 **Install**
@@ -51,7 +52,7 @@ Picture and program
 - Performance display (Ctrl+F11, off by default).
 - A broken game file ends in an error message, not in a crash or a hang.
 - An unknown command line switch is refused, `-help` lists all of them.
-- From source, the engine now also builds natively on macOS and Linux (no download for these yet).
+- From source, the engine now also builds natively on macOS and Linux.
 
 **What you can do**
 - Play the story from the first mission to the thirteenth. A test autopilot gets through each of them: 1 and 2 with the starting ship, 3 to 7 with the Defender (sold on the Battleship Missouri), 8 to 10 with the Hawk (sold on Kyushu, with six guns and a thruster), 11 to 13 with the Anubis (sold on the Osiris).
@@ -70,7 +71,7 @@ Picture and program
 **Good to know**
 - A console window flashes for a moment when the game starts.
 - To change the game folder, choose another one in the launcher and press "Save".
-- Your saved games (folder `saves`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
+- Your saved games (folder `saves`, the automatic one is `autosave.fl`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
 - Play does nothing? `freelancer.log` in the same folder says how far the start came and what was missing. Send it with your report.
 - Folder names with characters outside your Windows code page are not supported.
 - Something wrong? Report it with the [issue forms](https://github.com/maluramichael/re-freelancer/issues/new/choose), [how to help with testing](https://github.com/maluramichael/re-freelancer/blob/master/docs/testing.md) says what we need.

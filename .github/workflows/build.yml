@@ -1,5 +1,5 @@
 # Builds engine and setup on every push of code, runs the checks and tests without game data and attaches the setup and the portable zip;
-# a tag v* (tools/release.py) makes a GitHub release. After the template of the playbook (section 13).
+# a tag v* (tools/release.py) makes a GitHub release, with the Linux archive of job linux (tools/linux_package.py). After the template of the playbook (section 13).
 # tools/build_setup.py builds the same locally.
 name: build
 
@@ -91,13 +91,41 @@ jobs:
           path: .local/bin/re-freelancer-*-portable.zip
           if-no-files-found: error
 
+  # The Linux download, built in a container with an old glibc and started on another distribution.
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the archive, tests without game data
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) version=${GITHUB_REF_NAME#v} ;; *) version=dev-$(echo "$GITHUB_SHA" | cut -c 1-7) ;; esac
+          python3 -I tools/linux_package.py build --version "$version"
+      - name: Start it on Debian 12
+        run: python3 -I tools/linux_package.py try --image debian:12
+      - uses: actions/upload-artifact@v7
+        with:
+          name: re-freelancer-linux
+          path: .local/bin/re-freelancer-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  # Only a tag, and only when every download is there.
+  release:
+    needs: [build, linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: re-freelancer-*
+          path: .local/bin
+          merge-multiple: true
       - name: Release
-        if: github.ref_type == 'tag'
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $version = $env:GITHUB_REF_NAME.TrimStart("v")
+          version=${GITHUB_REF_NAME#v}
           # LICENSE, NOTICE and THIRD_PARTY.md as assets of their own: they have to travel with the programs.
-          gh release create $env:GITHUB_REF_NAME .local/bin/re-freelancer-setup.exe ".local/bin/re-freelancer-$version-portable.zip" LICENSE NOTICE THIRD_PARTY.md --title "re-freelancer $version" --notes-file tools/release-notes.md
-          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+          gh release create "$GITHUB_REF_NAME" .local/bin/re-freelancer-setup.exe ".local/bin/re-freelancer-$version-portable.zip" .local/bin/re-freelancer-linux-x86_64.tar.gz LICENSE NOTICE THIRD_PARTY.md --title "re-freelancer $version" --notes-file tools/release-notes.md

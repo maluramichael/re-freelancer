@@ -35,6 +35,12 @@ class Window {
 public:
     // Size of the drawing area. Throws std::runtime_error if the window cannot be made.
     Window(const char* title, int width, int height, bool background);
+#ifndef _WIN32
+    // What draws into the window: present(), or a renderer with OpenGL. Without OpenGL 3.3 it becomes one for pictures,
+    // missing_opengl() then says why.
+    enum class Drawing { Pictures, OpenGl };
+    Window(const char* title, int width, int height, Drawing drawing);
+#endif
     ~Window();
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
@@ -60,6 +66,11 @@ public:
     bool fullscreen() const;
     // The SDL_Window*.
     void* native_handle() const;
+    re::sdl::Window& sdl() const { return *window_; }
+    // Empty if the window has OpenGL.
+    const std::string& missing_opengl() const { return missing_opengl_; }
+    // Opens a window without OpenGL in place of this one, for present(). Call it before the first pump().
+    void drop_opengl();
     // Sizes and mouse positions in real pixels from now on, not in points: for a renderer that is fast enough to fill
     // a Retina screen.
     void use_pixels() { pixels_ = true; }
@@ -77,7 +88,10 @@ private:
     bool fullscreen_ = false;
     bool closed_ = false;
 #else
+    void open_for_pictures(const std::string& title, int width, int height);
+
     std::unique_ptr<re::sdl::Window> window_;
+    std::string missing_opengl_;
     bool pixels_ = false;
 #endif
     std::vector<Event> events_;

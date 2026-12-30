@@ -1,21 +1,19 @@
-// The window and what draws into it: Direct3D 9 on Windows and Metal on macOS if there is a device, else the
-// software renderer.
+// The window and what draws into it: Direct3D 9 on Windows, Metal on macOS and OpenGL on Linux if there is a
+// card for it, else the software renderer.
 #pragma once
 #include <memory>
 #include <string>
 
 #include "platform/window.h"
+#include "render/card_renderer.h"
 #include "render/performance_overlay.h"
 #include "render/scene.h"
 
 namespace fl {
 
-class D3d9Renderer;
-class MetalRenderer;
-
 class Display {
 public:
-    // `software` leaves Direct3D 9 and Metal out.
+    // `software` leaves the graphics card out.
     Display(int width, int height, bool background, bool software);
     ~Display();
     Display(const Display&) = delete;
@@ -39,12 +37,8 @@ public:
 private:
     Window window_;
     int shrink_ = 1;
-    PerformanceOverlay performance_;  // before card_, which keeps its texture
-#ifdef _WIN32
-    std::unique_ptr<D3d9Renderer> card_;
-#elif defined(__APPLE__)
-    std::unique_ptr<MetalRenderer> card_;
-#endif
+    PerformanceOverlay performance_;      // before card_, which keeps its texture
+    std::unique_ptr<CardRenderer> card_;  // null: in software
 };
 
 }  // namespace fl

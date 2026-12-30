@@ -2,6 +2,8 @@
 // Retina screen the software renderer would have four times the work, so SDL enlarges its picture instead.
 #include <SDL.h>
 
+#include <stdexcept>
+
 #include "platform/window.h"
 #include "re/sdl/keymap.h"
 #include "re/sdl/window.h"
@@ -9,6 +11,8 @@
 
 namespace fl {
 namespace {
+
+constexpr const char* kForPictures = "the window is made for pictures";  // why it has no OpenGL
 
 SDL_Window* native(const re::sdl::Window& window) {
     return static_cast<SDL_Window*>(window.native_handle());
@@ -63,11 +67,39 @@ int SDLCALL watch(void* events, SDL_Event* event) {
 
 // anvil reads the background mode itself, from the variable that the callers read too.
 Window::Window(const char* title, int width, int height, bool /*background*/)
-    : window_(std::make_unique<re::sdl::Window>(title, width, height, nullptr, kBackgroundVariable)) {
+    : Window(title, width, height, Drawing::Pictures) {}
+
+Window::Window(const char* title, int width, int height, Drawing drawing) : missing_opengl_(kForPictures) {
+    if (drawing == Drawing::OpenGl) {
+        try {
+            window_ = std::make_unique<re::sdl::Window>(title, width, height, re::sdl::GlConfig{}, nullptr,
+                                                        kBackgroundVariable);
+            window_->set_escape_closes(false);
+            missing_opengl_.clear();
+        } catch (const std::runtime_error& error) {
+            missing_opengl_ = error.what();
+        }
+    }
+    if (!window_) open_for_pictures(title, width, height);
+    SDL_AddEventWatch(watch, &events_);
+}
+
+void Window::open_for_pictures(const std::string& title, int width, int height) {
+    window_ = std::make_unique<re::sdl::Window>(title, width, height, nullptr, kBackgroundVariable);
     window_->set_escape_closes(false);
     constexpr bool kWholeFactors = false, kBlurredBorders = false;
     window_->set_presentation(kWholeFactors, kBlurredBorders);
-    SDL_AddEventWatch(watch, &events_);
+}
+
+void Window::drop_opengl() {
+    if (!window_->gl_context()) return;
+    const std::string title = SDL_GetWindowTitle(native(*window_));
+    int width = 0, height = 0;
+    SDL_GetWindowSize(native(*window_), &width, &height);
+    window_.reset();  // first: two windows would be seen
+    open_for_pictures(title, width, height);
+    missing_opengl_ = kForPictures;
+    events_.clear();  // of the closed window
 }
 
 Window::~Window() {

@@ -8,27 +8,49 @@
 #include "render/d3d9_renderer.h"
 #elif defined(__APPLE__)
 #include "render/metal_renderer.h"
+#else
+#include "render/gl_renderer.h"
 #endif
 
 namespace fl {
+namespace {
 
-Display::Display(int width, int height, bool background, [[maybe_unused]] bool software)
-    : window_("re-freelancer", width, height, background) {
-    performance().set_allowed(!background);
-#ifdef _WIN32
-    if (software) return;
-    std::string why;
-    card_ = D3d9Renderer::create(window_.handle(), why);
-    if (!card_) std::printf("drawing with GDI: %s\n", why.c_str());
-#elif defined(__APPLE__)
-    if (software) return;
-    std::string why;
-    card_ = MetalRenderer::create(window_, why);
-    if (card_)
-        window_.use_pixels();
-    else
-        std::printf("drawing in software: %s\n", why.c_str());
+Window open_window(int width, int height, [[maybe_unused]] bool background, [[maybe_unused]] bool software) {
+    constexpr const char* kTitle = "re-freelancer";
+#if defined(_WIN32) || defined(__APPLE__)
+    return {kTitle, width, height, background};
+#else
+    return {kTitle, width, height, software ? Window::Drawing::Pictures : Window::Drawing::OpenGl};
 #endif
+}
+
+// Null if the card cannot draw, `why` then says what is missing.
+std::unique_ptr<CardRenderer> make_card(Window& window, std::string& why) {
+#ifdef _WIN32
+    return D3d9Renderer::create(window.handle(), why);
+#elif defined(__APPLE__)
+    std::unique_ptr<CardRenderer> card = MetalRenderer::create(window, why);
+    if (card) window.use_pixels();
+    return card;
+#else
+    std::unique_ptr<CardRenderer> card = GlRenderer::create(window, why);
+    if (card)
+        window.use_pixels();
+    else
+        window.drop_opengl();
+    return card;
+#endif
+}
+
+}  // namespace
+
+Display::Display(int width, int height, bool background, bool software)
+    : window_(open_window(width, height, background, software)) {
+    performance().set_allowed(!background);
+    if (software) return;
+    std::string why;
+    card_ = make_card(window_, why);
+    if (!card_) std::printf("drawing in software: %s\n", why.c_str());
 }
 
 Display::~Display() = default;
@@ -40,27 +62,21 @@ bool Display::drawing_area(int& width, int& height) const {
 
 void Display::draw(Scene scene, int width, int height) {
     performance_.add_to(scene, width, height);
-#if defined(_WIN32) || defined(__APPLE__)
     if (card_) {
         card_->draw(scene, width, height);
         return;
     }
-#endif
     window_.present(render_software(scene, width, height, {0, shrink_}));
 }
 
 bool Display::capture(const Scene& scene, int width, int height, Image& picture) {
-#if defined(_WIN32) || defined(__APPLE__)
     if (card_) return card_->draw(scene, width, height, &picture);
-#endif
     picture = render_software(scene, width, height);
     return true;
 }
 
 void Display::forget_textures() {
-#if defined(_WIN32) || defined(__APPLE__)
     if (card_) card_->forget_textures();
-#endif
 }
 
 }  // namespace fl

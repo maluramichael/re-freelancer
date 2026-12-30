@@ -2,7 +2,6 @@
 // of the same author). Paths are narrow like everywhere in the engine.
 #pragma once
 #include <string>
-#include <vector>
 
 namespace fl::setup {
 
@@ -28,8 +27,8 @@ Places test_places(const std::string& root);
 // Full path without a trailing backslash; "" stays "".
 std::string full_path(const std::string& path);
 
-// Where the game probably is: the last installation, the entry of the original setup, its default folder.
-std::vector<std::string> likely_game_folders(const Places& places);
+// A CSIDL_* folder of the user, created if missing; "" if Windows has none.
+std::string special_folder(int csidl);
 
 std::string installed_launcher(const Places& places);
 bool is_installed(const Places& places);

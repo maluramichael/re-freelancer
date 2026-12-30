@@ -20,6 +20,7 @@
 #include <string>
 
 #include "game_check.h"
+#include "game_hooks.h"
 #include "installer.h"
 #include "re/background.h"
 #include "resource.h"

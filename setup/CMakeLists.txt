@@ -17,7 +17,8 @@ string(APPEND payload "2003 RCDATA \"${CMAKE_CURRENT_BINARY_DIR}/NOTICE.txt\"\n"
 string(APPEND payload "2004 RCDATA \"${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY.txt\"\n")
 file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc" CONTENT "${payload}")
 
-add_executable(freelancer_setup WIN32 setup.cpp installer.cpp installer.h game_check.cpp game_check.h resource.h
+add_executable(freelancer_setup WIN32 setup.cpp installer.cpp installer.h game_hooks.cpp game_hooks.h
+               game_check.cpp game_check.h resource.h
                setup.rc setup.manifest window_picture.cpp window_picture.h
                "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc")
 add_dependencies(freelancer_setup freelancer freelancer_launcher)

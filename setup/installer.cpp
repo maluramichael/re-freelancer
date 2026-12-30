@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "config/settings.h"
+#include "game_hooks.h"
 #include "resource.h"
 
 namespace fl::setup {
@@ -26,16 +27,8 @@ constexpr Payload kPayload[] = {{IDR_ENGINE, "freelancer.exe", true},
                                 {IDR_THIRD_PARTY, "THIRD_PARTY.txt", false}};
 constexpr char kSetupName[] = "re-freelancer-setup.exe";
 constexpr char kLinkName[] = "re-freelancer.lnk";  // points to the launcher
-constexpr char kIniName[] = "freelancer.ini";
 constexpr char kUninstallKey[] = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\re-freelancer";
 constexpr char kTestKey[] = "Software\\re-freelancer-test";
-constexpr char kGameValue[] = "GameDir";
-
-std::string special_folder(int csidl) {
-    char path[MAX_PATH] = {};
-    if (FAILED(SHGetFolderPathA(nullptr, csidl | CSIDL_FLAG_CREATE, nullptr, SHGFP_TYPE_CURRENT, path))) return "";
-    return path;
-}
 
 std::string self_path() {
     char path[MAX_PATH] = {};
@@ -84,14 +77,6 @@ std::string write_files(const Places& places) {
     if (!running_from_copy(places) && !CopyFileA(self_path().c_str(), setup_copy(places).c_str(), FALSE))
         return "Could not write " + setup_copy(places) + ".";
     return "";
-}
-
-// The only thing the program needs to know from the setup. Other settings in the file stay.
-bool remember_game(const Places& places, const std::string& game) {
-    const std::string path = places.install_dir + "\\" + kIniName;
-    IniFile ini = load_ini(path);
-    ini.write("game", "folder", game);
-    return save_ini(path, ini);
 }
 
 bool make_link(const std::string& link, const std::string& target) {
@@ -146,31 +131,13 @@ bool write_apps_entry(const Places& places, const std::string& game) {
     return true;
 }
 
-struct RegistryValue {
-    HKEY root;
-    const char* key;
-    const char* name;
-};
-
-std::string read_text(const RegistryValue& value) {
-    HKEY key = nullptr;
-    if (RegOpenKeyExA(value.root, value.key, 0, KEY_READ, &key) != ERROR_SUCCESS) return "";
-    char text[MAX_PATH + 1] = {};
-    DWORD size = MAX_PATH, type = 0;
-    const LONG result = RegQueryValueExA(key, value.name, nullptr, &type, reinterpret_cast<BYTE*>(text), &size);
-    RegCloseKey(key);
-    return result == ERROR_SUCCESS && type == REG_SZ ? std::string(text) : std::string();
-}
-
-// freelancer.ini is the player's as soon as it holds anything besides what remember_game writes.
-void remove_untouched_ini(const std::string& path) {
-    const IniFile ini = load_ini(path);
-    IniFile ours;
-    ours.write("game", "folder", ini.read("game", "folder"));
-    if (ini.text() == ours.text()) DeleteFileA(path.c_str());
-}
-
 }  // namespace
+
+std::string special_folder(int csidl) {
+    char path[MAX_PATH] = {};
+    if (FAILED(SHGetFolderPathA(nullptr, csidl | CSIDL_FLAG_CREATE, nullptr, SHGFP_TYPE_CURRENT, path))) return "";
+    return path;
+}
 
 Places user_places() {
     Places places;
@@ -198,21 +165,6 @@ std::string full_path(const std::string& path) {
     std::string out = full;
     if (out.size() > 3 && out.back() == '\\') out.pop_back();
     return out;
-}
-
-std::vector<std::string> likely_game_folders(const Places& places) {
-    // The key is named in the game's programs, the value AppPath in its setup program; not checked against a registry
-    // that the original setup wrote. A 32-bit program reads it from WOW6432Node by itself.
-    const RegistryValue entries[] = {
-        {HKEY_CURRENT_USER, places.apps_key.c_str(), kGameValue},
-        {HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Microsoft Games\\Freelancer\\1.0", "AppPath"}};
-    std::vector<std::string> folders;
-    for (const RegistryValue& entry : entries) {
-        const std::string folder = read_text(entry);
-        if (!folder.empty()) folders.push_back(full_path(folder));
-    }
-    folders.push_back(special_folder(CSIDL_PROGRAM_FILES) + "\\Microsoft Games\\Freelancer");
-    return folders;
 }
 
 std::string installed_launcher(const Places& places) {

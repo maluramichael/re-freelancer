@@ -628,6 +628,7 @@ void Voyage::advance(double seconds) {
     if (passage_left_ > 0) {
         passage_left_ -= seconds;
         passage_time_ += seconds;
+        sound_surroundings(seconds);
         if (passed_) passed_(seconds);
         return;
     }

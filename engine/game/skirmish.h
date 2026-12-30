@@ -92,6 +92,11 @@ public:
     // What happened, for the mission; the oldest are dropped if nobody asks.
     std::vector<BattleEvent> take_events();
     GunSounds take_sounds();
+    // For the music. Since the last call the player and somebody hostile have hit one another, or the player has shot
+    // while the target was hostile (freelancer.exe 0x00553250, 0x005532d0).
+    bool take_clash();
+    // Somebody hostile is within reach of the scanner of the player's ship; never without one (0x00555240).
+    bool hostile_on_scanner(const Space& space) const;
 
     // The autopilot attacks the nearest enemy while there is one.
     void hunt(bool on) { hunting_ = on; }
@@ -181,6 +186,7 @@ private:
     void draw_list(Painter& painter, const Space& space, const HudWords& words, const std::vector<Contact>& list) const;
     void draw_buttons(Painter& painter, size_t rows) const;
     std::string contact_name(const Contact& contact, const Space& space, const HudWords& words) const;
+    void note_clash(const std::vector<BattleEvent>& events);
     void leave_loot(const std::vector<BattleEvent>& events);
     void judge_kills(const std::vector<BattleEvent>& events);
     void pull_loot();
@@ -198,6 +204,7 @@ private:
     GunSounds sounds_;
     int player_ = 0, target_ = 0;
     bool hunting_ = false, breaking_ = false;
+    bool clash_ = false;   // see take_clash
     bool fitted_ = false;  // the ship is given by mounted_ and hold_, not by the loadout
     float hull_ = 1;       // share of the player's hull for a ship that enters the fight
     std::vector<Mounted> mounted_;

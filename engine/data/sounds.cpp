@@ -53,10 +53,6 @@ SystemMusic read_system_music(const std::vector<IniSection>& system) {
     return {};
 }
 
-SystemMusic load_system_music(const Install& install, const std::string& system) {
-    return read_system_music(read_system(install, system));
-}
-
 SoundBank::SoundBank(const Install& install) : data_dir_(install.data_dir) {
     each_section(install, "sounds", [this](const IniSection& section) {
         const std::string nickname = lower(text_value(section, "nickname"));

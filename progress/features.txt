@@ -62,6 +62,7 @@ Space | Marks, edge pointers and a contact list for the ships around | data_hud_
 Space | Contact list with stations, gates and loot, filter buttons and scrolling | data_hud_lists_stations_and_loot_and_filters_them
 Space | Sounds of engine, cruise, docking, lanes, targets and base buttons | data_engine_and_weapons_name_sounds_that_decode,data_flight_sounds_are_heard_when_they_happen,data_flight_engine_loops_follow_the_ship,data_voyage_is_heard,data_front_end_flies
 Space | Music of the star system | system_music_is_read_from_its_section,data_space_music_of_new_york,data_space_music_changes_with_the_system,data_space_music_is_silent_at_volume_zero
+Space | Music for danger, battle and zones, with a cross-fade | space_music_goes_up_at_once_and_down_after_a_wait,space_music_looks_at_the_scanner_every_two_seconds,space_music_is_silent_in_the_tunnel,space_music_prefers_battle_over_zone,space_music_of_a_mission_goes_first,zone_music_is_that_of_the_smallest_zone,mixer_cross_fade_keeps_the_loudness,data_space_music_of_a_zone,data_space_music_turns_to_battle
 
 Bases | Rooms and the way between them | data_rooms_of_every_base_load,data_front_end_trades_and_loads
 Bases | Dealers' goods and ships in rooms and scenes, no traffic hanging in the air | data_rooms_a_deck_draws_its_goods,data_rooms_no_ship_hangs_over_manhattan,data_rooms_of_every_base_load

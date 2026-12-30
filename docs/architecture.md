@@ -138,6 +138,7 @@ The fleet adds ships with `Skirmish::add`, orders them through `Skirmish::battle
 | `data/people`, `game/cast` | who stands where, put together from body, head and hands, moving as the scripts say |
 | `data/scene_script`, `game/scene_run` | a scene script as a list of events, and playing it: where everything is, which motions run, what the camera sees, tick by tick; knows no pictures |
 | `game/scene_sound` | puts what `scene_run` says is heard into the mixer: voices, effects, music; how loud the sounds of the room are to be |
+| `game/space_sound` | plays the music of space: which track (danger, battle, zone, mission) and when it may change; `audio/cross_fade` moves from one to the next |
 | `game/room_sound` | plays the music and the ambience of the room one stands in, across rooms and scenes |
 | `game/puppet`, `game/scene_view` | one person of body, head and hands in a pose; the people and things of a running scene in the pictures of the room |
 | `game/room_view`, `game/visit` | the picture of a room with its baked light, and the buttons to the other rooms |

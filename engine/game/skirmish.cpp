@@ -215,6 +215,36 @@ Reputation& Skirmish::reputation() {
     return reputation_;
 }
 
+void Skirmish::note_clash(const std::vector<BattleEvent>& events) {
+    const auto hostile = [this](int id) { return battle_->hostile(id, player_); };
+    for (const BattleEvent& event : events) {
+        if (event.type == BattleEvent::Type::Fired && event.ship == player_ && hostile(target_)) clash_ = true;
+        if (event.type != BattleEvent::Type::Hit) continue;
+        if (event.ship == player_ && hostile(event.by)) clash_ = true;
+        // A hit on a platform does not count, only on a ship.
+        if (event.by == player_ && hostile(event.ship) && battle_->find(event.ship)->spec.type != "solar")
+            clash_ = true;
+    }
+}
+
+bool Skirmish::take_clash() {
+    const bool clash = clash_;
+    clash_ = false;
+    return clash;
+}
+
+bool Skirmish::hostile_on_scanner(const Space& space) const {
+    const ShipSpec* own = own_spec();
+    if (!battle_ || !own) return false;
+    const float reach = armory().scanner_range(*own);
+    const std::map<int, Fighter>& others = battle_->fighters();
+    return std::any_of(others.begin(), others.end(), [&](const auto& entry) {
+        const Fighter& other = entry.second;
+        return other.alive && battle_->hostile(entry.first, player_) &&
+               length(other.ship.position - space.ship().position) <= reach;
+    });
+}
+
 std::string Skirmish::group_of(int ship) const {
     const auto found = groups_.find(ship);
     return found == groups_.end() ? std::string() : found->second;
@@ -311,6 +341,7 @@ void Skirmish::tick(Space& space, const Trigger& trigger) {
     battle_->set_trigger(player_, pulled);
     battle_->step();
     const std::vector<BattleEvent> events = battle_->take_events();
+    note_clash(events);
     leave_loot(events);
     judge_kills(events);
     pull_loot();

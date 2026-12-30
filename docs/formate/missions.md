@@ -71,7 +71,7 @@ Code: `engine/game/story*.cpp` (runner, world, base, display) and `engine/game/f
 - The orientation of a ship stands as a quaternion in the order w, x, y, z.
 - Room scripts (`AddRTC`) count as played at once without a viewer. The camera flights in space (`CallThorn`, `StaticCam`, `RevertCam`) always run along, without a viewer too.
 
-Missing: stations and wrecks set by the mission are not drawn; the music for danger and battle and its cross-fade, sounds, admonitions (`Nag*`) and random traffic; the save game only remembers the last stopping point, not the whole state of the mission.
+Missing: stations and wrecks set by the mission are not drawn; sounds, admonitions (`Nag*`) and random traffic; the save game only remembers the last stopping point, not the whole state of the mission.
 
 ### Peculiarities of the files
 

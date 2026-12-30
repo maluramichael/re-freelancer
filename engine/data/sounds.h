@@ -26,6 +26,7 @@ public:
     const SoundDef* find(const std::string& nickname) const;
     // Decoded on first use; nullptr if there is no such sound or its file cannot be read.
     std::shared_ptr<const Clip> clip(const std::string& nickname);
+    void forget_clips() { clips_.clear(); }  // what still plays goes on
     // The attenuation as a factor for the mixer, 1 for an unknown nickname.
     float gain(const std::string& nickname) const;
 
@@ -55,8 +56,6 @@ struct SystemMusic {
 };
 
 SystemMusic read_system_music(const std::vector<IniSection>& system);  // [Music] of a system file
-// Throws std::runtime_error for an unknown system.
-SystemMusic load_system_music(const Install& install, const std::string& system);
 
 // Of the engine in that loadout. Throws std::runtime_error for an unknown loadout.
 EngineSounds load_engine_sounds(const Install& install, const std::string& loadout);

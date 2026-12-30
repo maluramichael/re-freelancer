@@ -25,11 +25,6 @@ struct Written {
 };
 using Book = std::map<std::string, Written>;
 
-float value_of(const IniSection& section, const char* name) {
-    const IniEntry* entry = find_entry(section, name);
-    return entry && !entry->values.empty() ? number(entry->values.front()) : 0;
-}
-
 Vec3 vector_of(const IniSection& section, const char* name) {
     const IniEntry* entry = find_entry(section, name);
     if (!entry || entry->values.size() < 3) return {};

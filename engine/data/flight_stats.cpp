@@ -12,11 +12,6 @@
 namespace fl {
 namespace {
 
-float value_of(const IniSection& section, const char* name, float fallback) {
-    const IniEntry* entry = find_entry(section, name);
-    return entry && !entry->values.empty() ? number(entry->values[0]) : fallback;
-}
-
 Vec3 vector_of(const IniSection& section, const char* name, Vec3 fallback) {
     const IniEntry* entry = find_entry(section, name);
     if (!entry || entry->values.size() < 3) return fallback;

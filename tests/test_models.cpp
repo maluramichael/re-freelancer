@@ -120,7 +120,7 @@ RE_TEST_DATA(data_all_models_load) {
 
 namespace {
 
-std::string nickname_of(const fl::IniSection& section) {
+std::string raw_nickname_of(const fl::IniSection& section) {
     for (const fl::IniEntry& entry : section.entries)
         if (entry.name == "nickname" && !entry.values.empty()) return entry.values[0].text;
     return "";
@@ -131,7 +131,7 @@ std::vector<std::string> ship_nicknames(const std::string& game) {
     for (const fl::DataFile& file : fl::open_install(game).data_files) {
         if (file.key != "ships" || file.path.empty()) continue;
         for (const fl::IniSection& section : fl::parse_ini(fl::read_file(file.path)))
-            if (section.name == "Ship") names.push_back(nickname_of(section));
+            if (section.name == "Ship") names.push_back(raw_nickname_of(section));
     }
     return names;
 }

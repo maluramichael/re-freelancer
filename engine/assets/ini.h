@@ -40,5 +40,9 @@ std::string text_value(const IniSection& section, const char* name);
 float number(const IniValue& value);
 // All values of the first entry of that name, none if the section has no such entry.
 std::vector<float> numbers(const IniSection& section, const char* name);
+// First value of that entry as a number, `fallback` if there is none.
+float value_of(const IniSection& section, const char* name, float fallback = 0);
+// The section's "nickname" in lower case, "" if there is none.
+std::string nickname_of(const IniSection& section);
 
 }  // namespace fl

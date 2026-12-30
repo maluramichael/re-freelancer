@@ -23,10 +23,6 @@ float value_at(const IniEntry& entry, size_t i, float otherwise = 0) {
     return i < entry.values.size() ? number(entry.values[i]) : otherwise;
 }
 
-std::string nickname_of(const IniSection& section) {
-    return lower(text_value(section, "nickname"));
-}
-
 bool lootable_item(const IniSection& section) {
     const IniEntry* entry = find_entry(section, "lootable");
     return entry && !entry->values.empty() &&

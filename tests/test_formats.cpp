@@ -114,6 +114,16 @@ RE_TEST(ini_reads_binary) {
     check(entry.values[3].type == fl::IniValue::Type::Bool && entry.values[3].integer == 1, "boolean value");
 }
 
+RE_TEST(ini_value_of_falls_back) {
+    const std::string text = "[Ship]\nempty\nmass = 12.5\nnickname = Li_Fighter\n";
+    const auto sections = fl::parse_ini(fl::Bytes(text.begin(), text.end()));
+    const fl::IniSection& ship = sections.at(0);
+    check(fl::value_of(ship, "missing") == 0 && fl::value_of(ship, "missing", 3) == 3, "missing entry");
+    check(fl::value_of(ship, "empty", 3) == 3, "entry without a value");
+    check(fl::value_of(ship, "mass", 3) == 12.5f, "entry with a value");
+    check(fl::nickname_of(ship) == "li_fighter", "nickname in lower case");
+}
+
 RE_TEST(ini_reads_text) {
     const std::string text =
         "; comment\r\n[;Off]\r\nskipped = 1\r\n[Data]\r\n  sounds = a.ini ;note\r\n sounds=b.ini\r\nsize = "

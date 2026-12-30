@@ -37,11 +37,6 @@ VisEffect read_visual(const Install& install, const IniSection& section) {
     return visual;
 }
 
-float value_of(const IniSection& section, const char* name) {
-    const IniEntry* entry = find_entry(section, name);
-    return entry && !entry->values.empty() ? number(entry->values.front()) : 0;
-}
-
 bool is_true(const IniSection& section, const char* name) {
     const IniEntry* entry = find_entry(section, name);
     if (!entry || entry->values.empty()) return false;

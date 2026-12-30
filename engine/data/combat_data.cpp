@@ -33,10 +33,6 @@ float read_number(const IniSection& section, const char* name) {
     return entry && !entry->values.empty() ? number(entry->values.front()) : 0;
 }
 
-std::string nickname_of(const IniSection& section) {
-    return lower(text_value(section, "nickname"));
-}
-
 ShieldStats read_shield(const IniSection& section) {
     ShieldStats shield;
     shield.capacity = read_number(section, "max_capacity");

@@ -22,15 +22,6 @@ void listed_sections(const Install& install, const char* key, Use use) {
     }
 }
 
-float value_of(const IniSection& section, const char* name, float fallback) {
-    const IniEntry* entry = find_entry(section, name);
-    return entry && !entry->values.empty() ? number(entry->values[0]) : fallback;
-}
-
-std::string nickname_of(const IniSection& section) {
-    return lower(text_value(section, "nickname"));
-}
-
 Gear read_gear(const IniSection& section, const Texts& texts) {
     Gear gear;
     gear.nickname = nickname_of(section);

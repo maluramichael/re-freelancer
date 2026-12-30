@@ -9,11 +9,6 @@
 namespace fl {
 namespace {
 
-float value_of(const IniSection& section, const char* name) {
-    const IniEntry* entry = find_entry(section, name);
-    return entry && !entry->values.empty() ? number(entry->values[0]) : 0;
-}
-
 Vec3 triple(const std::vector<IniValue>& values, size_t first) {
     const auto at = [&](size_t i) { return i < values.size() ? number(values[i]) : 0.0f; };
     return {at(first), at(first + 1), at(first + 2)};

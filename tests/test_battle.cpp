@@ -145,12 +145,13 @@ RE_TEST(battle_shield_takes_the_hits_before_the_hull) {
 }
 
 RE_TEST(battle_forgets_a_removed_ship) {
+    constexpr bool kHostile = true;
     fl::Battle battle;
     const int stays = battle.add(fl::ShipSpec{}, 0, fl::ShipState{});
     for (int i = 0; i < 1000; ++i) {
         const int passing = battle.add(fl::ShipSpec{}, 0, fl::ShipState{});
-        battle.set_hostile(stays, passing, true);
-        battle.set_hostile(passing, stays, true);
+        battle.set_hostile(stays, passing, kHostile);
+        battle.set_hostile(passing, stays, kHostile);
         battle.remove(passing);
     }
     check(battle.known_pairs() == 0, "nothing knows a removed ship");

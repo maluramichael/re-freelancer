@@ -15,14 +15,7 @@
 namespace fl {
 namespace {
 
-Window open_window(int width, int height, [[maybe_unused]] bool background, [[maybe_unused]] bool software) {
-    constexpr const char* kTitle = "re-freelancer";
-#if defined(_WIN32) || defined(__APPLE__)
-    return {kTitle, width, height, background};
-#else
-    return {kTitle, width, height, software ? Window::Drawing::Pictures : Window::Drawing::OpenGl};
-#endif
-}
+constexpr const char* kTitle = "re-freelancer";
 
 // Null if the card cannot draw, `why` then says what is missing.
 std::unique_ptr<CardRenderer> make_card(Window& window, std::string& why) {
@@ -45,7 +38,11 @@ std::unique_ptr<CardRenderer> make_card(Window& window, std::string& why) {
 }  // namespace
 
 Display::Display(int width, int height, bool background, bool software)
-    : window_(open_window(width, height, background, software)) {
+#if defined(_WIN32) || defined(__APPLE__)
+    : window_(kTitle, width, height, background) {
+#else
+    : window_(kTitle, width, height, software ? Window::Drawing::Pictures : Window::Drawing::OpenGl) {
+#endif
     performance().set_allowed(!background);
     if (software) return;
     std::string why;

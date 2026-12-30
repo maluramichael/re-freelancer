@@ -58,7 +58,7 @@ struct SceneLight {
     Vec3 color{0.75f, 0.75f, 0.75f};
     Vec3 at{0, 1, 0};  // unit vector towards the light, of a point light its place; world space
     bool point = false;
-    float range = 0;      // of a point light: nothing beyond
+    float range = 0;       // of a point light: nothing beyond
     Vec3 fading{1, 0, 0};  // of a point light: a, b, c
 };
 
@@ -92,7 +92,8 @@ struct Scene {
     std::vector<Quad> overlay;  // drawn after `draws`, in order
     Mat4 view;
     Mat4 projection;
-    std::vector<SceneLighting> lightings = std::vector<SceneLighting>(1);  // never empty; a model that is added takes the last one
+    std::vector<SceneLighting> lightings =
+        std::vector<SceneLighting>(1);  // never empty; a model that is added takes the last one
     std::uint32_t background = 0xFF000000u;
 };
 

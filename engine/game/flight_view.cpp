@@ -82,8 +82,8 @@ void FlightView::enter(const Sector& sector) {
     load_sky(sector.system);
     body_lights_.clear();
     for (const Body& body : sector.scenery.bodies)
-        body_lights_.push_back(lighting_at(sector.scenery.lights, sector.fields.nebulae,
-                                           place_of(body.asset->model, body.world)));
+        body_lights_.push_back(
+            lighting_at(sector.scenery.lights, sector.fields.nebulae, place_of(body.asset->model, body.world)));
 }
 
 // [Background] of the system file: the star spheres.

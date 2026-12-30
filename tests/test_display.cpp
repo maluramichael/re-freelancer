@@ -164,7 +164,8 @@ RE_TEST(d3d9_draws_coloured_lights) {
     check(renderer->draw(scene, 256, 256, &card), "drawn and read back");
     check(share_off(card, fl::render_software(scene, 256, 256), 1) == 0, "at most one level off");
     const auto at = [&card](size_t x, size_t y) { return card.pixels[y * 256 + x] & 0xFFFFFFu; };
-    check(std::abs(static_cast<int>(at(128, 50) >> 16) - 212) <= 1, "ambient light and two directions, red: " + std::to_string(at(128, 50) >> 16));
+    check(std::abs(static_cast<int>(at(128, 50) >> 16) - 212) <= 1,
+          "ambient light and two directions, red: " + std::to_string(at(128, 50) >> 16));
     check(at(17, 240) != at(238, 122), "the corners have their own share of the lamp");
 }
 

@@ -51,8 +51,8 @@ struct Nebula {
     std::uint32_t color = 0xFF000000u;
     std::optional<Vec3> ambient;  // [NebulaLight], 0..1
 
-    // How far a point counts as inside, for the light on what is there: 0 at the edge, 1 from the distance of the fog on.
-    // Holes in the nebula do not matter (freelancer.exe 0x00509340).
+    // How far a point counts as inside, for the light on what is there: 0 at the edge, 1 from the distance of the fog
+    // on. Holes in the nebula do not matter (freelancer.exe 0x00509340).
     float share(Vec3 point) const;
 };
 

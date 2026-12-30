@@ -67,9 +67,9 @@ RE_TEST(lights_reach_an_object_as_in_the_original) {
     // A light far above is one of the four that are looked at and shines on nothing.
     system.lights = {lamp({0, 9000, 0}, 500), lamp({}, 400), lamp({}, 300), lamp({}, 200), lamp({}, 100)};
     const fl::SceneLighting four = fl::lighting_at(system, {}, {{0, 0, 0}, 10});
-    check(four.count == 3 && four.lights[0].range == 400 && four.lights[2].range == 200,
-          "four with the longest range, seen from above, and of them those that are near: " +
-              std::to_string(four.count));
+    check(
+        four.count == 3 && four.lights[0].range == 400 && four.lights[2].range == 200,
+        "four with the longest range, seen from above, and of them those that are near: " + std::to_string(four.count));
 
     fl::SystemLight fixed = sun({90000, 0, 0}, 100);
     fixed.curve.clear();
@@ -143,7 +143,6 @@ RE_TEST_DATA(data_lights_of_the_systems_arrive_in_the_flight) {
 
     const fl::Scene scene = voyage.show(16.0f / 9);
     size_t lit_as_the_file = 0;
-    for (const fl::Draw& draw : scene.draws)
-        lit_as_the_file += !draw.prelit && !draw.backdrop && draw.light > 0;
+    for (const fl::Draw& draw : scene.draws) lit_as_the_file += !draw.prelit && !draw.backdrop && draw.light > 0;
     check(lit_as_the_file > 100, "draws in the light of the system: " + std::to_string(lit_as_the_file));
 }

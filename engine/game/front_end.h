@@ -114,6 +114,7 @@ private:
     void perform_leave(Leave action);
     std::string progress(const PlayerState& player) const;
     void remember_save(const std::string& file, const PlayerState& player);
+    const char* leave_question() const;
     void draw_pause(Painter& painter) const;
     void build_options();
     void show_options();  // loads the values and opens the menu

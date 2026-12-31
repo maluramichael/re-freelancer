@@ -164,6 +164,20 @@ bool FrontEnd::request_quit() {
     return screen_ == Screen::Quit;
 }
 
+const char* FrontEnd::leave_question() const {
+    switch (pending_leave_) {
+        case Leave::Title:
+            return german_ ? "Zum Hauptmenü zurückkehren?" : "Return to title?";
+        case Leave::NewGame:
+            return german_ ? "Ein neues Spiel starten?" : "Start a new game?";
+        case Leave::Load:
+            return german_ ? "Den Spielstand laden?" : "Load the selected save?";
+        case Leave::Quit:
+            return german_ ? "Das Spiel beenden?" : "Quit the game?";
+    }
+    return "";
+}
+
 void FrontEnd::draw_pause(Painter& painter) const {
     const auto w = static_cast<float>(painter.width()), h = static_cast<float>(painter.height());
     painter.fill({0, 0, w, h}, 0x80121E28u);
@@ -174,23 +188,8 @@ void FrontEnd::draw_pause(Painter& painter) const {
     } else {
         painter.fill({0.19f * w, 0.32f * h, 0.62f * w, 0.40f * h}, 0xFF1B2A34u);
         const char* heading = german_ ? "Ungespeicherter Fortschritt" : "Unsaved progress";
-        const char* question = "";
-        switch (pending_leave_) {
-            case Leave::Title:
-                question = german_ ? "Zum Hauptmenü zurückkehren?" : "Return to title?";
-                break;
-            case Leave::NewGame:
-                question = german_ ? "Ein neues Spiel starten?" : "Start a new game?";
-                break;
-            case Leave::Load:
-                question = german_ ? "Den Spielstand laden?" : "Load the selected save?";
-                break;
-            case Leave::Quit:
-                question = german_ ? "Das Spiel beenden?" : "Quit the game?";
-                break;
-        }
         painter.text({0.22f * w, 0.366f * h}, heading, static_cast<int>(0.05f * h), 0xFFF4FBFFu);
-        painter.text({0.22f * w, 0.434f * h}, question, static_cast<int>(0.035f * h), 0xFFE2F2F9u);
+        painter.text({0.22f * w, 0.434f * h}, leave_question(), static_cast<int>(0.035f * h), 0xFFE2F2F9u);
     }
     draw_rows(painter, items(), selected_);
 }

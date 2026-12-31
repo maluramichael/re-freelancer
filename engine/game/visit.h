@@ -51,6 +51,7 @@ public:
     // The guests of the bar one is in and where each was in the picture of the last scene(); others come with every
     // visit.
     const std::vector<Guest>& guests() const { return view_->guests(); }
+    void seed_guests(std::uint32_t seed) { random_.seed(seed); }
     const std::vector<Box>& guest_boxes() const { return view_->guest_boxes(); }
     bool on_button(Point share) const { return button_at(share) >= 0; }
     const std::string& room() const { return room_; }  // its nickname

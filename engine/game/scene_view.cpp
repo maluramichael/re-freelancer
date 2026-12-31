@@ -4,6 +4,7 @@
 #include <cstdio>
 
 #include "core/files.h"
+#include "core/load_trace.h"
 #include "core/text.h"
 #include "game/flight.h"
 #include "render/model_scene.h"
@@ -25,6 +26,7 @@ SceneView::SceneView(const Install& install, const Stage& stage, const std::stri
     : taken_(std::move(role.taken)),
       ship_(std::move(role.ship)),
       effects_(role.effects ? std::move(role.effects) : std::make_shared<EffectLibrary>(install)) {
+    const LoadTimer loading("scene", path);
     SceneScript script = read_scene_script(parse_script(read_file(path)));
     const std::map<std::string, Archetype> known =
         role.room_effects ? std::map<std::string, Archetype>() : load_templates(install);

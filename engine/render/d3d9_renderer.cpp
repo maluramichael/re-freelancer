@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstring>
 
+#include "core/load_trace.h"
+
 namespace fl {
 namespace {
 
@@ -319,6 +321,15 @@ bool D3d9Renderer::read_back(int width, int height, Image& picture) {
 }
 
 bool D3d9Renderer::draw(const Scene& scene, int width, int height, Image* picture) {
+    return render(scene, width, height, picture, nullptr);
+}
+
+bool D3d9Renderer::draw_timed(const Scene& scene, int width, int height, D3d9Timings& timing) {
+    return render(scene, width, height, nullptr, &timing);
+}
+
+bool D3d9Renderer::render(const Scene& scene, int width, int height, Image* picture, D3d9Timings* timing) {
+    const auto start = timing ? BenchmarkClock::now() : BenchmarkClock::time_point{};
     if (width <= 0 || height <= 0 || !prepare(width, height)) return false;
     device_->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, scene.background, 1.0f, 0);
     if (FAILED(device_->BeginScene())) return false;
@@ -336,9 +347,15 @@ bool D3d9Renderer::draw(const Scene& scene, int width, int height, Image* pictur
         draw_one(item);
     }
     draw_overlay(scene, width, height);
-    device_->EndScene();
+    const HRESULT ended = device_->EndScene();
     const bool read = !picture || read_back(width, height, *picture);
-    device_->Present(nullptr, nullptr, nullptr, nullptr);
+    const auto submit = timing ? BenchmarkClock::now() : BenchmarkClock::time_point{};
+    const HRESULT presented = device_->Present(nullptr, nullptr, nullptr, nullptr);
+    if (timing) {
+        const auto end = BenchmarkClock::now();
+        *timing = {elapsed_ms(start, submit), elapsed_ms(submit, end)};
+        return SUCCEEDED(ended) && SUCCEEDED(presented);
+    }
     return read;
 }
 

@@ -9,7 +9,7 @@ app/      freelancer(.exe): command line, the game loop, the viewer window, -che
 launcher/ re-freelancer-launcher(.exe): the launcher of anvil with a control per setting, key and switch; own art in art/
 setup/    re-freelancer-setup(.exe): installs both for one user, holds no game data (docs/installer.md)
 engine/   library without any dependency upwards
-  core/     files, path lookup, bounds-checked byte views, vector math, BMP output
+  core/     path lookup as the original writes paths (the other file access is re/file.h of anvil), bounds-checked byte views, vector math, BMP output
   assets/   one reader per file format (UTF, INI, mesh, model, sphere, material, texture, resource DLL)
   data/     what the game is made of, built from assets (installation, ships, texts, universe, scenery, fields)
   render/   a scene (list of draws, built from a model or a star system) and the renderers for it: software, Direct3D 9 (Windows), Metal (macOS) and OpenGL 3.3 (Linux)

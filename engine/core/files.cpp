@@ -2,12 +2,12 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cstdio>
 #include <ctime>
 #include <map>
-#include <memory>
 #include <stdexcept>
 #include <utility>
+
+#include "re/file.h"
 
 #ifdef _WIN32
 #include "core/wide.h"
@@ -24,23 +24,13 @@ struct Item {
     bool is_folder;
 };
 
-using File = std::unique_ptr<std::FILE, int (*)(std::FILE*)>;
-
 #ifdef _WIN32
-File open_file(const std::string& path, const char* mode) {
-    return {_wfopen(widen(path).c_str(), widen(mode).c_str()), &std::fclose};
-}
-
 std::string narrow(const std::wstring& wide) {
     std::string utf8(wide.size() * 3, '\0');  // a unit never takes more bytes
     if (utf8.empty()) return utf8;
     utf8.resize(static_cast<size_t>(WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
                                                         &utf8[0], static_cast<int>(utf8.size()), nullptr, nullptr)));
     return utf8;
-}
-#else
-File open_file(const std::string& path, const char* mode) {
-    return {std::fopen(path.c_str(), mode), &std::fclose};
 }
 #endif
 
@@ -136,34 +126,9 @@ void collect(const std::string& dir, std::vector<std::string>& out) {
 }  // namespace
 
 Bytes read_file(const std::string& path, std::size_t limit) {
-    const File file = open_file(path, "rb");
-    if (!file) throw std::runtime_error("cannot open " + path);
-    Bytes bytes;
-    std::uint8_t chunk[65536];
-    for (;;) {
-        const size_t got = std::fread(chunk, 1, sizeof(chunk), file.get());
-        if (got > limit - bytes.size()) throw std::runtime_error("too large: " + path);
-        bytes.insert(bytes.end(), chunk, chunk + got);
-        // A short read is the end of the file or an error; reading on would be undefined after an error.
-        if (got < sizeof(chunk)) break;
-    }
-    if (std::ferror(file.get())) throw std::runtime_error("cannot read " + path);
-    return bytes;
-}
-
-bool write_file(const std::string& path, const void* data, std::size_t size) {
-    File file = open_file(path, "wb");
-    if (!file) return false;
-    const bool written = std::fwrite(data, 1, size, file.get()) == size;
-    return std::fclose(file.release()) == 0 && written;
-}
-
-bool remove_file(const std::string& path) {
-#ifdef _WIN32
-    return DeleteFileW(widen(path).c_str()) != 0;
-#else
-    return std::remove(path.c_str()) == 0;
-#endif
+    if (!re::file_exists(path)) throw std::runtime_error("cannot open " + path);
+    if (re::file_size(path) > limit) throw std::runtime_error("too large: " + path);
+    return re::load_file(path);
 }
 
 std::string resolve(const std::string& root, const std::string& relative) {

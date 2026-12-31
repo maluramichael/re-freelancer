@@ -7,6 +7,7 @@
 
 #include "core/files.h"
 #include "core/text.h"
+#include "re/file.h"
 
 namespace fl {
 namespace {
@@ -82,7 +83,7 @@ std::string write_save(const std::string& folder, const PlayerState& player, con
 }
 
 bool delete_save(const std::string& file) {
-    return remove_file(file);
+    return re::file_exists(file) && re::remove_file(file);  // false: nothing was there
 }
 
 }  // namespace fl

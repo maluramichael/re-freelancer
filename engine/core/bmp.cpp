@@ -1,6 +1,7 @@
 #include "core/bmp.h"
 
 #include "core/files.h"
+#include "re/file.h"
 
 #include <stdexcept>
 
@@ -30,7 +31,7 @@ void write_bmp(const std::string& path, const Image& image) {
     for (int i = 0; i < 6; ++i) put(out, 0, 4);
     for (const std::uint32_t pixel : image.pixels) put(out, pixel, 4);
 
-    if (!write_file(path, out.data(), out.size())) throw std::runtime_error("cannot write " + path);
+    if (!re::write_file(path, out)) throw std::runtime_error("cannot write " + path);
 }
 
 }  // namespace fl

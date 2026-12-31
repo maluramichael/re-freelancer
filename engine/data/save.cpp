@@ -9,6 +9,7 @@
 #include "core/files.h"
 #include "core/math.h"
 #include "core/text.h"
+#include "re/file.h"
 
 namespace fl {
 
@@ -165,8 +166,7 @@ PlayerState load_new_player(const Install& install) {
 }
 
 bool write_player(const std::string& path, const PlayerState& player) {
-    const std::string text = player_text(player);
-    return write_file(path, text.data(), text.size());
+    return re::write_file(path, player_text(player));
 }
 
 }  // namespace fl

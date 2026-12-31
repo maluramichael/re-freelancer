@@ -5,6 +5,19 @@
 #include "core/text.h"
 
 namespace fl {
+namespace {
+
+void legacy_neck(const Figure& figure, const std::vector<Mat4>& pose, Mat4& neck) {
+    for (size_t i = 0; i < figure.bones.size(); ++i) {
+        const Bone& bone = figure.bones[i];
+        if (bone.name != "body_head") continue;
+        Mat4 bind;
+        if (hardpoint_at(figure, bind_pose(figure), "hp_neck", bind)) neck = pose[i] * inverse_rigid(bone.bind) * bind;
+        return;
+    }
+}
+
+}  // namespace
 
 Puppet::Puppet(const Person& person, RoomAssets& assets) {
     add_part(person.body, "", assets);
@@ -38,15 +51,17 @@ void Puppet::join() {
             return hardpoint_at(body.asset->figure, body.bones, name, there) &&
                    hardpoint_at(part->asset->figure, part->bones, name, here);
         };
-        part->there = meet(part->joint);
-        // The neck point sits on the chest. A head turns with the head bone, from where that point puts it as made.
-        for (size_t i = 0; part->there && part->joint == "hp_neck" && i < body.asset->figure.bones.size(); ++i) {
-            if (body.asset->figure.bones[i].name != "body_head") continue;
-            Mat4 made;
-            hardpoint_at(body.asset->figure, bind_pose(body.asset->figure), part->joint, made);
-            there = body.bones[i] * inverse_rigid(body.asset->figure.bones[i].bind) * made;
+        const bool head = part->joint == "hp_neck";
+        const bool at_head = head && meet("hp_head");
+        part->there = at_head || meet(part->joint);
+        if (!part->there) continue;
+        if (head && !at_head) legacy_neck(body.asset->figure, body.bones, there);
+        part->place = there * inverse_rigid(here);
+        const Mat4 into = inverse_rigid(part->place);
+        for (const FigureHardpoint& point : part->asset->figure.hardpoints) {
+            if (point.external && hardpoint_at(body.asset->figure, body.bones, point.name, there))
+                part->bones[static_cast<size_t>(point.bone)] = into * there * inverse_rigid(point.local);
         }
-        if (part->there) part->place = there * inverse_rigid(here);
     }
 }
 

@@ -1,8 +1,8 @@
-// What people do in a scene besides their motions: they look and reach, effects run, and in a room one motion blends
-// into the next.
+// Scene acting beyond recorded motions: looking, reaching, effects and idle blends.
 #include <algorithm>
 #include <cmath>
 #include <set>
+#include <stdexcept>
 #include <string>
 
 #include "assets/figure.h"
@@ -204,6 +204,50 @@ RE_TEST_DATA(data_heads_turn_to_the_speaker_in_the_bar_of_manhattan) {
     std::printf("looks checked %d, worst %.1f degrees\n", looks, worst);
     check(looks > 10, "looks in the film: " + std::to_string(looks));
     check(worst < 8, "off by " + std::to_string(worst) + " degrees");
+}
+
+RE_TEST_DATA(data_a_head_turn_leaves_the_neck_seam_on_the_body) {
+    const fl::Install install = fl::open_install(game_dir);
+    fl::Person person;
+    person.body = fl::resolve(install.data_dir, "characters/bodies/pl_female2_journeyman_body.dfm");
+    person.head = fl::resolve(install.data_dir, "characters/heads/ge_male1_head.dfm");
+    fl::RoomAssets assets;
+    fl::Puppet puppet(person, assets);
+    const auto head = assets.figure(person.head);
+    const auto draw_head = [&] {
+        fl::Scene scene;
+        puppet.draw(scene, {}, {}, {});
+        if (scene.draws.empty()) throw std::runtime_error("the puppet is drawn");
+        const auto& draw = scene.draws.back();
+        if (draw.vertex_count != head->figure.vertices.size()) throw std::runtime_error("the head is drawn");
+        std::vector<fl::Vec3> points;
+        for (size_t i = 0; i < draw.vertex_count; ++i)
+            points.push_back(fl::transform_point(draw.world, draw.vertices[i].position));
+        return points;
+    };
+    const auto rest = draw_head();
+    fl::Aim look = at({2, 1.5f, -2});
+    look.bone = "body_head";
+    look.above = 0;
+    look.free = true;
+    puppet.aim({look});
+    const auto turned = draw_head();
+    size_t seam = 0;
+    float seam_motion = 0, face_motion = 0;
+    for (size_t i = 0; i < rest.size(); ++i) {
+        const auto span = head->figure.spans[i];
+        if (span.second != 1) continue;
+        const int bone = head->figure.weights[static_cast<size_t>(span.first)].bone;
+        const float distance = fl::length(turned[i] - rest[i]);
+        if (bone == 3) {
+            ++seam;
+            seam_motion = std::max(seam_motion, distance);
+        }
+        if (bone == 2) face_motion = std::max(face_motion, distance);
+    }
+    check(seam > 0, "vertices fully weighted to the neck");
+    check(seam_motion < 0.0001f, "the neck seam stays with the chest: " + std::to_string(seam_motion));
+    check(face_motion > 0.03f, "the face follows the head turn: " + std::to_string(face_motion));
 }
 
 // Scenes start the effects of the effect table by their names.

@@ -34,7 +34,8 @@ struct FigureGroup {
 struct FigureHardpoint {
     std::string name;  // lower case
     int bone = 0;
-    Mat4 local;  // to bone space
+    Mat4 local;             // to bone space
+    bool external = false;  // the matching hardpoint of another part can drive this bone
 };
 
 struct Figure {

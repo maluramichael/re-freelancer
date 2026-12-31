@@ -4,7 +4,7 @@
 #include "assets/figure.h"
 
 #include <algorithm>
-#include <set>
+#include <map>
 #include <stdexcept>
 
 #include "assets/model.h"
@@ -71,7 +71,7 @@ void add_hardpoints(const UtfNode& file, int bone, Figure& figure) {
         }
 }
 
-void read_bone(const UtfNode& root, const UtfNode& part, Figure& figure) {
+int read_bone(const UtfNode& root, const UtfNode& part, Figure& figure) {
     const std::string name = lower(text_of(need(part, "Object name")));
     const int index = need(part, "Index").data.read<std::int32_t>(0);
     const UtfNode& file = need(root, text_of(need(part, "File name")).c_str());
@@ -81,6 +81,7 @@ void read_bone(const UtfNode& root, const UtfNode& part, Figure& figure) {
     figure.bones[static_cast<size_t>(index)].name = name;
     figure.bones[static_cast<size_t>(index)].bind = bone_matrix(need(file, "Bone to root"));
     add_hardpoints(file, index, figure);
+    return index;
 }
 
 int bone_named(const Figure& figure, ByteView field) {
@@ -92,17 +93,44 @@ int bone_named(const Figure& figure, ByteView field) {
     throw std::runtime_error("joint of an unknown bone: " + name);
 }
 
-// Some bone files with hardpoints (the neck of a head) are in no bone list. Their points ride on the root bone.
-void add_loose_hardpoints(const UtfNode& root, const std::set<std::string>& listed, Figure& figure) {
-    const int top = figure.order.front();
-    const Mat4 from_model = inverse_rigid(figure.bones[static_cast<size_t>(top)].bind);
-    for (const UtfNode& file : root.children) {
-        if (listed.count(lower(file.name)) || !file.child("Hardpoints") || !file.child("Bone to root")) continue;
+bool has_bone_order(const std::vector<const UtfNode*>& files, const std::map<std::string, int>& listed) {
+    if (files.size() > static_cast<size_t>(kMostBones) + 1) return false;
+    for (size_t i = 0; i < files.size(); ++i) {
+        const auto found = listed.find(lower(files[i]->name));
+        if (found != listed.end() && found->second != static_cast<int>(i)) return false;
+    }
+    return true;
+}
+
+// The bone files also include bones driven by other parts. Their file order gives the slots omitted from Cmpnd.
+void add_loose_hardpoints(const UtfNode& root, const std::map<std::string, int>& listed, Figure& figure) {
+    const auto root_bone = std::find_if(figure.bones.begin(), figure.bones.end(),
+                                        [](const Bone& bone) { return !bone.name.empty() && bone.parent < 0; });
+    if (root_bone == figure.bones.end()) return;
+    const int top = static_cast<int>(root_bone - figure.bones.begin());
+    const Mat4 from_model = inverse_rigid(root_bone->bind);
+    std::vector<const UtfNode*> files;
+    for (const UtfNode& file : root.children)
+        if (file.child("Bone to root")) files.push_back(&file);
+    const bool ordered = has_bone_order(files, listed);
+    for (size_t i = 0; i < files.size(); ++i) {
+        const UtfNode& file = *files[i];
+        if (listed.count(lower(file.name)) || !file.child("Hardpoints")) continue;
+        const Mat4 bind = bone_matrix(need(file, "Bone to root"));
+        if (ordered) {
+            if (i >= figure.bones.size()) figure.bones.resize(i + 1);
+            Bone& bone = figure.bones[i];
+            bone.parent = top;
+            bone.bind = bind;
+            bone.rest = from_model * bind;
+        }
         const size_t before = figure.hardpoints.size();
-        add_hardpoints(file, top, figure);
-        const Mat4 bind = bone_matrix(*file.child("Bone to root"));
-        for (size_t i = before; i < figure.hardpoints.size(); ++i)
-            figure.hardpoints[i].local = from_model * bind * figure.hardpoints[i].local;
+        add_hardpoints(file, ordered ? static_cast<int>(i) : top, figure);
+        for (size_t j = before; j < figure.hardpoints.size(); ++j) {
+            FigureHardpoint& point = figure.hardpoints[j];
+            point.external = ordered;
+            if (!ordered) point.local = from_model * bind * point.local;
+        }
     }
 }
 
@@ -205,15 +233,15 @@ Figure load_figure(const Utf& utf) {
     std::vector<const UtfNode*> parts;
     for (const UtfNode& entry : compound.children)
         if (entry.child("Object name") && entry.child("Index")) parts.push_back(&entry);
-    std::set<std::string> listed;
+    std::map<std::string, int> listed;
     for (const UtfNode* part : parts) {
-        read_bone(root, *part, figure);
-        listed.insert(lower(text_of(need(*part, "File name"))));
+        const int index = read_bone(root, *part, figure);
+        listed.emplace(lower(text_of(need(*part, "File name"))), index);
     }
     read_joints(compound, figure);
+    add_loose_hardpoints(root, listed, figure);
     sort_bones(figure);
     if (figure.order.empty()) throw std::runtime_error("figure without bones");
-    add_loose_hardpoints(root, listed, figure);
     read_mesh(need(root, "MultiLevel/Mesh0"), figure);
     return figure;
 }

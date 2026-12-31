@@ -249,6 +249,7 @@ void Voyage::land(const std::string& base) {
     docked_ = base;
     map_.close();
     hold_list_.show(false);
+    standings_.show(false);
     skirmish_.repair();  // shield and energy; the hull stays as it is until the player pays for it
     skirmish_.set_hull(player_.hull);
     skirmish_.stock(player_.cargo);
@@ -327,6 +328,10 @@ void Voyage::hover(Point share) {
 void Voyage::pick(Point share) {
     if (skip_film()) return;
     if (story_ && (visit_ || !window_open()) && story_->click(share)) return;
+    if (standings_.open()) {
+        standings_.click(share);
+        return;
+    }
     if (!visit_ && hold_list_.open()) {
         Drop out;
         hold_list_.click(share, hold_lines_, out);
@@ -365,6 +370,7 @@ void Voyage::press(int code) {
     const int relayed = keys_.relay(code, KeyBindings::modifiers(held_));
     if (story_ && relayed && story_->press(relayed & kKeyCode)) return;
     if ((code == re::kVkReturn || code == re::kVkEscape) && films_ && story_ && story_->skip_camera()) return;
+    if (standings_key(code)) return;
     if (visit_ && code != re::kVkF5 && code != re::kVkF9) {
         base_key(code);
         return;
@@ -414,8 +420,10 @@ bool Voyage::view_key(int code) {
     if (keys_.matches(KeyAction::Map, code, modifiers)) {
         map_.toggle();
         hold_list_.show(false);
+        standings_.show(false);
     }
     if (keys_.matches(KeyAction::Inventory, code, modifiers)) toggle_hold_list();
+    if (hold_list_.open()) standings_.show(false);
     if (keys_.matches(KeyAction::Cockpit, code, modifiers)) view_.toggle_cockpit();
     Drop out;
     if (hold_list_.open() && hold_list_.press(code, hold_lines_, out)) {
@@ -456,6 +464,7 @@ bool Voyage::cancel() {
     if (window_open()) {
         map_.close();
         hold_list_.show(false);
+        standings_.show(false);
         return true;
     }
     const Order order = space_.current_order();
@@ -533,6 +542,7 @@ void Voyage::undock() {
     save();
     autosave_point();
     docked_.clear();
+    standings_.show(false);
     visit_.reset();
     close_counter();
     ++pictures_;
@@ -646,6 +656,7 @@ Scene Voyage::show(float aspect) {
 
 void Voyage::advance(double seconds) {
     clock_ += seconds;
+    if (standings_.open()) list_standings();  // a fight changes them
     const float step = static_cast<float>(seconds) * kLetterboxRate;
     // Bars as the original has them: for a camera of the mission, at a launch, into a base and in a jump tunnel.
     const bool bars = looks_away() || (docked_.empty() && (passage_left_ > 0 || space_.launching_or_docking()));

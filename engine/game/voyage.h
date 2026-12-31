@@ -29,6 +29,7 @@
 #include "game/space.h"
 #include "game/space_effects.h"
 #include "game/space_sound.h"
+#include "game/standing_list.h"
 #include "game/story.h"
 #include "game/talk.h"
 #include "game/trade.h"
@@ -81,9 +82,8 @@ public:
     // In flight a click on the contact list of the HUD; false if it was none, so that the mouse fires.
     bool click_hud(Point share);
     const NavMap& map() const { return map_; }
-    bool window_open() const { return map_.open() || hold_list_.open(); }  // the mouse belongs to it
-    // Throws so much of the hold out through the cargo bay, as far as it is there; returns how many. Not on a base
-    // and not on a trade lane. The list of the hold (F7) calls it.
+    bool window_open() const { return map_.open() || hold_list_.open() || standings_.open(); }
+    // Throws this much of the hold out, as far as it is there; returns how many, none on a base or a trade lane.
     int jettison(const std::string& item, int count);
     const CargoBay& bay() const { return bay_; }
     std::vector<std::string> take_bay_sounds() { return bay_.take_sounds(); }
@@ -145,8 +145,7 @@ public:
 
     void advance(double seconds);
     Scene show(float aspect);
-    // With it, the game waits in the tunnel after a jump, as long as the gate's effect says. The app turns it on; a
-    // flight nobody watches jumps at once.
+    // With it (the app), the game waits in the tunnel after a jump, as the gate's effect says; else it jumps at once.
     void play_passages(bool on) { passages_ = on; }
     double passage_left() const { return passage_left_; }
     void populate(bool on);  // other ships fly around outside the missions; off without a call
@@ -184,6 +183,8 @@ private:
     void tick_fight(const Trigger& trigger);  // what is fired in it leaves the hold
     void list_hold();                         // reads the lines of the open list again
     void toggle_hold_list();
+    void list_standings();         // voyage_standings.cpp: reads the lines of the open list again
+    bool standings_key(int code);  // opens, closes and moves it
     void tick_bay();
     void shut_bay();  // what has not left yet stays aboard
     void hear(const SpaceEvent& event);
@@ -241,6 +242,7 @@ private:
     NavMap map_{texts_, german_};
     HoldList hold_list_{german_};
     std::vector<HoldList::Line> hold_lines_;
+    StandingList standings_{german_};
     CargoBay bay_;
     Skirmish skirmish_;
     SpaceEffects effects_{install_, skirmish_.library()};

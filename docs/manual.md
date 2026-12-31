@@ -45,6 +45,7 @@ With `-story <mission>` (`M01a` to `M13`) a test pilot flies a new game up to th
 | F2, F3 | fly to the target, dock with it (the base of a faction that is hostile to you refuses) |
 | F6, then Up, Down or a click | map of the system, choose a target on it |
 | F7, then Up, Down, -, Page Down, Delete or a click | the hold: throw out one, ten or all of what is in it, ammunition and kits too |
+| F8, then Up, Down, Page Up, Page Down or a click | standings: how every faction stands to you, from friend to enemy, in flight and on a base |
 | Ctrl+V | chase camera or cockpit |
 | Enter | launch again after docking |
 | F5, F9 | take and restore a snapshot (developer tool) |

@@ -109,6 +109,7 @@ void Voyage::draw_room_hud(Painter& painter) const {
     if (board_) board_->draw(painter, job_ ? job_->objective() : "");
     visit_->draw(painter);
     if (talk_) talk_->draw(painter, visit_->guest_boxes());
+    if (standings_.open()) standings_.draw(painter);
     if (story_) story_->draw(painter, view_);
     draw_notice(painter);
 }
@@ -143,6 +144,7 @@ void Voyage::draw_hud(Painter& painter) const {
     if (job_) job_->draw(painter, view_);
     draw_notice(painter);
     if (hold_list_.open()) hold_list_.draw(painter, hold_lines_, std::max(0, hold_));
+    if (standings_.open()) standings_.draw(painter);
     if (mouse_flight_ || button_ || keys_.held(KeyAction::Fire, held_)) {
         const float x = 0.5f * w + pointer_x_ * 0.5f * h, y = 0.5f * h + pointer_y_ * 0.5f * h;
         painter.fill({x - 8, y - 1, 16, 2}, 0xC0FFFFFFu);

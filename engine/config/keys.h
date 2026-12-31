@@ -39,6 +39,7 @@ enum class KeyAction {
     MouseFlight,
     Map,
     Inventory,
+    Standings,
     Cockpit,
     Menu  // opens the options
 };

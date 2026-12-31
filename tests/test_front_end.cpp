@@ -427,7 +427,7 @@ RE_TEST_DATA(data_front_end_sets_the_keys) {
           "Escape keeps the key");
     for (int tab = 0; tab < 2; ++tab) front->key(re::kVkNext);  // the keys of the fight, then the rest
     keep(*front, "keys-other");
-    for (int row = 0; row < 9; ++row) front->key(re::kVkDown);  // the mouse
+    for (int row = 0; row < 10; ++row) front->key(re::kVkDown);  // the mouse
     front->key(re::kVkRight);
     check(front->settings().mouse_sensitivity == 60 && ini.read("controls", "mouse_sensitivity") == "60",
           "the mouse sensitivity");

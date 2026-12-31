@@ -38,6 +38,27 @@ bool Autopilot::skips_entrance() {
     return true;
 }
 
+// A player pays for the damage where the room offers it; asked once, the money may not be there.
+bool Autopilot::pays_for_repair(const std::vector<std::string>& buttons) {
+    const auto repair = std::find(buttons.begin(), buttons.end(), "!repair");
+    if (repair == buttons.end() || mended) return false;
+    mended = true;
+    const int had = voyage.player().money;
+    voyage.press('1' + static_cast<int>(repair - buttons.begin()));
+    restock_cost += had - voyage.player().money;
+    return true;
+}
+
+// Before taking off a player buys what the last flight used up.
+void Autopilot::stock_up() {
+    const bool at_dealer = fl::same_name(voyage.visit()->place(), "Equipment") && voyage.dealer();
+    if (!at_dealer || stocked) return;
+    const int had = voyage.player().money;
+    restock(*this);
+    restock_cost += had - voyage.player().money;
+    stocked = true;
+}
+
 // Stands in a room: talk to who is there, else go where the plan says.
 void Autopilot::on_base() {
     if (skips_entrance()) return;
@@ -46,26 +67,16 @@ void Autopilot::on_base() {
     const bool talk = !talks || talks(*this);
     const bool heard = !voyage.film();  // a film of the story takes the keys too, then it is asked again later
     const std::vector<std::string> buttons = voyage.visit()->buttons();
-    // A player pays for the damage where the room offers it; asked once, the money may not be there.
-    const auto repair = std::find(buttons.begin(), buttons.end(), "!repair");
-    if (heard && repair != buttons.end() && !mended) {
-        mended = true;
-        const int had = voyage.player().money;
-        voyage.press('1' + static_cast<int>(repair - buttons.begin()));
-        restock_cost += had - voyage.player().money;
-        return;
-    }
-    // Before taking off a player buys what the last flight used up.
-    const bool at_dealer = fl::same_name(voyage.visit()->place(), "Equipment") && voyage.dealer();
-    if (heard && at_dealer && !stocked) {
-        const int had = voyage.player().money;
-        restock(*this);
-        restock_cost += had - voyage.player().money;
-        stocked = true;
-    }
+    if (heard && pays_for_repair(buttons)) return;
+    if (heard) stock_up();
     if (wanted.empty() && !stocked)
         for (const std::string& button : buttons)
             if (fl::same_name(button, "Equipment")) wanted = button;
+    press_button(buttons, wanted, talk);
+}
+
+// The first person there when it talks, else the way to the wanted room unless it is there already.
+void Autopilot::press_button(const std::vector<std::string>& buttons, const std::string& wanted, bool talk) {
     for (size_t i = 0; i < buttons.size(); ++i) {
         const bool person = talk && !buttons[i].empty() && buttons[i][0] == '@';
         const bool here = fl::same_name(voyage.visit()->place(), wanted);
@@ -390,21 +401,41 @@ void Autopilot::fly_aside() {
     voyage.press('W');
 }
 
-void Autopilot::step() {
-    // With FREELANCER_LATE=<n> the first order in space comes n tenths of a second later: every fight runs differently.
+// With FREELANCER_LATE=<n> the first order in space comes n tenths of a second later: every fight runs differently.
+void Autopilot::start_late() {
+    delayed = true;
     const char* late = std::getenv("FREELANCER_LATE");
-    const bool waiting_window = voyage.story() && story().paused();  // none between two missions
-    if (!delayed && !waiting_window && !voyage.visit()) {
-        delayed = true;
-        for (int i = (late ? std::atoi(late) : 0) + (keeps_up ? losses_seen % 20 : 0); i > 0; --i) voyage.advance(0.1);
-    }
-    // The same start later is the same flight later when a jump or a trigger puts everybody in place again (M09). With
-    // FREELANCER_HESITATE=<n> the pilot also gives no order for n tenths of a second at each new objective in space.
+    for (int i = (late ? std::atoi(late) : 0) + (keeps_up ? losses_seen % 20 : 0); i > 0; --i) voyage.advance(0.1);
+}
+
+// The same start later is the same flight later when a jump or a trigger puts everybody in place again (M09). With
+// FREELANCER_HESITATE=<n> the pilot also gives no order for n tenths of a second at each new objective in space.
+void Autopilot::hesitate_at_new_objective() {
     const char* hesitate = std::getenv("FREELANCER_HESITATE");
     if (hesitate && voyage.story() && !story().paused() && !voyage.visit() && story().objective() != hesitated_at) {
         hesitated_at = story().objective();
         hesitates = std::atoi(hesitate);
     }
+}
+
+// A loss puts everything back as it was saved: played the same way again it ends the same way. A player does not do
+// that; this one first flies off to another side, a different one and for a different time after each loss.
+void Autopilot::note_loss() {
+    if (voyage.losses() == losses_seen) return;
+    losses_seen = voyage.losses();
+    std::printf("%7.1f the ship is lost, time %d\n", time, losses_seen);
+    if (keeps_up) {
+        delayed = false;
+    } else {
+        aside = voyage.space().ship().position + kSides[losses_seen % 6] * 3000;
+        aside_until = time + 3 + 2 * (losses_seen % 7);
+    }
+}
+
+void Autopilot::step() {
+    const bool waiting_window = voyage.story() && story().paused();  // none between two missions
+    if (!delayed && !waiting_window && !voyage.visit()) start_late();
+    hesitate_at_new_objective();
     if (waiting_window)
         voyage.press(re::kVkReturn);
     else if (voyage.visit())
@@ -419,18 +450,7 @@ void Autopilot::step() {
         fly_aside();
     }
     voyage.advance(0.1);
-    // A loss puts everything back as it was saved: played the same way again it ends the same way. A player does not do
-    // that; this one first flies off to another side, a different one and for a different time after each loss.
-    if (voyage.losses() != losses_seen) {
-        losses_seen = voyage.losses();
-        std::printf("%7.1f the ship is lost, time %d\n", time, losses_seen);
-        if (keeps_up) {
-            delayed = false;
-        } else {
-            aside = voyage.space().ship().position + kSides[losses_seen % 6] * 3000;
-            aside_until = time + 3 + 2 * (losses_seen % 7);
-        }
-    }
+    note_loss();
     time += 0.1;
     trace();
     log();

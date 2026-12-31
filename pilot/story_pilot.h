@@ -123,8 +123,14 @@ struct Autopilot {
 private:
     void on_base();
     bool skips_entrance();
+    bool pays_for_repair(const std::vector<std::string>& buttons);
+    void stock_up();
+    void press_button(const std::vector<std::string>& buttons, const std::string& wanted, bool talk);
     void in_space();
     void fly_aside();
+    void start_late();
+    void hesitate_at_new_objective();
+    void note_loss();
     void mend();
     void picture(const std::string& name) const;
     void log();

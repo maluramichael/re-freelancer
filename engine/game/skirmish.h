@@ -177,6 +177,7 @@ private:
     const ShipSpec* own_spec() const;  // nullptr if it cannot be read
     void ensure(const Space& space);   // the player takes part
     void hear(const std::vector<BattleEvent>& events);
+    void hear_cloak(const std::string& effect, Vec3 at, const Fighter& own);
     void draw_marks(Painter& painter, const FlightView& view, const Space& space) const;
     void draw_own(Painter& painter) const;
     void add_ships(std::vector<Contact>& list, Vec3 from, float reach) const;

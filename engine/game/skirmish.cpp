@@ -14,6 +14,10 @@ constexpr float kDefaultRange = 600;  // where the guns meet with nothing chosen
 // ponytail: the INI gives the tractor's reach and nothing about how close a crate must come to be taken in.
 constexpr float kTakeIn = 25;
 
+void add_once(std::vector<std::string>& names, const std::string& name) {
+    if (std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
+}
+
 }  // namespace
 
 Battle& Skirmish::battle() {
@@ -177,28 +181,22 @@ void Skirmish::withdraw() {
     target_ = 0;
 }
 
+// A ship that cloaks or appears is heard at its place, as far as the [EffectType] of its effect carries.
+void Skirmish::hear_cloak(const std::string& effect, Vec3 at, const Fighter& own) {
+    const BattleView::Heard heard = view_->hearing(effect);
+    if (!heard.sound.empty() && length(at - own.ship.position) < heard.range) add_once(sounds_.cloaks, heard.sound);
+}
+
 void Skirmish::hear(const std::vector<BattleEvent>& events) {
-    const auto once = [](std::vector<std::string>& names, const std::string& name) {
-        if (std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
-    };
     const Fighter* own = battle_ ? battle_->find(player_) : nullptr;
     if (view_ && own)
-        for (const BattleView::Lit& lit : view_->lit()) {
-            const BattleView::Heard heard = view_->hearing(lit.effect);
-            if (!heard.sound.empty() && length(lit.position - own->ship.position) < heard.range)
-                once(sounds_.cloaks, heard.sound);
-        }
+        for (const BattleView::Lit& lit : view_->lit()) hear_cloak(lit.effect, lit.position, *own);
     for (const BattleEvent& event : events) {
-        // A ship that cloaks or appears is heard at its place, as far as the [EffectType] of its effect carries.
-        if (view_ && own &&
-            (event.type == BattleEvent::Type::Appearing || event.type == BattleEvent::Type::Vanishing)) {
-            const BattleView::Heard heard = view_->hearing(event.effect);
-            if (!heard.sound.empty() && length(event.position - own->ship.position) < heard.range)
-                once(sounds_.cloaks, heard.sound);
-        }
+        const bool cloaks = event.type == BattleEvent::Type::Appearing || event.type == BattleEvent::Type::Vanishing;
+        if (view_ && own && cloaks) hear_cloak(event.effect, event.position, *own);
         if (event.ship != player_) continue;
-        if (event.type == BattleEvent::Type::Fired) once(sounds_.fired, event.weapon);
-        if (event.type == BattleEvent::Type::Empty) once(sounds_.empty, event.weapon);
+        if (event.type == BattleEvent::Type::Fired) add_once(sounds_.fired, event.weapon);
+        if (event.type == BattleEvent::Type::Empty) add_once(sounds_.empty, event.weapon);
     }
 }
 

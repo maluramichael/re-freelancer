@@ -165,7 +165,13 @@ void Space::order(Order order) {
         const Thing& thing = sector_.things[static_cast<size_t>(target_)];
         const bool dock = !thing.object.dock_with.empty() || !thing.object.goto_system.empty();
         const bool allowed = permits_.dock_maneuver && (!dock || permits_.may_dock(thing.object.nickname));
-        if (!thing.dockable || !allowed) order = Order::None;
+        if (!thing.dockable || !allowed) {
+            order = Order::None;
+        } else if (refused_.count(lower(thing.object.nickname))) {
+            // After the locks of a mission, as the original asks (content.dll 0x06f6c920).
+            events_.push_back({SpaceEvent::Type::Refused, thing.object.dock_with});
+            order = Order::None;
+        }
     }
     order_ = order;
     final_ = false;

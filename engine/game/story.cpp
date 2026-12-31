@@ -221,7 +221,8 @@ void Story::hear(const SpaceEvent& event) {
             for (const std::string& ship : brought_) post(MissionEvent::Type::SystemEnter, event.name, ship);
             brought_.clear();
             break;
-        case SpaceEvent::Type::Docked:  // watch_place sees it
+        case SpaceEvent::Type::Docked:   // watch_place sees it
+        case SpaceEvent::Type::Refused:  // no mission meets one, see Voyage::refuse_docks
             break;
     }
 }

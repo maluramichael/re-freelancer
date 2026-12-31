@@ -501,6 +501,9 @@ void Voyage::hear(const SpaceEvent& event) {
         message_ = word("Jump complete", "Sprung beendet");
         enter_passage();
         autosave_point();
+    } else if (event.type == SpaceEvent::Type::Refused) {
+        pilot_.reset();  // it would ask again at once
+        message_ = word("Docking refused: ", "Andocken verweigert: ") + place_name(event.name);
     } else if (event.type == SpaceEvent::Type::LaneEntered) {
         message_ = word("Trade lane", "Handelsroute");
     } else {
@@ -587,6 +590,7 @@ void Voyage::destroyed() {
 }
 
 void Voyage::tick() {
+    refuse_docks();
     if (pilot_ && !skirmish_.fighting()) pilot_->think(space_);
     Helm helm{controls(), trigger()};
     skirmish_.take_over(space_, helm);

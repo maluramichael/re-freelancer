@@ -81,6 +81,29 @@ RE_TEST(flight_turns_the_way_of_the_stick) {
     check(fl::forward_of(other).y > 0.3f, "pitch lifts the nose");
 }
 
+// A dock whose base will not have the player answers the order with a refusal; a lock of a mission stays silent.
+RE_TEST(space_refuses_a_hostile_dock) {
+    fl::Space space(fl::Install{}, fl::FlightStats{});
+    space.add_dock("Here_Dock", "Here_Base", {0, 0, -2000});
+    space.select(0);
+    space.refuse_docks({"here_dock"});
+    space.order(fl::Order::Dock);
+    const std::vector<fl::SpaceEvent> refused = space.take_events();
+    check(space.current_order() == fl::Order::None, "no order to a base that refuses");
+    check(refused.size() == 1 && refused[0].type == fl::SpaceEvent::Type::Refused && refused[0].name == "Here_Base",
+          "and the base is named");
+    space.order(fl::Order::Goto);
+    check(space.current_order() == fl::Order::Goto, "one may still fly there");
+    space.take_events();
+    space.permits().locked.insert("here_dock");
+    space.order(fl::Order::Dock);
+    check(space.current_order() == fl::Order::None && space.take_events().empty(), "locked, no word of the standings");
+    space.permits().locked.clear();
+    space.refuse_docks({});
+    space.order(fl::Order::Dock);
+    check(space.current_order() == fl::Order::Dock, "admitted again");
+}
+
 RE_TEST_DATA(data_autopilot_flies_from_base_to_base) {
     const fl::Install install = fl::open_install(game_dir);
     const fl::FlightStats stats = fl::load_flight_stats(install, "ge_fighter", "msn_playerloadout");

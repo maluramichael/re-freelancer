@@ -202,6 +202,7 @@ private:
     void act_on_board();  // what the player wanted on it
     const JobBook& job_book();
     void tick_job();
+    void refuse_docks();  // voyage_docks.cpp
     void tick_population();
     void clear_population();
     void settle_job();  // a finished one is paid, a lost one costs standing
@@ -271,6 +272,8 @@ private:
     bool offers_made_ = false;
     std::unique_ptr<Job> job_;
     std::unique_ptr<Population> population_;  // nullptr while off
+    std::string docks_system_;                // whose docks Space refuses at the moment, "" for none
+    double docks_due_ = 0;                    // in the time of space_
     std::string notice_;
     double notice_until_ = 0, clock_ = 0;     // seconds, on a base as well
     PlayerState player_;                      // reputation and job stay empty here, see save()

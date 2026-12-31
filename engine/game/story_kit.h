@@ -5,6 +5,7 @@
 
 #include "data/dealer.h"
 #include "data/install.h"
+#include "data/mission.h"
 #include "data/save.h"
 
 namespace fl {
@@ -30,6 +31,10 @@ PlayerState with_outfit(PlayerState player, const Catalog& catalog, const Outfit
 // The name of a story mission as the game writes it, in whatever case it was typed. Throws std::runtime_error with the
 // valid names for one that is none.
 std::string story_mission(const std::string& name);
+
+// What a won mission makes of the standings: all its SetRep lines, read as Story reads them. The triggers stand in the
+// files in the order of the plot, so the last line for a faction is the one that lasts.
+void mission_standings(PlayerState& player, const Mission& mission);
 
 // The player at the start of that mission; `player` is that of a new game, with its standings. The missions before it
 // are done and have left their mark on the standings: Liberty hunts the player after mission 4, Kusari after 8. Throws

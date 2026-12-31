@@ -35,9 +35,13 @@ std::string word(const MissionCall& call, size_t at) {
     return at < call.args.size() ? call.args[at].text : std::string();
 }
 
-// What a won mission makes of the standings: all its SetRep lines, read as Story reads them. The triggers stand in the
-// files in the order of the plot, so the last line for a faction is the one that lasts.
-void take_standings(PlayerState& player, const Mission& mission) {
+bool begins_with(const std::string& text, const char* start) {
+    return text.rfind(start, 0) == 0;
+}
+
+}  // namespace
+
+void mission_standings(PlayerState& player, const Mission& mission) {
     float standing = 0;
     for (const MissionTrigger& trigger : mission.triggers)
         for (const MissionCall& action : trigger.actions)
@@ -45,12 +49,6 @@ void take_standings(PlayerState& player, const Mission& mission) {
                 standing_of(action.args[2], standing))
                 player.reputation[lower(word(action, 1))] = standing;
 }
-
-bool begins_with(const std::string& text, const char* start) {
-    return text.rfind(start, 0) == 0;
-}
-
-}  // namespace
 
 PlayerState with_outfit(PlayerState player, const Catalog& catalog, const Outfit& outfit) {
     const auto package = catalog.packages.find(outfit.package);
@@ -87,7 +85,7 @@ PlayerState story_kit(const Install& install, PlayerState player, const Catalog&
         std::find_if(std::begin(kStarts), std::end(kStarts), [&](const Start& s) { return s.mission == known; });
     for (const Start* before = std::begin(kStarts); before != start; ++before) {
         player.done.emplace_back(before->mission);
-        take_standings(player, load_mission(install, before->mission));
+        mission_standings(player, load_mission(install, before->mission));
     }
     if (start->outfit)
         player = with_outfit(std::move(player), catalog, *start->outfit);

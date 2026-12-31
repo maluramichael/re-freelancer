@@ -42,7 +42,7 @@ With `-story <mission>` (`M01a` to `M13`) a test pilot flies a new game up to th
 | E, C | mine, countermeasure |
 | B, Shift+B | tractor beam: all crates in reach, the nearest crate |
 | T, Shift+T | next or previous target |
-| F2, F3 | fly to the target, dock with it |
+| F2, F3 | fly to the target, dock with it (the base of a faction that is hostile to you refuses) |
 | F6, then Up, Down or a click | map of the system, choose a target on it |
 | F7, then Up, Down, -, Page Down, Delete or a click | the hold: throw out one, ten or all of what is in it, ammunition and kits too |
 | Ctrl+V | chase camera or cockpit |

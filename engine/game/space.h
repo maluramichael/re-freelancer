@@ -2,6 +2,7 @@
 // Time comes in the ticks of the flight model.
 #pragma once
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -22,9 +23,9 @@ constexpr float kDockApproach = 500;  // where the straight leg into a dock begi
 enum class Order { None, Goto, Dock, Lane };
 
 struct SpaceEvent {
-    enum class Type { Docked, Jumped, LaneEntered, LanePassed, LaneLeft, Ordered };
+    enum class Type { Docked, Jumped, LaneEntered, LanePassed, LaneLeft, Ordered, Refused };
     Type type = Type::Docked;
-    std::string name;           // the base, the system, the ring or the target of an order
+    std::string name;           // the base (also the refusing one), the system, the ring or the target of an order
     std::string next;           // of a lane: the ring flown to; LaneLeft: the ring got on at; Jumped: the system left
     Order order = Order::None;  // of Ordered
 };
@@ -65,9 +66,11 @@ public:
     // A base the mission makes in this system (see add_dock of the sector); nothing if the base has a dock already.
     void add_dock(const SystemObject& object);
     // While the ship is docking neither its target nor its order can be changed.
-    void select(int thing);           // -1 for none
-    void select_next(int step);       // through the things that can be a target, nearest first
-    void order(Order order);          // Goto or Dock at the target, None to stop
+    void select(int thing);      // -1 for none
+    void select_next(int step);  // through the things that can be a target, nearest first
+    void order(Order order);     // Goto or Dock at the target, None to stop
+    // Docks that answer the order to dock with a refusal, lower case. No part of Permits: a mission saves those.
+    void refuse_docks(std::set<std::string> nicknames) { refused_ = std::move(nicknames); }
     void put(const ShipState& ship);  // somewhere else, whatever it was doing
     void hold();                      // no order, engines back: the ship comes to a rest
     // Gets on the lane beside somebody who does. false while an order cannot be changed.
@@ -155,6 +158,7 @@ private:
     int tries_ = 0;      // detours of this order
     LaneRide ride_;
     Permits permits_;
+    std::set<std::string> refused_;
     BrokenRings broken_;
     SystemObject last_gate_;
     long long ticks_ = 0;

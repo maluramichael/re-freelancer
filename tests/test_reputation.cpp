@@ -6,12 +6,15 @@
 #include <string>
 
 #include "core/text.h"
+#include "data/dealer.h"
 #include "data/install.h"
+#include "data/mission.h"
 #include "data/reputation.h"
 #include "data/save.h"
 #include "data/texts.h"
 #include "game/fleet.h"
 #include "game/skirmish.h"
+#include "game/story_kit.h"
 #include "game/voyage.h"
 #include "re/test.h"
 
@@ -249,4 +252,74 @@ RE_TEST_DATA(data_voyage_kill_turns_the_group_hostile) {
     check(fight.attitude(witness) == fl::Attitude::Hostile, "so the pirates are hostile again");
     check(fight.battle().hostile(witness, fight.player()) && fight.battle().hostile(fight.player(), witness),
           "and the colleague counts the player as an enemy, and the player it");
+}
+
+// The base of the standings -0.6 and lower refuses, also the autopilot; gates stay open, and so does everything while
+// a mission of the story runs.
+RE_TEST_DATA(data_hostile_base_refuses_and_neutral_one_admits) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    fl::Voyage voyage(install, texts, kEnglish);
+    voyage.launch("Li01_01_Base");
+    for (int i = 0; i < 80; ++i) voyage.advance(0.1);
+    fl::Space& space = voyage.space();
+    const int dock = space.sector().find_base("Li01_01_Base");
+    const std::string faction = space.sector().things[static_cast<size_t>(dock)].object.faction;
+    const auto asks = [&](int thing, float standing) {
+        voyage.skirmish().reputation().standing[faction] = standing;
+        for (int i = 0; i < 15; ++i) voyage.advance(0.1);  // the standings are looked at once a second
+        space.select(thing);
+        space.order(fl::Order::Dock);
+        const bool taken = space.current_order() == fl::Order::Dock;
+        space.order(fl::Order::None);
+        return taken;
+    };
+    check(!asks(dock, -0.6f), "hostile: refused");
+    check(asks(dock, -0.59f), "neutral: admitted");
+    int gate = -1;
+    for (size_t i = 0; i < space.sector().things.size(); ++i)
+        if (!space.sector().things[i].object.goto_system.empty()) gate = static_cast<int>(i);
+    check(gate >= 0, "New York has a gate or hole");
+    for (const fl::Thing& thing : space.sector().things)
+        if (!thing.object.goto_system.empty() && !thing.object.faction.empty())
+            voyage.skirmish().reputation().standing[thing.object.faction] = -1;
+    check(asks(gate, -1), "a gate takes everybody");
+    voyage.skirmish().reputation().standing[faction] = -1;
+    voyage.fly_to("Li01_01_Base");
+    for (int i = 0; i < 30; ++i) voyage.advance(0.1);
+    check(space.current_order() == fl::Order::None && !voyage.cancel(), "the autopilot gives up");
+    voyage.begin_mission("M02", nullptr);
+    voyage.launch("Li01_01_Base");
+    for (int i = 0; i < 80; ++i) voyage.advance(0.1);
+    check(asks(voyage.space().sector().find_base("Li01_01_Base"), -1), "not during a mission of the story");
+}
+
+// The refusal must not lock the player out of the story: where it waits for money, the base the story pilot works from
+// (data_playthrough) takes the player with the standings the missions before leave behind. So does the last start after
+// the story.
+RE_TEST_DATA(data_bases_between_missions_stay_open) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::Texts texts = fl::load_texts(install);
+    const fl::Catalog catalog = fl::load_catalog(install, texts);
+    fl::Voyage voyage(install, texts, kEnglish);
+    const fl::PlayerState new_game = voyage.carried();
+    const auto admits = [&](const fl::PlayerState& player, const char* base, const std::string& when) {
+        voyage.set_player(player);
+        voyage.launch(base);
+        for (int i = 0; i < 80; ++i) voyage.advance(0.1);
+        fl::Space& space = voyage.space();
+        space.select(space.sector().find_base(base));
+        space.order(fl::Order::Dock);
+        check(space.current_order() == fl::Order::Dock, std::string(base) + " admits " + when);
+        space.order(fl::Order::None);
+    };
+    constexpr std::pair<const char*, const char*> kBetween[] = {
+        {"M02", "Li01_02_Base"}, {"M03", "Li01_03_base"}, {"M04", "Li02_02_base"}, {"M05", "Br04_01_base"},
+        {"M06", "Br04_01_base"}, {"M08", "Ku03_01_Base"}, {"M09", "Ku06_01_Base"}};
+    for (const auto& [next, base] : kBetween)
+        admits(fl::story_kit(install, new_game, catalog, next), base, std::string("before ") + next);
+    fl::PlayerState after = fl::story_kit(install, new_game, catalog, "M13");
+    fl::mission_standings(after, fl::load_mission(install, "M13"));
+    after.done.emplace_back("M13");
+    admits(after, "St01_01_Base", "after the story");
 }

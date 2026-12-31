@@ -135,6 +135,7 @@ The ships that fly through a system without a mission having placed them, and ho
 | Life time | the clock of a wing runs by its ship nearest to the player, not by the leader: a leading freighter does not stop to fight |
 | Arrival | `cruise`, and outside a base for traders, whatever `arrival` says |
 | `patrol_path` | flies from point to point and turns round at the end of the path. It does not dock |
+| Refused docking (section 7) | since FRL-7492, for the player only: a base whose `reputation` faction stands at -0.6 or less refuses the order to dock and ends the autopilot's route. A line on the screen, no voice. Nobody is refused during a mission of the story, so that it cannot lock the player out (not how the original decides it). Ships of the population are not asked |
 | `trade` | from one base of the system to another: a wing appears outside a base within 4 km of the player (at least 2,500 m away on a beat), takes a trade lane where that is faster and vanishes into the other base. The goal lies within 20 km in half of the cases, else it is any base, and every base takes every trader. No leg leads through a planet or a sun. It does not wait there and fly back. Without two such bases a wing on a path flies it like a patrol and one without a path does not come |
 | Missions and jobs | nobody comes at all, `Act_RandomPop` and its relatives are not read |
 | `relief_time`, `density_restriction`, `times_to_create`, `allow_simultaneous_creation`, `zone_creation_distance` | not used, a place always lies inside the zone |

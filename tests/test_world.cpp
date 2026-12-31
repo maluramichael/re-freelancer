@@ -1,6 +1,7 @@
 // Texts, textures and star systems of the game, checked over everything there is. Skipped without game data.
 // Nothing of the game's texts is printed, only numbers.
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <exception>
 #include <set>
@@ -14,6 +15,7 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/install.h"
+#include "data/reputation.h"
 #include "data/scenery.h"
 #include "data/texts.h"
 #include "data/universe.h"
@@ -152,6 +154,24 @@ RE_TEST_DATA(data_all_systems_load) {
         }
     }
     count.report("systems");
+}
+
+// Whose a base is decides whether it takes the player: every place one lands at names a faction of the game.
+RE_TEST_DATA(data_bases_have_factions) {
+    const fl::Install install = fl::open_install(game_dir);
+    const fl::FactionBook factions = fl::load_factions(install);
+    int bases = 0, without = 0;
+    for (const fl::StarSystem& listed : fl::list_systems(install))
+        for (const fl::SystemObject& object : fl::load_system(install, listed.nickname).objects) {
+            if (object.dock_with.empty()) continue;
+            ++bases;
+            if (factions.find(object.faction)) continue;
+            ++without;
+            std::printf("     %s of %s: '%s'\n", object.nickname.c_str(), object.dock_with.c_str(),
+                        object.faction.c_str());
+        }
+    std::printf("     %d docks of bases, %d without a faction\n", bases, without);
+    check(bases > 100 && without == 0, "every dock of a base has a faction");
 }
 
 RE_TEST_DATA(data_system_picture) {

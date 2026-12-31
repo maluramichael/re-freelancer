@@ -5,7 +5,7 @@
 namespace fl {
 namespace {
 
-// Bound what is retained between rooms; the assets of a live view are owned by that view as well.
+// A live view can still hold assets evicted from this cache.
 constexpr size_t kBudget = 48 * 1024 * 1024;
 constexpr size_t kMaxAssets = 128;
 

@@ -1,6 +1,7 @@
 #include "game/landing_load.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <system_error>
 #include <utility>
 
@@ -66,28 +67,33 @@ void LandingLoad::start(const Install& install, const Mission& mission, const st
     source.log = {};
     try {
         worker_ = std::thread([this, source = std::move(source), files = std::move(files), base, system] {
-            if (!system.empty()) {
-                try {
-                    plan_.sector = std::make_unique<Sector>(load_sector(source, system));
-                } catch (const std::exception&) {
-                    // Space::enter retries if this sector is needed.
-                }
-            }
-            try {
-                plan_.visit = prepare_visit(source, base);
-                path_ = arrival_film(source, base, plan_.visit.rooms.start, files);
-                if (path_.empty()) return;
-                RoomAssets& assets = *plan_.visit.assets;
-                scene_ = std::make_unique<SceneContent>(source, path_, false, assets);
-                for (const SceneEntity& entity : scene_->script.entities)
-                    if (entity.kind == SceneEntityKind::Model && !entity.hidden)
-                        assets.find(source, lower(entity.template_name));
-            } catch (const std::exception&) {
-                // A failed prediction is retried by the regular room or film loader when it is needed.
-            }
+            prepare(source, base, system, files);
         });
-    } catch (const std::system_error&) {
-        // A machine that cannot start the worker can still load at the cut.
+    } catch (const std::system_error& error) {
+        std::printf("cannot start landing preload for %s: %s\n", base.c_str(), error.what());
+    }
+}
+
+void LandingLoad::prepare(const Install& install, const std::string& base, const std::string& system,
+                          const std::vector<std::string>& files) {
+    if (!system.empty()) {
+        try {
+            plan_.sector = std::make_unique<Sector>(load_sector(install, system));
+        } catch (const std::exception& error) {
+            std::printf("cannot preload sector %s: %s\n", system.c_str(), error.what());
+        }
+    }
+    try {
+        plan_.visit = prepare_visit(install, base);
+        path_ = arrival_film(install, base, plan_.visit.rooms.start, files);
+        if (path_.empty()) return;
+        RoomAssets& assets = *plan_.visit.assets;
+        scene_ = std::make_unique<SceneContent>(install, path_, false, assets);
+        for (const SceneEntity& entity : scene_->script.entities)
+            if (entity.kind == SceneEntityKind::Model && !entity.hidden)
+                assets.find(install, lower(entity.template_name));
+    } catch (const std::exception& error) {
+        std::printf("cannot preload landing at %s: %s\n", base.c_str(), error.what());
     }
 }
 

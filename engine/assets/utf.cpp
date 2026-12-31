@@ -175,7 +175,7 @@ UtfIndex index_utf(const FileReader& file, const std::vector<std::string>& folde
 
 namespace {
 
-void fill_branch(const FileReader& file, UtfNode& node, std::deque<Bytes>& storage, size_t& remaining) {
+void fill_branch(const FileReader& file, UtfNode& node, std::vector<Bytes>& storage, size_t& remaining) {
     if (node.file_size) {
         if (node.file_size > remaining) throw std::runtime_error("UTF branch is too large");
         remaining -= node.file_size;

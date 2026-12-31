@@ -1,6 +1,5 @@
 // UTF, the tree container behind .utf, .cmp, .3db, .mat, .txm, .ale and more (docs/formate.md).
 #pragma once
-#include <deque>
 #include <string>
 #include <vector>
 
@@ -40,13 +39,13 @@ UtfIndex index_utf(const FileReader& file, const std::vector<std::string>& folde
 struct UtfBranch {
     UtfBranch() = default;
     ~UtfBranch() = default;
-    UtfBranch(UtfBranch&&) = default;
-    UtfBranch& operator=(UtfBranch&&) = default;
+    UtfBranch(UtfBranch&&) noexcept = default;
+    UtfBranch& operator=(UtfBranch&&) noexcept = default;
     UtfBranch(const UtfBranch&) = delete;
     UtfBranch& operator=(const UtfBranch&) = delete;
 
     UtfNode root;
-    std::deque<Bytes> payload;
+    std::vector<Bytes> payload;  // moving a buffer preserves its bytes and the views into them
 };
 
 // The returned tree's data views point into its payload.

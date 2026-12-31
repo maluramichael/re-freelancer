@@ -14,7 +14,7 @@
 namespace fl {
 
 // How a draw is put over what is there.
-enum class Blend { None, Alpha, Add };
+enum class Blend { None, Alpha, Add, ModulateTwice };
 
 struct Draw {
     const Vertex* vertices = nullptr;  // the indices count from here

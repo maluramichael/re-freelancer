@@ -138,14 +138,19 @@ fragment float4 solid_fragment(Varying in [[stage_in]], constant DrawParams& p [
     return float4(solid_color(in, p, tex, glowing).rgb / 255.0f, 1.0f);
 }
 
+static uint3 modulate_twice(uint3 top, uint3 below) {
+    return min((2 * top * below + 127) / 255, 255u);
+}
+
 // A solid draw that is mixed over what is there.
 fragment float4 faded_fragment(Varying in [[stage_in]], float4 target [[color(0)]],
                                constant DrawParams& p [[buffer(1)]], texture2d<float> tex [[texture(0)]],
                                texture2d<float> glowing [[texture(1)]]) {
     const uint4 top = uint4(solid_color(in, p, tex, glowing));
     const uint3 below = uint3(target.rgb * 255.0f + 0.5f);
-    const uint3 mixed = p.flags.w == 2 ? min(below + (top.rgb * top.a + 127) / 255, 255u)
-                                      : (top.rgb * top.a + below * (255 - top.a) + 127) / 255;
+    uint3 mixed = (top.rgb * top.a + below * (255 - top.a) + 127) / 255;
+    if (p.flags.w == 2) mixed = min(below + (top.rgb * top.a + 127) / 255, 255u);
+    if (p.flags.w == 3) mixed = modulate_twice(top.rgb, below);
     return float4(float3(mixed) / 255.0f, 1.0f);
 }
 
@@ -160,6 +165,7 @@ fragment float4 backdrop_fragment(Varying in [[stage_in]], float4 target [[color
     uint3 out = top;
     if (p.flags.w == 1) out = (top * alpha + below * (255 - alpha) + 127) / 255;
     if (adds) out = min(below + top, 255u);
+    if (p.flags.w == 3) out = modulate_twice(top, below);
     return float4(float3(out) / 255.0f, 1.0f);
 }
 

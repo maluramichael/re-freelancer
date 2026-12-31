@@ -227,6 +227,8 @@ void GlRenderer::Device::set_state(const Draw& draw) const {
     turn(GL_BLEND, draw.blend != Blend::None || (!draw.backdrop && opacity_level(draw.opacity) < 255));
     if (draw.blend == Blend::Add)
         gl.glBlendFunc(draw.backdrop ? GL_ONE : GL_SRC_ALPHA, GL_ONE);
+    else if (draw.blend == Blend::ModulateTwice)
+        gl.glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
     else
         gl.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }

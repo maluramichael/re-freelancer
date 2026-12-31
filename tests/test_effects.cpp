@@ -61,7 +61,7 @@ struct Writer {
     }
 };
 
-fl::Bytes node_library() {
+fl::Bytes node_library(std::uint32_t source, std::uint32_t target) {
     Writer out;
     out.real(1.1f);
     out.word(2);
@@ -82,8 +82,8 @@ fl::Bytes node_library() {
     out.real(0);
     out.real(0.5f);
     out.property(0x104, "BasicApp_BlendInfo");
-    out.word(5);
-    out.word(2);
+    out.word(source);
+    out.word(target);
     out.word(0, 2);
     return out.bytes;
 }
@@ -107,9 +107,9 @@ fl::Bytes effect_library() {
 }
 
 // A UTF file with the two folders of an effect file and one leaf in each.
-fl::Bytes effect_utf() {
+fl::Bytes effect_utf(std::uint32_t source = 5, std::uint32_t target = 2) {
     const std::string names("\\\0ALEffectLib\0AlchemyNodeLibrary\0", 33);
-    const fl::Bytes effects = effect_library(), nodes = node_library();
+    const fl::Bytes effects = effect_library(), nodes = node_library(source, target);
     constexpr std::uint32_t kHeader = 56, kEntry = 44, kNodes = 5 * kEntry;
     const auto names_at = kHeader + kNodes, data_at = names_at + static_cast<std::uint32_t>(names.size());
     Writer out;
@@ -242,6 +242,18 @@ RE_TEST(effect_file_is_read_and_played) {
     check(std::abs(scene.draws[0].vertices[0].position.x - 10) < 3, "born where the effect is attached");
     for (int i = 0; i < 40; ++i) system.update(0.1, at, 1);
     check(system.count() >= 9 && system.count() <= 11, "they die after a second: " + std::to_string(system.count()));
+}
+
+RE_TEST(effect_color_modulation_uses_the_framebuffer) {
+    const fl::EffectFile file = fl::parse_effects(fl::Utf::parse(effect_utf(9, 3)));
+    fl::ParticleSystem system(file, file.effects.at(0), 7);
+    system.update(0.1, {}, 0);
+    fl::SpriteBook sprites;
+    fl::Scene scene = seen_from({0, 0, 4}, {});
+    scene.background = 0xFF204080u;
+    system.draw(scene, sprites);
+    const fl::Image image = fl::render_software(scene, 160, 90);
+    check(image.pixels[45 * 160 + 80] == 0xFF4080FFu, "white doubles the background and clamps at 255");
 }
 
 RE_TEST(effect_that_stops_emitting_dies_out) {

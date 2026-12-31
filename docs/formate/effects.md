@@ -21,7 +21,7 @@ Rules of the simulation, after Librelancer and not measured on the original:
 - Emitter: `Frequency` particles per second with `InitLifeSpan` and `Pressure`, as a cone around +Y, a sphere or a box. `InitialParticles` come on top at the start (assumption, Librelancer leaves them out).
 - Nodes without a parent stay standing in the world if the effect has a root: that is how trails come about.
 - Appearances: rectangle towards the camera (`Basic`), along the direction of flight (`Rect`), across it (`Perp`), two crossed bands through the particles (`FLBeam`). `MotionBlur` draws a tail of 0.03 m per m/s (chosen by eye in Librelancer).
-- Blend factors with the target `ONE` or `INVSRCCOLOR` are added, all others blended by alpha. Sorting from far to near happens only within one appearance.
+- `DESTCOLOR` / `SRCCOLOR` multiplies each framebuffer channel by twice the corresponding tinted texture channel, clamped to 1. The `TV_Lines` effect in the opening Cityscape scene uses this pair (9, 3) with full alpha. The target factors `ONE` and `INVSRCCOLOR` use the existing additive approximation. Remaining pairs use alpha blending. Sorting from far to near happens only within one appearance.
 
 Open: of the fields, gravity and air work (assumption: it blows along +Y of the field; radial, turbulence, collision and dust are missing), meshes (`FxMeshAppearance`) are not drawn, sub-effects (`FxParticleAppearance`) see below, `EmitCount`, `VelocityApproach`, `HToVAspect` and `ViewingAngleFade` are not evaluated. In flight `engine/game/battle_view.cpp` draws muzzle flash, projectile, impact and explosion; for beams see below.
 

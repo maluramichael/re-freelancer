@@ -86,14 +86,15 @@ Colour sample(const Image& texture, float u, float v) {
     return out;
 }
 
-// A blended pixel: the colour over or added to what is there, as much as `alpha` (0..255) says.
+// Both colours are in 0..255. DESTCOLOR / SRCCOLOR contributes the same product on each side.
 std::uint32_t mixed(std::uint32_t under, std::uint32_t colour, std::uint32_t alpha, Blend blend) {
     if (blend == Blend::None) return colour;
     std::uint32_t out = 0xFF000000u;
     for (int shift = 0; shift < 24; shift += 8) {
         const std::uint32_t top = (colour >> shift) & 255u, below = (under >> shift) & 255u;
-        const std::uint32_t value = blend == Blend::Add ? std::min(255u, below + (top * alpha + 127) / 255)
-                                                        : (top * alpha + below * (255 - alpha) + 127) / 255;
+        std::uint32_t value = (top * alpha + below * (255 - alpha) + 127) / 255;
+        if (blend == Blend::Add) value = std::min(255u, below + (top * alpha + 127) / 255);
+        if (blend == Blend::ModulateTwice) value = std::min(255u, (2 * top * below + 127) / 255);
         out |= value << shift;
     }
     return out;

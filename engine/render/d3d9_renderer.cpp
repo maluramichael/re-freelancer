@@ -30,6 +30,19 @@ D3DCOLORVALUE to_color(std::uint32_t argb) {
             static_cast<float>(argb & 255u) / 255.0f, 1.0f};
 }
 
+void set_blend(IDirect3DDevice9& device, const Draw& draw, std::uint32_t opacity) {
+    device.SetRenderState(D3DRS_ALPHABLENDENABLE, opacity < 255 || draw.blend != Blend::None ? TRUE : FALSE);
+    const bool adds = draw.blend == Blend::Add;
+    D3DBLEND source = adds && draw.backdrop ? D3DBLEND_ONE : D3DBLEND_SRCALPHA;
+    D3DBLEND destination = adds ? D3DBLEND_ONE : D3DBLEND_INVSRCALPHA;
+    if (draw.blend == Blend::ModulateTwice) {
+        source = D3DBLEND_DESTCOLOR;
+        destination = D3DBLEND_SRCCOLOR;
+    }
+    device.SetRenderState(D3DRS_SRCBLEND, source);
+    device.SetRenderState(D3DRS_DESTBLEND, destination);
+}
+
 template <class T>
 void release(T*& object) {
     if (object) object->Release();
@@ -236,10 +249,7 @@ void D3d9Renderer::draw_one(const Draw& item) {
     device_->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
     add_glow(coloured ? 2 : 1, item.backdrop ? nullptr : item.glow_texture);
     device_->SetRenderState(D3DRS_ZWRITEENABLE, item.backdrop || item.transparent() ? FALSE : TRUE);
-    device_->SetRenderState(D3DRS_ALPHABLENDENABLE, opacity < 255 || item.blend != Blend::None ? TRUE : FALSE);
-    const bool adds = item.blend == Blend::Add;
-    device_->SetRenderState(D3DRS_SRCBLEND, adds && item.backdrop ? D3DBLEND_ONE : D3DBLEND_SRCALPHA);
-    device_->SetRenderState(D3DRS_DESTBLEND, adds ? D3DBLEND_ONE : D3DBLEND_INVSRCALPHA);
+    set_blend(*device_, item, opacity);
     const bool tex_alpha = item.texture && (item.backdrop || item.transparent());
     const DWORD alpha = item.backdrop ? D3DTA_DIFFUSE : D3DTA_TFACTOR;
     device_->SetTextureStageState(0, D3DTSS_ALPHAOP, tex_alpha ? D3DTOP_MODULATE : D3DTOP_SELECTARG2);

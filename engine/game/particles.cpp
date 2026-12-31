@@ -15,10 +15,10 @@ namespace {
 
 constexpr float kPi = 3.14159265f;
 constexpr float kDegrees = kPi / 180;
-constexpr std::uint32_t kOne = 2, kInvSourceColor = 4, kSourceAlpha = 5;  // Direct3D blend factors
-constexpr size_t kMaxAlive = 500;                                         // per emitter, if it names no limit
-constexpr float kMostAtOnce = 4000;                                       // particles of one emitter in a step
-constexpr size_t kMaxBoards = 16383;                                      // four vertices each, counted in 16 bits
+constexpr std::uint32_t kOne = 2, kSourceColor = 3, kInvSourceColor = 4, kSourceAlpha = 5, kDestColor = 9;
+constexpr size_t kMaxAlive = 500;     // per emitter, if it names no limit
+constexpr float kMostAtOnce = 4000;   // particles of one emitter in a step
+constexpr size_t kMaxBoards = 16383;  // four vertices each, counted in 16 bits
 constexpr size_t kMaxBeamPoints = 256;
 constexpr size_t kMaxChildren = 32;    // per appearance
 constexpr float kBlurStretch = 0.03f;  // metres of tail per m/s, chosen by eye in Librelancer
@@ -84,6 +84,11 @@ std::uint32_t packed(Vec3 color, float alpha) {
 
 bool adds(const EffectNode& node) {
     return node.blend_target == kOne || node.blend_target == kInvSourceColor;
+}
+
+Blend particle_blend(const EffectNode& node) {
+    if (node.blend_source == kDestColor && node.blend_target == kSourceColor) return Blend::ModulateTwice;
+    return adds(node) ? Blend::Add : Blend::Alpha;
 }
 
 }  // namespace
@@ -402,7 +407,7 @@ ParticleSystem::Board ParticleSystem::board(const Appearance& appearance, const 
     const float sine = std::sin(angle), cosine = std::cos(angle);
     result.across = (right * sine + up * cosine) * half_y;
     result.along = (right * cosine - up * sine) * half_x;
-    result.color = color_of(node, share, adds(node) ? Blend::Add : Blend::Alpha);
+    result.color = color_of(node, share, particle_blend(node));
     if (node.kind == "FxBasicAppearance" && node.number(kMotionBlur, 0) != 0)
         blur(result, transform_direction(part.world, particle.velocity), camera);
     return result;
@@ -475,7 +480,7 @@ void ParticleSystem::add_beam(Batch& batch, const Camera& camera) const {
     const bool common = batch.node.number(kUseCommonTexFrame, 0) != 0;
     const SpriteCell cell =
         cell_of(batch.node, batch.sprites, sparam_, common ? static_cast<float>(time_) : share_of(particles[0]));
-    const Blend blend = adds(batch.node) ? Blend::Add : Blend::Alpha;
+    const Blend blend = particle_blend(batch.node);
     // Two ribbons crossed along the particles.
     for (int ribbon = 0; ribbon < 2; ++ribbon) {
         Vec3 forward, at[2], side[2];
@@ -516,7 +521,7 @@ void ParticleSystem::add_draws(const Batch& batch) {
         draw.index_count = (end - first) * 6;
         draw.texture = batch.images[first];
         draw.two_sided = draw.backdrop = true;
-        draw.blend = adds(batch.node) ? Blend::Add : Blend::Alpha;
+        draw.blend = particle_blend(batch.node);
         batch.scene.draws.push_back(draw);
     }
 }

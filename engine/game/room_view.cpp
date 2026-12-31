@@ -5,6 +5,7 @@
 
 #include "core/files.h"
 #include "render/model_scene.h"
+#include "render/visibility.h"
 
 namespace fl {
 namespace {
@@ -99,8 +100,9 @@ void RoomView::add_ship(Scene& scene, const Lighting& lighting) {
     for (size_t i = 0; i < ship_lit_.size(); ++i) ship_lit_[i].light(scene.draws[first + i], lighting, by);
 }
 
-Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
+Scene RoomView::scene(float aspect, double seconds, SceneView* film, Culling culling) {
     Scene scene = built_;
+    scene.culling = culling;
     for (const Mover& mover : movers_) {
         Scene moved;
         add_model(moved, mover.asset->model, mover.asset->materials,
@@ -119,14 +121,18 @@ Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
     // A film switches the lights of the room, but its ambient is only for what belongs to its own script.
     Lighting lighting = film ? film->run().lighting() : stage_;
     lighting.ambient = stage_.ambient;
+    size_t visible = 0;
     for (size_t i = 0; i < lit_.size(); ++i) {
-        Draw& draw = scene.draws[i];
+        Draw draw = scene.draws[i];
+        if (!in_view(scene, draw.bounds, draw.world)) continue;
         // ponytail: a part that moves keeps the light of its place at rest
         const Mat4 now = draw.world;
         draw.world = built_.draws[i].world;
         lit_[i].light(draw, lighting, of_[i]->lit);
         draw.world = now;
+        scene.draws[visible++] = draw;
     }
+    scene.draws.resize(visible);
     if (!film || !film->has_ship()) add_ship(scene, lighting);
     cast_->add(scene, seconds, lighting, film);
     if (crowd_) {

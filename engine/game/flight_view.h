@@ -2,6 +2,7 @@
 // its cockpit, and the sun.
 #pragma once
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -33,9 +34,10 @@ public:
     // The scene must not outlive this view or the space it was made from.
     // `bay_door`: how far the cargo bay of the ship is open, in seconds of its motion.
     // `camera`: one of the mission or of a dock that looks instead of the ship's own, nullptr for none.
-    Scene show(const Space& space, float aspect, double bay_door = 0, const StageCamera* camera = nullptr);
-    Scene ship_alone(const Space& space, float aspect);  // in the tunnel between two systems
-    const Bay& bay() const { return bay_; }              // of the ship
+    Scene show(const Space& space, float aspect, double bay_door = 0, const StageCamera* camera = nullptr,
+               Culling culling = Culling::Frustum);
+    Scene ship_alone(const Space& space, float aspect, Culling culling = Culling::Frustum);  // in the jump tunnel
+    const Bay& bay() const { return bay_; }                                                  // of the ship
     const std::shared_ptr<const Asset>& ship() const { return ship_; }
     // The equipment on the outside of the ship. show() leaves out what aims, GunView draws that.
     void set_attached(std::vector<Attachment> attached) { attached_ = std::move(attached); }
@@ -52,6 +54,7 @@ private:
     void enter(const Sector& sector);
     void load_sky(const std::string& system);
     void add_sky(Scene& scene, Vec3 eye) const;
+    void add_scenery(Scene& scene, const Space& space, Vec3 eye);
     void add_sun(Scene& scene, const Space& space, Vec3 eye) const;
 
     Install install_;
@@ -62,7 +65,7 @@ private:
     bool inside_ = false;
     std::vector<std::unique_ptr<Asset>> sky_;  // the star spheres of the system
     std::string sky_of_;
-    std::vector<SceneLighting> body_lights_;  // what reaches each body of the system: they all keep their places
+    std::vector<std::optional<SceneLighting>> body_lights_;  // lit the first time the body enters the view
     MovingParts moving_;
     Image glow_;
     Mat4 to_clip_;

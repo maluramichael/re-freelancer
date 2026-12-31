@@ -81,9 +81,7 @@ FlightView::FlightView(const Install& install, const std::string& ship) : instal
 void FlightView::enter(const Sector& sector) {
     load_sky(sector.system);
     body_lights_.clear();
-    for (const Body& body : sector.scenery.bodies)
-        body_lights_.push_back(
-            lighting_at(sector.scenery.lights, sector.fields.nebulae, place_of(body.asset->model, body.world)));
+    body_lights_.resize(sector.scenery.bodies.size());
 }
 
 // [Background] of the system file: the star spheres.
@@ -164,13 +162,38 @@ void FlightView::add_sky(Scene& scene, Vec3 eye) const {
     }
 }
 
-Scene FlightView::show(const Space& space, float aspect, double bay_door, const StageCamera* camera) {
+void FlightView::add_scenery(Scene& scene, const Space& space, Vec3 eye) {
+    const Sector& sector = space.sector();
+    moving_.update(space);
+    const std::vector<Body>& bodies = sector.scenery.bodies;
+    for (size_t i = 0; i < bodies.size(); ++i) {
+        const Body& body = bodies[i];
+        const size_t first = scene.draws.size();
+        add_model(scene, body.asset->model, body.asset->materials, {body.world, moving_.pose(sector, i)});
+        if (scene.draws.size() == first) continue;
+        auto& lighting = body_lights_.at(i);
+        if (!lighting)
+            lighting =
+                lighting_at(sector.scenery.lights, sector.fields.nebulae, place_of(body.asset->model, body.world));
+        scene.light_from(first, *lighting);
+    }
+    for (const PlacedRock& rock : rocks_near(sector, eye, kRockView)) {
+        const size_t first = scene.draws.size();
+        add_model(scene, rock.kind->asset->model, rock.kind->asset->materials, rock.world);
+        if (scene.draws.size() != first)
+            scene.light_from(first, lighting_at(sector.scenery.lights, sector.fields.nebulae,
+                                                {rock.position, rock.kind->thing.radius}));
+    }
+}
+
+Scene FlightView::show(const Space& space, float aspect, double bay_door, const StageCamera* camera, Culling culling) {
     const Sector& sector = space.sector();
     if (!same_name(sky_of_, sector.system)) enter(sector);
     const ShipState& ship = space.ship();
     aspect_ = aspect;
 
     Scene scene;
+    scene.culling = culling;
     const Vec3 up = transform_direction(ship.rotation, {0, 1, 0});
     const Vec3 nose = forward_of(ship);
     const Mat4 hull = translation(ship.position) * ship.rotation;
@@ -186,24 +209,12 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door, const 
     to_clip_ = scene.projection * scene.view;
 
     add_sky(scene, eye);
-    moving_.update(space);
-    const std::vector<Body>& bodies = sector.scenery.bodies;
-    for (size_t i = 0; i < bodies.size(); ++i) {
-        scene.lightings.push_back(body_lights_.at(i));
-        add_model(scene, bodies[i].asset->model, bodies[i].asset->materials,
-                  {bodies[i].world, moving_.pose(sector, i)});
-    }
-    const auto light = [&](Vec3 position, float radius) {
-        scene.lightings.push_back(lighting_at(sector.scenery.lights, sector.fields.nebulae, {position, radius}));
-    };
-    for (const PlacedRock& rock : rocks_near(sector, eye, kRockView)) {
-        light(rock.position, rock.kind->thing.radius);
-        add_model(scene, rock.kind->asset->model, rock.kind->asset->materials, rock.world);
-    }
+    add_scenery(scene, space, eye);
     ModelPose pose;
     const auto door = ship_->model.motions.find(bay_.motion);
     if (bay_door > 0 && door != ship_->model.motions.end()) pose.motions.push_back({&door->second, bay_door});
-    light(ship.position, kShipRadius);  // for its guns too, which come later
+    // The player's guns are drawn after this function returns.
+    scene.lightings.push_back(lighting_at(sector.scenery.lights, sector.fields.nebulae, {ship.position, kShipRadius}));
     if (inside_ && !camera) {
         cockpit_->add(scene, hull);
     } else {
@@ -217,9 +228,10 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door, const 
     return scene;
 }
 
-Scene FlightView::ship_alone(const Space& space, float aspect) {
+Scene FlightView::ship_alone(const Space& space, float aspect, Culling culling) {
     const ShipState& ship = space.ship();
     Scene scene;
+    scene.culling = culling;
     const Vec3 eye = eye_of(space);
     scene.view = look_at(eye, eye + forward_of(ship), transform_direction(ship.rotation, {0, 1, 0}));
     scene.projection = perspective(kFov, aspect, kNear, kFar);

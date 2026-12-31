@@ -34,7 +34,7 @@ public:
           std::shared_ptr<EffectLibrary> effects = nullptr);
     Visit(const Install& install, const std::string& base, bool german, VisitPlan plan);
 
-    Scene scene(float aspect, double seconds, SceneView* film = nullptr);
+    Scene scene(float aspect, double seconds, SceneView* film = nullptr, Culling culling = Culling::Frustum);
     // The effects of the room (RoomView): a tick of them, their particles for the end of the picture, how many live.
     void step() { view_->step(); }
     void add_effects(Scene& scene) { view_->add_effects(scene); }

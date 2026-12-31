@@ -141,19 +141,40 @@ void add_hardpoints(const UtfNode& file, const Mat4& part, Model& model) {
 }
 
 // Every triangle of the reference must exist, so that drawing needs no further checks.
-void validate(const Model& model, const MeshRef& ref) {
+void validate(const Model& model, MeshRef& ref) {
     const auto found = model.meshes.find(ref.mesh);
     if (found == model.meshes.end()) return;  // the mesh comes from another file
     const VMesh& mesh = found->second;
     if (size_t{ref.first_group} + ref.group_count > mesh.groups.size())
         throw std::runtime_error("model part refers to missing mesh groups");
+    float radius_squared = 0;
     for (size_t g = ref.first_group; g < size_t{ref.first_group} + ref.group_count; ++g) {
         const MeshGroup& group = mesh.groups[g];
         const size_t base = size_t{ref.start_vertex} + group.start_vertex;
-        for (size_t i = group.first_index; i < size_t{group.first_index} + group.index_count; ++i)
-            if (base + mesh.indices[i] >= mesh.vertices.size())
-                throw std::runtime_error("model part refers to missing vertices");
+        for (size_t i = group.first_index; i < size_t{group.first_index} + group.index_count; ++i) {
+            const size_t vertex = base + mesh.indices[i];
+            if (vertex >= mesh.vertices.size()) throw std::runtime_error("model part refers to missing vertices");
+            const Vec3 offset = mesh.vertices[vertex].position - ref.center;
+            const float distance_squared = dot(offset, offset);
+            radius_squared =
+                std::isfinite(distance_squared) ? std::max(radius_squared, distance_squared) : Bounds3::kInfinity;
+        }
     }
+    if (std::isfinite(radius_squared)) ref.cull_radius = std::max(std::sqrt(radius_squared), ref.radius);
+}
+
+Sphere rest_bounds(const Model& model) {
+    Bounds3 bounds;
+    for (const ModelPart& part : model.parts) {
+        const float scale = stretch(part.transform);
+        for (const MeshRef& ref : part.levels) {
+            if (ref.cull_radius < 0 || !std::isfinite(scale)) return {};
+            bounds.include(transform_point(part.transform, ref.center), ref.cull_radius * scale);
+        }
+    }
+    if (bounds.empty()) return {};
+    const Vec3 half = (bounds.high - bounds.low) * 0.5f;
+    return {bounds.low + half, length(half)};
 }
 
 // A joint with one axis that has moved by `value`. The axis lies in the space of the parent: only so do the wheels and
@@ -229,8 +250,9 @@ Model load_model(const Utf& utf) {
         model.parts.push_back({"Root", Mat4{}, std::move(levels), std::move(reach)});
         add_hardpoints(root, Mat4{}, model);
     }
-    for (const ModelPart& part : model.parts)
-        for (const MeshRef& ref : part.levels) validate(model, ref);
+    for (ModelPart& part : model.parts)
+        for (MeshRef& ref : part.levels) validate(model, ref);
+    if (model.parts.size() > 1) model.rest_bounds = rest_bounds(model);
     return model;
 }
 

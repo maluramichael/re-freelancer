@@ -99,8 +99,8 @@ void Visit::enter(const Room& room, const std::string& counter, std::optional<St
                                  [](const Hotspot& h) { return same_name(h.behavior, "Repair"); });
 }
 
-Scene Visit::scene(float aspect, double seconds, SceneView* film) {
-    Scene scene = view_->scene(aspect, seconds, film);
+Scene Visit::scene(float aspect, double seconds, SceneView* film, Culling culling) {
+    Scene scene = view_->scene(aspect, seconds, film, culling);
     if (entrance_ && !entrance_->film()) entrance_->add(scene);
     return scene;
 }

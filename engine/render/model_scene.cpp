@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "core/text.h"
+#include "render/visibility.h"
 
 namespace fl {
 namespace {
@@ -29,6 +30,7 @@ void add_group(Scene& scene, const Placement& place, const MeshGroup& group, con
     draw.indices = place.mesh.indices.data() + group.first_index;
     draw.index_count = group.index_count;
     draw.world = place.world;
+    draw.bounds = {place.ref.center, place.ref.cull_radius};
     draw.light = scene.lightings.size() - 1;
     if (const Material* material = materials.material(group.material)) {
         draw.texture = materials.texture(material->texture);
@@ -45,7 +47,8 @@ void add_group(Scene& scene, const Placement& place, const MeshGroup& group, con
 }  // namespace
 
 void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Posed& at) {
-    const std::vector<Mat4> placed = pose_parts(model, at.pose);
+    if (at.pose.rests() && !in_view(scene, model.rest_bounds, at.world)) return;
+    const std::vector<Mat4> placed = at.pose.rests() ? std::vector<Mat4>{} : pose_parts(model, at.pose);
     // Without a camera (a room built once for every view) there is no depth, and the finest level is drawn. A wider
     // picture keeps the distances, a narrower field of view (a zoom) stretches them.
     const bool camera = scene.projection.m[3][2] != 0;
@@ -53,12 +56,13 @@ void add_model(Scene& scene, const Model& model, const MaterialLibrary& material
     for (size_t i = 0; i < model.parts.size(); ++i) {
         const ModelPart& part = model.parts[i];
         if (part.levels.empty() || broken_off(model, part.name, at.pose)) continue;
-        const Mat4 world = at.world * placed[i];
+        const Mat4 world = at.world * (placed.empty() ? part.transform : placed[i]);
         const float depth =
             camera ? std::fabs(transform_point(scene.view * world, part.levels[0].center).z) * zoom : 0.0f;
         const int level = level_at(part, depth);
         if (level < 0) continue;
         const MeshRef& ref = part.levels[static_cast<size_t>(level)];
+        if (!in_view(scene, {ref.center, ref.cull_radius}, world)) continue;
         const auto mesh = model.meshes.find(ref.mesh);
         if (mesh == model.meshes.end()) continue;
         const Placement place{mesh->second, ref, world};

@@ -55,6 +55,7 @@ size_t times_shown(const fl::Scene& scene, const fl::Asset& ship, const fl::Mat4
     fl::Scene alone;
     alone.view = scene.view;
     alone.projection = scene.projection;
+    alone.culling = scene.culling;
     fl::add_model(alone, ship.model, ship.materials, place * fl::inverse_rigid(mount_of(ship)));
     size_t shown = 0;
     for (const fl::Draw& own : alone.draws)
@@ -128,12 +129,13 @@ void check_king(const fl::Install& install, fl::Voyage& voyage, const std::strin
         for (int i = 0; i < 60; ++i) voyage.advance(kStep);
         if (voyage.story()->film() != film) break;
         const fl::Asset& ship = *voyage.visit()->ship()->asset;
-        const fl::Scene scene = voyage.show(kWide);
+        const fl::Scene scene = voyage.show(kWide, fl::Culling::None);
         const size_t shown = times_shown(scene, ship, film->ship_place());
         check(shown == 1, name + ": the ship is there " + std::to_string(shown) + " times");
         fl::Scene once;
         once.view = scene.view;
         once.projection = scene.projection;
+        once.culling = scene.culling;
         fl::add_model(once, ship.model, ship.materials, film->ship_place() * voyage.visit()->ship()->seat);
         check(draws_of(scene, ship) == once.draws.size(), name + ": a second ship stands in the room");
         way = std::max(way, fl::length(place_of(film->ship_place()) - start));
@@ -219,7 +221,8 @@ RE_TEST_DATA(data_own_ship_stands_in_every_room_that_has_a_place_for_it) {
             fl::RoomView view(install, room, {});
             view.set_ship(ship);
             const auto place = view.stage().markers.find(room.ship_place);
-            if (place == view.stage().markers.end() || times_shown(view.scene(kWide), *ship->asset, place->second) != 1)
+            const fl::Scene scene = view.scene(kWide, 0, nullptr, fl::Culling::None);
+            if (place == view.stage().markers.end() || times_shown(scene, *ship->asset, place->second) != 1)
                 wrong += " " + base.first + "/" + room.nickname;
         }
     }

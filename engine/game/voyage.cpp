@@ -646,11 +646,11 @@ void Voyage::tick() {
     if (skirmish_.lost()) destroyed();
 }
 
-Scene Voyage::show(float aspect) {
-    if (visit_) return show_room(*visit_, aspect);
+Scene Voyage::show(float aspect, Culling culling) {
+    if (visit_) return show_room(*visit_, aspect, culling);
     const Mat4 hull = translation(space_.ship().position) * space_.ship().rotation;
     if (passage_left_ > 0) {
-        Scene scene = view_.ship_alone(space_, aspect);
+        Scene scene = view_.ship_alone(space_, aspect, culling);
         tunnel_.add(scene, passage_, hull, passage_time_);
         effects_.draw_passage(scene, passage_effect_, hull, passage_time_);
         return scene;
@@ -662,7 +662,7 @@ Scene Voyage::show(float aspect) {
         elsewhere = true;
     }
     const bool inside = view_.inside() && !elsewhere;
-    Scene scene = view_.show(space_, aspect, bay_.door(), elsewhere ? &away : nullptr);
+    Scene scene = view_.show(space_, aspect, bay_.door(), elsewhere ? &away : nullptr, culling);
     skirmish_.draw(scene, space_.sector(), inside ? nullptr : &hull, trigger().aim);
     effects_.draw(scene, space_, inside);
     return scene;

@@ -144,7 +144,7 @@ public:
     bool cancel();
 
     void advance(double seconds);
-    Scene show(float aspect);
+    Scene show(float aspect, Culling culling = Culling::Frustum);
     // With it (the app), the game waits in the tunnel after a jump, as the gate's effect says; else it jumps at once.
     void play_passages(bool on) { passages_ = on; }
     double passage_left() const { return passage_left_; }
@@ -209,12 +209,12 @@ private:
     void settle_job();  // a finished one is paid, a lost one costs standing
     void load_job(const Bytes& saved);
     void tick_entrance();
-    void end_entrance();                           // its scene is over
-    bool skip_film();                              // of film(); false if none plays
-    void sound_surroundings(double seconds);       // the room one stands in, or the music of space
-    Scene show_room(Visit& visit, float aspect);   // with the scenes that run or play there
-    void leave_story();                            // the mission under way is over
-    void start_story(const std::string& mission);  // where the player is
+    void end_entrance();                                           // its scene is over
+    bool skip_film();                                              // of film(); false if none plays
+    void sound_surroundings(double seconds);                       // the room one stands in, or the music of space
+    Scene show_room(Visit& visit, float aspect, Culling culling);  // with the scenes that run or play there
+    void leave_story();                                            // the mission under way is over
+    void start_story(const std::string& mission);                  // where the player is
     // The mission that waits, once the player is worth enough and has no job; after the story the rank.
     void go_on_with_story();
     void notify(const std::string& text);

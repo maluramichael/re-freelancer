@@ -10,6 +10,7 @@
 #include "assets/channel.h"
 #include "assets/mesh.h"
 #include "assets/utf.h"
+#include "core/bounds.h"
 
 namespace fl {
 
@@ -47,6 +48,7 @@ struct Model {
     std::vector<Hardpoint> hardpoints;
     std::map<std::string, ModelJoint> joints;  // by the lower-case name of the part they carry
     std::map<std::string, Motion> motions;     // by lower-case name: "sc_open dock1", "sc_fire" ...
+    Sphere rest_bounds;                        // encloses every level in the resting pose
 };
 
 // What moves a model right now.

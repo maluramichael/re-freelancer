@@ -12,7 +12,7 @@ struct Posed {
     ModelPose pose;
 };
 
-// Appends every part that is not broken off, in the level of detail for its distance.
+// Appends the visible parts that are not broken off, in the level of detail for their distance.
 void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Posed& at);
 // At rest.
 inline void add_model(Scene& scene, const Model& model, const MaterialLibrary& materials, const Mat4& world) {

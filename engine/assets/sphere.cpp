@@ -94,7 +94,7 @@ Model load_sphere(const Utf& utf) {
     Model model;
     const std::uint32_t id = name_crc("sphere");
     model.meshes.emplace(id, std::move(mesh));
-    model.parts.push_back({"Root", Mat4{}, {MeshRef{id, 0, 0, 6, {}, radius}}});
+    model.parts.push_back({"Root", Mat4{}, {MeshRef{id, 0, 0, 6, {}, radius, radius}}});
     return model;
 }
 

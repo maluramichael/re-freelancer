@@ -28,9 +28,9 @@ Mat4 looking(Vec3 place, Vec3 direction) {
     return translation(place) * heading(direction);
 }
 
-// For what is added next.
-void light(Scene& scene, const Sector* sector, const LitPlace& place) {
-    if (sector) scene.lightings.push_back(lighting_at(sector->scenery.lights, sector->fields.nebulae, place));
+void light(Scene& scene, size_t first, const Sector* sector, const LitPlace& place) {
+    if (sector && scene.draws.size() != first)
+        scene.light_from(first, lighting_at(sector->scenery.lights, sector->fields.nebulae, place));
 }
 
 }  // namespace
@@ -242,10 +242,10 @@ void BattleView::add_ship(Scene& scene, int id, const Fighter& ship, const Secto
     ModelPose pose = pose_of(ship, asset->model);
     const auto broken = broken_.find(id);
     if (broken != broken_.end()) pose.broken = broken->second;
-    light(scene, sector, {ship.ship.position, ship.spec.radius});  // for its guns too
     add_model(scene, asset->model, asset->materials, {hull, pose});
     const Vec3& aim = ship.helm.trigger.aim;  // the middle of the system: it aims at nothing
     guns_.add(scene, {id, ship.spec, hull, length(aim) > 0 ? &aim : nullptr});
+    light(scene, first, sector, {ship.ship.position, ship.spec.radius});
     for (size_t i = first; i < scene.draws.size(); ++i) scene.draws[i].opacity = 1 - ship.cloak;
 }
 
@@ -308,8 +308,9 @@ void BattleView::add_loot(Scene& scene, const Battle& battle, int own, const Sec
         const LootCrate* look = loot_table_->crate_of(crate.item);
         const Asset* asset = look ? crate_model(*look) : nullptr;
         if (asset) {
-            light(scene, sector, {crate.position});
+            const size_t first = scene.draws.size();
             add_model(scene, asset->model, asset->materials, translation(crate.position));
+            light(scene, first, sector, {crate.position});
         }
         if (!crate.pulled || !ship) continue;
         const Vec3 way = ship->ship.position - crate.position;

@@ -188,6 +188,7 @@ RE_TEST_DATA(data_engines_obey_their_effect_type) {
         fl::Scene scene;
         scene.view = fl::look_at(eye, ship.position, fl::transform_direction(ship.rotation, {0, 1, 0}));
         scene.projection = fl::perspective(0.8f, 16.0f / 9, 1, 30000);
+        scene.culling = fl::Culling::None;  // sample the effect's range even when the eye is inside its trail
         effects.draw(scene, space, !kInside);
         return particles(scene);
     };

@@ -9,6 +9,7 @@
 
 #include "assets/mesh.h"
 #include "assets/texture.h"
+#include "core/bounds.h"
 #include "core/math.h"
 
 namespace fl {
@@ -34,6 +35,7 @@ struct Draw {
     float material_opacity = 1;  // Oc, multiplied by the diffuse texture alpha on blended meshes
     float opacity = 1;           // fade applied by the game (e.g. cloak)
     Mat4 world;
+    Sphere bounds;  // in the draw's local space, including for cached room geometry
 
     bool transparent() const { return !backdrop && blend != Blend::None; }
     float coverage() const { return transparent() ? material_opacity * opacity : opacity; }
@@ -90,6 +92,8 @@ inline Vec3 in_8_bit(Vec3 color) {
     return {rounded(color.x), rounded(color.y), rounded(color.z)};
 }
 
+enum class Culling { Frustum, None };
+
 struct Scene {
     Fog fog;
     std::vector<Draw> draws;
@@ -99,6 +103,15 @@ struct Scene {
     std::vector<SceneLighting> lightings =
         std::vector<SceneLighting>(1);  // never empty; a model that is added takes the last one
     std::uint32_t background = 0xFF000000u;
+    Culling culling = Culling::Frustum;
+
+    bool culls() const { return culling == Culling::Frustum && projection.m[3][2] != 0; }
+
+    void light_from(size_t first, const SceneLighting& lighting) {
+        const size_t index = lightings.size();
+        lightings.push_back(lighting);
+        for (size_t i = first; i < draws.size(); ++i) draws[i].light = index;
+    }
 };
 
 // Opaque geometry, then blended meshes back to front, then trailing effects. The cockpit has its own depth buffer.

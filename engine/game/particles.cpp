@@ -130,7 +130,8 @@ void ParticleSystem::build_parts(const EffectFile& file, const EffectDef& effect
 // ponytail: one level of sub-effects (some name themselves), and only the effect played while the particle lives, not
 // ParticleApp_DeathName.
 void ParticleSystem::add_appearance(const EffectFile& file, const EffectNode& node) {
-    if (is_billboard(node.kind)) appearances_.push_back({parts_.size()});
+    if (is_billboard(node.kind))
+        appearances_.push_back({parts_.size(), {}, {}, {}, nullptr, appearance_extent(node), motion_blurred(node)});
     if (node.kind != "FxParticleAppearance" || depth_ > 0) return;
     if (const EffectDef* child = file.effect(ale_id(node.text(kLifeName).c_str())))
         appearances_.push_back({parts_.size(), {}, {}, {}, child});

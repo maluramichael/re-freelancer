@@ -39,6 +39,7 @@ struct MeshRef {
     std::uint16_t group_count = 0;
     Vec3 center;
     float radius = 0;
+    float cull_radius = -1;  // radius verified against the referenced triangles
 };
 
 // The CRC by which meshes and materials are referred to, over the lower-case name.

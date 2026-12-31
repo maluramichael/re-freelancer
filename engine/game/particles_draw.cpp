@@ -46,7 +46,50 @@ Blend particle_blend(const EffectNode& node) {
     return adds(node) ? Blend::Add : Blend::Alpha;
 }
 
+// Keyed sizes interpolate between their keys, both over particle age and over sparam.
+float max_size(const EffectNode& node, std::uint32_t id) {
+    const auto found = node.floats.find(id);
+    if (found == node.floats.end()) return 0;
+    float most = 0;
+    for (const auto& set : found->second.sets)
+        for (const auto& key : set.keys) {
+            if (!std::isfinite(key.value)) return Bounds3::kInfinity;
+            most = std::max(most, std::fabs(key.value));
+        }
+    return most;
+}
+
 }  // namespace
+
+float ParticleSystem::appearance_extent(const EffectNode& node) {
+    if (node.kind == "FLBeamAppearance") return 0.5f * max_size(node, kWidth);
+    if (node.kind == "FxRectAppearance") {
+        const float length = max_size(node, kLength), width = max_size(node, kWidth);
+        // A rectangle can shift by half its length before placing its corners.
+        return (2 * length + width) * max_size(node, kScale);
+    }
+    return 3 * max_size(node, kSize);
+}
+
+bool ParticleSystem::motion_blurred(const EffectNode& node) {
+    return node.kind == "FxBasicAppearance" && node.number(kMotionBlur, 0) != 0;
+}
+
+void ParticleSystem::include_particles(Bounds3& bounds) const {
+    for (const Appearance& appearance : appearances_) {
+        if (appearance.child) {
+            for (const Particle& particle : appearance.particles)
+                if (particle.plays) particle.plays->include_particles(bounds);
+            continue;
+        }
+        const Mat4& world = parts_[appearance.part].world;
+        for (const Particle& particle : appearance.particles) {
+            const float tail =
+                appearance.blurred ? kBlurStretch * length(transform_direction(world, particle.velocity)) : 0;
+            bounds.include(transform_point(world, particle.position), appearance.extent + tail);
+        }
+    }
+}
 
 struct ParticleSystem::Batch {
     Scene& scene;
@@ -105,8 +148,7 @@ ParticleSystem::Board ParticleSystem::board(const Appearance& appearance, const 
     result.across = (right * sine + up * cosine) * half_y;
     result.along = (right * cosine - up * sine) * half_x;
     result.color = color_of(node, share, particle_blend(node));
-    if (node.kind == "FxBasicAppearance" && node.number(kMotionBlur, 0) != 0)
-        blur(result, transform_direction(part.world, particle.velocity), camera);
+    if (appearance.blurred) blur(result, transform_direction(part.world, particle.velocity), camera);
     return result;
 }
 
@@ -224,6 +266,11 @@ void ParticleSystem::add_draws(const Batch& batch) {
 }
 
 void ParticleSystem::draw(Scene& scene, SpriteBook& sprites) {
+    if (scene.culls()) {
+        Bounds3 bounds;
+        include_particles(bounds);
+        if (!in_view(scene, bounds)) return;
+    }
     const Mat4& view = scene.view;
     Camera camera;
     camera.eye = transform_point(inverse_rigid(view), {});

@@ -68,8 +68,10 @@ Scene show_system(const Scenery& scenery, size_t focus, float angle, float aspec
     scene.projection = perspective(kFov, aspect, distance * 0.02f, distance + 500000.0f);
     scene.background = 0xFF05060Au;
     for (const Body& body : scenery.bodies) {
-        scene.lightings.push_back(lighting_at(scenery.lights, {}, place_of(body.asset->model, body.world)));
+        const size_t first = scene.draws.size();
         add_model(scene, body.asset->model, body.asset->materials, body.world);
+        if (scene.draws.size() != first)
+            scene.light_from(first, lighting_at(scenery.lights, {}, place_of(body.asset->model, body.world)));
     }
     return scene;
 }

@@ -33,7 +33,7 @@ public:
 
     // Points into this view, which must outlive the scene. The people and the set move with `seconds`.
     // With a film its people are there too and its camera looks.
-    Scene scene(float aspect, double seconds = 0, SceneView* film = nullptr);
+    Scene scene(float aspect, double seconds = 0, SceneView* film = nullptr, Culling culling = Culling::Frustum);
     // One kTick of the particle effects of the room's ambient scripts: smoke, fire, steam.
     void step();
     // Their particles. After all else of the picture: they test the depth of what stands and leave none.

@@ -1,8 +1,7 @@
 #include "game/puppet.h"
 
-#include <algorithm>
-
 #include "core/text.h"
+#include "render/visibility.h"
 
 namespace fl {
 namespace {
@@ -123,16 +122,21 @@ bool Puppet::find(const std::string& name, Mat4& out) const {
 }
 
 void Puppet::draw(Scene& scene, const Mat4& place, const Lighting& lighting, LitBy by) {
-    low_ = {1e9f, 1e9f, 1e9f};
-    high_ = {-1e9f, -1e9f, -1e9f};
+    Bounds3 bounds;
     for (const auto& part : parts_) {
         if (!part->there) continue;
         skin(part->asset->figure, part->bones, part->posed);
         const Mat4 world = place * part->place;
+        for (const Vertex& vertex : part->posed) bounds.include(transform_point(world, vertex.position));
+    }
+    low_ = bounds.low;
+    high_ = bounds.high;
+    if (!in_view(scene, bounds)) return;
+    for (const auto& part : parts_) {
+        if (!part->there) continue;
+        const Mat4 world = place * part->place;
         for (Vertex& vertex : part->posed) {
             const Vec3 point = transform_point(world, vertex.position);
-            low_ = {std::min(low_.x, point.x), std::min(low_.y, point.y), std::min(low_.z, point.z)};
-            high_ = {std::max(high_.x, point.x), std::max(high_.y, point.y), std::max(high_.z, point.z)};
             const Vec3 normal = normalize(transform_direction(world, vertex.normal));
             vertex.color = argb(light_at(lighting, point, normal, by));
         }

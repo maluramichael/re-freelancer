@@ -404,8 +404,8 @@ RE_TEST_DATA(data_the_sets_of_the_rooms_move) {
         for (const fl::Room& room : fl::load_base_rooms(install, base).rooms) {
             if (room.animation.empty()) continue;
             fl::RoomView view(install, room);
-            const fl::Scene first = view.scene(16.0f / 9, 0);
-            const fl::Scene later = view.scene(16.0f / 9, 1.5);
+            const fl::Scene first = view.scene(16.0f / 9, 0, nullptr, fl::Culling::None);
+            const fl::Scene later = view.scene(16.0f / 9, 1.5, nullptr, fl::Culling::None);
             check(first.draws.size() == later.draws.size(), "the same draws");
             const std::string name = std::string("room-") + base + "-" + room.nickname;
             const double share = changed(keep(first, name + "-a"), keep(later, name + "-b"));

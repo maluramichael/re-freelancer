@@ -85,6 +85,8 @@ private:
         std::vector<Particle> particles;
         std::vector<Vertex> vertices;      // four per billboard, of the last draw
         const EffectDef* child = nullptr;  // FxParticleAppearance: draws no billboards, its particles play this
+        float extent = 0;  // maximum distance from a particle to a billboard or beam corner, before motion blur
+        bool blurred = false;
     };
     struct Camera {
         Vec3 eye, right, up;
@@ -97,6 +99,9 @@ private:
     // What the billboards of one appearance have in common while they are built.
     struct Batch;
 
+    static float appearance_extent(const EffectNode& node);
+    static bool motion_blurred(const EffectNode& node);
+    void include_particles(Bounds3& bounds) const;
     void build_parts(const EffectFile& file, const EffectDef& effect);
     // The part that is about to be placed, if it shows something: billboards or a sub-effect.
     void add_appearance(const EffectFile& file, const EffectNode& node);

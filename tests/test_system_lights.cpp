@@ -141,7 +141,7 @@ RE_TEST_DATA(data_lights_of_the_systems_arrive_in_the_flight) {
               near_to(manhattan.lights[1].color, fl::Vec3{184, 194, 218} * (1 / 255.0f)),
           "a lamp hangs at Manhattan: " + std::to_string(manhattan.count));
 
-    const fl::Scene scene = voyage.show(16.0f / 9);
+    const fl::Scene scene = voyage.show(16.0f / 9, fl::Culling::None);
     size_t lit_as_the_file = 0;
     for (const fl::Draw& draw : scene.draws) lit_as_the_file += !draw.prelit && !draw.backdrop && draw.light > 0;
     check(lit_as_the_file > 100, "draws in the light of the system: " + std::to_string(lit_as_the_file));

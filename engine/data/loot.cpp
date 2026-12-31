@@ -29,24 +29,39 @@ bool lootable_item(const IniSection& section) {
            (number(entry->values[0]) != 0 || same_name(entry->values[0].text, "true"));
 }
 
+struct SectionKind {
+    const char* section;
+    ItemKind kind;
+};
+
+constexpr SectionKind kSectionKinds[] = {
+    {"Commodity", ItemKind::Commodity},
+    {"RepairKit", ItemKind::RepairKit},
+    {"ShieldBattery", ItemKind::ShieldBattery},
+    {"Munition", ItemKind::Ammunition},
+    {"Mine", ItemKind::Ammunition},
+    {"CounterMeasure", ItemKind::Ammunition},
+    {"Gun", ItemKind::Equipment},
+    {"MineDropper", ItemKind::Equipment},
+    {"ShieldGenerator", ItemKind::Equipment},
+    {"Thruster", ItemKind::Equipment},
+    {"Engine", ItemKind::Equipment},
+    {"Power", ItemKind::Equipment},
+    {"CounterMeasureDropper", ItemKind::Equipment},
+    {"Scanner", ItemKind::Equipment},
+    {"Tractor", ItemKind::Equipment},
+    {"CloakingDevice", ItemKind::Equipment},
+    {"Armor", ItemKind::Equipment},
+    {"CargoPod", ItemKind::Equipment},
+};
+
 bool kind_of(const std::string& section, ItemKind& kind) {
-    if (same_name(section, "Commodity"))
-        kind = ItemKind::Commodity;
-    else if (same_name(section, "RepairKit"))
-        kind = ItemKind::RepairKit;
-    else if (same_name(section, "ShieldBattery"))
-        kind = ItemKind::ShieldBattery;
-    else if (same_name(section, "Munition") || same_name(section, "Mine") || same_name(section, "CounterMeasure"))
-        kind = ItemKind::Ammunition;
-    else if (same_name(section, "Gun") || same_name(section, "MineDropper") || same_name(section, "ShieldGenerator") ||
-             same_name(section, "Thruster") || same_name(section, "Engine") || same_name(section, "Power") ||
-             same_name(section, "CounterMeasureDropper") || same_name(section, "Scanner") ||
-             same_name(section, "Tractor") || same_name(section, "CloakingDevice") || same_name(section, "Armor") ||
-             same_name(section, "CargoPod"))
-        kind = ItemKind::Equipment;
-    else
-        return false;
-    return true;
+    for (const SectionKind& known : kSectionKinds)
+        if (same_name(section, known.section)) {
+            kind = known.kind;
+            return true;
+        }
+    return false;
 }
 
 void read_loot_props(const Install& install, LootTable& table) {

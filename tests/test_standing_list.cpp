@@ -33,7 +33,7 @@ size_t parts_of(const fl::Scene& scene, std::uint32_t colour) {
 }  // namespace
 
 RE_TEST(standing_list_sorts_and_colours) {
-    fl::JobBook book;
+    const fl::JobBook book;
     const fl::Texts texts;
     fl::Reputation reputation;
     reputation.standing = {{"nobody", 1.0f}};

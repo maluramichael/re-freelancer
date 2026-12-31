@@ -109,8 +109,7 @@ Scene RoomView::scene(float aspect, double seconds, SceneView* film) {
     StageCamera camera = film && film->run().camera() ? film->run().lens() : stage_.camera;
     // The cameras of the films see less far than the sky of the sets is away, and in the original it is there.
     camera.far_plane = std::max(camera.far_plane, stage_.camera.far_plane);
-    // The angle is half the width the camera sees at its own shape; the height stays, a narrower window shows less. A
-    // film keeps its shape there: all of its width, with bars above and below.
+    // The room keeps the height of its set camera as the window widens. A film uses its own lens and framing.
     const float shape = film ? std::min(aspect, camera.aspect) : camera.aspect;
     const float half_height = std::atan(std::tan(camera.half_width_degrees * kDegrees) / shape);
     scene.view = inverse_rigid(camera.world);

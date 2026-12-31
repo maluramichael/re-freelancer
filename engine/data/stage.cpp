@@ -13,7 +13,7 @@ namespace {
 
 constexpr float kHalfDegree = 3.14159265f / 360.0f;  // radians in half a degree
 
-void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
+void take_entity(Stage& stage, const std::string& camera, bool set, const ScriptValue& entity) {
     const ScriptValue* type = entity.find("type");
     const std::string name = text_in(&entity, "entity_name");
     const ScriptValue* spatial = entity.find("spatialprops");
@@ -24,9 +24,15 @@ void take_entity(Stage& stage, const Room& room, const ScriptValue& entity) {
     } else if (is_kind(type, "SCENE", 9)) {
         const Vec3 ambient = vector_in(&entity, "ambient", {});
         stage.ambient = stage.ambient + ambient * (1.0f / 255.0f);
-    } else if (is_kind(type, "CAMERA", 3) && same_name(name, room.camera)) {
-        stage.camera.world = placed(spatial);
-        take_lens(stage.camera, entity.find("cameraprops"));
+    } else if (is_kind(type, "CAMERA", 3) && !camera.empty() && same_name(name, camera)) {
+        const ScriptValue* props = entity.find("cameraprops");
+        if (set) {
+            stage.camera.world = placed(spatial);
+            take_lens(stage.camera, props);
+        } else {
+            // The room's sky can sit beyond its set camera's far plane.
+            stage.camera.far_plane = std::max(stage.camera.far_plane, number_in(props, "farplane", 0));
+        }
     } else if (is_kind(type, "LIGHT", 5)) {
         StageLight light;
         light.name = name;
@@ -57,12 +63,12 @@ void take_event(Stage& stage, const ScriptValue& event) {
     }
 }
 
-void take_script(Stage& stage, const Install& install, const Room& room, const std::string& name) {
+void take_script(Stage& stage, const Install& install, const Room& room, const std::string& name, bool set = false) {
     const std::string path = resolve(install.data_dir, name);
     if (path.empty()) missing_file(name);
     const ScriptValue script = parse_script(read_file(path));
     if (const ScriptValue* entities = script.find("entities")) {
-        for (const ScriptValue& entity : entities->items) take_entity(stage, room, entity);
+        for (const ScriptValue& entity : entities->items) take_entity(stage, room.camera, set, entity);
     }
     if (const ScriptValue* events = script.find("events")) {
         for (const ScriptValue& event : events->items) take_event(stage, event);
@@ -80,7 +86,8 @@ float in_cone(const StageLight& light, float along) {
 
 Stage load_stage(const Install& install, const Room& room) {
     Stage stage;
-    take_script(stage, install, room, room.set_script);
+    // The named room camera comes from the set script (common.dll 0x06275bb0).
+    take_script(stage, install, room, room.set_script, true);
     for (const std::string& name : room.ambient) take_script(stage, install, room, name);
     // The traffic of a city would hang still in the air: of its scripts everything but the ships.
     for (const std::string& name : room.traffic) {

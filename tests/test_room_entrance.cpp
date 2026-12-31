@@ -1,5 +1,7 @@
 // What a room plays as the player comes in: at an equipment dealer the ship floats in and carts bring goods, which
 // stay.
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -74,6 +76,31 @@ struct Game {
     }
 };
 }  // namespace
+
+RE_TEST_DATA(data_room_and_film_keep_their_own_camera_lenses) {
+    Game game(game_dir, Films::Shown);
+    const fl::BaseRooms rooms = fl::load_base_rooms(game.install, kBase);
+    const fl::Room* city = rooms.room("Cityscape");
+    check(city != nullptr, "Manhattan city");
+    if (!city) return;
+    fl::RoomView view(game.install, *city);
+    const fl::Mat4 standard = view.scene(4.0f / 3).projection;
+    const fl::Mat4 wide = view.scene(kWide).projection;
+    const float focal_height = (4.0f / 3) / std::tan(29.5f * 3.14159265f / 180);
+    check(std::abs(standard.m[1][1] - focal_height) < 0.001f, "the set lens defines the city view");
+    check(wide.m[1][1] == standard.m[1][1] && wide.m[0][0] < standard.m[0][0], "wider rooms keep their height");
+    check(view.stage().camera.far_plane > 7000, "the room draws the sky beyond the set camera's far plane");
+
+    game.enter();
+    fl::SceneView* film = game.voyage.film();
+    check(film && film->run().camera(), "the equipment entrance has its own camera");
+    if (!film || !film->run().camera()) return;
+    const auto& lens = film->run().lens();
+    const float focal_width = 1 / std::tan(lens.half_width_degrees * 3.14159265f / 180);
+    const fl::Mat4 film_projection = game.voyage.show(kWide).projection;
+    check(std::abs(film_projection.m[0][0] - focal_width * std::min(kWide, lens.aspect) / kWide) < 0.001f,
+          "the film uses its own horizontal half angle and aspect");
+}
 
 RE_TEST_DATA(data_room_entrance_brings_the_goods_and_leaves_them) {
     Game game(game_dir, Films::Shown);

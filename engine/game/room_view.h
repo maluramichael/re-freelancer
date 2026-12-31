@@ -18,13 +18,18 @@
 
 namespace fl {
 
+struct RoomSetup {
+    std::shared_ptr<EffectLibrary> effects;
+    std::shared_ptr<RoomAssets> assets;
+    Stage stage;
+};
+
 class RoomView {
 public:
     // Throws std::runtime_error if a script or a model of the room is missing or damaged.
     RoomView(const Install& install, const Room& room, const std::vector<Person>& people = {},
              std::shared_ptr<EffectLibrary> effects = nullptr);
-    RoomView(const Install& install, const Room& room, const std::vector<Person>& people,
-             std::shared_ptr<EffectLibrary> effects, std::shared_ptr<RoomAssets> assets, Stage stage);
+    RoomView(const Install& install, const Room& room, const std::vector<Person>& people, RoomSetup setup);
 
     // Points into this view, which must outlive the scene. The people and the set move with `seconds`.
     // With a film its people are there too and its camera looks.

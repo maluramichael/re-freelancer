@@ -264,7 +264,8 @@ void Voyage::land(const std::string& base, LandingPlan plan) {
     skirmish_.stock(player_.cargo);
     ++pictures_;
     try {
-        visit_ = std::make_unique<Visit>(install_, base, german_, skirmish_.library(), std::move(plan.visit));
+        plan.visit.effects = skirmish_.library();
+        visit_ = std::make_unique<Visit>(install_, base, german_, std::move(plan.visit));
         park_ship();
     } catch (const std::exception& error) {
         std::printf("rooms of %s: %s\n", base.c_str(), error.what());

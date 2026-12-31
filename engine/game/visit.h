@@ -16,6 +16,7 @@
 namespace fl {
 
 struct VisitPlan {
+    std::shared_ptr<EffectLibrary> effects;
     BaseRooms rooms;
     std::optional<Stage> stage;
     std::shared_ptr<RoomAssets> assets;
@@ -30,7 +31,8 @@ public:
 
     // Throws std::runtime_error if the base or its start room cannot be loaded. `effects`: nullptr for its own.
     Visit(const Install& install, const std::string& base, bool german,
-          std::shared_ptr<EffectLibrary> effects = nullptr, VisitPlan plan = {});
+          std::shared_ptr<EffectLibrary> effects = nullptr);
+    Visit(const Install& install, const std::string& base, bool german, VisitPlan plan);
 
     Scene scene(float aspect, double seconds, SceneView* film = nullptr);
     // The effects of the room (RoomView): a tick of them, their particles for the end of the picture, how many live.

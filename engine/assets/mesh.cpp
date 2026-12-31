@@ -62,11 +62,11 @@ Vertex read_vertex(ByteView data, std::uint16_t format) {
 }  // namespace
 
 std::uint32_t name_crc(const std::string& name) {
-    static constexpr auto table = crc_table();
+    static constexpr auto kTable = crc_table();
     std::uint32_t crc = 0xFFFFFFFFu;
     for (const char c : name) {
         const auto byte = static_cast<std::uint8_t>(std::tolower(static_cast<unsigned char>(c)));
-        crc = (crc >> 8) ^ table[(crc ^ byte) & 0xFF];
+        crc = (crc >> 8) ^ kTable[(crc ^ byte) & 0xFF];
     }
     return ~crc;
 }

@@ -49,13 +49,15 @@ VisitPlan prepare_visit(const Install& install, const std::string& base) {
     return plan;
 }
 
-Visit::Visit(const Install& install, const std::string& base, bool german, std::shared_ptr<EffectLibrary> effects,
-             VisitPlan plan)
+Visit::Visit(const Install& install, const std::string& base, bool german, std::shared_ptr<EffectLibrary> effects)
+    : Visit(install, base, german, VisitPlan{std::move(effects)}) {}
+
+Visit::Visit(const Install& install, const std::string& base, bool german, VisitPlan plan)
     : install_(install),
       base_(base),
       german_(german),
       rooms_(plan.stage ? std::move(plan.rooms) : load_base_rooms(install, base)),
-      effects_(effects ? std::move(effects) : std::make_shared<EffectLibrary>(install)),
+      effects_(plan.effects ? std::move(plan.effects) : std::make_shared<EffectLibrary>(install)),
       assets_(plan.assets ? std::move(plan.assets) : std::make_shared<RoomAssets>()) {
     const Room* start = rooms_.room(rooms_.start);
     if (!start) throw std::runtime_error("no start room on " + base);
@@ -64,8 +66,9 @@ Visit::Visit(const Install& install, const std::string& base, bool german, std::
 
 void Visit::enter(const Room& room, const std::string& counter, std::optional<Stage> stage) {
     if (!view_ || !same_name(room.nickname, room_)) {
-        view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname), effects_,
-                                           assets_, stage ? std::move(*stage) : load_stage(install_, room));
+        RoomSetup setup{effects_, assets_, stage ? std::move(*stage) : load_stage(install_, room)};
+        view_ =
+            std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname), std::move(setup));
         view_->set_ship(ship_);
         entrance_.reset();
         waiting_ = room.entrance;

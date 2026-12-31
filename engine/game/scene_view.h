@@ -36,12 +36,17 @@ struct SceneRole {
     std::shared_ptr<RoomAssets> assets;
 };
 
+struct SceneSource {
+    std::string path;
+    std::unique_ptr<SceneContent> prepared;
+};
+
 class SceneView {
 public:
     // `path`: the full path of the script. The stage is that of the room. Throws std::runtime_error if the script
     // cannot be read; a person or a prop whose files are missing is left out.
-    SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role = {},
-              std::unique_ptr<SceneContent> prepared = nullptr);
+    SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role = {});
+    SceneView(const Install& install, const Stage& stage, SceneSource source, SceneRole role);
 
     void step();
     const SceneRun& run() const { return *run_; }

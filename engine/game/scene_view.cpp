@@ -21,13 +21,16 @@ bool repeats_set(const SceneEntity& entity, const Stage& set) {
 
 }  // namespace
 
-SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role,
-                     std::unique_ptr<SceneContent> prepared)
+SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role)
+    : SceneView(install, stage, SceneSource{path, nullptr}, std::move(role)) {}
+
+SceneView::SceneView(const Install& install, const Stage& stage, SceneSource source, SceneRole role)
     : taken_(std::move(role.taken)),
       ship_(std::move(role.ship)),
       effects_(role.effects ? std::move(role.effects) : std::make_shared<EffectLibrary>(install)) {
     if (!role.assets) role.assets = std::make_shared<RoomAssets>();
-    if (!prepared) prepared = std::make_unique<SceneContent>(install, path, role.room_effects, *role.assets);
+    auto& prepared = source.prepared;
+    if (!prepared) prepared = std::make_unique<SceneContent>(install, source.path, role.room_effects, *role.assets);
     for (size_t i = 0; i < prepared->script.entities.size(); ++i) {
         const SceneEntity& entity = prepared->script.entities[i];
         if (role.room_effects && entity.kind != SceneEntityKind::Effect) continue;

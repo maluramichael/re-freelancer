@@ -40,11 +40,11 @@ Box on_screen(const Mat4& clip, Vec3 low, Vec3 high) {
 
 RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people,
                    std::shared_ptr<EffectLibrary> effects)
-    : RoomView(install, room, people, std::move(effects), std::make_shared<RoomAssets>(), load_stage(install, room)) {}
+    : RoomView(install, room, people,
+               RoomSetup{std::move(effects), std::make_shared<RoomAssets>(), load_stage(install, room)}) {}
 
-RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people,
-                   std::shared_ptr<EffectLibrary> effects, std::shared_ptr<RoomAssets> assets, Stage stage)
-    : stage_(std::move(stage)), assets_(std::move(assets)) {
+RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people, RoomSetup setup)
+    : stage_(std::move(setup.stage)), assets_(std::move(setup.assets)) {
     for (const StageModel& model : stage_.models) {
         auto& asset = models_[model.petal];
         if (!asset) asset = assets_->find(install, model.petal);
@@ -59,10 +59,9 @@ RoomView::RoomView(const Install& install, const Room& room, const std::vector<P
     const auto berth = stage_.markers.find(room.ship_place);
     if (berth != stage_.markers.end()) berth_ = &berth->second;
     cast_ = std::make_unique<Cast>(install, stage_, people, *assets_);
-    if (!effects) effects = std::make_shared<EffectLibrary>(install);
     SceneRole role;
     role.room_effects = true;
-    role.effects = std::move(effects);
+    role.effects = setup.effects ? std::move(setup.effects) : std::make_shared<EffectLibrary>(install);
     for (const std::string& script : room.ambient)  // load_stage has found them all
         ambient_.push_back(std::make_unique<SceneView>(install, stage_, resolve(install.data_dir, script), role));
 }

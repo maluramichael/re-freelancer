@@ -244,19 +244,41 @@ void Story::permit(const MissionPermit& permit) {
     }
 }
 
+// Invulnerable: on, player passes, share of the hull it can lose.
+void Story::protect(const MissionAct& act) {
+    const bool given = act.args.size() > 2 && (act.args[2].type != IniValue::Type::String || !act.args[2].text.empty());
+    // Assumption: the hull does not fall below the rest (0.9: a tenth is left). Librelancer keeps a floor too.
+    // Nothing given (or an empty field): no damage to the hull at all.
+    const float floor = given ? 1 - number_arg(act, 2) : 1.0f;
+    // Assumption for the second argument: set for ships the player has to damage (M02: Ashcroft down to 35%).
+    fleet_.protect(act.target, yes_arg(act, 0) ? floor : 0.0f, yes_arg(act, 1));
+}
+
+// Orient: w, x, y, z.
+bool Story::orient(const MissionAct& act) {
+    const Fighter* own = fleet_.fighter(act.target);
+    if (!own) return false;
+    ShipState state = own->ship;
+    state.rotation = from_quaternion(number_arg(act, 0), number_arg(act, 1), number_arg(act, 2), number_arg(act, 3));
+    fleet_.set_state(act.target, state);
+    return true;
+}
+
+// Fuse: burns, and takes the ship along if it is one of death.
+bool Story::light_fuse(const MissionAct& act) {
+    const auto fuse = fuses_.find(lower(text_arg(act, 0)));
+    if (fuse == fuses_.end()) return false;
+    voyage_.skirmish().burn(fleet_.id(act.target), fuse->second);
+    if (fuse->second.death) fleet_.kill(act.target, fuse->second.lifetime);
+    return true;
+}
+
 bool Story::ship_act(const MissionAct& act) {
     const bool there = fleet_.id(act.target) != 0;
     switch (act.kind) {
-        case MissionActKind::Invulnerable: {  // on, player passes, share of the hull it can lose
-            const bool given =
-                act.args.size() > 2 && (act.args[2].type != IniValue::Type::String || !act.args[2].text.empty());
-            // Assumption: the hull does not fall below the rest (0.9: a tenth is left). Librelancer keeps a floor too.
-            // Nothing given (or an empty field): no damage to the hull at all.
-            const float floor = given ? 1 - number_arg(act, 2) : 1.0f;
-            // Assumption for the second argument: set for ships the player has to damage (M02: Ashcroft down to 35%).
-            fleet_.protect(act.target, yes_arg(act, 0) ? floor : 0.0f, yes_arg(act, 1));
+        case MissionActKind::Invulnerable:
+            protect(act);
             return true;
-        }
         case MissionActKind::AdjHealth:
             fleet_.heal(act.target, number_arg(act, 0));
             return there;
@@ -275,22 +297,10 @@ bool Story::ship_act(const MissionAct& act) {
         case MissionActKind::Priority:
             fleet_.prioritize(act.target, same_name(text_arg(act, 0), "ALWAYS_EXECUTE"));
             return there;
-        case MissionActKind::Orient: {  // w, x, y, z
-            const Fighter* own = fleet_.fighter(act.target);
-            if (!own) return false;
-            ShipState state = own->ship;
-            state.rotation =
-                from_quaternion(number_arg(act, 0), number_arg(act, 1), number_arg(act, 2), number_arg(act, 3));
-            fleet_.set_state(act.target, state);
-            return true;
-        }
-        case MissionActKind::Fuse: {  // burns, and takes the ship along if it is one of death
-            const auto fuse = fuses_.find(lower(text_arg(act, 0)));
-            if (fuse == fuses_.end() || !there) return false;
-            voyage_.skirmish().burn(fleet_.id(act.target), fuse->second);
-            if (fuse->second.death) fleet_.kill(act.target, fuse->second.lifetime);
-            return true;
-        }
+        case MissionActKind::Orient:
+            return orient(act);
+        case MissionActKind::Fuse:
+            return there && light_fuse(act);
         default:
             return false;
     }

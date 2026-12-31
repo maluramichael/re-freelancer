@@ -183,6 +183,9 @@ private:
     void io(Archive& a, std::uint32_t version);
     ShipState placed(const MissionSpawn& spawn) const;
     bool ship_act(const MissionAct& act);
+    void protect(const MissionAct& act);
+    bool orient(const MissionAct& act);
+    bool light_fuse(const MissionAct& act);
     bool player_act(const MissionAct& act);
     bool maneuver_act(const MissionAct& act);
     bool path_act(const MissionAct& act);

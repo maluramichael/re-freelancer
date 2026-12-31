@@ -1,6 +1,7 @@
 // Motions of characters (.anm): for each joint how it is turned over time (docs/formate.md).
 #pragma once
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -12,8 +13,7 @@
 
 namespace fl {
 
-// Adds the motions of one file whose names (lower case) are wanted and not yet there.
-void add_motions(const Utf& utf, const std::set<std::string>& wanted, std::map<std::string, Motion>& motions);
+using MotionSet = std::map<std::string, std::shared_ptr<const Motion>>;
 
 // A motion that has begun, `at` seconds into it.
 struct Layer {

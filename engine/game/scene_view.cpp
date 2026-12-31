@@ -21,46 +21,39 @@ bool repeats_set(const SceneEntity& entity, const Stage& set) {
 
 }  // namespace
 
-SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role)
+SceneView::SceneView(const Install& install, const Stage& stage, const std::string& path, SceneRole role,
+                     std::unique_ptr<SceneContent> prepared)
     : taken_(std::move(role.taken)),
       ship_(std::move(role.ship)),
       effects_(role.effects ? std::move(role.effects) : std::make_shared<EffectLibrary>(install)) {
-    SceneScript script = read_scene_script(parse_script(read_file(path)));
-    const std::map<std::string, Archetype> known =
-        role.room_effects ? std::map<std::string, Archetype>() : load_templates(install);
-    for (const SceneEntity& entity : script.entities) {
+    if (!role.assets) role.assets = std::make_shared<RoomAssets>();
+    if (!prepared) prepared = std::make_unique<SceneContent>(install, path, role.room_effects, *role.assets);
+    for (size_t i = 0; i < prepared->script.entities.size(); ++i) {
+        const SceneEntity& entity = prepared->script.entities[i];
         if (role.room_effects && entity.kind != SceneEntityKind::Effect) continue;
         if (role.beside && repeats_set(entity, stage)) continue;
+        if (entity.kind == SceneEntityKind::Person) {
+            if (prepared->people[i]) puppets_[lower(entity.name)].puppet = std::move(prepared->people[i]);
+            continue;
+        }
         try {
-            add_entity(install, entity, known);
+            add_entity(install, entity, *role.assets);
         } catch (const std::exception& error) {
             std::printf("scene, %s: %s\n", entity.name.c_str(), error.what());
         }
     }
-    std::set<std::string> wanted;
-    for (const SceneEvent& event : script.events)
-        if (event.kind == SceneEventKind::Motion && !role.room_effects)
-            wanted.insert(lower(text_in(&event.props, "animation")));
-    // The landings and launches move nobody, and the files are large.
-    const std::vector<std::string> files = wanted.empty() ? std::vector<std::string>() : motion_files(install);
-    for (const std::string& file : files) add_motions(Utf::parse(read_file(file)), wanted, motions_);
     if (role.room_effects) again_ = std::make_unique<Stage>(stage);
-    run_ = make_run(std::move(script), stage);
+    run_ = make_run(std::move(prepared->script), stage, std::move(prepared->motions));
 }
 
-std::unique_ptr<SceneRun> SceneView::make_run(SceneScript script, const Stage& stage) {
+std::unique_ptr<SceneRun> SceneView::make_run(SceneScript script, const Stage& stage, MotionSet motions) {
     return std::make_unique<SceneRun>(
-        std::move(script), motions_, stage,
+        std::move(script), std::move(motions), stage,
         [this](const std::string& entity, const std::string& part, Mat4& out) { return find(entity, part, out); });
 }
 
-void SceneView::add_entity(const Install& install, const SceneEntity& entity,
-                           const std::map<std::string, Archetype>& known) {
+void SceneView::add_entity(const Install& install, const SceneEntity& entity, RoomAssets& assets) {
     const std::string name = lower(entity.name), look = lower(entity.template_name);
-    if (entity.kind == SceneEntityKind::Person) {
-        const Person person = load_costume(install, look);
-        if (!person.body.empty()) puppets_[name].puppet = std::make_unique<Puppet>(person);
-    }
     if (entity.kind == SceneEntityKind::Effect && look == kPlayerShipEngines) {
         // The name stands for the flames of the engine the player has mounted, whatever the effect table says of it
         // (freelancer.exe 0x00447d70).
@@ -75,11 +68,10 @@ void SceneView::add_entity(const Install& install, const SceneEntity& entity,
         models_[name] = ship_->asset.get();
         return;
     }
-    const auto found = known.find(look);
-    if (entity.kind != SceneEntityKind::Model || entity.hidden || found == known.end()) return;
-    std::unique_ptr<Asset>& asset = props_[look];
-    if (!asset) asset = load_asset(install, found->second);
-    models_[name] = asset.get();
+    if (entity.kind != SceneEntityKind::Model || entity.hidden) return;
+    auto& asset = props_[look];
+    if (!asset) asset = assets.find(install, look);
+    if (asset) models_[name] = asset.get();
 }
 
 void SceneView::add_glow(const std::string& name, const std::string& effect, const Mat4* nozzle) {

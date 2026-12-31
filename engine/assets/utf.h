@@ -1,5 +1,6 @@
 // UTF, the tree container behind .utf, .cmp, .3db, .mat, .txm, .ale and more (docs/formate.md).
 #pragma once
+#include <deque>
 #include <string>
 #include <vector>
 
@@ -8,17 +9,48 @@
 
 namespace fl {
 
+class FileReader;
+
 struct UtfNode {
     std::string name;
     bool is_folder = false;
-    std::vector<UtfNode> children;  // folders only
-    ByteView data;                  // files only, points into the owning Utf
+    std::vector<UtfNode> children;          // folders only
+    ByteView data;                          // files only, points into the owning Utf or loaded ranges
+    size_t file_offset = 0, file_size = 0;  // leaf ranges of an index
 
     // Direct child by name, ignoring case. nullptr if there is none.
     const UtfNode* child(const std::string& child_name) const;
     // Path such as "VMeshLibrary/foo.vms", both slashes allowed.
     const UtfNode* find(const std::string& path) const;
 };
+
+struct UtfIndex {
+    struct Entry {
+        std::string name;
+        std::uint32_t offset = 0;
+    };
+    std::vector<Entry> entries;
+    Bytes names;
+    size_t nodes_at = 0, nodes_size = 0, payload_at = 0;
+};
+
+// Names and node offsets of a folder's immediate children. Descendants and payload stay on disk.
+UtfIndex index_utf(const FileReader& file, const std::vector<std::string>& folder);
+
+struct UtfBranch {
+    UtfBranch() = default;
+    ~UtfBranch() = default;
+    UtfBranch(UtfBranch&&) = default;
+    UtfBranch& operator=(UtfBranch&&) = default;
+    UtfBranch(const UtfBranch&) = delete;
+    UtfBranch& operator=(const UtfBranch&) = delete;
+
+    UtfNode root;
+    std::deque<Bytes> payload;
+};
+
+// The returned tree's data views point into its payload.
+UtfBranch read_utf_branch(const FileReader& file, const UtfIndex& index, std::uint32_t offset);
 
 class Utf {
 public:

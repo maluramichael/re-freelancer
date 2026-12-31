@@ -1,4 +1,4 @@
-#include "core/files.h"
+#include "core/file_reader.h"
 
 #include <algorithm>
 #include <cctype>
@@ -134,6 +134,25 @@ void collect(const std::string& dir, std::vector<std::string>& out) {
 }
 
 }  // namespace
+
+FileReader::FileReader(const std::string& path) : path_(path), file_(open_file(path, "rb")) {
+    if (!file_) throw std::runtime_error("cannot open " + path);
+    if (std::fseek(file_.get(), 0, SEEK_END) != 0) throw std::runtime_error("cannot seek " + path);
+    const long end = std::ftell(file_.get());
+    if (end < 0) throw std::runtime_error("cannot measure " + path);
+    size_ = static_cast<size_t>(end);
+}
+
+Bytes FileReader::read(size_t offset, size_t count) const {
+    if (offset > size_ || count > size_ - offset) throw std::runtime_error("range outside " + path_);
+    if (std::fseek(file_.get(), static_cast<long>(offset), SEEK_SET) != 0)
+        throw std::runtime_error("cannot seek " + path_);
+    Bytes bytes(count);
+    if (count && std::fread(bytes.data(), 1, count, file_.get()) != count)
+        throw std::runtime_error("cannot read " + path_);
+    bytes_read_ += count;
+    return bytes;
+}
 
 Bytes read_file(const std::string& path, std::size_t limit) {
     const File file = open_file(path, "rb");

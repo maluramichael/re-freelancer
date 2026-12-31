@@ -1,11 +1,14 @@
 // An installed game: EXE/Freelancer.ini names the data folder and every data file the game loads.
 #pragma once
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "core/log_sink.h"
 
 namespace fl {
+
+class MotionLibrary;
 
 struct DataFile {
     std::string key;   // entry in [Data], for example "solar" or "sounds"
@@ -18,6 +21,7 @@ struct Install {
     std::string data_dir;  // resolved DATA folder
     std::vector<DataFile> data_files;
     std::vector<std::string> resource_dlls;  // [Resources]: names and texts
+    std::shared_ptr<MotionLibrary> motions;  // shared by the rooms and scenes of this installation
     LogSink log;                             // told what of this installation is left out
 };
 

@@ -7,6 +7,7 @@
 
 #include "core/files.h"
 #include "core/text.h"
+#include "data/motion_library.h"
 #include "data/script.h"
 #include "data/script_values.h"
 #include "game/scene_view.h"
@@ -35,7 +36,7 @@ std::vector<Cast::Cue> read_cues(const std::string& path, double& length) {
 
 }  // namespace
 
-Cast::Cast(const Install& install, const Stage& stage, const std::vector<Person>& people) {
+Cast::Cast(const Install& install, const Stage& stage, const std::vector<Person>& people, RoomAssets& assets) {
     std::set<std::string> wanted;
     for (size_t index = 0; index < people.size(); ++index) {
         const Person& person = people[index];
@@ -46,7 +47,7 @@ Cast::Cast(const Install& install, const Stage& stage, const std::vector<Person>
             actor.place = marker->second;
             actor.marker = marker->first;
             actor.person = index;
-            actor.puppet = std::make_unique<Puppet>(person);
+            actor.puppet = std::make_unique<Puppet>(person, assets);
             actor.cues = read_cues(person.script, actor.length);
             for (const Cue& cue : actor.cues) wanted.insert(cue.motion);
             actors_.push_back(std::move(actor));
@@ -54,19 +55,18 @@ Cast::Cast(const Install& install, const Stage& stage, const std::vector<Person>
             std::printf("figure %s: %s\n", person.body.c_str(), error.what());
         }
     }
-    if (actors_.empty()) return;
-    for (const std::string& path : motion_files(install)) add_motions(Utf::parse(read_file(path)), wanted, motions_);
+    motions_ = load_character_motions(install, wanted);
 }
 
-std::vector<Layer> Cast::running(const std::vector<Cue>& cues, const std::map<std::string, Motion>& motions,
-                                 double length, double seconds) {
+std::vector<Layer> Cast::running(const std::vector<Cue>& cues, const MotionSet& motions, double length,
+                                 double seconds) {
     const double time = length > 0 ? std::fmod(seconds, length) : 0;
     std::vector<Layer> layers;
     const auto add = [&](const Cue& cue, double at) {
         const auto found = motions.find(cue.motion);
         if (found == motions.end()) return;
         const float share = cue.blend > 0 ? static_cast<float>(std::min(1.0, at / cue.blend)) : 1.0f;
-        layers.push_back({&found->second, at, share});
+        layers.push_back({found->second.get(), at, share});
     };
     // What ran in the round before is still there to blend out of.
     if (length > 0 && seconds >= length)

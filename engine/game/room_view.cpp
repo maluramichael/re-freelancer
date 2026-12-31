@@ -40,13 +40,15 @@ Box on_screen(const Mat4& clip, Vec3 low, Vec3 high) {
 
 RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people,
                    std::shared_ptr<EffectLibrary> effects)
-    : stage_(load_stage(install, room)) {
-    const std::map<std::string, Archetype> templates = load_templates(install);
+    : RoomView(install, room, people, std::move(effects), std::make_shared<RoomAssets>(), load_stage(install, room)) {}
+
+RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people,
+                   std::shared_ptr<EffectLibrary> effects, std::shared_ptr<RoomAssets> assets, Stage stage)
+    : stage_(std::move(stage)), assets_(std::move(assets)) {
     for (const StageModel& model : stage_.models) {
-        const auto found = templates.find(model.petal);
-        if (found == templates.end()) continue;  // some templates of the sets have no model
-        std::unique_ptr<Asset>& asset = assets_[model.petal];
-        if (!asset) asset = load_asset(install, found->second);
+        auto& asset = models_[model.petal];
+        if (!asset) asset = assets_->find(install, model.petal);
+        if (!asset) continue;  // some templates of the sets have no model
         const auto motion = asset->model.motions.find(room.animation);
         if (motion != asset->model.motions.end() && motion->second.length > 0)
             movers_.push_back({asset.get(), &motion->second, model.world, built_.draws.size()});
@@ -56,7 +58,7 @@ RoomView::RoomView(const Install& install, const Room& room, const std::vector<P
     lit_.resize(built_.draws.size());
     const auto berth = stage_.markers.find(room.ship_place);
     if (berth != stage_.markers.end()) berth_ = &berth->second;
-    cast_ = std::make_unique<Cast>(install, stage_, people);
+    cast_ = std::make_unique<Cast>(install, stage_, people, *assets_);
     if (!effects) effects = std::make_shared<EffectLibrary>(install);
     SceneRole role;
     role.room_effects = true;
@@ -83,7 +85,7 @@ void RoomView::seat(const Install& install, const std::vector<Guest>& guests) {
     std::vector<Person> people;
     people.reserve(guests.size());
     for (const Guest& guest : guests) people.push_back(guest.person);
-    crowd_ = std::make_unique<Cast>(install, stage_, people);
+    crowd_ = std::make_unique<Cast>(install, stage_, people, *assets_);
     guests_ = guests;
     boxes_.assign(guests.size(), {0, 0, 0, 0});
 }

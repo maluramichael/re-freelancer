@@ -5,6 +5,7 @@
 #include "assets/ini.h"
 #include "core/files.h"
 #include "core/text.h"
+#include "data/motion_library.h"
 
 namespace fl {
 namespace {}  // namespace
@@ -34,6 +35,7 @@ Install open_install(const std::string& root) {
     if (data_path.empty() || install.data_dir.empty())
         throw std::runtime_error("data folder not found in " + config + " (check your installation)");
     for (DataFile& file : install.data_files) file.path = resolve(install.data_dir, file.name);
+    install.motions = std::make_shared<MotionLibrary>();
     return install;
 }
 

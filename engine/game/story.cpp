@@ -393,8 +393,9 @@ void Story::tick() {
     if (!land_.empty()) {
         const std::string base = land_;
         land_.clear();
-        voyage_.land(base);
+        voyage_.land(base, landing_load_.arrive(base));
     }
+    preload_landing();
     if (!keep_due_) return;
     keep_due_ = false;
     keep();  // after the tick: what the trigger of the Save act did besides is part of it

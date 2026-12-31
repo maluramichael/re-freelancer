@@ -128,8 +128,10 @@ bool Story::start_film(size_t at, const std::string& part) {
         }
         const std::string path = resolve(install_.data_dir, plain_path(script));
         if (script.empty() || path.empty()) return false;
-        film_ = std::make_unique<SceneView>(install_, voyage_.visit()->stage(), path,
-                                            SceneRole{std::move(taken), false, voyage_.visit()->ship()});
+        film_ = std::make_unique<SceneView>(
+            install_, voyage_.visit()->stage(), path,
+            SceneRole{std::move(taken), false, voyage_.visit()->ship(), false, nullptr, voyage_.visit()->assets()},
+            landing_load_.scene(path));
     } catch (const std::exception& error) {
         std::printf("scene %s: %s\n", script.c_str(), error.what());
         return false;

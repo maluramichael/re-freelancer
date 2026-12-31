@@ -38,20 +38,34 @@ std::string room_label(const std::string& room, bool german) {
 
 }  // namespace
 
-Visit::Visit(const Install& install, const std::string& base, bool german, std::shared_ptr<EffectLibrary> effects)
+VisitPlan prepare_visit(const Install& install, const std::string& base) {
+    VisitPlan plan;
+    plan.rooms = load_base_rooms(install, base);
+    const Room* start = plan.rooms.room(plan.rooms.start);
+    if (!start) throw std::runtime_error("no start room on " + base);
+    plan.stage = load_stage(install, *start);
+    plan.assets = std::make_shared<RoomAssets>();
+    for (const StageModel& model : plan.stage->models) plan.assets->find(install, model.petal);
+    return plan;
+}
+
+Visit::Visit(const Install& install, const std::string& base, bool german, std::shared_ptr<EffectLibrary> effects,
+             VisitPlan plan)
     : install_(install),
       base_(base),
       german_(german),
-      rooms_(load_base_rooms(install, base)),
-      effects_(effects ? std::move(effects) : std::make_shared<EffectLibrary>(install)) {
+      rooms_(plan.stage ? std::move(plan.rooms) : load_base_rooms(install, base)),
+      effects_(effects ? std::move(effects) : std::make_shared<EffectLibrary>(install)),
+      assets_(plan.assets ? std::move(plan.assets) : std::make_shared<RoomAssets>()) {
     const Room* start = rooms_.room(rooms_.start);
     if (!start) throw std::runtime_error("no start room on " + base);
-    enter(*start);
+    enter(*start, "", std::move(plan.stage));
 }
 
-void Visit::enter(const Room& room, const std::string& counter) {
+void Visit::enter(const Room& room, const std::string& counter, std::optional<Stage> stage) {
     if (!view_ || !same_name(room.nickname, room_)) {
-        view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname), effects_);
+        view_ = std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname), effects_,
+                                           assets_, stage ? std::move(*stage) : load_stage(install_, room));
         view_->set_ship(ship_);
         entrance_.reset();
         waiting_ = room.entrance;
@@ -92,7 +106,7 @@ void Visit::start_entrance(Mixer* mixer) {
     const std::string script = std::exchange(waiting_, {});
     entrance_.reset();
     try {
-        entrance_ = std::make_unique<RoomEntrance>(install_, stage(), script, ship_);
+        entrance_ = std::make_unique<RoomEntrance>(install_, stage(), script, ship_, assets_);
         if (mixer) entrance_->hear_with(install_, *mixer);
     } catch (const std::exception& error) {  // a room without it is still a room
         std::printf("room %s: %s\n", room_.c_str(), error.what());

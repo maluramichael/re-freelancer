@@ -237,12 +237,21 @@ void Voyage::enter_save_system(const std::string& trigger) {
     ++pictures_;
 }
 
-void Voyage::land(const std::string& base) {
+std::string Voyage::landing_system(const std::string& base) const {
+    const auto found = bases_.find(lower(base));
+    if (found == bases_.end() || same_name(found->second.system, space_.sector().system)) return {};
+    return found->second.system;
+}
+
+void Voyage::land(const std::string& base, LandingPlan plan) {
     clear_population();
     // A mission puts the player on a base of another system.
-    const auto found = bases_.find(lower(base));
-    if (found != bases_.end() && !same_name(found->second.system, space_.sector().system)) {
-        space_.enter(found->second.system);
+    const std::string system = landing_system(base);
+    if (!system.empty()) {
+        if (plan.sector && same_name(system, plan.sector->system))
+            space_.enter(std::move(*plan.sector));
+        else
+            space_.enter(system);
         skirmish_.enter(space_.sector().system);
     }
     shut_bay();
@@ -255,7 +264,7 @@ void Voyage::land(const std::string& base) {
     skirmish_.stock(player_.cargo);
     ++pictures_;
     try {
-        visit_ = std::make_unique<Visit>(install_, base, german_, skirmish_.library());
+        visit_ = std::make_unique<Visit>(install_, base, german_, skirmish_.library(), std::move(plan.visit));
         park_ship();
     } catch (const std::exception& error) {
         std::printf("rooms of %s: %s\n", base.c_str(), error.what());

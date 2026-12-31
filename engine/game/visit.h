@@ -2,6 +2,7 @@
 // rooms or back into space.
 #pragma once
 #include <memory>
+#include <optional>
 #include <random>
 #include <string>
 #include <vector>
@@ -14,6 +15,14 @@
 
 namespace fl {
 
+struct VisitPlan {
+    BaseRooms rooms;
+    std::optional<Stage> stage;
+    std::shared_ptr<RoomAssets> assets;
+};
+
+VisitPlan prepare_visit(const Install& install, const std::string& base);
+
 class Visit {
 public:
     enum class Step { Stay, Room, Launch, Person, Repair };  // Room: another room, so other pictures
@@ -21,13 +30,14 @@ public:
 
     // Throws std::runtime_error if the base or its start room cannot be loaded. `effects`: nullptr for its own.
     Visit(const Install& install, const std::string& base, bool german,
-          std::shared_ptr<EffectLibrary> effects = nullptr);
+          std::shared_ptr<EffectLibrary> effects = nullptr, VisitPlan plan = {});
 
     Scene scene(float aspect, double seconds, SceneView* film = nullptr);
     // The effects of the room (RoomView): a tick of them, their particles for the end of the picture, how many live.
     void step() { view_->step(); }
     void add_effects(Scene& scene) { view_->add_effects(scene); }
     size_t particles() const { return view_->particles(); }
+    const std::shared_ptr<RoomAssets>& assets() const { return assets_; }
     const Stage& stage() const { return view_->stage(); }  // of the room, until one leaves it
     // The ship the player flies, from now on in every room.
     void set_ship(std::shared_ptr<const OwnShip> ship);
@@ -77,7 +87,7 @@ private:
         bool repair = false;
     };
     void list_extras();  // the people and the repair, after the fixed buttons
-    void enter(const Room& room, const std::string& counter = "");
+    void enter(const Room& room, const std::string& counter = "", std::optional<Stage> stage = {});
     const Room* room_with(const std::string& counter) const;  // nullptr if no room of the base has it
     Step take(size_t index);
     int button_at(Point share) const;
@@ -90,6 +100,7 @@ private:
     std::string room_, counter_;
     std::shared_ptr<const OwnShip> ship_;
     std::shared_ptr<EffectLibrary> effects_;  // of all rooms: textures and effects are read once
+    std::shared_ptr<RoomAssets> assets_;
     std::unique_ptr<RoomView> view_;
     std::unique_ptr<RoomEntrance> entrance_;
     std::string waiting_;  // the script to start, "" for none

@@ -11,6 +11,7 @@
 #include "game/cast.h"
 #include "game/lit_draw.h"
 #include "game/own_ship.h"
+#include "game/room_assets.h"
 #include "game/scene_view.h"
 #include "render/scene.h"
 #include "ui/painter.h"
@@ -22,6 +23,8 @@ public:
     // Throws std::runtime_error if a script or a model of the room is missing or damaged.
     RoomView(const Install& install, const Room& room, const std::vector<Person>& people = {},
              std::shared_ptr<EffectLibrary> effects = nullptr);
+    RoomView(const Install& install, const Room& room, const std::vector<Person>& people,
+             std::shared_ptr<EffectLibrary> effects, std::shared_ptr<RoomAssets> assets, Stage stage);
 
     // Points into this view, which must outlive the scene. The people and the set move with `seconds`.
     // With a film its people are there too and its camera looks.
@@ -54,10 +57,11 @@ private:
     void add_ship(Scene& scene, const Lighting& lighting);
 
     Stage stage_;
-    std::map<std::string, std::unique_ptr<Asset>> assets_;  // by template name
-    std::vector<LitDraw> lit_;                              // per draw
-    std::vector<const StageModel*> of_;                     // per draw: the model of the set it belongs to
-    Scene built_;                                           // unlit
+    std::shared_ptr<RoomAssets> assets_;
+    std::map<std::string, std::shared_ptr<const Asset>> models_;  // by template name
+    std::vector<LitDraw> lit_;                                    // per draw
+    std::vector<const StageModel*> of_;                           // per draw: the model of the set it belongs to
+    Scene built_;                                                 // unlit
     std::vector<Mover> movers_;
     std::shared_ptr<const OwnShip> ship_;
     const Mat4* berth_ = nullptr;    // in stage_: the place of the ship, nullptr if the room has none

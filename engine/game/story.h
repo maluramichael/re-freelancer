@@ -17,6 +17,7 @@
 #include "game/fleet.h"
 #include "game/flight_view.h"
 #include "game/formation_way.h"
+#include "game/landing_load.h"
 #include "game/mission.h"
 #include "game/scene_sound.h"
 #include "game/scene_view.h"
@@ -176,6 +177,7 @@ private:
         void io(Archive& a);
     };
 
+    void preload_landing();
     void keep();  // the mission as it is now is what a loss goes back to and what the save file holds
     // What tick() and the player can change; keep the list in step with the members.
     void io(Archive& a, std::uint32_t version);
@@ -282,7 +284,8 @@ private:
     std::string saved_;      // the trigger to go back to
     Bytes back_;             // the mission as it was when it saved
     bool keep_due_ = false;  // it saved in this tick
-    std::string land_;       // the base the mission puts the player on
+    LandingLoad landing_load_;
+    std::string land_;  // the base the mission puts the player on
     std::string docked_, room_;
     bool started_ = false;
     MissionRunner runner_;  // last: it works on the rest

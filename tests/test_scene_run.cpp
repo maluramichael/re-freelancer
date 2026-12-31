@@ -71,14 +71,15 @@ void run_to(fl::SceneRun& run, double seconds) {
 
 RE_TEST(scene_run_moves_cameras_and_people) {
     const std::string source = scene_text;
-    std::map<std::string, fl::Motion> motions;
-    fl::Motion& walk = motions["walk"];
-    walk.length = 1;
+    fl::MotionSet motions;
+    auto walk = std::make_shared<fl::Motion>();
+    motions.emplace("walk", walk);
+    walk->length = 1;
     const fl::Key start;
     fl::Key end;
     end.time = 1;
     end.shift = {0, 0, -1};
-    walk.bones["root"] = {start, end};
+    walk->bones["root"] = {start, end};
     fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), motions);
     check(run.camera() && run.camera()->name == "Dolly", "first camera");
     run_to(run, 1);
@@ -115,7 +116,7 @@ RE_TEST(scene_run_hangs_on_the_object_of_the_mission) {
         "  { 0, ATTACH_ENTITY, { \"Chase\", \"Spot\" }, { duration = 4, flags = POSITION, target_type = ROOT } },\n"
         "  { 0, ATTACH_ENTITY, { \"Spot\", \"Object\" }, { duration = 0, offset = { 0, 0, 5 },\n"
         "    flags = POSITION + ENTITY_RELATIVE, target_type = ROOT } } }\n";
-    const std::map<std::string, fl::Motion> motions;
+    const fl::MotionSet motions;
     const fl::Mat4 start = fl::translation({100, 0, 0}) * fl::rotation_y(1.5707963f);
     fl::SceneScript script = fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end())));
     for (fl::SceneEntity& entity : script.entities)
@@ -252,7 +253,7 @@ RE_TEST_DATA(data_scene_in_the_bar_plays_to_its_end) {
 // Every script of the story on its own: nothing flies off into nowhere, and each comes to its end.
 RE_TEST_DATA(data_scene_scripts_of_the_story_run) {
     const fl::Install install = fl::open_install(game_dir);
-    const std::map<std::string, fl::Motion> none;
+    const fl::MotionSet none;
     size_t scripts = 0;
     for (const std::string& path : fl::list_files(fl::resolve(install.data_dir, "scripts/story"))) {
         if (fl::extension(path) != ".thn") continue;
@@ -307,7 +308,7 @@ RE_TEST(scene_run_tells_what_sounds_and_how_loud) {
         "},\n"
         "  { 3, START_SOUND, { \"Line\" }, { duration = 1 } }, { 3.5, START_SOUND, { \"Line\" }, { duration = 1 } } "
         "}\n";
-    const std::map<std::string, fl::Motion> none;
+    const fl::MotionSet none;
     fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), none);
     const auto names = [&run] {
         std::string all;
@@ -356,7 +357,7 @@ RE_TEST(scene_run_switches_and_changes_lights) {
     lamp.position = {0, 2, 0};
     lamp.range = 9;
     set.lights.push_back(lamp);
-    const std::map<std::string, fl::Motion> none;
+    const fl::MotionSet none;
     fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), none, set);
     const auto at = [&run](int group, fl::Vec3 point = {}) {
         return fl::light_at(run.lighting(), point, {0, 1, 0}, {group, true, true});

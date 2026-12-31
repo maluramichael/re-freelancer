@@ -40,8 +40,7 @@ namespace fl {
 
 class Voyage {
 public:
-    // `texts` must live as long as the voyage.
-    Voyage(const Install& install, const Texts& texts, bool german);
+    Voyage(const Install& install, const Texts& texts, bool german);  // texts outlives the voyage
 
     // Starts a story mission where it begins. Without a mixer (nullptr) its radio is silent.
     // Throws std::runtime_error if the mission or its system cannot be read.
@@ -75,7 +74,8 @@ public:
     // with. Throws std::runtime_error if there is no such place.
     void launch(const std::string& place, const std::string& in = {});
     // Stands on a base of the system one is in, in the room one lands in.
-    void land(const std::string& base);
+    void land(const std::string& base, LandingPlan plan = {});
+    std::string landing_system(const std::string& base) const;  // empty when the current sector suffices
     // On a base the mouse chooses and takes its buttons; `share` of the picture from the top left.
     void hover(Point share);
     void pick(Point share);  // also on the open map

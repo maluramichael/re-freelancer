@@ -18,8 +18,9 @@ std::string path_of(const Install& install, const std::string& script) {
 }  // namespace
 
 RoomEntrance::RoomEntrance(const Install& install, const Stage& stage, const std::string& script,
-                           std::shared_ptr<const OwnShip> ship)
-    : view_(install, stage, path_of(install, script), SceneRole{{}, false, std::move(ship)}) {}
+                           std::shared_ptr<const OwnShip> ship, std::shared_ptr<RoomAssets> assets)
+    : view_(install, stage, path_of(install, script),
+            SceneRole{{}, false, std::move(ship), false, nullptr, std::move(assets)}) {}
 
 void RoomEntrance::hear_with(const Install& install, Mixer& mixer) {
     try {

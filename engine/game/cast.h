@@ -25,11 +25,11 @@ public:
     };
     // The motions running `seconds` after the start, of a script that is `length` long and starts over: each takes over
     // from those before it in its blend time, across the start over as well.
-    static std::vector<Layer> running(const std::vector<Cue>& cues, const std::map<std::string, Motion>& motions,
-                                      double length, double seconds);
+    static std::vector<Layer> running(const std::vector<Cue>& cues, const MotionSet& motions, double length,
+                                      double seconds);
 
     // A person whose files cannot be read is left out, so that the room is still there.
-    Cast(const Install& install, const Stage& stage, const std::vector<Person>& people);
+    Cast(const Install& install, const Stage& stage, const std::vector<Person>& people, RoomAssets& assets);
 
     // Appends them as they are at `seconds`; the scene points into this cast. Those a film sends away stay out.
     void add(Scene& scene, double seconds, const Lighting& lighting, const SceneView* film = nullptr);
@@ -49,7 +49,7 @@ private:
     };
 
     std::vector<Actor> actors_;
-    std::map<std::string, Motion> motions_;
+    MotionSet motions_;
 };
 
 }  // namespace fl

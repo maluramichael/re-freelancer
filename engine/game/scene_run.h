@@ -42,8 +42,7 @@ public:
 
     // `set`: its places and lights count for what the script does not hold itself. The motions, by lower-case name,
     // must outlive the run; one that is missing is not made.
-    SceneRun(SceneScript script, const std::map<std::string, Motion>& motions, const Stage& set = {},
-             Finder finder = {});
+    SceneRun(SceneScript script, MotionSet motions, const Stage& set = {}, Finder finder = {});
     ~SceneRun() = default;
     SceneRun(const SceneRun&) = delete;
     SceneRun(SceneRun&&) = delete;
@@ -142,7 +141,7 @@ private:
     void update();
 
     SceneScript script_;
-    const std::map<std::string, Motion>& motions_;
+    MotionSet motions_;
     Finder finder_;
     std::vector<Thing> things_;
     Lighting lighting_;

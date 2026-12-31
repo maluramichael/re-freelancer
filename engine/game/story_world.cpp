@@ -471,7 +471,7 @@ bool Story::camera_act(const MissionAct& act) {
 }
 
 void Story::play_camera(const MissionAct& act) {
-    static const std::map<std::string, Motion> none;  // no script of a mission moves a person in space
+    static const MotionSet none;  // no script of a mission moves a person in space
     const std::string file = text_arg(act, 0);
     Mat4 at;
     std::string on;

@@ -4,11 +4,10 @@
 #include <string>
 #include <vector>
 
-#include "assets/figure.h"
-#include "assets/material.h"
 #include "assets/motion.h"
 #include "data/people.h"
 #include "data/stage.h"
+#include "game/room_assets.h"
 #include "render/scene.h"
 
 namespace fl {
@@ -16,7 +15,7 @@ namespace fl {
 class Puppet {
 public:
     // Throws std::runtime_error if a file of the person cannot be read.
-    explicit Puppet(const Person& person);
+    Puppet(const Person& person, RoomAssets& assets);
 
     // `walks`: see pose() in assets/motion.h.
     void pose(const std::vector<Layer>& layers, bool walks);
@@ -34,8 +33,7 @@ public:
 
 private:
     struct Part {
-        Figure figure;
-        MaterialLibrary materials;
+        std::shared_ptr<const FigureAsset> asset;
         std::string joint;  // the hardpoint it shares with the body, "" for the body itself
         std::vector<Mat4> bones;
         Mat4 place;  // in the space of the person
@@ -43,7 +41,7 @@ private:
         bool there = true;
         std::vector<Vertex> posed;
     };
-    void add_part(const std::string& path, const char* joint);
+    void add_part(const std::string& path, const char* joint, RoomAssets& assets);
     void aim_one(Aim aim);
     int depth(const std::string& bone) const;  // joints between it and the root of its part, 0 for an unknown one
     void join();                               // puts the other parts on the body as it is posed

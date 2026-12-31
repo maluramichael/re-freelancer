@@ -7,15 +7,6 @@
 
 namespace fl {
 
-void add_motions(const Utf& utf, const std::set<std::string>& wanted, std::map<std::string, Motion>& motions) {
-    const UtfNode* scripts = utf.root().find("Animation/Script");
-    if (!scripts) return;
-    for (const UtfNode& script : scripts->children) {
-        const std::string name = lower(script.name);
-        if (wanted.count(name) && !motions.count(name)) motions[name] = read_motion(script);
-    }
-}
-
 namespace {
 
 // What the layers say about a bone, the later over the earlier ones. false if none names it.

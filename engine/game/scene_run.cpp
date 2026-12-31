@@ -74,9 +74,9 @@ Mat4 axis_turn(const ScriptValue& value, float share) {
 
 }  // namespace
 
-SceneRun::SceneRun(SceneScript script, const std::map<std::string, Motion>& motions, const Stage& set, Finder finder)
+SceneRun::SceneRun(SceneScript script, MotionSet motions, const Stage& set, Finder finder)
     : script_(std::move(script)),
-      motions_(motions),
+      motions_(std::move(motions)),
       finder_(std::move(finder)),
       lighting_{set.lights, set.ambient},
       set_camera_(set.camera) {
@@ -306,7 +306,7 @@ void SceneRun::begin_motion(const SceneEvent& event, int who) {
     if (found == motions_.end()) return;
     Playing playing;
     playing.who = who;
-    playing.motion = &found->second;
+    playing.motion = found->second.get();
     playing.begin = event.time;
     playing.end = event.time + event.duration;
     playing.from = playing.root = number_in(&event.props, "start_time", 0);

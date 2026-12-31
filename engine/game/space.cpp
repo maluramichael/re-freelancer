@@ -60,7 +60,11 @@ void Space::io(Archive& a) {
 }
 
 void Space::enter(const std::string& system) {
-    sector_ = load_sector(install_, system);
+    enter(load_sector(install_, system));
+}
+
+void Space::enter(Sector sector) {
+    sector_ = std::move(sector);
     order_ = Order::None;
     target_ = leaving_ = -1;
     launch_ = {};

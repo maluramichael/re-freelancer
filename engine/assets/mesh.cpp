@@ -18,7 +18,7 @@ constexpr size_t kGroupSize = 12;
 constexpr size_t kRefSize = 60;
 
 // CRC-32 with the usual polynomial, but the table is built with a sign-extending shift.
-std::array<std::uint32_t, 256> crc_table() {
+constexpr std::array<std::uint32_t, 256> crc_table() {
     std::array<std::uint32_t, 256> table{};
     for (std::uint32_t i = 0; i < 256; ++i) {
         std::uint32_t c = i;
@@ -62,7 +62,7 @@ Vertex read_vertex(ByteView data, std::uint16_t format) {
 }  // namespace
 
 std::uint32_t name_crc(const std::string& name) {
-    static const std::array<std::uint32_t, 256> table = crc_table();
+    static constexpr auto table = crc_table();
     std::uint32_t crc = 0xFFFFFFFFu;
     for (const char c : name) {
         const auto byte = static_cast<std::uint8_t>(std::tolower(static_cast<unsigned char>(c)));

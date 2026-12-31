@@ -2,33 +2,30 @@
 
 #include <algorithm>
 
-#include "core/files.h"
 #include "core/text.h"
 
 namespace fl {
 
-Puppet::Puppet(const Person& person) {
-    add_part(person.body, "");
-    add_part(person.head, "hp_neck");
-    add_part(person.left, "hp_left b");
-    add_part(person.right, "hp_right b");
+Puppet::Puppet(const Person& person, RoomAssets& assets) {
+    add_part(person.body, "", assets);
+    add_part(person.head, "hp_neck", assets);
+    add_part(person.left, "hp_left b", assets);
+    add_part(person.right, "hp_right b", assets);
     const bool walks = false;
     pose({}, walks);
     for (const auto& part : parts_) part->made = part->place;
 }
 
-void Puppet::add_part(const std::string& path, const char* joint) {
+void Puppet::add_part(const std::string& path, const char* joint, RoomAssets& assets) {
     if (path.empty()) return;
     auto part = std::make_unique<Part>();
-    const Utf utf = Utf::parse(read_file(path));
-    part->figure = load_figure(utf);
-    part->materials.add(utf);
+    part->asset = assets.figure(path);
     part->joint = joint;
     parts_.push_back(std::move(part));
 }
 
 void Puppet::pose(const std::vector<Layer>& layers, bool walks) {
-    for (const auto& part : parts_) part->bones = fl::pose(part->figure, layers, walks);
+    for (const auto& part : parts_) part->bones = fl::pose(part->asset->figure, layers, walks);
     join();
 }
 
@@ -38,16 +35,16 @@ void Puppet::join() {
         const Part& body = *parts_.front();
         Mat4 there, here;
         const auto meet = [&](const std::string& name) {
-            return hardpoint_at(body.figure, body.bones, name, there) &&
-                   hardpoint_at(part->figure, part->bones, name, here);
+            return hardpoint_at(body.asset->figure, body.bones, name, there) &&
+                   hardpoint_at(part->asset->figure, part->bones, name, here);
         };
         part->there = meet(part->joint);
         // The neck point sits on the chest. A head turns with the head bone, from where that point puts it as made.
-        for (size_t i = 0; part->there && part->joint == "hp_neck" && i < body.figure.bones.size(); ++i) {
-            if (body.figure.bones[i].name != "body_head") continue;
+        for (size_t i = 0; part->there && part->joint == "hp_neck" && i < body.asset->figure.bones.size(); ++i) {
+            if (body.asset->figure.bones[i].name != "body_head") continue;
             Mat4 made;
-            hardpoint_at(body.figure, bind_pose(body.figure), part->joint, made);
-            there = body.bones[i] * inverse_rigid(body.figure.bones[i].bind) * made;
+            hardpoint_at(body.asset->figure, bind_pose(body.asset->figure), part->joint, made);
+            there = body.bones[i] * inverse_rigid(body.asset->figure.bones[i].bind) * made;
         }
         if (part->there) part->place = there * inverse_rigid(here);
     }
@@ -55,13 +52,14 @@ void Puppet::join() {
 
 int Puppet::depth(const std::string& bone) const {
     for (const auto& part : parts_) {
-        const std::vector<Bone>& bones = part->figure.bones;
+        const std::vector<Bone>& bones = part->asset->figure.bones;
         for (size_t i = 0; i < bones.size(); ++i) {
             if (bones[i].name != bone) continue;
             int steps = 0;
             for (int at = bones[i].parent; at >= 0; at = bones[static_cast<size_t>(at)].parent) ++steps;
             // The head and what is in it hang on the body, further out than any joint of the body itself.
-            return part->joint == "hp_neck" ? steps + static_cast<int>(parts_.front()->figure.bones.size()) : steps;
+            return part->joint == "hp_neck" ? steps + static_cast<int>(parts_.front()->asset->figure.bones.size())
+                                            : steps;
         }
     }
     return 0;
@@ -77,15 +75,15 @@ void Puppet::aim_one(Aim aim) {
     constexpr Vec3 kAhead{0, 0, -1};  // people face -z
     for (const auto& part : parts_) {
         if (!part->there) continue;
-        for (size_t i = 0; i < part->figure.bones.size(); ++i) {
-            if (part->figure.bones[i].name != aim.bone) continue;
+        for (size_t i = 0; i < part->asset->figure.bones.size(); ++i) {
+            if (part->asset->figure.bones[i].name != aim.bone) continue;
             // An axis that points into the back of the head as the figure is made stands for its opposite (the eyes).
-            if (dot(transform_direction(part->made * part->figure.bones[i].bind, aim.front), kAhead) < -0.5f)
+            if (dot(transform_direction(part->made * part->asset->figure.bones[i].bind, aim.front), kAhead) < -0.5f)
                 aim.front = aim.front * -1.0f;
             const Mat4 into = inverse_rigid(part->place);
             aim.target = transform_point(into, aim.target);
             aim.upward = transform_direction(into, aim.upward);
-            fl::aim(part->figure, part->bones, aim);
+            fl::aim(part->asset->figure, part->bones, aim);
             join();
             return;
         }
@@ -97,9 +95,9 @@ bool Puppet::find(const std::string& name, Mat4& out) const {
     for (const auto& part : parts_) {
         if (!part->there) continue;
         Mat4 found;
-        bool here = hardpoint_at(part->figure, part->bones, wanted, found);
-        for (size_t i = 0; !here && i < part->figure.bones.size(); ++i) {
-            here = part->figure.bones[i].name == wanted;
+        bool here = hardpoint_at(part->asset->figure, part->bones, wanted, found);
+        for (size_t i = 0; !here && i < part->asset->figure.bones.size(); ++i) {
+            here = part->asset->figure.bones[i].name == wanted;
             if (here) found = part->bones[i];
         }
         if (!here) continue;
@@ -114,7 +112,7 @@ void Puppet::draw(Scene& scene, const Mat4& place, const Lighting& lighting, Lit
     high_ = {-1e9f, -1e9f, -1e9f};
     for (const auto& part : parts_) {
         if (!part->there) continue;
-        skin(part->figure, part->bones, part->posed);
+        skin(part->asset->figure, part->bones, part->posed);
         const Mat4 world = place * part->place;
         for (Vertex& vertex : part->posed) {
             const Vec3 point = transform_point(world, vertex.position);
@@ -123,7 +121,7 @@ void Puppet::draw(Scene& scene, const Mat4& place, const Lighting& lighting, Lit
             const Vec3 normal = normalize(transform_direction(world, vertex.normal));
             vertex.color = argb(light_at(lighting, point, normal, by));
         }
-        for (const FigureGroup& faces : part->figure.groups) {
+        for (const FigureGroup& faces : part->asset->figure.groups) {
             if (faces.indices.empty()) continue;
             Draw draw;
             draw.vertices = part->posed.data();
@@ -133,8 +131,8 @@ void Puppet::draw(Scene& scene, const Mat4& place, const Lighting& lighting, Lit
             draw.world = world;
             draw.two_sided = true;
             draw.prelit = true;
-            if (const Material* material = part->materials.material(faces.material)) {
-                draw.texture = part->materials.texture(material->texture);
+            if (const Material* material = part->asset->materials.material(faces.material)) {
+                draw.texture = part->asset->materials.texture(material->texture);
                 draw.color = material->color;
             }
             scene.draws.push_back(draw);

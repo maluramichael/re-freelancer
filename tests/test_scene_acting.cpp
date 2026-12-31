@@ -10,6 +10,7 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/install.h"
+#include "data/motion_library.h"
 #include "data/script.h"
 #include "data/script_values.h"
 #include "data/stage.h"
@@ -17,6 +18,7 @@
 #include "game/effect_library.h"
 #include "game/scene_run.h"
 #include "game/scene_view.h"
+#include "game/visit.h"
 #include "re/test.h"
 
 namespace {
@@ -123,7 +125,7 @@ RE_TEST(a_scene_tells_who_looks_where_and_which_effect_runs) {
         "  { 1, START_PSYS, { \"Smoke\" }, { duration = 3 } },\n"
         "  { 2, START_PSYS_PROP_ANIM, { \"Smoke\" }, { duration = 1, psysprops = { sparam = 1 } } },\n"
         "}\n";
-    const std::map<std::string, fl::Motion> none;
+    const fl::MotionSet none;
     fl::SceneRun run(fl::read_scene_script(fl::parse_script(fl::Bytes(source.begin(), source.end()))), none);
     const auto run_to = [&](double seconds) {
         while (run.time() < seconds - 1e-6) run.step();
@@ -146,9 +148,11 @@ RE_TEST(a_scene_tells_who_looks_where_and_which_effect_runs) {
 }
 
 RE_TEST(motions_of_a_room_blend_into_one_another) {
-    std::map<std::string, fl::Motion> motions;
-    motions["sit"].length = 1;
-    motions["wave"].length = 1;
+    fl::MotionSet motions;
+    fl::Motion motion;
+    motion.length = 1;
+    motions.emplace("sit", std::make_shared<fl::Motion>(motion));
+    motions.emplace("wave", std::make_shared<fl::Motion>(motion));
     const std::vector<fl::Cast::Cue> cues = {{0, "sit", 0.5}, {4, "wave", 2}};
     const auto at = [&](double seconds) { return fl::Cast::running(cues, motions, 8, seconds); };
     check(at(1).size() == 1 && at(1)[0].share == 1, "the first alone");
@@ -235,4 +239,18 @@ RE_TEST_DATA(data_scene_effects_of_the_game_run) {
         most = std::max(most, view.particles());
     }
     check(most > 0, "particles in the smoke over the city: " + std::to_string(most));
+}
+
+RE_TEST_DATA(data_returning_to_the_trader_reads_no_motion_files) {
+    const fl::Install install = fl::open_install(game_dir);
+    constexpr bool kGerman = false;
+    fl::Visit visit(install, "Li01_01_base", kGerman);
+    check(visit.go("Trader"), "enter Manhattan's trader");
+    const size_t files = install.motions->files_opened();
+    const size_t bytes = install.motions->bytes_read();
+    check(files > 0 && bytes > 0 && bytes < 48 * 1024 * 1024, "only the UTF index and the requested motions were read");
+
+    check(visit.go("Cityscape") && visit.go("Trader"), "return to the trader");
+    check(install.motions->files_opened() == files && install.motions->bytes_read() == bytes,
+          "returning to the same cast requires no motion-file I/O");
 }

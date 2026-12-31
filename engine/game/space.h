@@ -43,6 +43,7 @@ public:
     Space(Install install, const FlightStats& stats);
 
     void enter(const std::string& system);
+    void enter(Sector sector);
     // Puts the ship in front of the dock of that thing, nose away from it.
     void undock(int thing);
     // The same out of a base one has been at: the ship is being launched for a few seconds.

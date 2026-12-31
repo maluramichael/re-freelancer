@@ -19,7 +19,7 @@ public:
     // `script` as the room names it, the stage is that of the room. Throws std::runtime_error if the script cannot be
     // read.
     RoomEntrance(const Install& install, const Stage& stage, const std::string& script,
-                 std::shared_ptr<const OwnShip> ship);
+                 std::shared_ptr<const OwnShip> ship, std::shared_ptr<RoomAssets> assets = nullptr);
 
     void hear_with(const Install& install, Mixer& mixer);  // silent without
 

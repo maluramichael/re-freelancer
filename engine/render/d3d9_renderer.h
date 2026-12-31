@@ -36,7 +36,7 @@ public:
 
 private:
     D3d9Renderer() = default;
-    bool render(const Scene& scene, int width, int height, Image* picture, D3d9Timings* timing);
+    bool submit_scene(const Scene& scene, int width, int height);
     bool prepare(int width, int height);
     IDirect3DTexture9* texture(const Image* image);
     void set_state(const Scene& scene, int width, int height);

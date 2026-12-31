@@ -131,7 +131,7 @@ Without a copy the player picks the folder on every visit. Copying all 910 MB (8
 | iPad in the browser | medium | large | touch controls, memory, Safari 27. The flight needs a design of its own |
 | iPad as a native app | medium | large | the Metal renderer exists, but each player has to build and sign it: with a free account it expires after 7 days ([Apple](https://developer.apple.com/support/compare-memberships/)). [OpenRCT2Touch](https://github.com/chrissotraidis/OpenRCT2Touch) goes this way and has no store release either |
 | Phone | low | large | the HUD is not made for that size |
-| Multiplayer from the browser | low for now | very large | not part of the plan of this project. A page has no UDP, it needs a server that speaks WebSocket or WebTransport |
+| Multiplayer from the browser | low for now | very large | multiplayer itself is planned (FRL-8873), but first for the native builds. A page has no UDP, it needs a server that speaks WebSocket or WebTransport |
 | Picture tests of the OpenGL renderer in a browser | medium | small | WebGL2 as one more card in the comparison |
 
 Touch controls are the same work for browser and native app. The browser reaches more people and needs no signing, so it goes first.

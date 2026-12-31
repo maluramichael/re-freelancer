@@ -19,7 +19,7 @@
 | [building.md](building.md) | tools, tests, folders |
 | [progress.md](progress.md) | how far the engine is, feature by feature |
 
-Besides the game itself, the project covers setup, CI, icon, `progress/features.txt` with a progress curve, and a macOS build through `anvil::sdl`. Multiplayer is not part of the plan.
+Besides the game itself, the project covers setup, CI, icon, `progress/features.txt` with a progress curve, and a macOS build through `anvil::sdl`. Multiplayer is planned (FRL-8873): free flight together, found through the same lobby server as our other games. Nothing of it is built yet.
 
 ## Open points
 

@@ -358,7 +358,7 @@ RE_TEST_DATA(data_population_patrols_new_york) {
     check(most <= fl::kMostTraffic, "never more than the cap");
     check(farthest > 1000, "and flies its way");
     for (const auto& ship : now)
-        check(!flight.voyage.skirmish().battle().hostile(ship.first, flight.voyage.skirmish().player()), "neutral");
+        check(!flight.voyage.skirmish().battle().hostile(ship.first, flight.voyage.skirmish().player()), "no enemy");
     fltest::picture_of(flight.voyage, "traffic");
 
     Flight again(game_dir);
@@ -379,10 +379,12 @@ bool at_a_base(const fl::Sector& sector, fl::Vec3 at) {
     });
 }
 
-bool somebody_died(fl::Voyage& voyage) {
-    const std::vector<fl::BattleEvent> events = voyage.skirmish().take_events();
-    return std::any_of(events.begin(), events.end(),
-                       [](const fl::BattleEvent& event) { return event.type == fl::BattleEvent::Type::Destroyed; });
+// Whether one of these ships has lost some of its hull.
+bool somebody_hurt(fl::Voyage& voyage, const std::set<int>& ships) {
+    return std::any_of(ships.begin(), ships.end(), [&](int id) {
+        const fl::Fighter* ship = voyage.skirmish().battle().find(id);
+        return ship && ship->hull < ship->spec.hull;
+    });
 }
 
 // Looks back at the first of them from up the lane (FREELANCER_PICTURES).
@@ -422,12 +424,12 @@ RE_TEST_DATA(data_population_traders_ride_a_lane_and_dock) {
     voyage.space().hold();
     stand_beside(voyage, voyage.space().sector().things[static_cast<size_t>(ring)].object.position);
     std::set<int> traders;
-    bool died = false;
+    bool hurt = false;
     int second = 0;
     for (; second < 600 && traders.empty(); ++second) {
         fly(voyage, 1);
-        died = died || somebody_died(voyage);
         for (const auto& rider : voyage.traffic()->riders()) traders.insert(rider.first);
+        hurt = hurt || somebody_hurt(voyage, traders);
     }
     check(!traders.empty(), "a trader rides a lane");
     if (traders.empty()) return;
@@ -438,8 +440,8 @@ RE_TEST_DATA(data_population_traders_ride_a_lane_and_dock) {
     std::map<int, fl::Vec3> last = others(voyage);
     for (int step = 0; step < 6000 && !traders.empty(); ++step) {
         fly(voyage, 0.1);
-        died = died || somebody_died(voyage);
         for (const auto& rider : voyage.traffic()->riders()) traders.insert(rider.first);
+        hurt = hurt || somebody_hurt(voyage, traders);
         const std::map<int, fl::Vec3> now = others(voyage);
         for (auto it = traders.begin(); it != traders.end();) {
             const auto there = now.find(*it);
@@ -455,7 +457,7 @@ RE_TEST_DATA(data_population_traders_ride_a_lane_and_dock) {
         stand_beside(voyage, now.at(*traders.begin()));
     }
     check(traders.empty(), "all of them docked");
-    check(!died, "and nobody was destroyed");
+    check(!hurt, "and nobody shot at them");
 }
 
 RE_TEST_DATA(data_population_leaves_when_the_player_does) {

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -73,6 +74,7 @@ size_t Population::ships() const {
 void Population::clear() {
     fleet_.clear();
     wings_.clear();
+    joined_.clear();
     was_launching_ = was_riding_ = false;
     if (!same_name(system_, space_.sector().system)) enter_system();
 }
@@ -81,6 +83,7 @@ void Population::clear() {
 void Population::enter_system() {
     fleet_.clear();
     wings_.clear();
+    joined_.clear();
     population_ = {};
     system_ = space_.sector().system;
     const std::string seed = lower(system_) + "/" + std::to_string(space_.time());
@@ -122,6 +125,8 @@ bool Population::occasion_to_fill() {
 
 void Population::tick() {
     const bool due = occasion_to_fill();
+    hear_hits();
+    look_around();
     std::vector<MissionEvent> events;  // of a mission, nobody asks here
     fleet_.step(events);
     for (size_t i = wings_.size(); i-- > 0;) {
@@ -168,12 +173,14 @@ void Population::fill() {
 }
 
 bool Population::bring_wing(const PopulationZone& zone, const Occasion& occasion) {
+    if (fight_is_full(zone)) return false;
     const size_t flying = ships();
     if (flying >= kMostTraffic) return false;
     const std::optional<WingPlan> plan = plan_wing(population_, roster_, {zone, kMostTraffic - flying}, dice_);
     if (!plan) return false;
     Wing wing;
     wing.shape = shapes_.count(lower(plan->shape)) ? lower(plan->shape) : "fighter_basic";
+    wing.faction = plan->faction;
     wing.area = zone.shape;
     wing.life = occasion.life;
     Vec3 at;
@@ -182,6 +189,7 @@ bool Population::bring_wing(const PopulationZone& zone, const Occasion& occasion
     if (!trading && ((plan->trader && zone.path.empty()) || !find_place(zone, occasion, wing, at))) return false;
     if (!add_ships(*plan, wing, at)) return false;
     wings_.push_back(std::move(wing));
+    take_sides();
     return true;
 }
 
@@ -315,15 +323,22 @@ void Population::go_on(Wing& wing) {
     lead(wing, next_way(wing, first->ship.position));
 }
 
-// true when its time is over. A wing shares the clock of its leader; it stands still near the player and in front of
-// the player's nose, in a trade lane, and for the ship the player has as a target (0x06f73bf0, 0x06f73fa0).
+// true when its time is over. A wing has one clock, of the ship nearest to the player. The original takes the leader,
+// which fights along there; here a leading freighter flies on, and its fighters would vanish in the middle of a fight.
+// It stands still near the player and in front of the player's nose, in a trade lane, and for the ship the player has
+// as a target (0x06f73bf0, 0x06f73fa0).
 bool Population::grows_old(Wing& wing) {
     if (wing.ships.empty()) return true;
-    const Fighter* leader = fleet_.fighter(wing.ships.front());
-    if (!leader) return true;
     const Viewer player = viewer();
-    const Vec3 way = leader->ship.position - player.position;
-    const float away = length(way);
+    Vec3 way;
+    float away = std::numeric_limits<float>::max();
+    for (const std::string& name : wing.ships) {
+        const Fighter* ship = fleet_.fighter(name);
+        if (!ship || length(ship->ship.position - player.position) >= away) continue;
+        way = ship->ship.position - player.position;
+        away = length(way);
+    }
+    if (away == std::numeric_limits<float>::max()) return true;
     const bool in_sight = away <= kInSight && dot(way, player.forward) >= away * kSightCosine;
     LaneRide ride;
     if (away <= kNearBy || in_sight || fleet_.riding(wing.ships.front(), ride)) {

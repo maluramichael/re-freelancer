@@ -1,8 +1,9 @@
 // The ships that fly around the player outside the missions: wings of the factions of the zones appear, fly their way
-// and are taken away again when nobody is near them. After the original's random population
-// (docs/original-population.md); the choices are in game/population_choice.h.
+// and are taken away again when nobody is near them. They fight whom their faction hates. After the original's random
+// population (docs/original-population.md); the choices are in game/population_choice.h.
 #pragma once
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -35,9 +36,11 @@ private:
     struct Wing {
         std::vector<std::string> ships;  // names in the fleet, the first one leads
         std::string shape;
-        Zone area;         // a wing without a path stays in it
-        PatrolPath path;   // no points without one
-        std::string goal;  // the dock a trader makes for, "" for the others
+        std::string faction;
+        bool provoked = false;  // the player has hit one of them
+        Zone area;              // a wing without a path stays in it
+        PatrolPath path;        // no points without one
+        std::string goal;       // the dock a trader makes for, "" for the others
         Way direction = Way::Onwards;
         double life = 0;  // seconds left while nobody is near
     };
@@ -64,6 +67,12 @@ private:
     bool grows_old(Wing& wing);
     Viewer viewer() const;
     int ships_around() const;
+    // population_fight.cpp
+    void hear_hits();
+    void look_around();
+    void take_sides();
+    void count_fight();
+    bool fight_is_full(const PopulationZone& zone) const;
 
     Install install_;
     Space& space_;
@@ -75,7 +84,8 @@ private:
     std::string system_;
     std::vector<Wing> wings_;
     Dice dice_;
-    double until_beat_ = 0;
+    double until_beat_ = 0, until_look_ = 0;
+    std::set<int> joined_;  // the fight with the player, by their id in the battle
     bool was_launching_ = false, was_riding_ = false;
 };
 

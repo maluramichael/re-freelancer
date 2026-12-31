@@ -22,6 +22,12 @@ namespace fl {
 // A camera of the original that stands somewhere and turns after the ship (freelancer.exe 0x0051eae0).
 StageCamera watching(Vec3 from, Vec3 ship);
 
+struct FlightCamera {
+    float aspect = 1;
+    const StageCamera* stage = nullptr;
+    Culling culling = Culling::Frustum;
+};
+
 class FlightView {
 public:
     // Loads the player's ship. Throws std::runtime_error if the game has no such ship.
@@ -33,9 +39,8 @@ public:
 
     // The scene must not outlive this view or the space it was made from.
     // `bay_door`: how far the cargo bay of the ship is open, in seconds of its motion.
-    // `camera`: one of the mission or of a dock that looks instead of the ship's own, nullptr for none.
-    Scene show(const Space& space, float aspect, double bay_door = 0, const StageCamera* camera = nullptr,
-               Culling culling = Culling::Frustum);
+    // A stage camera of a mission or dock can take over from the ship's own camera.
+    Scene show(const Space& space, const FlightCamera& camera, double bay_door = 0);
     Scene ship_alone(const Space& space, float aspect, Culling culling = Culling::Frustum);  // in the jump tunnel
     const Bay& bay() const { return bay_; }                                                  // of the ship
     const std::shared_ptr<const Asset>& ship() const { return ship_; }

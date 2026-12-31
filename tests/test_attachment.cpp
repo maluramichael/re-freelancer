@@ -181,7 +181,7 @@ RE_TEST_DATA(data_thruster_and_shield_hang_on_the_ship_everywhere) {
     const fl::Mat4 hull = fl::translation(space.ship().position) * space.ship().rotation;
     // Thruster and shield generator are drawn up to 20 m away (LODranges), nearer than any chase camera stands.
     const fl::StageCamera near_ship = fl::watching(middle(hull) + fl::Vec3{9, 6, 9}, middle(hull));
-    const fl::Scene flight = view.show(space, kWide, 0, &near_ship);
+    const fl::Scene flight = view.show(space, {kWide, &near_ship});
     picture(flight, "flight-near");
     view.set_attached(parked);  // the tunnel has only the chase camera
     const fl::Scene tunnel = view.ship_alone(space, kWide);

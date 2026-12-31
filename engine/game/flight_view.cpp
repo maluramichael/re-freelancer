@@ -186,25 +186,26 @@ void FlightView::add_scenery(Scene& scene, const Space& space, Vec3 eye) {
     }
 }
 
-Scene FlightView::show(const Space& space, float aspect, double bay_door, const StageCamera* camera, Culling culling) {
+Scene FlightView::show(const Space& space, const FlightCamera& camera, double bay_door) {
     const Sector& sector = space.sector();
     if (!same_name(sky_of_, sector.system)) enter(sector);
     const ShipState& ship = space.ship();
-    aspect_ = aspect;
+    aspect_ = camera.aspect;
 
     Scene scene;
-    scene.culling = culling;
+    scene.culling = camera.culling;
     const Vec3 up = transform_direction(ship.rotation, {0, 1, 0});
     const Vec3 nose = forward_of(ship);
     const Mat4 hull = translation(ship.position) * ship.rotation;
-    const Vec3 eye = camera ? transform_point(camera->world, {}) : eye_of(space);
-    scene.view = camera ? inverse_rigid(camera->world) : look_at(eye, eye + nose, up);
+    const StageCamera* stage = camera.stage;
+    const Vec3 eye = stage ? transform_point(stage->world, {}) : eye_of(space);
+    scene.view = stage ? inverse_rigid(stage->world) : look_at(eye, eye + nose, up);
     float fov = kFov;
-    if (camera) {  // as in the rooms: all of the film's width, bars above and below in a taller picture
-        const float shape = std::min(aspect, camera->aspect);
-        fov = 2 * std::atan(std::tan(camera->half_width_degrees * 3.14159265f / 180) / shape);
+    if (stage) {  // as in the rooms: all of the film's width, bars above and below in a taller picture
+        const float shape = std::min(camera.aspect, stage->aspect);
+        fov = 2 * std::atan(std::tan(stage->half_width_degrees * 3.14159265f / 180) / shape);
     }
-    scene.projection = perspective(fov, aspect, kNear, kFar);
+    scene.projection = perspective(fov, camera.aspect, kNear, kFar);
     scene.background = 0xFF02030Au;
     to_clip_ = scene.projection * scene.view;
 
@@ -215,7 +216,7 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door, const 
     if (bay_door > 0 && door != ship_->model.motions.end()) pose.motions.push_back({&door->second, bay_door});
     // The player's guns are drawn after this function returns.
     scene.lightings.push_back(lighting_at(sector.scenery.lights, sector.fields.nebulae, {ship.position, kShipRadius}));
-    if (inside_ && !camera) {
+    if (inside_ && !stage) {
         cockpit_->add(scene, hull);
     } else {
         add_model(scene, ship_->model, ship_->materials, {hull, pose});
@@ -223,7 +224,7 @@ Scene FlightView::show(const Space& space, float aspect, double bay_door, const 
             if (!piece.aims) add_attachment(scene, piece, hull);
     }
     scene.fog = fog_at(sector.fields, eye);
-    if (scene.fog.sky < 0.5f) add_sun(scene, space, camera ? eye : ship.position);
+    if (scene.fog.sky < 0.5f) add_sun(scene, space, stage ? eye : ship.position);
     if (scene.fog.sky > 0) scene.background = scene.fog.color;
     return scene;
 }

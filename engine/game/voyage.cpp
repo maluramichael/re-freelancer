@@ -662,7 +662,7 @@ Scene Voyage::show(float aspect, Culling culling) {
         elsewhere = true;
     }
     const bool inside = view_.inside() && !elsewhere;
-    Scene scene = view_.show(space_, aspect, bay_.door(), elsewhere ? &away : nullptr, culling);
+    Scene scene = view_.show(space_, {aspect, elsewhere ? &away : nullptr, culling}, bay_.door());
     skirmish_.draw(scene, space_.sector(), inside ? nullptr : &hull, trigger().aim);
     effects_.draw(scene, space_, inside);
     return scene;

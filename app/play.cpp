@@ -173,6 +173,21 @@ bool time_is_up(const PlayOptions& options, std::uint32_t start) {
     return options.after > 0 && (re::tick_ms() - start) / 1000.0 >= options.after;
 }
 
+// The window takes the size and frame the options have now.
+void follow_settings(Window& window, const Settings& settings, Settings& shown) {
+    if (settings.borderless != shown.borderless || settings.width != shown.width || settings.height != shown.height)
+        window.set_mode(settings.borderless, settings.width, settings.height);
+    shown = settings;
+}
+
+// The base the player is at, for logs and tools/prove.py.
+void report_docked(FrontEnd& front, std::string& docked) {
+    if (!front.voyage() || front.voyage()->docked() == docked) return;
+    docked = front.voyage()->docked();
+    std::printf("docked: %s\n", docked.empty() ? "-" : docked.c_str());
+    std::fflush(stdout);
+}
+
 void log_sound(const LogSink& log, const AudioOutput& output) {
     if (!output.ready()) tell(log, "no sound card: silent");
 }
@@ -180,6 +195,28 @@ void log_sound(const LogSink& log, const AudioOutput& output) {
 void log_window(const LogSink& log, const Settings& settings) {
     tell(log, "start: window " + std::to_string(settings.width) + "x" + std::to_string(settings.height) +
                   (settings.borderless ? " borderless" : " windowed"));
+}
+
+// The player's own game: until the window is closed, Quit is chosen, -after has passed or a signal asks for the end.
+void play_in_window(const PlayOptions& options, Display& display, FrontEnd& front, Settings& shown) {
+    const std::uint32_t start = re::tick_ms();
+    std::uint32_t last = start;
+    int generation = 0;
+    Screen reported = front.screen();
+    tell(options.log, std::string("first screen: ") + screen_name(reported));
+    report(reported);
+    std::string docked;
+    while (display.window().pump_with_close_query() && front.screen() != Screen::Quit && !time_is_up(options, start) &&
+           stop_signal() == 0) {
+        for (const Event& event : display.window().take_events()) hand_over(front, event);
+        const std::uint32_t now = re::tick_ms();
+        show(display, front, generation, (now - last) / 1000.0);
+        last = now;
+        follow_settings(display.window(), front.settings(), shown);
+        if (front.screen() != reported) report(reported = front.screen());
+        report_docked(front, docked);
+        re::sleep_ms(5);
+    }
 }
 
 int run(const PlayOptions& options, const Install& install) {
@@ -198,7 +235,6 @@ int run(const PlayOptions& options, const Install& install) {
     Display display(shown.width, shown.height, background, software);
     display.window().set_mode(shown.borderless, shown.width, shown.height);
     tell(options.log, "renderer: " + display.renderer());
-    int generation = 0;
     tell(options.log, "start: menu");
     FrontEnd front(install, ini, mixer, text_picture);
     // Unattended, the options stay shut.
@@ -211,31 +247,7 @@ int run(const PlayOptions& options, const Install& install) {
     front.allow_traffic(!background);
     if (flies(options)) front.fly(options.flight);
 
-    const std::uint32_t start = re::tick_ms();
-    std::uint32_t last = start;
-    Screen reported = front.screen();
-    tell(options.log, std::string("first screen: ") + screen_name(reported));
-    report(reported);
-    std::string docked;
-    while (display.window().pump_with_close_query() && front.screen() != Screen::Quit && !time_is_up(options, start) &&
-           stop_signal() == 0) {
-        for (const Event& event : display.window().take_events()) hand_over(front, event);
-        const std::uint32_t now = re::tick_ms();
-        show(display, front, generation, (now - last) / 1000.0);
-        last = now;
-        const Settings& settings = front.settings();
-        if (settings.borderless != shown.borderless || settings.width != shown.width || settings.height != shown.height)
-            display.window().set_mode(settings.borderless, settings.width, settings.height);
-        shown = settings;
-        if (front.screen() != reported) report(reported = front.screen());
-        // The base the player is at, for logs and tools/prove.py.
-        if (front.voyage() && front.voyage()->docked() != docked) {
-            docked = front.voyage()->docked();
-            std::printf("docked: %s\n", docked.empty() ? "-" : docked.c_str());
-            std::fflush(stdout);
-        }
-        re::sleep_ms(5);
-    }
+    play_in_window(options, display, front, shown);
     front.skip_films();  // one that still runs reports its sound
     if (front.settings_changed() && !background && !save_ini(ini_path, ini))
         std::printf("cannot write %s\n", ini_path.c_str());

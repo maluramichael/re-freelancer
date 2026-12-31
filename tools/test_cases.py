@@ -5,6 +5,7 @@ hold up the rest. sh tools/build-mac.sh -t does the same on macOS and Linux.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -24,6 +25,7 @@ TIMEOUT_ENV = "FREELANCER_TEST_TIMEOUT_S"  # the limit the test program sets its
 # At most half the cores: the machine is in use.
 JOBS = max(1, (os.cpu_count() or 2) // 2)
 GRACE_S = 10  # longer than the program gives itself: its own message about the time is better than none
+SECONDS_FILE = "test-seconds.json"  # how long each case took in the last run, for the order of the next one
 BELOW_NORMAL = 0x4000 if machine.WINDOWS else 0
 
 
@@ -48,9 +50,20 @@ def has_data(game: Path) -> bool:
     return (game / DATA_FILE).is_file()
 
 
+def longest_first(names: list[str], file: Path) -> list[str]:
+    """The cases that took longest in the last run start first, new ones before them. In the order of the list the
+    longest case started late and alone decided when the run ended."""
+    try:
+        last = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return list(names)
+    return sorted(names, key=lambda name: -last.get(name, math.inf))
+
+
 def run_each(program: Sequence, game: Path, folder: Path, seconds: int = CASE_TIMEOUT_S, jobs: int = JOBS) -> list[Case]:
     """Runs every case of `program` and prints the failed ones at the end. Each has `seconds`. The output of each goes
-    to `folder`/logs, all results to `folder`/test-results.json, as a run in one process writes them."""
+    to `folder`/logs, all results to `folder`/test-results.json, as a run in one process writes them, and the time of
+    each to `folder`/test-seconds.json."""
     listed = subprocess.run([*map(str, program), "--list"], cwd=machine.REPO, stdout=subprocess.PIPE, encoding="utf-8",
                             timeout=60)
     names = listed.stdout.split()
@@ -75,14 +88,16 @@ def run_each(program: Sequence, game: Path, folder: Path, seconds: int = CASE_TI
     print(f"{len(names)} cases, {jobs} at once, at most {seconds} s each, output in {logs}")
     begin = time.monotonic()
     done = []
+    times = folder / SECONDS_FILE
     with ThreadPoolExecutor(jobs) as pool:
-        for running in as_completed([pool.submit(one, name) for name in names]):
+        for running in as_completed([pool.submit(one, name) for name in longest_first(names, times)]):
             case = running.result()
             done.append(case)
             word = "FAIL" if case.code != 0 else "skip" if case.skipped() else "ok  "
             print(f"{word} {case.name} {case.seconds:.1f} s ({len(done)}/{len(names)})")
     done.sort(key=lambda case: names.index(case.name))
     write_results(done, results)
+    times.write_text(json.dumps({case.name: round(case.seconds, 1) for case in done}, indent=0) + "\n", encoding="utf-8")
     failed = [case for case in done if case.code != 0]
     print(*(case.why() for case in failed), sep="\n", end="\n" if failed else "")
     skipped = sum(case.skipped() for case in done)

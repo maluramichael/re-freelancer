@@ -22,37 +22,24 @@ re-freelancer, a new engine for Freelancer (2003). It is an early version: the s
 
 Without an installer: unpack `re-freelancer-<version>-portable.zip` anywhere, start `re-freelancer-launcher.exe` and choose the game folder. To remove it, delete the folder; saved games and settings lie in it.
 
-**New in this version: looks and sounds like Freelancer**
-
-Music
-- Flight has the music of the star system you are in. It stops on bases and during films.
-- Story missions set their own music at the points the original does, and a save keeps it.
-- The music follows what happens: danger, battle and the music of a zone, with a cross-fade.
-
-Pictures
-- In flight every object is lit by the ambient colour and the light sources of its star system.
-- Your ship shows its mounted equipment in flight, rooms, films and the jump tunnel, and in scenes it burns the small flame of its own engine.
-- Rooms play their smoke, flares, steam and hover rings, also while a film runs there.
-- On 29 planets your ship lands on its pad and takes off before the launch in the scenes of the original. A key ends either.
-- At the end of a docking your ship flies on through the ring into the black, or rises level into the bay of a battleship.
+**New in this version: a universe to live in**
 
 Life in space
-- Neutral patrols fly through the systems around you, outside missions and jobs. They do not shoot yet.
-- Traders fly from base to base through the trade lanes and dock there.
+- The factions fight on sight. Outside the story missions and jobs, enemies attack you and each other.
+- Hit a ship and the fighters of its wing turn on you. Freighters fly on. Kills change how the factions stand to you.
+- The patrols that came with 0.8.0 are no longer just scenery.
 
-Saving and loading
-- "Load game" in the main menu lists your saved games with place, mission, money and date.
-- On a base you can also save by hand (F10, tab Saves). The game still saves by itself.
+Factions
+- Press F8, in flight or on a base, to see how every faction stands to you, from friend to enemy.
+- A base of a faction that is hostile to you refuses to let you dock. This never happens during a story mission.
 
 Program
-- A portable zip comes next to the setup: unpack and play, nothing goes into the registry.
-- A start that fails leaves `freelancer.log` beside the program. A file missing in your edition of the game is named, or left out and listed there, instead of stopping the start.
-- The story pilot keeps its pace when Windows has run for more than 49.7 days.
-- New download for Linux and the Steam Deck, without Proton. The game draws with OpenGL 3.3 on the graphics card there, so the flight runs in real time.
+- Your game folder may have letters that your Windows code page does not have. The launcher opens it; the setup cannot take it yet (see "Good to know").
 
 **What you can do**
 - Play the story from the first mission to the thirteenth. A test autopilot gets through each of them: 1 and 2 with the starting ship, 3 to 7 with the Defender (sold on the Battleship Missouri), 8 to 10 with the Hawk (sold on Kyushu, with six guns and a thruster), 11 to 13 with the Anubis (sold on the Osiris).
 - Walk through the bases, talk in the bar, take jobs from the board, trade, and buy and sell equipment and ships.
+- Meet patrols, traders and pirates on the way, and keep an eye on your standings (F8).
 - Fly with mouse and keyboard: docking, trade lanes, jump gates, asteroid fields and nebulae. Right mouse button fires, R picks the nearest enemy, Q launches missiles, E drops mines, B pulls in loot.
 - Change the keys in the options (F10) or in the launcher.
 - The game saves at every launch and landing, after trading and at the save points of the missions, and you can save by hand on a base.
@@ -60,7 +47,7 @@ Program
 **Not there yet**
 - The fights of missions 3, 4 and 8 to 13 are hard, expect to lose your ship and go on from the last save point. Buy the Hawk with a thruster before mission 8 and the Anubis before mission 11.
 - Some mission details are still missing.
-- Fights among the ships outside the missions, and patrols that pay outside the job board.
+- No patrols that pay outside the job board.
 - No joystick support.
 - Cruise and trade lane speeds are estimates.
 

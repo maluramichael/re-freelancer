@@ -90,6 +90,7 @@ private:
     };
     void list_extras();  // the people and the repair, after the fixed buttons
     void enter(const Room& room, const std::string& counter = "", std::optional<Stage> stage = {});
+    void list_doors(const Room& room);  // the fixed buttons; needs room_ and counter_ of this room
     const Room* room_with(const std::string& counter) const;  // nullptr if no room of the base has it
     Step take(size_t index);
     int button_at(Point share) const;

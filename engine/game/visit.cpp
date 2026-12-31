@@ -64,6 +64,22 @@ Visit::Visit(const Install& install, const std::string& base, bool german, Visit
     enter(*start, "", std::move(plan.stage));
 }
 
+// Launch, then every other room and counter the hotspots of this room lead to, each once.
+void Visit::list_doors(const Room& room) {
+    buttons_ = {{"", german_ ? "Start" : "Launch", ""}};
+    for (const Hotspot& hotspot : room.hotspots) {
+        const bool here = same_name(hotspot.behavior, "VirtualRoom");
+        if (!here && !same_name(hotspot.behavior, "ExitDoor")) continue;
+        const Room* target = rooms_.room(hotspot.room);
+        std::string place = here ? hotspot.room : hotspot.counter;
+        if (place.empty() && target) place = target->nickname;
+        const bool listed =
+            std::any_of(buttons_.begin(), buttons_.end(), [&](const Button& b) { return same_name(b.place, place); });
+        if (place.empty() || listed || same_name(place, this->place()) || (!here && !target)) continue;
+        buttons_.push_back({place, room_label(place, german_), ""});
+    }
+}
+
 void Visit::enter(const Room& room, const std::string& counter, std::optional<Stage> stage) {
     if (!view_ || !same_name(room.nickname, room_)) {
         RoomSetup setup{effects_, assets_, stage ? std::move(*stage) : load_stage(install_, room)};
@@ -79,18 +95,7 @@ void Visit::enter(const Room& room, const std::string& counter, std::optional<St
     }
     room_ = room.nickname;
     counter_ = counter;
-    buttons_ = {{"", german_ ? "Start" : "Launch", ""}};
-    for (const Hotspot& hotspot : room.hotspots) {
-        const bool here = same_name(hotspot.behavior, "VirtualRoom");
-        if (!here && !same_name(hotspot.behavior, "ExitDoor")) continue;
-        const Room* target = rooms_.room(hotspot.room);
-        std::string place = here ? hotspot.room : hotspot.counter;
-        if (place.empty() && target) place = target->nickname;
-        const bool listed =
-            std::any_of(buttons_.begin(), buttons_.end(), [&](const Button& b) { return same_name(b.place, place); });
-        if (place.empty() || listed || same_name(place, this->place()) || (!here && !target)) continue;
-        buttons_.push_back({place, room_label(place, german_), ""});
-    }
+    list_doors(room);
     chosen_ = 0;
     fixed_ = buttons_.size();
     people_.clear();

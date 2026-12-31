@@ -19,21 +19,23 @@ struct LoadSample {
 
 class LoadTrace {
 public:
-    LoadTrace() { active_ = &samples; }
-    ~LoadTrace() { active_ = nullptr; }
+    LoadTrace() { active = &samples; }
+    ~LoadTrace() { active = nullptr; }
     LoadTrace(const LoadTrace&) = delete;
     LoadTrace& operator=(const LoadTrace&) = delete;
+    LoadTrace(LoadTrace&&) = delete;
+    LoadTrace& operator=(LoadTrace&&) = delete;
 
     std::vector<LoadSample> samples;
 
 private:
     friend class LoadTimer;
-    inline static thread_local std::vector<LoadSample>* active_ = nullptr;
+    inline static thread_local std::vector<LoadSample>* active = nullptr;
 };
 
 class LoadTimer {
 public:
-    LoadTimer(const char* kind, const std::string& name) : samples_(LoadTrace::active_) {
+    LoadTimer(const char* kind, const std::string& name) : samples_(LoadTrace::active) {
         if (!samples_) return;
         index_ = samples_->size();
         samples_->push_back({kind, name});
@@ -44,11 +46,13 @@ public:
     }
     LoadTimer(const LoadTimer&) = delete;
     LoadTimer& operator=(const LoadTimer&) = delete;
+    LoadTimer(LoadTimer&&) = delete;
+    LoadTimer& operator=(LoadTimer&&) = delete;
 
 private:
     std::vector<LoadSample>* samples_;
     size_t index_ = 0;
-    BenchmarkClock::time_point start_{};
+    BenchmarkClock::time_point start_;
 };
 
 }  // namespace fl

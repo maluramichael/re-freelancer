@@ -187,7 +187,7 @@ void D3d9Renderer::set_fog(const Draw& item, const Fog& fog) {
     const float end = item.backdrop ? start + kRamp : fog.to;
     device_->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_LINEAR);
     // what is added to the sky fades to nothing
-    device_->SetRenderState(D3DRS_FOGCOLOR, item.backdrop && item.blend == Blend::Add ? 0xFF000000u : fog.color);
+    device_->SetRenderState(D3DRS_FOGCOLOR, item.blend == Blend::Add ? 0xFF000000u : fog.color);
     DWORD bits = 0;
     std::memcpy(&bits, &start, sizeof(bits));
     device_->SetRenderState(D3DRS_FOGSTART, bits);
@@ -227,24 +227,24 @@ void D3d9Renderer::draw_one(const Draw& item) {
     // Without light the card ignores the material: its colour comes in as a second stage.
     const bool coloured = unlit && (item.color & 0x00FFFFFFu) != 0x00FFFFFFu;
     // A faded draw takes its alpha from there too; its colours are of use only without light.
-    const std::uint32_t opacity = item.backdrop ? 255u : opacity_level(item.opacity);
-    const bool faded = opacity < 255;
-    device_->SetRenderState(D3DRS_TEXTUREFACTOR, faded ? (item.color & 0x00FFFFFFu) | opacity << 24 : item.color);
+    const std::uint32_t opacity = item.backdrop ? 255u : opacity_level(item.coverage());
+    device_->SetRenderState(D3DRS_TEXTUREFACTOR, (item.color & 0x00FFFFFFu) | opacity << 24);
     device_->SetTextureStageState(1, D3DTSS_COLOROP, coloured ? D3DTOP_MODULATE : D3DTOP_DISABLE);
     device_->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_CURRENT);
     device_->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
     device_->SetTextureStageState(1, D3DTSS_ALPHAOP, coloured ? D3DTOP_SELECTARG1 : D3DTOP_DISABLE);
     device_->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
     add_glow(coloured ? 2 : 1, item.backdrop ? nullptr : item.glow_texture);
-    device_->SetRenderState(D3DRS_ZWRITEENABLE, item.backdrop ? FALSE : TRUE);
-    device_->SetRenderState(D3DRS_ALPHABLENDENABLE,
-                            faded || (item.backdrop && item.blend != Blend::None) ? TRUE : FALSE);
-    const bool adds = item.backdrop && item.blend == Blend::Add;
-    device_->SetRenderState(D3DRS_SRCBLEND, adds ? D3DBLEND_ONE : D3DBLEND_SRCALPHA);
+    device_->SetRenderState(D3DRS_ZWRITEENABLE, item.backdrop || item.transparent() ? FALSE : TRUE);
+    device_->SetRenderState(D3DRS_ALPHABLENDENABLE, opacity < 255 || item.blend != Blend::None ? TRUE : FALSE);
+    const bool adds = item.blend == Blend::Add;
+    device_->SetRenderState(D3DRS_SRCBLEND, adds && item.backdrop ? D3DBLEND_ONE : D3DBLEND_SRCALPHA);
     device_->SetRenderState(D3DRS_DESTBLEND, adds ? D3DBLEND_ONE : D3DBLEND_INVSRCALPHA);
-    device_->SetTextureStageState(0, D3DTSS_ALPHAOP, item.backdrop ? D3DTOP_MODULATE : D3DTOP_SELECTARG1);
-    device_->SetTextureStageState(0, D3DTSS_ALPHAARG1, faded ? D3DTA_TFACTOR : D3DTA_TEXTURE);
-    device_->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    const bool tex_alpha = item.texture && (item.backdrop || item.transparent());
+    const DWORD alpha = item.backdrop ? D3DTA_DIFFUSE : D3DTA_TFACTOR;
+    device_->SetTextureStageState(0, D3DTSS_ALPHAOP, tex_alpha ? D3DTOP_MODULATE : D3DTOP_SELECTARG2);
+    device_->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    device_->SetTextureStageState(0, D3DTSS_ALPHAARG2, alpha);
     const D3DMATRIX world = to_d3d(item.world);
     // The macro of the SDK casts 256 to the enum.
     device_->SetTransform(D3DTS_WORLD, &world);  // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
@@ -325,7 +325,8 @@ bool D3d9Renderer::draw(const Scene& scene, int width, int height, Image* pictur
     set_state(scene, width, height);
     bool in_front = false;
     const SceneLighting* lit_by = nullptr;
-    for (const Draw& item : scene.draws) {
+    for (const size_t i : draw_order(scene)) {
+        const Draw& item = scene.draws[i];
         if (item.front && !in_front) device_->Clear(0, nullptr, D3DCLEAR_ZBUFFER, 0, 1.0f, 0);
         in_front = in_front || item.front;
         const SceneLighting& lighting = scene.lightings.at(item.light);

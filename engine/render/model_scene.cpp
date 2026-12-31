@@ -37,6 +37,7 @@ void add_group(Scene& scene, const Placement& place, const MeshGroup& group, con
         if (!material->glow_texture.empty()) draw.glow_texture = materials.texture(material->glow_texture);
         draw.two_sided = material->two_sided;
         draw.blend = blend_of(material->type);
+        draw.material_opacity = material->opacity;
     }
     scene.draws.push_back(draw);
 }

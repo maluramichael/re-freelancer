@@ -86,14 +86,14 @@ Colour sample(const Image& texture, float u, float v) {
     return out;
 }
 
-// A backdrop pixel: the colour over or added to what is there, as much as `alpha` (0..255) says.
+// A blended pixel: the colour over or added to what is there, as much as `alpha` (0..255) says.
 std::uint32_t mixed(std::uint32_t under, std::uint32_t colour, std::uint32_t alpha, Blend blend) {
     if (blend == Blend::None) return colour;
     std::uint32_t out = 0xFF000000u;
     for (int shift = 0; shift < 24; shift += 8) {
         const std::uint32_t top = (colour >> shift) & 255u, below = (under >> shift) & 255u;
-        const std::uint32_t value =
-            blend == Blend::Add ? std::min(255u, below + top) : (top * alpha + below * (255 - alpha) + 127) / 255;
+        const std::uint32_t value = blend == Blend::Add ? std::min(255u, below + (top * alpha + 127) / 255)
+                                                        : (top * alpha + below * (255 - alpha) + 127) / 255;
         out |= value << shift;
     }
     return out;
@@ -116,14 +116,16 @@ struct Paint {
     float tint[3] = {255, 255, 255};  // the draw's colour: blue, green, red
     float away[3] = {0, 0, 0};        // what fog turns them into
     float sky_share = 0;              // of fog on a backdrop: fog swallows the sky, what is added fades to nothing
+    std::uint32_t opacity = 255;
     Paint(const Draw& draw, const Fog& fog)
         : draw(draw),
           texture(draw.texture),
           glow(draw.backdrop ? nullptr : draw.glow_texture),
-          sky_share(std::clamp(fog.sky, 0.0f, 1.0f)) {
+          sky_share(std::clamp(fog.sky, 0.0f, 1.0f)),
+          opacity(opacity_level(draw.coverage())) {
         for (int i = 0; i < 3; ++i) {
             tint[i] = channel(draw.color, i);
-            away[i] = draw.backdrop && draw.blend == Blend::Add ? 0.0f : channel(fog.color, i);
+            away[i] = draw.blend == Blend::Add ? 0.0f : channel(fog.color, i);
         }
     }
 };
@@ -154,17 +156,19 @@ void paint(Target& target, const Paint& constant, const Spot& spot, size_t index
         colour[i] = lit + (constant.away[i] - lit) * share;
     }
     std::uint32_t& pixel = target.image.pixels[index];
-    if (!draw.backdrop) {
+    const std::uint32_t opacity = constant.opacity;
+    Blend blend = draw.blend;
+    if (draw.backdrop) {
+        colour[3] = blend == Blend::Add ? 255.0f : colour[3] * part(&Corner::alpha);
+    } else if (draw.transparent()) {
+        colour[3] *= static_cast<float>(opacity) / 255.0f;
+    } else {
         target.depth[index] = z;
-        colour[3] = 255;
-        const std::uint32_t seen = packed(colour), alpha = opacity_level(draw.opacity);
-        pixel = alpha < 255 ? 0xFF000000u | mixed(pixel, seen, alpha, Blend::Alpha) : seen;
-        return;
+        colour[3] = static_cast<float>(opacity);
+        blend = opacity < 255 ? Blend::Alpha : Blend::None;
     }
-    colour[3] *= part(&Corner::alpha);
-    // the card blends what it has already rounded to 8 bit
     const std::uint32_t seen = packed(colour);
-    pixel = 0xFF000000u | mixed(pixel, seen, seen >> 24, draw.blend);
+    pixel = 0xFF000000u | mixed(pixel, seen, seen >> 24, blend);
 }
 
 // The edge function of a to b along the row y. Exact in double: the corners lie on the grid of 1/256 pixel.
@@ -432,9 +436,10 @@ Image render_software(const Scene& scene, int width, int height, SoftwareOptions
     constexpr int kRows = 16, kMostThreads = 8;
     int threads = options.threads;
     if (threads <= 0) threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, kMostThreads);
-    std::vector<std::vector<Triangle>> triangles(scene.draws.size());
-    share_out(threads, static_cast<int>(scene.draws.size()),
-              [&](int i) { add_draw(triangles[i], scene, scene.draws[i], target.image); });
+    const std::vector<size_t> order = draw_order(scene);
+    std::vector<std::vector<Triangle>> triangles(order.size());
+    share_out(threads, static_cast<int>(order.size()),
+              [&](int i) { add_draw(triangles[i], scene, scene.draws[order[i]], target.image); });
     // Narrow bands: the sky or a station may fill one part of the picture only.
     const auto in_bands = [&](int rows, const auto& work) {
         share_out(threads, (rows + kRows - 1) / kRows,

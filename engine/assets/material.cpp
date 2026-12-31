@@ -1,6 +1,7 @@
 // Node names taken from Librelancer (MIT, Utf/Mat/Material.cs, TxmFile.cs).
 #include "assets/material.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "assets/mesh.h"
@@ -42,6 +43,10 @@ Material read_material(const UtfNode& node) {
         material.glow_texture = lower(text_of(node, "Et_name"));
     else
         material.glow = color_of(node, "Ec", 0) & 0xFFFFFFu;
+    if (const UtfNode* opacity = node.child("Oc"); opacity && opacity->data.size >= sizeof(float)) {
+        const float value = opacity->data.read<float>(0);
+        if (std::isfinite(value)) material.opacity = std::clamp(value, 0.0f, 1.0f);
+    }
     material.two_sided = material.type.find("Two") != std::string::npos;
     return material;
 }

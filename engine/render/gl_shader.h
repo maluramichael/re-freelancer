@@ -124,7 +124,9 @@ void main() {
     // gl_FragCoord.w holds 1/w: the distance along the view
     float share = flags.z != 0u ? (1.0 / gl_FragCoord.w - fog.x) / (fog.y - fog.x) : 0.0;
     vec3 glowing = glow.w > 0.0 ? sample_at(glow_picture, uv).rgb : vec3(0.0);
-    pixel = vec4(floor(shaded(colour.rgb, glowing, fog_color.rgb, share) + 0.5), fog.z) / 255.0;
+    vec3 away = flags.w == 2u ? vec3(0.0) : fog_color.rgb;
+    float alpha = flags.w == 0u ? fog.z : floor(colour.a * fog.z / 255.0 + 0.5);
+    pixel = vec4(floor(shaded(colour.rgb, glowing, away, share) + 0.5), alpha) / 255.0;
 }
 )glsl";
 

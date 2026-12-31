@@ -221,12 +221,12 @@ void GlRenderer::Device::clear(const Scene& scene) const {
 
 void GlRenderer::Device::set_state(const Draw& draw) const {
     (draw.backdrop ? programs.backdrop : programs.solid).use();
-    gl.glDepthMask(draw.backdrop ? GL_FALSE : GL_TRUE);
+    gl.glDepthMask(draw.backdrop || draw.transparent() ? GL_FALSE : GL_TRUE);
     const auto turn = [this](GLenum what, bool on) { on ? gl.glEnable(what) : gl.glDisable(what); };
     turn(GL_CULL_FACE, !draw.two_sided);
-    turn(GL_BLEND, draw.backdrop ? draw.blend != Blend::None : opacity_level(draw.opacity) < 255);
-    if (draw.backdrop && draw.blend == Blend::Add)
-        gl.glBlendFunc(GL_ONE, GL_ONE);
+    turn(GL_BLEND, draw.blend != Blend::None || (!draw.backdrop && opacity_level(draw.opacity) < 255));
+    if (draw.blend == Blend::Add)
+        gl.glBlendFunc(draw.backdrop ? GL_ONE : GL_SRC_ALPHA, GL_ONE);
     else
         gl.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
@@ -255,7 +255,7 @@ void GlRenderer::Device::draw_world(const Scene& scene) {
     gl.glCullFace(GL_BACK);
     gl.glFrontFace(GL_CW);  // counter-clockwise in the picture, which is upside down to OpenGL
     bool in_front = false;
-    for (size_t i = 0; i < scene.draws.size(); ++i) {
+    for (const size_t i : draw_order(scene)) {
         const Draw& draw = scene.draws[i];
         if (draw.front && !in_front) {
             gl.glDepthMask(GL_TRUE);

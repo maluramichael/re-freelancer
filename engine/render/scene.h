@@ -13,7 +13,7 @@
 
 namespace fl {
 
-// How a backdrop is put over what is there.
+// How a draw is put over what is there.
 enum class Blend { None, Alpha, Add };
 
 struct Draw {
@@ -24,15 +24,19 @@ struct Draw {
     const Image* texture = nullptr;       // nullptr: the colour alone
     const Image* glow_texture = nullptr;  // added after light, colour and texture, before the fog; not for a backdrop
     std::uint32_t color = 0xFFFFFFFFu;
-    size_t light = 0;           // which of the scene's lightings; not if prelit or a backdrop
-    std::uint32_t glow = 0;     // the material's own light, added to what reaches a corner; not if prelit or a backdrop
-    bool two_sided = false;     // otherwise only counter-clockwise triangles are drawn
-    bool backdrop = false;      // sky: no light, no depth, coloured by its vertices, mixed as `blend` says
-    bool prelit = false;        // the vertex colours already hold the light (rooms)
-    bool front = false;         // a cockpit: over all draws before it (the depth is cleared), and without fog
-    Blend blend = Blend::None;  // only used for a backdrop
-    float opacity = 1;          // of anything but a backdrop: below 1 it is mixed over what is there, and leaves depth
+    size_t light = 0;        // which of the scene's lightings; not if prelit or a backdrop
+    std::uint32_t glow = 0;  // the material's own light, added to what reaches a corner; not if prelit or a backdrop
+    bool two_sided = false;  // otherwise only counter-clockwise triangles are drawn
+    bool backdrop = false;   // sky: no light, no depth, coloured by its vertices, mixed as `blend` says
+    bool prelit = false;     // the vertex colours already hold the light (rooms)
+    bool front = false;      // a cockpit: over all draws before it (the depth is cleared), and without fog
+    Blend blend = Blend::None;
+    float material_opacity = 1;  // Oc, multiplied by the diffuse texture alpha on blended meshes
+    float opacity = 1;           // fade applied by the game (e.g. cloak)
     Mat4 world;
+
+    bool transparent() const { return !backdrop && blend != Blend::None; }
+    float coverage() const { return transparent() ? material_opacity * opacity : opacity; }
 };
 
 // The opacity as the cards take it, 0..255.
@@ -96,5 +100,8 @@ struct Scene {
         std::vector<SceneLighting>(1);  // never empty; a model that is added takes the last one
     std::uint32_t background = 0xFF000000u;
 };
+
+// Opaque geometry, then blended meshes back to front, then trailing effects. The cockpit has its own depth buffer.
+std::vector<size_t> draw_order(const Scene& scene);
 
 }  // namespace fl

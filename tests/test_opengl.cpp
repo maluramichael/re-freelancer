@@ -10,6 +10,7 @@
 #include "platform/window.h"
 #include "re/test.h"
 #include "render/gl_renderer.h"
+#include "transparency_case.h"
 
 namespace {
 
@@ -43,6 +44,11 @@ fl::test::Card opengl(Driver driver = Driver::Any) {
 }
 
 }  // namespace
+
+RE_TEST(opengl_draws_transparent_materials) {
+    const auto card = opengl();
+    if (card.renderer) fl::test::check_transparency(card.renderer.get(), card.mixing);
+}
 
 RE_TEST(opengl_and_software_are_equal_where_they_can_be) {
     fl::test::card_is_equal_where_it_can_be(opengl());

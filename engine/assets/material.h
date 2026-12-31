@@ -16,6 +16,7 @@ struct Material {
     std::uint32_t color = 0xFFFFFFFFu;
     std::uint32_t glow = 0;    // "Ec": the light it gives itself, 0 without one
     std::string glow_texture;  // "Et": added unlit to the lit surface (windows), lower case; "" without one
+    float opacity = 1;         // Oc, when the material type blends
     bool two_sided = false;
 };
 

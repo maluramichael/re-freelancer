@@ -50,7 +50,7 @@ CardDraw params_of(const Draw& draw, const Scene& scene, PictureSize size, Loade
     p.size[2] = scene.fog.sky;
     p.fog[0] = scene.fog.from;
     p.fog[1] = scene.fog.to;
-    p.fog[2] = static_cast<float>(opacity_level(draw.opacity));
+    p.fog[2] = static_cast<float>(opacity_level(draw.coverage()));
     p.flags[0] = loaded.texture;
     p.flags[1] = draw.backdrop || draw.prelit;
     p.flags[2] = !draw.backdrop && !draw.front && scene.fog.to > scene.fog.from;

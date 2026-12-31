@@ -6,6 +6,7 @@
 #include "core/files.h"
 #include "re/test.h"
 #include "render/soft_renderer.h"
+#include "transparency_case.h"
 
 namespace {
 
@@ -40,6 +41,10 @@ std::uint32_t middle(const fl::Image& image) {
 }
 
 }  // namespace
+
+RE_TEST(software_draws_transparent_materials) {
+    fl::test::check_transparency();
+}
 
 RE_TEST(render_light_depth_and_culling) {
     const Triangle near_one(-3), far_one(-6);

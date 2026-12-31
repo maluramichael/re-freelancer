@@ -75,7 +75,7 @@ std::string MetalRenderer::Device::start() {
     MTLCompileOptions* options = [MTLCompileOptions new];
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"  // its successor needs macOS 15
-    options.fastMathEnabled = NO;  // the same order of operations as the software renderer
+    options.fastMathEnabled = NO;                             // the same order of operations as the software renderer
 #pragma clang diagnostic pop
     NSError* why = nil;
     id<MTLLibrary> library = [device newLibraryWithSource:@(kMetalShader) options:options error:&why];
@@ -215,7 +215,8 @@ id<MTLRenderCommandEncoder> MetalRenderer::Device::draw_world(id<MTLCommandBuffe
     indices.copy_to(static_cast<std::uint8_t*>(data.contents) + vertex_bytes);
 
     bool in_front = false;
-    for (const Draw& draw : scene.draws) {
+    for (const size_t i : draw_order(scene)) {
+        const Draw& draw = scene.draws[i];
         if (draw.front && !in_front) {
             [encoder endEncoding];
             encoder = begin(commands, scene, false);
@@ -225,9 +226,9 @@ id<MTLRenderCommandEncoder> MetalRenderer::Device::draw_world(id<MTLCommandBuffe
         id<MTLTexture> picture = texture(draw.texture);
         id<MTLTexture> glow = texture(draw.glow_texture);
         const CardDraw p = params_of(draw, scene, size_of(target), {picture != nil, glow != nil});
-        const bool mixed = opacity_level(draw.opacity) < 255;
+        const bool mixed = draw.transparent() || opacity_level(draw.opacity) < 255;
         [encoder setRenderPipelineState:draw.backdrop ? backdrop : mixed ? faded : solid];
-        [encoder setDepthStencilState:draw.backdrop ? depth_test : depth_write];
+        [encoder setDepthStencilState:draw.backdrop || draw.transparent() ? depth_test : depth_write];
         [encoder setCullMode:draw.two_sided ? MTLCullModeNone : MTLCullModeBack];
         [encoder setVertexBuffer:data offset:vertices.offset_of(draw.vertices) atIndex:0];
         [encoder setVertexBytes:&p length:sizeof(p) atIndex:1];

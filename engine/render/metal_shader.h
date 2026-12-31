@@ -123,27 +123,30 @@ static float3 shaded(Varying in, float3 colour, float3 glow, float3 away, float 
 }
 
 // 0..255, whole numbers. A function of its own: one fragment function must not call another.
-static float3 solid_color(Varying in, constant DrawParams& p, texture2d<float> tex, texture2d<float> glowing) {
+static float4 solid_color(Varying in, constant DrawParams& p, texture2d<float> tex, texture2d<float> glowing) {
     const float4 colour = p.flags.x ? sample_at(tex, in.uv) : float4(255);
     // position.w holds 1/w: the distance along the view
     const float share = p.flags.z ? (1.0f / in.position.w - p.fog.x) / (p.fog.y - p.fog.x) : 0.0f;
     const float3 glow = p.glow.w > 0 ? sample_at(glowing, in.uv).rgb : float3(0);
-    return floor(shaded(in, colour.rgb, glow, p.fog_color.rgb, share, p) + 0.5f);
+    const float3 away = p.flags.w == 2 ? float3(0) : p.fog_color.rgb;
+    const float alpha = p.flags.w ? colour.a * p.fog.z / 255.0f : p.fog.z;
+    return floor(float4(shaded(in, colour.rgb, glow, away, share, p), alpha) + 0.5f);
 }
 
 fragment float4 solid_fragment(Varying in [[stage_in]], constant DrawParams& p [[buffer(1)]],
                                texture2d<float> tex [[texture(0)]], texture2d<float> glowing [[texture(1)]]) {
-    return float4(solid_color(in, p, tex, glowing) / 255.0f, 1.0f);
+    return float4(solid_color(in, p, tex, glowing).rgb / 255.0f, 1.0f);
 }
 
 // A solid draw that is mixed over what is there.
 fragment float4 faded_fragment(Varying in [[stage_in]], float4 target [[color(0)]],
                                constant DrawParams& p [[buffer(1)]], texture2d<float> tex [[texture(0)]],
                                texture2d<float> glowing [[texture(1)]]) {
-    const uint3 top = uint3(solid_color(in, p, tex, glowing));
+    const uint4 top = uint4(solid_color(in, p, tex, glowing));
     const uint3 below = uint3(target.rgb * 255.0f + 0.5f);
-    const uint alpha = uint(p.fog.z);
-    return float4(float3((top * alpha + below * (255 - alpha) + 127) / 255) / 255.0f, 1.0f);
+    const uint3 mixed = p.flags.w == 2 ? min(below + (top.rgb * top.a + 127) / 255, 255u)
+                                      : (top.rgb * top.a + below * (255 - top.a) + 127) / 255;
+    return float4(float3(mixed) / 255.0f, 1.0f);
 }
 
 fragment float4 backdrop_fragment(Varying in [[stage_in]], float4 target [[color(0)]],

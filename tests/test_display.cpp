@@ -20,6 +20,7 @@
 #include "render/model_scene.h"
 #include "render/soft_renderer.h"
 #include "render/system_scene.h"
+#include "transparency_case.h"
 
 namespace {
 
@@ -148,6 +149,13 @@ RE_TEST(window_set_mode_gives_the_asked_size) {
         check(width == asked_width && height == asked_height && !window.fullscreen(),
               "drawing area " + std::to_string(width) + " x " + std::to_string(height));
     }
+}
+
+RE_TEST(d3d9_draws_transparent_materials) {
+    const fl::Window window("test", 256, 256, kHidden);
+    std::string why;
+    const auto renderer = fl::D3d9Renderer::create(window.handle(), why);
+    if (renderer) fl::test::check_transparency(renderer.get(), 1);
 }
 
 // What needs no arithmetic of the card's own is equal to the last bit: coverage with its top-left rule, corners between

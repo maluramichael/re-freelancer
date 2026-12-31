@@ -11,6 +11,7 @@
 #include "platform/window.h"
 #include "re/test.h"
 #include "render/metal_renderer.h"
+#include "transparency_case.h"
 
 namespace {
 
@@ -35,6 +36,11 @@ fl::test::Card metal() {
 }
 
 }  // namespace
+
+RE_TEST(metal_draws_transparent_materials) {
+    const auto card = metal();
+    if (card.renderer) fl::test::check_transparency(card.renderer.get(), card.mixing);
+}
 
 RE_TEST(metal_and_software_are_equal_where_they_can_be) {
     fl::test::card_is_equal_where_it_can_be(metal());

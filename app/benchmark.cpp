@@ -29,7 +29,8 @@ struct FrameSample {
 };
 
 std::vector<FrameSample> record(const Install& install, BenchmarkScene scene, int width, int height) {
-    Window window("re-freelancer benchmark", width, height, true);
+    constexpr bool kCreateHidden = true;
+    Window window("re-freelancer benchmark", width, height, kCreateHidden);
     const UINT show = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW;
     if (!SetWindowPos(window.handle(), nullptr, 0, 0, 0, 0, show))
         throw std::runtime_error("benchmark: cannot show the Direct3D window");
@@ -105,7 +106,8 @@ int benchmark(const std::string& game, const std::string& selection) {
         csv << "frame," << field(selection) << ',' << i << ',' << row.frame_ms << ',' << row.simulation_ms << ','
             << row.build_ms << ',' << row.graphics.submit_ms << ',' << row.graphics.present_ms << '\n';
     }
-    for (const LoadSample& row : trace.samples) csv << row.kind << ',' << field(row.name) << ",," << row.ms << ",,,,\n";
+    for (const LoadSample& row : trace.finish())
+        csv << row.kind << ',' << field(row.name) << ",," << row.ms << ",,,,\n";
     const std::string data = csv.str();
     if (!write_file("benchmark.csv", data.data(), data.size())) throw std::runtime_error("cannot write benchmark.csv");
     return 0;

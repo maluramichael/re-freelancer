@@ -62,7 +62,7 @@ struct SaveButton {
 class FrontEnd {
 public:
     // The mixer and the ini must live as long as the front end.
-    FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts);
+    FrontEnd(const Install& install, re::IniFile& ini, Mixer& mixer, TextSource texts);
 
     // Virtual key codes of Windows, mouse positions in pixels of the last picture.
     // Goes to the menu without the remaining films, whatever the ini says (-skipintro).
@@ -169,7 +169,7 @@ private:
     std::unique_ptr<FlightSound> flight_sound_;  // with the voyage
     std::string save_folder_;
     SaveList saves_;
-    IniFile& ini_;
+    re::IniFile& ini_;
     Settings settings_;
     KeyBindings keys_;   // of the ini, as the options last showed them
     int modifiers_ = 0;  // kKeyShift and kKeyControl while held

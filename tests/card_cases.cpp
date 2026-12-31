@@ -55,7 +55,7 @@ void compare(Card& card, const std::string& what, const Scene& scene, Size size)
 }
 
 struct Game {
-    IniFile ini;
+    re::IniFile ini = fl::new_ini();
     Mixer mixer;
     FrontEnd front;
 

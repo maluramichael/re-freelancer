@@ -208,7 +208,7 @@ void read_ini(const Bytes& bytes) {
     const std::vector<fl::IniSection> sections = fl::parse_ini(bytes);
     fl::parse_mission(sections);
     fl::parse_player(bytes);
-    fl::read_settings(fl::IniFile(std::string(bytes.begin(), bytes.end())));
+    fl::read_settings(fl::new_ini(std::string(bytes.begin(), bytes.end())));
 }
 
 void read_scene(const Bytes& bytes) {

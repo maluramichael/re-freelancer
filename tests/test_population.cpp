@@ -534,7 +534,7 @@ RE_TEST_DATA(data_population_is_off_by_default) {
     fly(voyage, 60);
     check(others(voyage).empty(), "nobody comes unasked");
     const auto flight_with = [&](bool traffic) {
-        fl::IniFile ini;
+        re::IniFile ini = fl::new_ini();
         fl::Mixer mixer;
         const auto front = fltest::front_end(game_dir, ini, mixer);
         if (traffic) front->allow_traffic(true);

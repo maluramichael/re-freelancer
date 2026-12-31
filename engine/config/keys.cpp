@@ -169,10 +169,10 @@ int KeyBindings::relay(int code, int held_modifiers) const {
     return code;
 }
 
-KeyBindings read_bindings(const IniFile& ini) {
+KeyBindings read_bindings(const re::IniFile& ini) {
     KeyBindings keys;
     for (size_t i = 0; i < all_rows.size(); ++i) {
-        const std::string text = ini.read("controls", all_rows[i].id);
+        const std::string text = ini.get("controls", all_rows[i].id).value_or("");
         const int key = text.empty() ? -1 : key_from_name(text);
         if (key >= 0) keys.set(i, key);
     }

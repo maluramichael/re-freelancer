@@ -120,9 +120,9 @@ int tell_story(const PlayOptions& options, const Install& install, FrontEnd& fro
 // -showcase-record: -story in a hidden window without a sound device, filmed. Its settings are the game's defaults, not
 // those of whoever records.
 int record_story(const PlayOptions& options, const Install& install) {
-    IniFile ini;
-    ini.write("audio", "sound", "40");  // at full volume many sounds at once clip
-    if (options.nomusic) ini.write("audio", "music", "0");
+    re::IniFile ini = new_ini();
+    ini.set("audio", "sound", "40");  // at full volume many sounds at once clip
+    if (options.nomusic) ini.set("audio", "music", "0");
     Mixer mixer;
     if (options.speed > 1) mixer.run_ahead();
     constexpr bool kUnseen = true;
@@ -186,7 +186,7 @@ int run(const PlayOptions& options, const Install& install) {
     // Unattended runs neither read nor write the ini (playbook section 10).
     const std::string ini_path = options.program + "/freelancer.ini";
     tell(options.log, "start: settings");
-    IniFile ini = background ? IniFile() : load_ini(ini_path);
+    re::IniFile ini = background ? new_ini() : load_ini(ini_path);
     Settings shown = read_settings(ini);
     tell(options.log, "start: sound");
     Mixer mixer;
@@ -241,7 +241,7 @@ int run(const PlayOptions& options, const Install& install) {
 }
 
 int shoot(const PlayOptions& options, const Install& install) {
-    IniFile ini;
+    re::IniFile ini = new_ini();
     Mixer mixer;
     FrontEnd front(install, ini, mixer, text_picture);
     front.skip_films();  // a picture of the menu, or of a flight after `after` seconds

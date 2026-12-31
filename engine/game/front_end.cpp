@@ -146,7 +146,7 @@ std::string option_label(std::string_view id, bool german) {
 
 }  // namespace
 
-FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts)
+FrontEnd::FrontEnd(const Install& install, re::IniFile& ini, Mixer& mixer, TextSource texts)
     : install_(install),
       names_(load_texts(install)),
       ini_(ini),
@@ -399,7 +399,7 @@ void FrontEnd::open_options() {
 void FrontEnd::show_options() {
     options_->set_developer(settings_.cheats);
     options_->load({[this](const char* s, const char* k) -> std::optional<std::string> {
-                        std::string value = ini_.read(s, k);
+                        std::string value = ini_.get(s, k).value_or("");
                         if (value.empty()) return std::nullopt;
                         return value;
                     },
@@ -410,7 +410,7 @@ void FrontEnd::show_options() {
 }
 
 void FrontEnd::options_changed() {
-    options_->save({{}, [this](const char* s, const char* k, const std::string& value) { ini_.write(s, k, value); }});
+    options_->save({{}, [this](const char* s, const char* k, const std::string& value) { ini_.set(s, k, value); }});
     settings_ = read_settings(ini_);
     keys_ = read_bindings(ini_);
     use_controls();
@@ -490,7 +490,7 @@ void FrontEnd::options_key(int code) {
 void FrontEnd::next_performance_level() {
     const int next = (static_cast<int>(settings_.performance_display) + 1) % 3;
     settings_.performance_display = static_cast<re::perf::Level>(next);
-    ini_.write("display", re::perf::kLevelKey, re::perf::kLevelNames[next]);
+    ini_.set("display", re::perf::kLevelKey, re::perf::kLevelNames[next]);
     if (screen_ == Screen::Options) options_->set(re::perf::kLevelKey, next);
     changed_ = true;
 }

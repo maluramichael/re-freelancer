@@ -36,21 +36,22 @@ RE_TEST(program_reads_the_folder_of_its_ini_in_the_code_page) {
     std::string stored;
     if (!re::to_ansi(umlaut, &stored)) return;  // no umlaut in the code page of this computer
     const std::string program = make_temp_folder("re-freelancer-test-code-page");
-    fl::IniFile ini;
-    ini.write("game", "folder", stored);
+    re::IniFile ini = fl::new_ini();
+    ini.set("game", "folder", umlaut);
     check(fl::save_ini(program + "/freelancer.ini", ini), "the ini is written");
+    check(ini.text() == "[game]\r\nfolder = " + stored + "\r\n", "in the code page on disk");
     check(fl::default_game_folder(program) == umlaut, "the folder is UTF-8 from here on");
-    fl::remove_file(program + "/freelancer.ini");
+    re::remove_file(program + "/freelancer.ini");
     re::remove_dir(program);
 }
 
 RE_TEST_DATA(data_program_takes_the_folder_from_its_ini) {
     check(fl::default_game_folder(game_dir) == game_dir, "the game next to the program comes first");
     const std::string program = make_temp_folder("re-freelancer-test-program");
-    fl::IniFile ini;
-    ini.write("game", "folder", game_dir);
+    re::IniFile ini = fl::new_ini();
+    ini.set("game", "folder", game_dir);
     check(fl::save_ini(program + "/freelancer.ini", ini), "the ini is written");
     check(fl::default_game_folder(program) == game_dir, "the folder of the ini");
-    fl::remove_file(program + "/freelancer.ini");
+    re::remove_file(program + "/freelancer.ini");
     re::remove_dir(program);
 }

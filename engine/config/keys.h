@@ -89,6 +89,6 @@ private:
 };
 
 // Unreadable or missing entries keep the default; "none" unbinds.
-KeyBindings read_bindings(const IniFile& ini);
+KeyBindings read_bindings(const re::IniFile& ini);
 
 }  // namespace fl

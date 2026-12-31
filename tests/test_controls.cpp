@@ -51,15 +51,16 @@ RE_TEST(bindings_default_to_the_keys_the_flight_had) {
 }
 
 RE_TEST(bindings_come_from_the_ini) {
-    const fl::IniFile ini("[controls]\r\nthrottle_up = q\r\nthruster = none\r\nreverse = Banana\r\nmap = Shift+F5\r\n");
+    const re::IniFile ini =
+        fl::new_ini("[controls]\r\nthrottle_up = q\r\nthruster = none\r\nreverse = Banana\r\nmap = Shift+F5\r\n");
     const fl::KeyBindings keys = fl::read_bindings(ini);
     check(keys.key(row_of("throttle_up")) == 'Q', "a key is read");
     check(keys.key(row_of("thruster")) == 0, "none unbinds");
     check(keys.key(row_of("reverse")) == 'X', "a text that is no key keeps the default");
     check(keys.key(row_of("map")) == (0x74 | fl::kKeyShift), "a modifier");
     check(keys.key(row_of("dock")) == 0x72, "what the ini does not say keeps the default");
-    check(fl::read_settings(fl::IniFile("[controls]\r\nmouse_sensitivity = 80\r\n")).mouse_sensitivity == 80 &&
-              fl::read_settings(fl::IniFile("[controls]\r\nmouse_sensitivity = 5\r\n")).mouse_sensitivity == 50,
+    check(fl::read_settings(fl::new_ini("[controls]\r\nmouse_sensitivity = 80\r\n")).mouse_sensitivity == 80 &&
+              fl::read_settings(fl::new_ini("[controls]\r\nmouse_sensitivity = 5\r\n")).mouse_sensitivity == 50,
           "the mouse sensitivity, 50 when it is out of range");
 }
 

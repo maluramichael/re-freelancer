@@ -2,30 +2,13 @@
 // kept when it writes (playbook section 10).
 #pragma once
 #include <string>
-#include <vector>
 
+#include "re/ini.h"
 #include "re/perf.h"
 
 namespace fl {
 
-class IniFile {
-public:
-    // Text of a whole file; "" for none.
-    explicit IniFile(const std::string& text = "");
-
-    // "" if there is no such entry. Section and key ignore case.
-    std::string read(const std::string& section, const std::string& key) const;
-    void write(const std::string& section, const std::string& key, const std::string& value);
-    std::string text() const;
-
-private:
-    // Index of the line with the key, or of the place to put it (`found` false).
-    size_t find(const std::string& section, const std::string& key, bool& found) const;
-
-    std::vector<std::string> lines_;
-};
-
-// What IniFile holds, with the defaults for what is missing or unreadable.
+// What the ini holds, with the defaults for what is missing or unreadable.
 struct Settings {
     bool borderless = false;  // [display] window = windowed|borderless
     int width = 1280;         // [display] width, height of the window
@@ -42,11 +25,14 @@ struct Settings {
     bool cheats = false;         // [testing] cheats = 0|1: the tab Cheats of the options (the teleporter)
 };
 
-Settings read_settings(const IniFile& ini);
+Settings read_settings(const re::IniFile& ini);
 
-// "" for a missing file.
-IniFile load_ini(const std::string& path);
+// freelancer.ini with our rules: in the code page of the system (the setup writes the game folder that way), quotes
+// are part of a value, a new file gets CRLF. `text` is the whole file.
+re::IniFile new_ini(const std::string& text = "");
+// Empty for a missing file.
+re::IniFile load_ini(const std::string& path);
 // false if the file cannot be written.
-bool save_ini(const std::string& path, const IniFile& ini);
+bool save_ini(const std::string& path, const re::IniFile& ini);
 
 }  // namespace fl

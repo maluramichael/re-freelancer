@@ -36,7 +36,7 @@ constexpr char kCheats[] = "[testing]\ncheats = 1\n";
 constexpr bool kHidden = true;  // a test window is never shown
 #endif
 
-std::unique_ptr<fl::FrontEnd> front_end(const std::string& game, fl::IniFile& ini, fl::Mixer& mixer) {
+std::unique_ptr<fl::FrontEnd> front_end(const std::string& game, re::IniFile& ini, fl::Mixer& mixer) {
     auto front = std::make_unique<fl::FrontEnd>(
         fl::open_install(game), ini, mixer,
         [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
@@ -80,13 +80,13 @@ std::string text_of(const std::string& path) {
 
 RE_TEST_DATA(data_teleport_only_with_cheats) {
     fl::Mixer mixer;
-    fl::IniFile plain;
+    re::IniFile plain = fl::new_ini();
     const auto without = front_end(game_dir, plain, mixer);
     without->key(re::kVkF10);
     check(without->options().is_open() && without->options().tabs().back() != "teleporter",
           "no teleporter without cheats");
 
-    fl::IniFile cheats(kCheats);
+    re::IniFile cheats = fl::new_ini(kCheats);
     const auto with = front_end(game_dir, cheats, mixer);
     with->key(re::kVkF10);
     check(with->options().tabs().back() == "teleporter", "with cheats the options have the tab");
@@ -94,13 +94,13 @@ RE_TEST_DATA(data_teleport_only_with_cheats) {
     for (int i = 0; i < kSystemRow; ++i) with->key(re::kVkDown);
     picture(*with, "teleporter-menu");
 
-    fl::IniFile shut(kCheats);
+    re::IniFile shut = fl::new_ini(kCheats);
     const auto unattended = front_end(game_dir, shut, mixer);
     unattended->allow_menu(false);
     unattended->key(re::kVkF10);
     check(unattended->screen() == fl::Screen::Menu, "an unattended run keeps the menu shut");
 
-    fl::IniFile bound("[controls]\nmenu = F11\n");
+    re::IniFile bound = fl::new_ini("[controls]\nmenu = F11\n");
     const auto rebound = front_end(game_dir, bound, mixer);
     rebound->key(re::kVkF10);
     check(rebound->screen() == fl::Screen::Menu, "F10 does nothing once the menu has another key");
@@ -112,7 +112,7 @@ RE_TEST_DATA(data_teleport_only_with_cheats) {
 
 // No release before the teleporter wrote the entry: these are the lines as the launcher writes them since.
 RE_TEST_DATA(settings_of_0_6_0_still_turn_cheats_on) {
-    fl::IniFile ini("[display]\r\nwidth = 1280\r\n[testing]\r\ncheats = 1\r\n");
+    re::IniFile ini = fl::new_ini("[display]\r\nwidth = 1280\r\n[testing]\r\ncheats = 1\r\n");
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->key(re::kVkF10);
@@ -172,7 +172,7 @@ RE_TEST_DATA(data_teleport_reaches_every_level) {
     }
     const std::string saved = text_of(save);
 
-    fl::IniFile ini(kCheats);
+    re::IniFile ini = fl::new_ini(kCheats);
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->set_save_folder(folder);
@@ -198,7 +198,7 @@ RE_TEST_DATA(data_teleport_reaches_every_level) {
 }
 
 RE_TEST_DATA(data_teleport_kits) {
-    fl::IniFile ini(kCheats);
+    re::IniFile ini = fl::new_ini(kCheats);
     fl::Mixer mixer;
     {
         const std::string folder = empty_save_folder("teleport_carries");
@@ -249,7 +249,7 @@ RE_TEST_DATA(data_teleport_kits) {
 // Real window messages: F10 is a system key to Windows, and a key that is held repeats.
 RE_TEST_DATA(data_teleport_by_window_messages) {
     constexpr LPARAM kRepeat = 1 << 30;
-    fl::IniFile ini(kCheats);
+    re::IniFile ini = fl::new_ini(kCheats);
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     fl::Window window("test", 640, 360, kHidden);

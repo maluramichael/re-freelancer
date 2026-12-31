@@ -45,15 +45,15 @@ std::vector<std::string> likely_game_folders(const Places& places) {
 
 bool remember_game(const Places& places, const std::string& game) {
     const std::string path = re::from_ansi(places.install_dir + "\\" + kIniName);
-    IniFile ini = load_ini(path);
-    ini.write("game", "folder", game);
+    re::IniFile ini = load_ini(path);
+    ini.set("game", "folder", re::from_ansi(game));
     return save_ini(path, ini);
 }
 
 void remove_untouched_ini(const std::string& path) {
-    const IniFile ini = load_ini(re::from_ansi(path));
-    IniFile ours;
-    ours.write("game", "folder", ini.read("game", "folder"));
+    const re::IniFile ini = load_ini(re::from_ansi(path));
+    re::IniFile ours = new_ini();
+    ours.set("game", "folder", ini.get("game", "folder").value_or(""));
     if (ini.text() == ours.text()) DeleteFileA(path.c_str());
 }
 

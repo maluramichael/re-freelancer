@@ -25,11 +25,11 @@ using re::test::check;
 }  // namespace
 
 RE_TEST(performance_settings_are_off_by_default) {
-    const fl::Settings none = fl::read_settings(fl::IniFile());
+    const fl::Settings none = fl::read_settings(fl::new_ini());
     check(none.performance_display == re::perf::Level::Off, "off without an ini");
     check(none.performance_corner == re::perf::Corner::TopRight, "in the top right corner");
     const fl::Settings set =
-        fl::read_settings(fl::IniFile("[display]\nperformance_display = detailed\nperformance_corner = bottom_left\n"));
+        fl::read_settings(fl::new_ini("[display]\nperformance_display = detailed\nperformance_corner = bottom_left\n"));
     check(set.performance_display == re::perf::Level::Detailed, "the level of the ini");
     check(set.performance_corner == re::perf::Corner::BottomLeft, "and its corner");
 }
@@ -69,7 +69,7 @@ RE_TEST(performance_display_lies_over_the_scene_only_when_allowed) {
 
 // In the menu and in the game: the key cycles the levels and writes the ini, the game does not get it.
 RE_TEST_DATA(data_ctrl_f11_cycles_the_performance_display) {
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     fl::FrontEnd front(fl::open_install(game_dir), ini, mixer,
                        [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
@@ -83,12 +83,13 @@ RE_TEST_DATA(data_ctrl_f11_cycles_the_performance_display) {
     check(front.settings().performance_display == re::perf::Level::Off, "F11 alone is not the key");
     press();
     check(front.settings().performance_display == re::perf::Level::Small && front.settings_changed(), "small");
-    check(ini.read("display", "performance_display") == "small", "kept in the ini");
+    check(ini.get("display", "performance_display").value_or("") == "small", "kept in the ini");
     press();
     front.key(re::kVkF10);
     check(front.screen() == fl::Screen::Options, "options");
     press();
-    check(front.options().value("performance_display") == 0 && ini.read("display", "performance_display") == "off",
+    check(front.options().value("performance_display") == 0 &&
+              ini.get("display", "performance_display").value_or("") == "off",
           "off again, also on the open settings screen");
     check(front.screen() == fl::Screen::Options, "which stays open");
 }
@@ -131,7 +132,7 @@ RE_TEST(software_renderer_is_the_same_on_any_number_of_threads) {
 // The number of the software renderer: the flight of `-autopilot Li01_02_Base` at 1280x720. With
 // FREELANCER_PICTURES=<folder> its pictures are written there, to compare them before and after a change.
 RE_TEST_DATA(data_software_renderer_flight_time) {
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     fl::FrontEnd front(fl::open_install(game_dir), ini, mixer,
                        [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });

@@ -113,7 +113,7 @@ RE_TEST(launcher_every_setting_has_a_control) {
     std::vector<std::pair<std::string, std::string>> keys{{"game", "folder"}};
     const std::string settings = source("engine/config/settings.cpp");
     for (const std::string section : {"display", "audio", "game", "controls"}) {
-        const std::vector<std::string> read = quoted_after(settings, "ini.read(\"" + section + "\", \"");
+        const std::vector<std::string> read = quoted_after(settings, "read(\"" + section + "\", \"");
         check(!read.empty(), "keys of [" + section + "]");
         for (const std::string& name : read) keys.emplace_back(section, name);
     }
@@ -139,11 +139,12 @@ RE_TEST(launcher_keeps_the_ini_of_the_player) {
     rig.launcher.set("music", "30");
     rig.launcher.set("throttle_up", "Q");
     check(rig.launcher.save(), "save");
-    const fl::IniFile after = fl::load_ini(rig.ini);
-    check(after.read("audio", "music") == "30", "the volume");
-    check(after.read("controls", "throttle_up") == "Q" && after.read("controls", "throttle_up_2") == "none",
+    const re::IniFile after = fl::load_ini(rig.ini);
+    check(after.get("audio", "music").value_or("") == "30", "the volume");
+    check(after.get("controls", "throttle_up").value_or("") == "Q" &&
+              after.get("controls", "throttle_up_2").value_or("") == "none",
           "one key of two");
-    check(after.read("controls", "fire_2") == "Key222" && after.read("mine", "x") == "1" &&
+    check(after.get("controls", "fire_2").value_or("") == "Key222" && after.get("mine", "x").value_or("") == "1" &&
               content(rig.ini).find("; mine") != std::string::npos,
           "the rest stays: " + content(rig.ini));
 }
@@ -203,7 +204,7 @@ RE_TEST(report_launcher_hands_over_a_folder_outside_the_code_page) {
     check(rig.launcher.save(), "saving does not fail on it");
     const std::vector<std::string> args = rig.launcher.model.arguments();
     check(std::find(args.begin(), args.end(), folder) != args.end(), "-data names it");
-    const std::string stored = re::from_ansi(fl::load_ini(rig.ini).read("game", "folder"));
+    const std::string stored = fl::load_ini(rig.ini).get("game", "folder").value_or("");
     std::string ansi;
     check(stored == (to_ansi(folder, &ansi) ? folder : ""), "stored whole or not at all: " + stored);
 }

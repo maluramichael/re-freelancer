@@ -82,7 +82,7 @@ namespace {
 constexpr int kWidth = 1280, kHeight = 720;
 
 struct Flying {
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     fl::FrontEnd front;
 

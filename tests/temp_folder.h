@@ -33,7 +33,7 @@ inline std::string make_temp_folder(const std::string& name) {
 // The same without files: what an earlier run left in it is removed.
 inline std::string empty_folder(const std::string& name) {
     const std::string folder = make_temp_folder(name);
-    for (const std::string& file : fl::files_in(folder)) fl::remove_file(file);
+    for (const std::string& file : fl::files_in(folder)) re::remove_file(file);
     return folder;
 }
 
@@ -41,6 +41,6 @@ inline std::string empty_folder(const std::string& name) {
 inline std::string empty_save_folder(const std::string& name) {
     const std::string folder = empty_folder(name) + "/saves";
     make_folder(folder);
-    for (const std::string& file : fl::files_in(folder)) fl::remove_file(file);
+    for (const std::string& file : fl::files_in(folder)) re::remove_file(file);
     return folder;
 }

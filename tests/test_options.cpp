@@ -78,11 +78,11 @@ RE_TEST(report_program_reads_a_game_folder_with_any_name) {
     for (const char* folder : {"", "/EXE", "/DATA"}) make_folder(game + folder);
     const std::string ini = "[Freelancer]\ndata path = ..\\DATA\n";
     const std::string files[] = {game + "/EXE/Freelancer.ini", game + "/DATA/one.ini"};
-    for (const std::string& file : files) check(fl::write_file(file, ini.data(), ini.size()), "written " + file);
+    for (const std::string& file : files) check(re::write_file(file, ini), "written " + file);
     const re::launcher::RunResult result = run_program({"-data", game, "-check"});
     check(result.started && !result.timed_out && result.exit_code == 0, "exit code 0");
     check(result.output.find("INI read: 1,") != std::string::npos, result.output);
-    for (const std::string& file : files) fl::remove_file(file);
+    for (const std::string& file : files) re::remove_file(file);
     for (const char* folder : {"/EXE", "/DATA", ""}) re::remove_dir(game + folder);
     re::remove_dir(root);
 }

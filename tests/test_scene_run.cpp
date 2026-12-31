@@ -439,7 +439,7 @@ RE_TEST_DATA(data_scene_stands_still_in_the_menu) {
     const fl::Install install = fl::open_install(game_dir);
     constexpr size_t kTickFrames = fl::Mixer::kRate / 60;
     const auto heard = [&](bool away) {
-        fl::IniFile ini("[audio]\nmusic = 0\n");
+        re::IniFile ini = fl::new_ini("[audio]\nmusic = 0\n");
         fl::Mixer mixer;
         fl::FrontEnd front(install, ini, mixer, [](const std::string&, int) { return fl::Image{}; });
         front.key(0x0D);  // new game

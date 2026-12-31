@@ -277,7 +277,7 @@ RE_TEST_DATA(data_d3d9_matches_software_in_space) {
 
 // The menu with its flat pictures and text over the scene, also after the textures were forgotten.
 RE_TEST_DATA(data_d3d9_matches_software_in_the_menu) {
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     fl::FrontEnd front(fl::open_install(game_dir), ini, mixer,
                        [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
@@ -298,7 +298,7 @@ RE_TEST_DATA(data_d3d9_matches_software_in_the_menu) {
 
 // And the flight: sky layers that are mixed by their vertex colours, a ship, stations and the HUD.
 RE_TEST_DATA(data_d3d9_matches_software_in_flight) {
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     fl::FrontEnd front(fl::open_install(game_dir), ini, mixer,
                        [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
@@ -319,7 +319,7 @@ RE_TEST_DATA(data_d3d9_matches_software_in_flight) {
 
 // The flight from the pilot's seat (a second depth layer) and with the map over it.
 RE_TEST_DATA(data_d3d9_matches_software_in_the_cockpit) {
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     fl::FrontEnd front(fl::open_install(game_dir), ini, mixer,
                        [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });

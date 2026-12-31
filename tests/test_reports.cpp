@@ -130,7 +130,7 @@ RE_TEST(report_wide_screen_menu_and_mouse_reach_every_edge) {
     const std::string game = made_up_game("re-freelancer-test-report-wide");
     for (const auto& size : kWide) {
         const std::string at = std::to_string(size.width) + "x" + std::to_string(size.height) + ": ";
-        fl::IniFile ini;
+        re::IniFile ini = fl::new_ini();
         fl::Mixer mixer;
         fl::FrontEnd front(fl::open_install(game), ini, mixer, blocks);
 
@@ -182,7 +182,7 @@ RE_TEST_DATA(data_report_wide_screen_flight) {
     const auto letters = [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); };
     for (const auto& size : kWide) {
         const std::string at = std::to_string(size.width) + "x" + std::to_string(size.height) + ": ";
-        fl::IniFile ini;
+        re::IniFile ini = fl::new_ini();
         fl::Mixer mixer;
         fl::FrontEnd front(fl::open_install(game_dir), ini, mixer, letters);
         front.fly({"Li01_01_Base"});
@@ -244,7 +244,7 @@ RE_TEST(report_movies_unreadable_film_is_skipped) {
     const auto movie = fl::Movie::open(game + "/DATA/noise.wmv", why);
     check(!movie && !why.empty(), "noise is no film: " + why);
 
-    fl::IniFile ini("[game]\nskip_intro = 0\n");
+    re::IniFile ini = fl::new_ini("[game]\nskip_intro = 0\n");
     fl::Mixer mixer;
     const fl::FrontEnd front(fl::open_install(game), ini, mixer, blocks);
     check(front.screen() == fl::Screen::Menu, "the menu comes after it");
@@ -278,7 +278,7 @@ RE_TEST(report_other_edition_missing_film_is_left_out) {
     Log log;
     std::string error;
     try {
-        fl::IniFile ini("[game]\nskip_intro = 0\n");
+        re::IniFile ini = fl::new_ini("[game]\nskip_intro = 0\n");
         fl::Mixer mixer;
         const fl::FrontEnd front(fl::open_game(game, log.sink()), ini, mixer, blocks);
     } catch (const std::exception& failed) {
@@ -307,7 +307,7 @@ RE_TEST_DATA(data_report_other_edition_start_without_films) {
                                      "misctext.dll"};
     fl::pretend_missing(gone);
     Log log;
-    fl::IniFile ini("[game]\nskip_intro = 0\n");
+    re::IniFile ini = fl::new_ini("[game]\nskip_intro = 0\n");
     fl::Mixer mixer;
     const fl::FrontEnd front(fl::open_game(game_dir, log.sink()), ini, mixer, blocks);
     fl::pretend_missing({});

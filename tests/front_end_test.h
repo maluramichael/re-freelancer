@@ -24,7 +24,7 @@ inline void click_item(fl::FrontEnd& front, size_t index, int width, int height)
     front.click(x, y);
 }
 
-inline std::unique_ptr<fl::FrontEnd> front_end(const std::string& game, fl::IniFile& ini, fl::Mixer& mixer) {
+inline std::unique_ptr<fl::FrontEnd> front_end(const std::string& game, re::IniFile& ini, fl::Mixer& mixer) {
     return std::make_unique<fl::FrontEnd>(fl::open_install(game), ini, mixer, [](const std::string& text, int height) {
         return fl::render_text(text, height, "Arial");
     });

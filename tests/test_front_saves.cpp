@@ -51,7 +51,7 @@ std::vector<std::string> hand_saves(const std::string& folder) {
 }
 
 // On the planet Manhattan, with the ship and money of a new game.
-std::unique_ptr<fl::FrontEnd> on_manhattan(const std::string& game, fl::IniFile& ini, fl::Mixer& mixer,
+std::unique_ptr<fl::FrontEnd> on_manhattan(const std::string& game, re::IniFile& ini, fl::Mixer& mixer,
                                            const std::string& folder) {
     auto front = front_end(game, ini, mixer);
     front->skip_films();
@@ -69,7 +69,7 @@ std::unique_ptr<fl::FrontEnd> on_manhattan(const std::string& game, fl::IniFile&
 
 RE_TEST_DATA(data_front_end_saves_by_hand_on_a_base) {
     const std::string folder = empty_save_folder("front_by_hand");
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = on_manhattan(game_dir, ini, mixer, folder);
     open_saves_tab(*front);
@@ -96,7 +96,7 @@ RE_TEST_DATA(data_front_end_saves_by_hand_on_a_base) {
 RE_TEST_DATA(data_front_end_hand_save_keeps_the_mission_and_the_job) {
     const std::string folder = empty_save_folder("front_mission_job");
     const fl::Install install = fl::open_install(game_dir);
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = on_manhattan(game_dir, ini, mixer, folder);
     fl::Voyage& voyage = *front->voyage();
@@ -140,7 +140,7 @@ RE_TEST_DATA(data_front_end_hand_save_keeps_the_mission_and_the_job) {
 
 RE_TEST_DATA(data_front_end_does_not_save_in_flight) {
     const std::string folder = empty_save_folder("front_in_flight");
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = on_manhattan(game_dir, ini, mixer, folder);
     std::remove((folder + "/autosave.fl").c_str());
@@ -173,7 +173,7 @@ RE_TEST_DATA(data_front_end_does_not_save_in_flight) {
 
 RE_TEST_DATA(data_front_end_loads_what_it_saved_by_hand) {
     const std::string folder = empty_save_folder("front_hand_loads");
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = on_manhattan(game_dir, ini, mixer, folder);
     const int money = front->voyage()->player().money;

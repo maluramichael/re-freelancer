@@ -142,13 +142,13 @@ RE_TEST(report_folder_names_umlaut_cyrillic_space) {
     make_folder(folder);
     check(re::dir_exists(folder), "the folder has the name that was asked for");
 
-    fl::IniFile ini;
-    ini.write("game", "folder", "x");
+    re::IniFile ini = fl::new_ini();
+    ini.set("game", "folder", "x");
     check(fl::save_ini(folder + "/Freelancer.ini", ini), "a file is written");
     check(fl::resolve(root, "spi\xc3\xa4l \xd0\x96/FREELANCER.ini") == folder + "/Freelancer.ini", "resolve finds it");
     check(fl::list_files(root) == std::vector<std::string>{folder + "/Freelancer.ini"}, "list_files too");
     check(fl::read_file(folder + "/Freelancer.ini").size() == ini.text().size(), "read_file reads it");
-    check(fl::remove_file(folder + "/Freelancer.ini") && !re::file_exists(folder + "/Freelancer.ini"), "removed");
+    check(re::remove_file(folder + "/Freelancer.ini") && !re::file_exists(folder + "/Freelancer.ini"), "removed");
 
     fl::PlayerState player;
     player.base = "Li01_01_Base";

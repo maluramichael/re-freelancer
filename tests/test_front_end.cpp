@@ -160,18 +160,18 @@ RE_TEST(wave_rejects_damaged_files) {
 }
 
 RE_TEST(settings_keep_what_they_do_not_know) {
-    fl::IniFile ini("; mine\r\n[display]\r\nwidth = 1600\r\ncolour = blue\r\n[other]\r\nx=1\r\n");
+    re::IniFile ini = fl::new_ini("; mine\r\n[display]\r\nwidth = 1600\r\ncolour = blue\r\n[other]\r\nx=1\r\n");
     fl::Settings s = fl::read_settings(ini);
     check(s.width == 1600 && s.height == 720 && !s.borderless && s.skip_intro, "values and defaults");
-    ini.write("Display", "Width", "1920");
-    ini.write("display", "window", "borderless");
-    ini.write("game", "skip_intro", "0");
-    s = fl::read_settings(fl::IniFile(ini.text()));
+    ini.set("Display", "Width", "1920");
+    ini.set("display", "window", "borderless");
+    ini.set("game", "skip_intro", "0");
+    s = fl::read_settings(fl::new_ini(ini.text()));
     check(s.width == 1920 && s.borderless && !s.skip_intro, "written values come back");
     check(ini.text().find("; mine") == 0 && ini.text().find("colour = blue") != std::string::npos &&
               ini.text().find("x=1") != std::string::npos,
           "unknown lines stay");
-    check(fl::read_settings(fl::IniFile("[audio]\nmusic = loud\nsound = 900\n")).music_volume == 70,
+    check(fl::read_settings(fl::new_ini("[audio]\nmusic = loud\nsound = 900\n")).music_volume == 70,
           "nonsense is the default");
 }
 
@@ -279,7 +279,7 @@ RE_TEST_DATA(data_program_start_plays_the_film_sound) {
 
 // Films, menu, options, the game and back, only with keys and clicks.
 RE_TEST_DATA(data_front_end_leads_through_the_menu) {
-    fl::IniFile ini("[game]\nskip_intro = 0\n");
+    re::IniFile ini = fl::new_ini("[game]\nskip_intro = 0\n");
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     int films = 0;
@@ -314,7 +314,7 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
     check(front->screen() == fl::Screen::Options, "F10 opens the options");
     front->key(re::kVkRight);  // window: windowed -> borderless
     check(front->settings_changed() && front->settings().borderless, "a change reaches the settings");
-    check(ini.read("display", "window") == "borderless", "and the ini");
+    check(ini.get("display", "window").value_or("") == "borderless", "and the ini");
     front->key(re::kVkF10);
 
     front->frame(0.0, 640, 360);
@@ -339,7 +339,7 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
 }
 
 RE_TEST_DATA(data_front_end_skip_films_by_switch) {
-    fl::IniFile ini("[game]\nskip_intro = 0\n");
+    re::IniFile ini = fl::new_ini("[game]\nskip_intro = 0\n");
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
@@ -348,7 +348,7 @@ RE_TEST_DATA(data_front_end_skip_films_by_switch) {
 
 // A flight as the command line starts it: autopilot and time factor, a snapshot, Escape for the autopilot first.
 RE_TEST_DATA(data_front_end_flies) {
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->frame(0.0, 640, 360);
@@ -374,7 +374,7 @@ RE_TEST_DATA(data_front_end_flies) {
 
 // The default: no film, straight into the menu, with its music and a picture that shows the entries.
 RE_TEST_DATA(data_front_end_starts_in_the_menu) {
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     check(front->screen() == fl::Screen::Menu, "no switch, no ini: the menu");
@@ -397,7 +397,7 @@ RE_TEST_DATA(data_front_end_starts_in_the_menu) {
 // The settings screen: keys are bound by pressing them, the ini gets them, a key that another action had swaps, Escape
 // leaves the old one, and the page with the mouse and the way back to the defaults.
 RE_TEST_DATA(data_front_end_sets_the_keys) {
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
@@ -408,32 +408,34 @@ RE_TEST_DATA(data_front_end_sets_the_keys) {
     keep(*front, "keys-flight");
     front->key(re::kVkReturn);
     front->key('Q');
-    check(ini.read("controls", "throttle_up") == "Q",
-          "a key is bound by pressing it: " + ini.read("controls", "throttle_up"));
+    check(ini.get("controls", "throttle_up").value_or("") == "Q",
+          "a key is bound by pressing it: " + ini.get("controls", "throttle_up").value_or(""));
     front->key(re::kVkReturn);
     front->key('S');
-    check(ini.read("controls", "throttle_up") == "S" && ini.read("controls", "throttle_down") == "Q",
+    check(ini.get("controls", "throttle_up").value_or("") == "S" &&
+              ini.get("controls", "throttle_down").value_or("") == "Q",
           "S was the other throttle: the two swap");
     for (int row = 0; row < 10; ++row) front->key(re::kVkDown);  // the cruise
     front->key(re::kVkReturn);
     front->key(re::kVkShift);
     front->key('H');
     front->release(re::kVkShift);
-    check(ini.read("controls", "cruise") == "Shift+H",
-          "a modifier goes with the key: " + ini.read("controls", "cruise"));
+    check(ini.get("controls", "cruise").value_or("") == "Shift+H",
+          "a modifier goes with the key: " + ini.get("controls", "cruise").value_or(""));
     front->key(re::kVkReturn);
     front->key(re::kVkEscape);
-    check(front->screen() == fl::Screen::Options && ini.read("controls", "cruise") == "Shift+H",
+    check(front->screen() == fl::Screen::Options && ini.get("controls", "cruise").value_or("") == "Shift+H",
           "Escape keeps the key");
     for (int tab = 0; tab < 2; ++tab) front->key(re::kVkNext);  // the keys of the fight, then the rest
     keep(*front, "keys-other");
     for (int row = 0; row < 10; ++row) front->key(re::kVkDown);  // the mouse
     front->key(re::kVkRight);
-    check(front->settings().mouse_sensitivity == 60 && ini.read("controls", "mouse_sensitivity") == "60",
+    check(front->settings().mouse_sensitivity == 60 && ini.get("controls", "mouse_sensitivity").value_or("") == "60",
           "the mouse sensitivity");
     front->key(re::kVkDown);  // the way back
     front->key(re::kVkReturn);
-    check(ini.read("controls", "throttle_up") == "W" && ini.read("controls", "cruise") == "Shift+W",
+    check(ini.get("controls", "throttle_up").value_or("") == "W" &&
+              ini.get("controls", "cruise").value_or("") == "Shift+W",
           "back to the defaults");
     check(fl::read_bindings(ini).key(0) == 'W', "which the flight reads");
 }
@@ -447,7 +449,7 @@ RE_TEST_DATA(data_front_end_loads_a_save_point) {
         std::ofstream file(folder + "/autosave.fl", std::ios::binary);
         file << "[Player]\nmoney = 321\n[Story]\nmission = M01a\nresume = " << trigger << "\n";
     }
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
@@ -466,7 +468,7 @@ RE_TEST_DATA(data_front_end_lists_saves_and_loads_the_chosen_one) {
     put_save(folder + "/autosave.fl", "Li01_01_Base", 100, 0);
     put_save(folder + "/save-1.fl", "Li01_02_Base", 200, 10);
     put_save(folder + "/save-2.fl", "Li01_03_Base", 300, 20);
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
@@ -513,7 +515,7 @@ RE_TEST_DATA(data_front_end_loads_a_named_save) {
     mine.base = "Li01_01_Base";
     const std::string named = fl::write_save(folder, mine, "Before the jump");
     const std::string before = fl::parse_player(fl::read_file(named)).description;
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
@@ -538,7 +540,7 @@ RE_TEST_DATA(data_front_end_shows_an_autosave_of_an_older_version) {
     const std::string folder = empty_save_folder("front_older");
     const std::string older = folder.substr(0, folder.rfind('/') + 1) + "autosave.fl";
     put_save(older, "Li01_01_Base", 111, 0);
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
@@ -565,7 +567,7 @@ RE_TEST_DATA(data_front_end_never_deletes_the_autosave) {
     const std::string automatic = folder + "/autosave.fl", own = folder + "/save-1.fl";
     put_save(automatic, "Li01_01_Base", 100, 0);
     put_save(own, "Li01_02_Base", 200, 10);
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();
@@ -605,7 +607,7 @@ RE_TEST_DATA(data_front_end_never_deletes_the_autosave) {
 // Buys at the trader of Manhattan; a second start loads that game.
 RE_TEST_DATA(data_front_end_trades_and_loads) {
     const std::string folder = empty_save_folder("front_trades");
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     int money = 0;
     {
@@ -657,7 +659,7 @@ RE_TEST(credits_take_their_lines_from_infocards) {
 }
 
 RE_TEST_DATA(data_credits_run_after_the_last_mission) {
-    fl::IniFile ini("");
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->skip_films();

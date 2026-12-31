@@ -95,7 +95,7 @@ RE_TEST_DATA(data_takes_over_at_every_mission) {
         check(fl::write_player(save, mine), "a saved game to watch");
     }
     const std::string saved = text_of(save);
-    fl::IniFile ini;
+    re::IniFile ini = fl::new_ini();
     fl::Mixer mixer;
     fl::FrontEnd front(install, ini, mixer,
                        [](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });

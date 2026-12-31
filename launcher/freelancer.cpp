@@ -216,7 +216,7 @@ std::optional<std::string> Launcher::read_value(const Control& control, const re
                                                 const IniRef& ref) {
     if (ref.key == "folder") return ini.get(ref.section, ref.key);
     if (control.kind == Kind::Keys) return bound_keys(control, ini);
-    const Settings s = read_settings(fl::IniFile(ini.text()));
+    const Settings s = read_settings(new_ini(ini.text()));
     const char* const level = re::perf::kLevelNames[static_cast<int>(s.performance_display)];
     const char* const corner = re::perf::kCornerNames[static_cast<int>(s.performance_corner)];
     const std::map<std::string, std::string> values{{"window", s.borderless ? "borderless" : "windowed"},

@@ -10,7 +10,7 @@ namespace fl {
 std::string default_game_folder(const std::string& program) {
     if (!resolve(program, "EXE/Freelancer.ini").empty()) return program;
     // The setup and the launcher write the file in the code page of the system.
-    const std::string named = re::from_ansi(load_ini(program + "/freelancer.ini").read("game", "folder"));
+    const std::string named = load_ini(program + "/freelancer.ini").get("game", "folder").value_or("");
     return named.empty() ? program : named;
 }
 

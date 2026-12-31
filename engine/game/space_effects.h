@@ -102,6 +102,8 @@ private:
     static void step_ship(Ship& ship, const ShipState& state, const FlightStats& stats, bool thruster);
     void ride(Ship& ship, bool player, const LaneRide* ride, const Space& space);
     void approach(const Space& space);  // the player is about to get on a lane
+    void follow_others(const Space& space, const Traffic& traffic);
+    void splash_arrivals(const Space& space);
     void light(int ring, bool onwards);
     const EffectFittings* fittings();  // nullptr if the files cannot be read
     Playing start(const std::string& effect, const Mat4& place, EffectDrive drive);

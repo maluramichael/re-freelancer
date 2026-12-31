@@ -101,12 +101,8 @@ void SpaceEffects::arrive(const Space& space) {
     gate_ = {};
 }
 
-void SpaceEffects::tick(const Space& space, const Traffic& traffic) {
-    time_ += kTick;
-    arrive(space);
-    step_ship(player_, space.ship(), space.stats(), traffic.thruster);
-    ride(player_, true, space.current_order() == Order::Lane ? &space.ride() : nullptr, space);
-    approach(space);
+// The other ships that are seen; what the last tick knew of each goes on.
+void SpaceEffects::follow_others(const Space& space, const Traffic& traffic) {
     std::map<int, Ship> flying;
     if (traffic.battle)
         for (const auto& entry : traffic.battle->fighters()) {
@@ -129,13 +125,24 @@ void SpaceEffects::tick(const Space& space, const Traffic& traffic) {
             flying.emplace(entry.first, std::move(ship));
         }
     others_.swap(flying);
-    if (arriving_ && jumps()) {
-        // The original plays it at every ship that arrives, the player's too (freelancer.exe 0x00504470).
-        splashes_.push_back({{}, jumps()->arrival, place_of(space.ship()), 0, time_ + kSplashSeconds, true});
-        for (const auto& entry : others_)
-            if (length(entry.second.state.position - space.ship().position) < kCompany)
-                splashes_.push_back({{}, jumps()->arrival, place_of(entry.second.state), 0, time_ + kSplashSeconds});
-    }
+}
+
+// The original plays it at every ship that arrives, the player's too (freelancer.exe 0x00504470).
+void SpaceEffects::splash_arrivals(const Space& space) {
+    splashes_.push_back({{}, jumps()->arrival, place_of(space.ship()), 0, time_ + kSplashSeconds, true});
+    for (const auto& entry : others_)
+        if (length(entry.second.state.position - space.ship().position) < kCompany)
+            splashes_.push_back({{}, jumps()->arrival, place_of(entry.second.state), 0, time_ + kSplashSeconds});
+}
+
+void SpaceEffects::tick(const Space& space, const Traffic& traffic) {
+    time_ += kTick;
+    arrive(space);
+    step_ship(player_, space.ship(), space.stats(), traffic.thruster);
+    ride(player_, true, space.current_order() == Order::Lane ? &space.ride() : nullptr, space);
+    approach(space);
+    follow_others(space, traffic);
+    if (arriving_ && jumps()) splash_arrivals(space);
     arriving_ = false;
     open_gate(space);
     for (Splash& splash : splashes_) {

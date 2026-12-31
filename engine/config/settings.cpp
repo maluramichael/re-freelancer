@@ -38,7 +38,8 @@ re::IniFile new_ini(const std::string& text) {
     re::IniRules rules;
     rules.keep_quotes = true;
     rules.line_end = "\r\n";
-    re::IniFile ini(true, rules);
+    constexpr bool kAnsi = true;
+    re::IniFile ini(kAnsi, rules);
     ini.parse(text);
     return ini;
 }

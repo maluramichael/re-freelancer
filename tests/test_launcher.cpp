@@ -89,10 +89,23 @@ ui::KeyInput key(const char* name, int code, bool shift = false) {
 
 // Switches of the game without a control: what a developer or a script needs for one start. Through the launcher they
 // go as -set -<switch>=<value>.
-const std::vector<std::string> command_line_only{
-    "-start",          "-autopilot",        "-timefactor", "-story", "-mission", "-showcase-record",
-    "-showcase-speed", "-showcase-nomusic", "-system",     "-at",    "-ship",    "-shot",
-    "-after",          "-skipintro",        "-renderer",   "-help"};
+const std::vector<std::string> command_line_only{"-start",
+                                                 "-autopilot",
+                                                 "-timefactor",
+                                                 "-story",
+                                                 "-mission",
+                                                 "-showcase-record",
+                                                 "-showcase-speed",
+                                                 "-showcase-nomusic",
+                                                 "-system",
+                                                 "-at",
+                                                 "-ship",
+                                                 "-shot",
+                                                 "-benchmark",
+                                                 "-after",
+                                                 "-skipintro",
+                                                 "-renderer",
+                                                 "-help"};
 
 }  // namespace
 

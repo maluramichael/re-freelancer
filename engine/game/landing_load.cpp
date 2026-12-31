@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "core/files.h"
+#include "core/load_trace.h"
 #include "core/text.h"
 #include "game/story.h"
 #include "game/voyage.h"
@@ -78,6 +79,7 @@ void LandingLoad::prepare(const Install& install, const std::string& base, const
                           const std::vector<std::string>& files) {
     if (!system.empty()) {
         try {
+            const LoadTimer loading("sector_prepare", system);
             plan_.sector = std::make_unique<Sector>(load_sector(install, system));
         } catch (const std::exception& error) {
             std::printf("cannot preload sector %s: %s\n", system.c_str(), error.what());
@@ -99,6 +101,7 @@ void LandingLoad::prepare(const Install& install, const std::string& base, const
 
 LandingPlan LandingLoad::arrive(const std::string& base) {
     if (!pending() || !same_name(base_, base)) return {};
+    const LoadTimer waiting("landing_wait", base);
     worker_.join();
     return std::exchange(plan_, {});
 }

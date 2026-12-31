@@ -14,6 +14,7 @@ struct Options {
     std::string ship;
     std::string renderer;
     std::string shot;
+    std::string benchmark;
     bool check = false;
     bool skip_films = false;
     bool play_films = false;

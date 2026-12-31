@@ -3,13 +3,15 @@
 #include <cstdio>
 
 #include "core/files.h"
+#include "core/load_trace.h"
 #include "core/text.h"
 #include "data/motion_library.h"
 
 namespace fl {
 
-SceneContent::SceneContent(const Install& install, const std::string& path, bool room_effects, RoomAssets& assets)
-    : script(read_scene_script(parse_script(read_file(path)))) {
+SceneContent::SceneContent(const Install& install, const std::string& path, bool room_effects, RoomAssets& assets) {
+    const LoadTimer loading("scene_content", path);
+    script = read_scene_script(parse_script(read_file(path)));
     if (room_effects) return;
     std::set<std::string> wanted;
     for (const SceneEvent& event : script.events)

@@ -1,5 +1,8 @@
 #pragma once
+
+#include <atomic>
 #include <chrono>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -17,10 +20,11 @@ struct LoadSample {
     double ms = 0;
 };
 
+// The benchmark owns one trace per process and joins the landing loader before reading or destroying it.
 class LoadTrace {
 public:
-    LoadTrace() { active = &samples; }
-    ~LoadTrace() { active = nullptr; }
+    LoadTrace() { active.store(this); }
+    ~LoadTrace() { active.store(nullptr); }
     LoadTrace(const LoadTrace&) = delete;
     LoadTrace& operator=(const LoadTrace&) = delete;
     LoadTrace(LoadTrace&&) = delete;
@@ -30,19 +34,24 @@ public:
 
 private:
     friend class LoadTimer;
-    inline static thread_local std::vector<LoadSample>* active = nullptr;
+    std::mutex mutex_;
+    inline static std::atomic<LoadTrace*> active{nullptr};
 };
 
 class LoadTimer {
 public:
-    LoadTimer(const char* kind, const std::string& name) : samples_(LoadTrace::active) {
-        if (!samples_) return;
-        index_ = samples_->size();
-        samples_->push_back({kind, name});
+    LoadTimer(const char* kind, const std::string& name) : trace_(LoadTrace::active.load()) {
+        if (!trace_) return;
+        const std::lock_guard<std::mutex> guard(trace_->mutex_);
+        index_ = trace_->samples.size();
+        trace_->samples.push_back({kind, name});
         start_ = BenchmarkClock::now();
     }
     ~LoadTimer() {
-        if (samples_) (*samples_)[index_].ms = elapsed_ms(start_, BenchmarkClock::now());
+        if (!trace_) return;
+        const double ms = elapsed_ms(start_, BenchmarkClock::now());
+        const std::lock_guard<std::mutex> guard(trace_->mutex_);
+        trace_->samples[index_].ms = ms;
     }
     LoadTimer(const LoadTimer&) = delete;
     LoadTimer& operator=(const LoadTimer&) = delete;
@@ -50,9 +59,9 @@ public:
     LoadTimer& operator=(LoadTimer&&) = delete;
 
 private:
-    std::vector<LoadSample>* samples_;
+    LoadTrace* trace_;
     size_t index_ = 0;
-    BenchmarkClock::time_point start_;
+    BenchmarkClock::time_point start_{};
 };
 
 }  // namespace fl

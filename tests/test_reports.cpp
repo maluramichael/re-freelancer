@@ -119,10 +119,9 @@ RE_TEST(report_portable_game_program_finds_the_game) {
     check(fl::default_game_folder(bare) == bare, "else the program's own folder");
 
     for (const std::string& folder : {beside, named, bare}) {
-        std::string program = folder + "/freelancer", data = "-data", game = root + "/given";
-        char* words[] = {&program[0], &data[0], &game[0]};
-        check(read_options(3, words).game == game, "-data wins in " + folder);
-        check(read_options(1, words).game == fl::default_game_folder(folder), "without it the default of " + folder);
+        const std::string game = root + "/given";
+        check(read_options(folder, {"-data", game}).game == game, "-data wins in " + folder);
+        check(read_options(folder, {}).game == fl::default_game_folder(folder), "without it the default of " + folder);
     }
 }
 

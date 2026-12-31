@@ -10,7 +10,7 @@
 #include <utility>
 
 #ifdef _WIN32
-#include <windows.h>
+#include "core/wide.h"
 #else
 #include <dirent.h>
 #include <sys/stat.h>
@@ -24,18 +24,37 @@ struct Item {
     bool is_folder;
 };
 
-// The game's file names are plain ASCII, so the narrow APIs are enough.
+using File = std::unique_ptr<std::FILE, int (*)(std::FILE*)>;
+
+#ifdef _WIN32
+File open_file(const std::string& path, const char* mode) {
+    return {_wfopen(widen(path).c_str(), widen(mode).c_str()), &std::fclose};
+}
+
+std::string narrow(const std::wstring& wide) {
+    std::string utf8(wide.size() * 3, '\0');  // a unit never takes more bytes
+    if (utf8.empty()) return utf8;
+    utf8.resize(static_cast<size_t>(WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
+                                                        &utf8[0], static_cast<int>(utf8.size()), nullptr, nullptr)));
+    return utf8;
+}
+#else
+File open_file(const std::string& path, const char* mode) {
+    return {std::fopen(path.c_str(), mode), &std::fclose};
+}
+#endif
+
 std::vector<Item> list_folder(const std::string& dir) {
     std::vector<Item> items;
 #ifdef _WIN32
-    WIN32_FIND_DATAA found;
-    HANDLE handle = FindFirstFileA((dir + "/*").c_str(), &found);
+    WIN32_FIND_DATAW found;
+    HANDLE handle = FindFirstFileW(widen(dir + "/*").c_str(), &found);
     if (handle == INVALID_HANDLE_VALUE) return items;
     do {
-        const std::string name = found.cFileName;
+        const std::string name = narrow(found.cFileName);
         if (name != "." && name != "..")
             items.push_back({name, (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0});
-    } while (FindNextFileA(handle, &found));
+    } while (FindNextFileW(handle, &found));
     FindClose(handle);
 #else
     DIR* handle = opendir(dir.c_str());
@@ -117,7 +136,7 @@ void collect(const std::string& dir, std::vector<std::string>& out) {
 }  // namespace
 
 Bytes read_file(const std::string& path, std::size_t limit) {
-    const std::unique_ptr<std::FILE, int (*)(std::FILE*)> file(std::fopen(path.c_str(), "rb"), &std::fclose);
+    const File file = open_file(path, "rb");
     if (!file) throw std::runtime_error("cannot open " + path);
     Bytes bytes;
     std::uint8_t chunk[65536];
@@ -130,6 +149,21 @@ Bytes read_file(const std::string& path, std::size_t limit) {
     }
     if (std::ferror(file.get())) throw std::runtime_error("cannot read " + path);
     return bytes;
+}
+
+bool write_file(const std::string& path, const void* data, std::size_t size) {
+    File file = open_file(path, "wb");
+    if (!file) return false;
+    const bool written = std::fwrite(data, 1, size, file.get()) == size;
+    return std::fclose(file.release()) == 0 && written;
+}
+
+bool remove_file(const std::string& path) {
+#ifdef _WIN32
+    return DeleteFileW(widen(path).c_str()) != 0;
+#else
+    return std::remove(path.c_str()) == 0;
+#endif
 }
 
 std::string resolve(const std::string& root, const std::string& relative) {
@@ -175,8 +209,9 @@ std::vector<std::string> files_in(const std::string& dir) {
 
 bool make_folder(const std::string& path) {
 #ifdef _WIN32
-    if (CreateDirectoryA(path.c_str(), nullptr) != 0) return true;
-    const DWORD attributes = GetFileAttributesA(path.c_str());
+    const std::wstring wide = widen(path);
+    if (CreateDirectoryW(wide.c_str(), nullptr) != 0) return true;
+    const DWORD attributes = GetFileAttributesW(wide.c_str());
     return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 #else
     if (mkdir(path.c_str(), 0777) == 0) return true;

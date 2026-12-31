@@ -67,9 +67,9 @@ Program
 **Good to know**
 - A console window flashes for a moment when the game starts.
 - To change the game folder, choose another one in the launcher and press "Save".
+- A game folder whose name does not fit the code page of your Windows (a Cyrillic name on a German one): the setup cannot take it, choose it in the launcher, again at each start.
 - Your saved games (folder `saves`, the automatic one is `autosave.fl`) and settings (`freelancer.ini`) are in `%LOCALAPPDATA%\Programs\re-freelancer`. Uninstalling keeps them.
 - Play does nothing? `freelancer.log` in the same folder says how far the start came and what was missing. Send it with your report.
-- Folder names with characters outside your Windows code page are not supported.
 - Something wrong? Report it with the [issue forms](https://github.com/maluramichael/re-freelancer/issues/new/choose), [how to help with testing](https://github.com/maluramichael/re-freelancer/blob/master/docs/testing.md) says what we need.
 
 Freelancer is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de).

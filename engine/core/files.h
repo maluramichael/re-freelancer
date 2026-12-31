@@ -1,4 +1,5 @@
-// File access for the engine. No std::filesystem: whether the v141 implementation runs on XP has not been checked.
+// File access for the engine. Every path is UTF-8, also on Windows. No std::filesystem: whether the v141
+// implementation runs on XP has not been checked.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -12,6 +13,12 @@ using Bytes = std::vector<std::uint8_t>;
 
 // Whole file into memory. Throws std::runtime_error if it cannot be read or is longer than `limit` bytes.
 Bytes read_file(const std::string& path, std::size_t limit = static_cast<std::size_t>(-1));
+
+// Replaces what the file held. False if it cannot be written completely.
+bool write_file(const std::string& path, const void* data, std::size_t size);
+
+// False if there is no such file or it cannot be removed.
+bool remove_file(const std::string& path);
 
 // Finds `relative` below `root`, ignoring case and accepting both slashes: the game's INI files write
 // "solar\solararch.ini" for DATA/SOLAR/solararch.ini. Returns "" if there is no such file or folder.

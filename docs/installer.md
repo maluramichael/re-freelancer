@@ -13,7 +13,7 @@ A Win32 program with one English dialog, built like the engine (v141_xp, static 
 
 ## How the program finds the game data
 
-Without `-data`, `freelancer.exe` takes its own folder if the game is there, else `[game] folder` from the `freelancer.ini` next to it (`app/game_folder.cpp`). It reads the folder also in background mode, where the other settings are not read. As everywhere in the engine the paths are narrow strings: folders with characters outside the ANSI code page do not work (derived from the code, not tried).
+Without `-data`, `freelancer.exe` takes its own folder if the game is there, else `[game] folder` from the `freelancer.ini` next to it (`app/game_folder.cpp`). It reads the folder also in background mode, where the other settings are not read. Paths are UTF-8 inside the engine, `freelancer.ini` stays in the code page of the system. The setup cannot take a folder outside that code page; the launcher can, hands it over with `-data` and asks for it again at its next start.
 
 ## Calls
 

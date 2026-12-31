@@ -1,7 +1,6 @@
 #include "data/save_slots.h"
 
 #include <algorithm>
-#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <exception>
@@ -83,7 +82,7 @@ std::string write_save(const std::string& folder, const PlayerState& player, con
 }
 
 bool delete_save(const std::string& file) {
-    return std::remove(file.c_str()) == 0;
+    return remove_file(file);
 }
 
 }  // namespace fl

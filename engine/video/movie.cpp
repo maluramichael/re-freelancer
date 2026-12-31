@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cstring>
 
+#include "core/wide.h"
+
 namespace fl {
 namespace {
 
@@ -17,12 +19,6 @@ template <class T>
 void release(T*& object) {
     if (object) object->Release();
     object = nullptr;
-}
-
-std::wstring widen(const std::string& text) {
-    std::wstring wide(text.size() + 1, L'\0');
-    MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, &wide[0], static_cast<int>(wide.size()));
-    return wide;
 }
 
 // The media type of one output, in a buffer that holds what it points to.

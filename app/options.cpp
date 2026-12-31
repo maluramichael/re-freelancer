@@ -58,11 +58,6 @@ constexpr Switch kSwitches[] = {
            [](Options& options, const std::string&) { options.nomusic = true; }},
 };
 
-std::string folder_of(const std::string& program) {
-    const size_t slash = program.find_last_of("\\/");
-    return slash == std::string::npos ? "." : program.substr(0, slash);
-}
-
 }  // namespace
 
 std::string help_text() {
@@ -75,18 +70,19 @@ std::string help_text() {
     return text;
 }
 
-Options read_options(int argc, char** argv) {
+Options read_options(const std::string& program, const std::vector<std::string>& arguments) {
     Options options;
-    options.program = folder_of(argc > 0 ? argv[0] : "");
-    for (int i = 1; i < argc && options.error.empty(); ++i) {
-        const std::string name = argv[i];
+    options.program = program;
+    for (size_t i = 0; i < arguments.size() && options.error.empty(); ++i) {
+        const std::string& name = arguments[i];
+        const bool last = i + 1 == arguments.size();
         if (name.empty() || name[0] != '-') continue;
         const auto* row = std::find_if(std::begin(kSwitches), std::end(kSwitches),
                                        [&](const Switch& known) { return known.name == name; });
-        const std::string next = i + 1 < argc ? argv[i + 1] : "";
+        const std::string next = last ? "" : arguments[i + 1];
         if (row == std::end(kSwitches)) {
             options.error = "unknown switch " + name;
-        } else if (row->takes_value && i + 1 >= argc) {
+        } else if (row->takes_value && last) {
             options.error = name + " needs a value";
         } else {
             row->store(options, next);

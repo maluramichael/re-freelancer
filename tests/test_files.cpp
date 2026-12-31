@@ -12,7 +12,10 @@
 #include <unistd.h>
 #endif
 
+#include "config/settings.h"
 #include "core/files.h"
+#include "data/save_slots.h"
+#include "re/file.h"
 #include "re/test.h"
 #include "temp_folder.h"
 
@@ -129,4 +132,29 @@ RE_TEST(read_file_names_a_missing_file) {
     }
     check(what == "cannot open " + path, "the message names the path: " + what);
     remove_folder(path.substr(0, path.size() - std::string("/gone.ini").size()));
+}
+
+// A folder with an umlaut, a Cyrillic letter and a space: no code page of Windows has both letters. re::dir_exists
+// asks for the name in UTF-8, else a folder with garbled letters would pass as well.
+RE_TEST(report_folder_names_umlaut_cyrillic_space) {
+    const std::string root = make_temp_folder("freelancer-test-names");
+    const std::string folder = root + "/Spi\xc3\xa4l \xd0\x96";
+    make_folder(folder);
+    check(re::dir_exists(folder), "the folder has the name that was asked for");
+
+    fl::IniFile ini;
+    ini.write("game", "folder", "x");
+    check(fl::save_ini(folder + "/Freelancer.ini", ini), "a file is written");
+    check(fl::resolve(root, "spi\xc3\xa4l \xd0\x96/FREELANCER.ini") == folder + "/Freelancer.ini", "resolve finds it");
+    check(fl::list_files(root) == std::vector<std::string>{folder + "/Freelancer.ini"}, "list_files too");
+    check(fl::read_file(folder + "/Freelancer.ini").size() == ini.text().size(), "read_file reads it");
+    check(fl::remove_file(folder + "/Freelancer.ini") && !re::file_exists(folder + "/Freelancer.ini"), "removed");
+
+    fl::PlayerState player;
+    player.base = "Li01_01_Base";
+    const std::string save = fl::write_save(folder, player, "Spi\xc3\xa4l");
+    check(save == folder + "/save-1.fl" && re::file_exists(save), "a save is written: " + save);
+    check(fl::list_saves(folder).size() == 1, "and listed");
+    check(fl::delete_save(save) && fl::list_saves(folder).empty(), "and deleted");
+    check(re::remove_dir(folder) && re::remove_dir(root), "nothing is left");
 }

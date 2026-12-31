@@ -195,6 +195,19 @@ RE_TEST(launcher_refuses_what_the_game_would_misread) {
     check(!rig.launcher.set("game_dir", rig.dir) || !rig.launcher.folder_state().ok, "no game in an empty folder");
 }
 
+// freelancer.ini is in the code page of the system. A folder it cannot name is not stored, but the game gets it.
+RE_TEST(report_launcher_hands_over_a_folder_outside_the_code_page) {
+    const std::string folder = "Spi\xc3\xa4l \xd0\x96";
+    Rig rig("[game]\r\nfolder = old\r\n");
+    rig.launcher.set("game_dir", folder);
+    check(rig.launcher.save(), "saving does not fail on it");
+    const std::vector<std::string> args = rig.launcher.model.arguments();
+    check(std::find(args.begin(), args.end(), folder) != args.end(), "-data names it");
+    const std::string stored = re::from_ansi(fl::load_ini(rig.ini).read("game", "folder"));
+    std::string ansi;
+    check(stored == (to_ansi(folder, &ansi) ? folder : ""), "stored whole or not at all: " + stored);
+}
+
 RE_TEST_DATA(data_launcher_accepts_the_game_folder) {
     const Rig rig({}, {"-data", game_dir});
     check(rig.launcher.folder_state().ok, rig.launcher.folder_state().text);

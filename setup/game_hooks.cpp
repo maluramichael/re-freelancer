@@ -5,6 +5,7 @@
 #include <shlobj.h>
 
 #include "config/settings.h"
+#include "re/file.h"
 
 namespace fl::setup {
 namespace {
@@ -36,21 +37,21 @@ std::vector<std::string> likely_game_folders(const Places& places) {
     std::vector<std::string> folders;
     for (const RegistryValue& entry : entries) {
         const std::string folder = read_text(entry);
-        if (!folder.empty()) folders.push_back(full_path(folder));
+        if (!folder.empty()) folders.push_back(re::from_ansi(full_path(folder)));
     }
-    folders.push_back(special_folder(CSIDL_PROGRAM_FILES) + "\\Microsoft Games\\Freelancer");
+    folders.push_back(re::from_ansi(special_folder(CSIDL_PROGRAM_FILES)) + "\\Microsoft Games\\Freelancer");
     return folders;
 }
 
 bool remember_game(const Places& places, const std::string& game) {
-    const std::string path = places.install_dir + "\\" + kIniName;
+    const std::string path = re::from_ansi(places.install_dir + "\\" + kIniName);
     IniFile ini = load_ini(path);
     ini.write("game", "folder", game);
     return save_ini(path, ini);
 }
 
 void remove_untouched_ini(const std::string& path) {
-    const IniFile ini = load_ini(path);
+    const IniFile ini = load_ini(re::from_ansi(path));
     IniFile ours;
     ours.write("game", "folder", ini.read("game", "folder"));
     if (ini.text() == ours.text()) DeleteFileA(path.c_str());

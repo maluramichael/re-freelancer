@@ -1,7 +1,6 @@
 #include "config/settings.h"
 
 #include <cstdlib>
-#include <fstream>
 
 #include "core/files.h"
 #include "core/text.h"
@@ -109,11 +108,8 @@ IniFile load_ini(const std::string& path) {
 }
 
 bool save_ini(const std::string& path, const IniFile& ini) {
-    std::ofstream file(path, std::ios::binary);
     const std::string text = ini.text();
-    file.write(text.data(), static_cast<std::streamsize>(text.size()));
-    file.close();
-    return !file.fail();
+    return write_file(path, text.data(), text.size());
 }
 
 }  // namespace fl

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "game/front_end.h"
 
@@ -26,7 +27,8 @@ struct Options {
     std::string error;  // what is wrong with the command line, "" if nothing is
 };
 
+// `program` is the folder of the program, `arguments` come without its name, all in UTF-8.
 // The first unknown switch or switch without its value is named in error.
-Options read_options(int argc, char** argv);
+Options read_options(const std::string& program, const std::vector<std::string>& arguments);
 // One line per switch, its name first.
 std::string help_text();

@@ -2,7 +2,6 @@
 
 #include "core/files.h"
 
-#include <fstream>
 #include <stdexcept>
 
 namespace fl {
@@ -31,9 +30,7 @@ void write_bmp(const std::string& path, const Image& image) {
     for (int i = 0; i < 6; ++i) put(out, 0, 4);
     for (const std::uint32_t pixel : image.pixels) put(out, pixel, 4);
 
-    std::ofstream file(path, std::ios::binary);
-    file.write(reinterpret_cast<const char*>(out.data()), static_cast<std::streamsize>(out.size()));
-    if (!file.flush()) throw std::runtime_error("cannot write " + path);
+    if (!write_file(path, out.data(), out.size())) throw std::runtime_error("cannot write " + path);
 }
 
 }  // namespace fl

@@ -4,16 +4,12 @@
 
 #include "app/game_folder.h"
 #include "config/settings.h"
+#include "core/files.h"
+#include "re/file.h"
 #include "re/test.h"
 #include "setup/game_check.h"
 
 #include "temp_folder.h"
-
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace {
 
@@ -34,6 +30,20 @@ RE_TEST_DATA(data_setup_accepts_the_installation) {
     check(fl::setup::first_usable({"no/such/folder", game_dir}) == game_dir, "the usable folder is offered");
 }
 
+// The setup and the launcher write freelancer.ini in the code page of the system, the engine takes UTF-8.
+RE_TEST(program_reads_the_folder_of_its_ini_in_the_code_page) {
+    const std::string umlaut = "Spi\xc3\xa4l";
+    std::string stored;
+    if (!re::to_ansi(umlaut, &stored)) return;  // no umlaut in the code page of this computer
+    const std::string program = make_temp_folder("re-freelancer-test-code-page");
+    fl::IniFile ini;
+    ini.write("game", "folder", stored);
+    check(fl::save_ini(program + "/freelancer.ini", ini), "the ini is written");
+    check(fl::default_game_folder(program) == umlaut, "the folder is UTF-8 from here on");
+    fl::remove_file(program + "/freelancer.ini");
+    re::remove_dir(program);
+}
+
 RE_TEST_DATA(data_program_takes_the_folder_from_its_ini) {
     check(fl::default_game_folder(game_dir) == game_dir, "the game next to the program comes first");
     const std::string program = make_temp_folder("re-freelancer-test-program");
@@ -41,10 +51,6 @@ RE_TEST_DATA(data_program_takes_the_folder_from_its_ini) {
     ini.write("game", "folder", game_dir);
     check(fl::save_ini(program + "/freelancer.ini", ini), "the ini is written");
     check(fl::default_game_folder(program) == game_dir, "the folder of the ini");
-    std::remove((program + "/freelancer.ini").c_str());
-#ifdef _WIN32
-    RemoveDirectoryA(program.c_str());
-#else
-    rmdir(program.c_str());
-#endif
+    fl::remove_file(program + "/freelancer.ini");
+    re::remove_dir(program);
 }

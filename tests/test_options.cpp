@@ -4,25 +4,24 @@
 #include <vector>
 
 #include "app/options.h"
+#include "core/files.h"
+#include "re/file.h"
 #include "re/launcher/system.h"
 #include "re/test.h"
+#include "temp_folder.h"
 
 using re::test::check;
 
 namespace {
 
-Options read(std::vector<std::string> args) {
-    args.insert(args.begin(), "freelancer");
-    std::vector<char*> argv;
-    argv.reserve(args.size());
-    for (std::string& arg : args) argv.push_back(arg.data());
-    return read_options(static_cast<int>(argv.size()), argv.data());
+Options read(const std::vector<std::string>& args) {
+    return read_options(".", args);
 }
 
-re::launcher::RunResult run_program(const char* arg) {
+re::launcher::RunResult run_program(const std::vector<std::string>& args) {
     re::launcher::Run program;
     program.exe = FREELANCER_EXE;
-    program.args = {arg};
+    program.args = args;
     program.capture = true;
     program.timeout_ms = 60000;  // a game that starts instead would wait for its player
     return re::launcher::run(program);
@@ -61,13 +60,29 @@ RE_TEST(options_keep_skipintro_zero) {
 }
 
 RE_TEST(program_ends_with_2_on_an_unknown_switch) {
-    const re::launcher::RunResult result = run_program("-nosuch");
+    const re::launcher::RunResult result = run_program({"-nosuch"});
     check(result.started && !result.timed_out && result.exit_code == 2, "exit code 2");
     check(result.output.find("freelancer: unknown switch -nosuch") != std::string::npos, result.output);
 }
 
 RE_TEST(program_prints_help) {
-    const re::launcher::RunResult result = run_program("-help");
+    const re::launcher::RunResult result = run_program({"-help"});
     check(result.started && !result.timed_out && result.exit_code == 0, "exit code 0");
     check(result.output.find("-showcase-nomusic") != std::string::npos, result.output);
+}
+
+// The whole way of a folder from the command line to the files in it.
+RE_TEST(report_program_reads_a_game_folder_with_any_name) {
+    const std::string root = make_temp_folder("freelancer-test-program");
+    const std::string game = root + "/Spi\xc3\xa4l \xd0\x96";
+    for (const char* folder : {"", "/EXE", "/DATA"}) make_folder(game + folder);
+    const std::string ini = "[Freelancer]\ndata path = ..\\DATA\n";
+    const std::string files[] = {game + "/EXE/Freelancer.ini", game + "/DATA/one.ini"};
+    for (const std::string& file : files) check(fl::write_file(file, ini.data(), ini.size()), "written " + file);
+    const re::launcher::RunResult result = run_program({"-data", game, "-check"});
+    check(result.started && !result.timed_out && result.exit_code == 0, "exit code 0");
+    check(result.output.find("INI read: 1,") != std::string::npos, result.output);
+    for (const std::string& file : files) fl::remove_file(file);
+    for (const char* folder : {"/EXE", "/DATA", ""}) re::remove_dir(game + folder);
+    re::remove_dir(root);
 }

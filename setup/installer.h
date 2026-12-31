@@ -1,5 +1,6 @@
 // Installing and removing for one user, without a window (docs/installer.md). After re-nfsu setup/installer.h (own code
-// of the same author). Paths are narrow like everywhere in the engine.
+// of the same author). Paths are in the code page of the system, as the dialog and freelancer.ini have them; what
+// goes to the engine is converted to UTF-8.
 #pragma once
 #include <string>
 

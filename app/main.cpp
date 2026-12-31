@@ -21,15 +21,13 @@
 #include "options.h"
 #include "play.h"
 #include "re/background.h"
+#include "re/file.h"
 #include "re/log.h"
+#include "re/os.h"
 #include "render/model_scene.h"
 #include "render/soft_renderer.h"
 #include "render/system_scene.h"
 #include "viewer.h"
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 namespace {
 
@@ -64,21 +62,19 @@ int show_system(const Options& options, const fl::Install& install) {
                    });
 }
 
+std::string program_folder([[maybe_unused]] const std::string& program) {
+#ifdef _WIN32
+    return re::executable_dir();
+#else
+    const size_t slash = program.find_last_of('/');
+    return slash == std::string::npos ? "." : program.substr(0, slash);
+#endif
+}
+
 // freelancer.log beside the program, for the report of a start that failed. An unattended run and a test write none.
 fl::LogSink open_log(const std::string& program) {
     if (re::background_mode(fl::kBackgroundVariable)) return {};
-    // NOLINTNEXTLINE(misc-const-correctness): converted below on Windows
-    std::string path = program + "/freelancer.log";
-#ifdef _WIN32
-    // anvil takes UTF-8, argv[0] is in the code page of the system: a user name with an umlaut would get no log.
-    std::wstring wide(path.size(), L'\0');
-    wide.resize(static_cast<size_t>(MultiByteToWideChar(CP_ACP, 0, path.data(), static_cast<int>(path.size()), &wide[0],
-                                                        static_cast<int>(wide.size()))));
-    path.assign(wide.size() * 3, '\0');
-    path.resize(static_cast<size_t>(WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
-                                                        &path[0], static_cast<int>(path.size()), nullptr, nullptr)));
-#endif
-    re::log_open(path);
+    re::log_open(program + "/freelancer.log");
     return [](const std::string& line) { re::log_line("%s", line.c_str()); };
 }
 
@@ -102,7 +98,8 @@ int main(int argc, char** argv) {
     DWORD owner = 0;
     if (GetConsoleProcessList(&owner, 1) == 1) FreeConsole();
 #endif
-    const Options options = read_options(argc, argv);
+    re::set_command_line(argc, argv);
+    const Options options = read_options(program_folder(argc > 0 ? argv[0] : ""), re::command_line());
     if (!options.error.empty()) {
         std::fprintf(stderr, "freelancer: %s\n", options.error.c_str());
         return 2;

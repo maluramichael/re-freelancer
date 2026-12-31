@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
-#include <fstream>
 #include <stdexcept>
 
 #include "assets/ini.h"
+#include "core/files.h"
 #include "core/math.h"
 #include "core/text.h"
 
@@ -165,10 +165,8 @@ PlayerState load_new_player(const Install& install) {
 }
 
 bool write_player(const std::string& path, const PlayerState& player) {
-    std::ofstream file(path, std::ios::binary);
-    file << player_text(player);
-    file.close();
-    return !file.fail();
+    const std::string text = player_text(player);
+    return write_file(path, text.data(), text.size());
 }
 
 }  // namespace fl

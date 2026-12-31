@@ -10,7 +10,7 @@ namespace fl::setup {
 inline constexpr char kIniName[] = "freelancer.ini";
 inline constexpr char kGameValue[] = "GameDir";  // in our Apps entry
 
-// Where the game probably is: the last installation, the entry of the original setup, its default folder.
+// Where the game probably is: the last installation, the entry of the original setup, its default folder. In UTF-8.
 std::vector<std::string> likely_game_folders(const Places& places);
 
 // The only thing the program needs to know from the setup. Other settings in the file stay.

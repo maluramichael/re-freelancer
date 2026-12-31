@@ -4,7 +4,9 @@
 #include "re/background.h"
 #include "re/clock.h"
 #include "re/vk.h"
-#ifndef _WIN32
+#ifdef _WIN32
+#include "core/wide.h"
+#else
 #include "re/sdl/window.h"
 #endif
 
@@ -39,7 +41,7 @@ int run_viewer(const std::string& title, const SceneAt& scene_at, const std::str
 void show_error(const char* text) {
     if (re::background_mode(kBackgroundVariable)) return;
 #ifdef _WIN32
-    MessageBoxA(nullptr, text, "re-freelancer", MB_OK | MB_ICONERROR);
+    MessageBoxW(nullptr, widen(text).c_str(), L"re-freelancer", MB_OK | MB_ICONERROR);
 #else
     re::sdl::show_error_box("re-freelancer", text);
 #endif

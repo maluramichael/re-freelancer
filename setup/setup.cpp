@@ -23,6 +23,7 @@
 #include "game_hooks.h"
 #include "installer.h"
 #include "re/background.h"
+#include "re/file.h"
 #include "resource.h"
 #include "window_picture.h"
 
@@ -82,6 +83,16 @@ std::string do_uninstall(Setup& setup) {
     return error;
 }
 
+std::string folder_problem(const std::string& ansi) {
+    return game_folder_problem(re::from_ansi(ansi));
+}
+
+std::string found_game(const Places& places) {
+    std::string ansi;
+    re::to_ansi(first_usable(likely_game_folders(places)), &ansi);
+    return ansi;
+}
+
 std::string dialog_game(HWND dialog) {
     char text[MAX_PATH] = {};
     GetDlgItemTextA(dialog, IDC_GAME, text, MAX_PATH);
@@ -92,7 +103,7 @@ std::string dialog_game(HWND dialog) {
 }
 
 void refresh(const Setup& setup, HWND dialog) {
-    const std::string problem = game_folder_problem(dialog_game(dialog));
+    const std::string problem = folder_problem(dialog_game(dialog));
     SetDlgItemTextA(dialog, IDC_STATUS, problem.empty() ? "Game found. Ready to install." : problem.c_str());
     EnableWindow(GetDlgItem(dialog, IDOK), problem.empty());
     EnableWindow(GetDlgItem(dialog, IDC_UNINSTALL), is_installed(setup.places));
@@ -112,7 +123,7 @@ void browse(HWND dialog) {
 
 void on_install(const Setup& setup, HWND dialog) {
     const Choice choice{dialog_game(dialog), IsDlgButtonChecked(dialog, IDC_DESKTOP) == BST_CHECKED};
-    if (!game_folder_problem(choice.game).empty()) return;
+    if (!folder_problem(choice.game).empty()) return;
     const std::string error = do_install(setup, choice);
     if (!error.empty()) {
         tell(setup, dialog, error, MB_OK | MB_ICONERROR);
@@ -147,7 +158,7 @@ Setup* setup_of(HWND dialog) {
 void CALLBACK test_timer(HWND dialog, UINT, UINT_PTR id, DWORD) {
     KillTimer(dialog, id);
     const Args& args = setup_of(dialog)->args;
-    if (!args.shot.empty()) write_window_picture(dialog, args.shot);
+    if (!args.shot.empty()) write_window_picture(dialog, re::from_ansi(args.shot));
     if (args.quit) DestroyWindow(dialog);
 }
 
@@ -156,7 +167,7 @@ void fill(const Setup& setup, HWND dialog) {
     SendMessageA(dialog, WM_SETICON, ICON_BIG,
                  reinterpret_cast<LPARAM>(LoadIconA(GetModuleHandleA(nullptr), MAKEINTRESOURCEA(1))));
     std::string game = setup.args.game;
-    if (game.empty()) game = first_usable(likely_game_folders(setup.places));
+    if (game.empty()) game = found_game(setup.places);
     SetDlgItemTextA(dialog, IDC_GAME, game.c_str());
     SetDlgItemTextA(dialog, IDC_TARGET,
                     ("Installs for you only, without administrator rights, to " + setup.places.install_dir).c_str());
@@ -232,8 +243,8 @@ Args parse_args() {
 int run_quiet(Setup& setup) {
     if (setup.args.uninstall) return do_uninstall(setup).empty() ? 0 : 1;
     std::string game = setup.args.game;
-    if (game.empty()) game = first_usable(likely_game_folders(setup.places));
-    const std::string problem = game_folder_problem(game);
+    if (game.empty()) game = found_game(setup.places);
+    const std::string problem = folder_problem(game);
     if (!problem.empty()) {
         note("Checked \"" + game + "\": " + problem);
         return 3;

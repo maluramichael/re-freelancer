@@ -22,12 +22,6 @@ constexpr int kCheckTimeoutMs = 120000;
 constexpr size_t kReportLines = 6;
 constexpr bool kWholeMachine = true;  // HKEY_LOCAL_MACHINE, not the user's part of the registry
 
-// The engine and its file functions take paths in the ANSI code page of Windows.
-std::string ansi(const std::string& utf8) {
-    std::string out;
-    return to_ansi(utf8, &out) ? out : utf8;
-}
-
 // The row of the second key of an action: "<id>_2" behind "<id>".
 const KeyRow* second_row(const std::string& id) {
     for (const KeyRow& row : key_rows())
@@ -82,7 +76,7 @@ void add_installation_check(Model& model) {
 }  // namespace
 
 Info info() {
-    return {"re-freelancer", "re-freelancer", FREELANCER_VERSION, "FREELANCER", {"freelancer"}, true};
+    return {"re-freelancer", "re-freelancer", FREELANCER_VERSION, "FREELANCER", {"freelancer"}};
 }
 
 ui::Theme theme() {
@@ -212,7 +206,7 @@ std::vector<std::string> Launcher::folder_candidates() {
 FolderState Launcher::check_folder(const std::string& folder) {
     FolderState base = re::launcher::Launcher::check_folder(folder);
     if (!base.ok) return base;
-    const std::string problem = setup::game_folder_problem(ansi(folder));
+    const std::string problem = setup::game_folder_problem(folder);
     return problem.empty() ? base : FolderState{false, Severity::Error, tr(problem)};
 }
 
@@ -241,6 +235,13 @@ std::optional<std::string> Launcher::read_value(const Control& control, const re
 }
 
 bool Launcher::write_value(const Control& control, re::launcher::IniFile& ini, const std::string& ini_id) {
+    // The file is in the code page of the system. A folder it cannot name still reaches the game with -data, only the
+    // next start of the launcher does not know it.
+    std::string stored;
+    if (control.id == "game_dir" && !to_ansi(control.value, &stored)) {
+        ini.remove("game", "folder");
+        return true;
+    }
     if (control.kind != Kind::Keys) return re::launcher::Launcher::write_value(control, ini, ini_id);
     std::vector<std::string> keys;
     for (size_t at = 0; at < control.value.size();) {

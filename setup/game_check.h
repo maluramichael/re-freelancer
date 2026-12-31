@@ -1,4 +1,5 @@
 // Can the setup use a folder as the player's installation of the game? No window, tested by freelancer_test.
+// Folders are in UTF-8.
 #pragma once
 #include <string>
 #include <vector>

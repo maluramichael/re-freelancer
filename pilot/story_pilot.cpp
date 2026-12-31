@@ -13,6 +13,7 @@
 #include "game/combat_pilot.h"
 #include "game/way_round.h"
 #include "platform/text.h"
+#include "re/file.h"
 #include "re/vk.h"
 #include "render/soft_renderer.h"
 #include "story_market.h"
@@ -302,7 +303,7 @@ void picture_of(fl::Voyage& voyage, const std::string& name) {
     fl::TextCache texts([](const std::string& text, int height) { return fl::render_text(text, height, "Arial"); });
     fl::Painter painter(scene, texts, 1280, 720);
     voyage.draw_hud(painter);
-    fl::write_bmp(std::string(folder) + "/" + name + ".bmp", fl::render_software(scene, 1280, 720));
+    fl::write_bmp(re::from_ansi(folder) + "/" + name + ".bmp", fl::render_software(scene, 1280, 720));
 }
 
 // One line whenever the objective or the place changes.

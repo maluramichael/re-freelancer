@@ -4,6 +4,7 @@
 #include <chrono>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace fl {
@@ -30,10 +31,14 @@ public:
     LoadTrace(LoadTrace&&) = delete;
     LoadTrace& operator=(LoadTrace&&) = delete;
 
-    std::vector<LoadSample> samples;
+    std::vector<LoadSample> finish() {
+        active.store(nullptr);
+        return std::move(samples_);
+    }
 
 private:
     friend class LoadTimer;
+    std::vector<LoadSample> samples_;
     std::mutex mutex_;
     inline static std::atomic<LoadTrace*> active{nullptr};
 };
@@ -43,15 +48,15 @@ public:
     LoadTimer(const char* kind, const std::string& name) : trace_(LoadTrace::active.load()) {
         if (!trace_) return;
         const std::lock_guard<std::mutex> guard(trace_->mutex_);
-        index_ = trace_->samples.size();
-        trace_->samples.push_back({kind, name});
+        index_ = trace_->samples_.size();
+        trace_->samples_.push_back({kind, name});
         start_ = BenchmarkClock::now();
     }
     ~LoadTimer() {
         if (!trace_) return;
         const double ms = elapsed_ms(start_, BenchmarkClock::now());
         const std::lock_guard<std::mutex> guard(trace_->mutex_);
-        trace_->samples[index_].ms = ms;
+        trace_->samples_[index_].ms = ms;
     }
     LoadTimer(const LoadTimer&) = delete;
     LoadTimer& operator=(const LoadTimer&) = delete;
@@ -61,7 +66,7 @@ public:
 private:
     LoadTrace* trace_;
     size_t index_ = 0;
-    BenchmarkClock::time_point start_{};
+    BenchmarkClock::time_point start_;
 };
 
 }  // namespace fl

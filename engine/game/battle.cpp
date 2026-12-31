@@ -139,6 +139,17 @@ void recharge(Fighter& own) {
     own.energy = std::max(0.0f, std::min(own.spec.power.capacity, energy));
 }
 
+// How far the turrets of a solar fire: as far as its guns, as its pilot lets them.
+float turret_range(const Fighter& own) {
+    float range = 0, launch_range = 0;
+    for (const GunMount& mount : own.spec.guns) {
+        if (mount.gun.kind == Weapon::Gun) range = std::max(range, mount.gun.range());
+        launch_range = std::max(launch_range, mount.gun.range());
+    }
+    if (range <= 0) range = launch_range;  // assumption: a solar with launchers only reaches as far as they fly
+    return range * own.gunnery.reach;
+}
+
 }  // namespace
 
 Engagement engagement_of(const Fighter& own, const Fighter& target) {
@@ -580,27 +591,27 @@ void Battle::shoot(int id, Fighter& own) {
     }
 }
 
-// As in the original (docs/original.md, "Turrets of a station"): every turret takes the nearest enemy it can turn to.
-// Guns fire in the bursts of the pilot; a missile turret waits the pilot's missile interval instead, and only the guns
-// set the firing range. ponytail: chosen at every shot instead of once a second, the gun values without their
-// variance. The aim kept for the picture is one for all turrets.
-void Battle::shoot_turrets(int id, Fighter& own) {
-    own.helm.trigger = {};
-    float range = 0, launch_range = 0;
-    for (const GunMount& mount : own.spec.guns) {
-        if (mount.gun.kind == Weapon::Gun) range = std::max(range, mount.gun.range());
-        launch_range = std::max(launch_range, mount.gun.range());
-    }
-    if (range <= 0) range = launch_range;  // assumption: a solar with launchers only reaches as far as they fly
-    range *= own.gunnery.reach;
+// The enemies the turrets of a solar may fire at, by distance from its hull, the nearest first.
+std::vector<std::pair<float, int>> Battle::enemies_in_reach(int id, const Fighter& own, float range) const {
     std::vector<std::pair<float, int>> in_reach;
     for (const auto& [other, ship] : fighters_) {
         const float distance = length(ship.ship.position - own.ship.position) - own.spec.radius;
         if (distance <= range && ship.alive && hostile(id, other) && on_the_list(own.prefers, ship.spec.type))
             in_reach.emplace_back(distance, other);
     }
-    if (in_reach.empty()) return;
     std::sort(in_reach.begin(), in_reach.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    return in_reach;
+}
+
+// As in the original (docs/original.md, "Turrets of a station"): every turret takes the nearest enemy it can turn to.
+// Guns fire in the bursts of the pilot; a missile turret waits the pilot's missile interval instead, and only the guns
+// set the firing range. ponytail: chosen at every shot instead of once a second, the gun values without their
+// variance. The aim kept for the picture is one for all turrets.
+void Battle::shoot_turrets(int id, Fighter& own) {
+    own.helm.trigger = {};
+    const float range = turret_range(own);
+    const std::vector<std::pair<float, int>> in_reach = enemies_in_reach(id, own, range);
+    if (in_reach.empty()) return;
     const double now = time(), cycle = own.gunnery.turret_burst + own.gunnery.turret_pause;
     for (size_t i = 0; i < own.spec.guns.size(); ++i) {
         const GunMount& mount = own.spec.guns[i];

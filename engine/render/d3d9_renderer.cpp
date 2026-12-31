@@ -331,15 +331,22 @@ bool D3d9Renderer::read_back(int width, int height, Image& picture) {
 }
 
 bool D3d9Renderer::draw(const Scene& scene, int width, int height, Image* picture) {
-    return render(scene, width, height, picture, nullptr);
+    if (!submit_scene(scene, width, height)) return false;
+    const bool read = !picture || read_back(width, height, *picture);
+    device_->Present(nullptr, nullptr, nullptr, nullptr);
+    return read;
 }
 
 bool D3d9Renderer::draw_timed(const Scene& scene, int width, int height, D3d9Timings& timing) {
-    return render(scene, width, height, nullptr, &timing);
+    const auto start = BenchmarkClock::now();
+    if (!submit_scene(scene, width, height)) return false;
+    const auto submitted = BenchmarkClock::now();
+    const HRESULT presented = device_->Present(nullptr, nullptr, nullptr, nullptr);
+    timing = {elapsed_ms(start, submitted), elapsed_ms(submitted, BenchmarkClock::now())};
+    return SUCCEEDED(presented);
 }
 
-bool D3d9Renderer::render(const Scene& scene, int width, int height, Image* picture, D3d9Timings* timing) {
-    const auto start = timing ? BenchmarkClock::now() : BenchmarkClock::time_point{};
+bool D3d9Renderer::submit_scene(const Scene& scene, int width, int height) {
     if (width <= 0 || height <= 0 || !prepare(width, height)) return false;
     device_->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, scene.background, 1.0f, 0);
     if (FAILED(device_->BeginScene())) return false;
@@ -357,16 +364,8 @@ bool D3d9Renderer::render(const Scene& scene, int width, int height, Image* pict
         draw_one(item);
     }
     draw_overlay(scene, width, height);
-    const HRESULT ended = device_->EndScene();
-    const bool read = !picture || read_back(width, height, *picture);
-    const auto submit = timing ? BenchmarkClock::now() : BenchmarkClock::time_point{};
-    const HRESULT presented = device_->Present(nullptr, nullptr, nullptr, nullptr);
-    if (timing) {
-        const auto end = BenchmarkClock::now();
-        *timing = {elapsed_ms(start, submit), elapsed_ms(submit, end)};
-        return SUCCEEDED(ended) && SUCCEEDED(presented);
-    }
-    return read;
+    device_->EndScene();
+    return true;
 }
 
 }  // namespace fl

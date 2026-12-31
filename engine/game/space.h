@@ -120,6 +120,7 @@ private:
     bool belongs_to(int thing, int dock) const;
     int door_of(int thing) const;
     Controls steer();
+    Vec3 next_goal(const Thing& to);  // the point steer() heads for: a detour, out wide, the dock or the thing
     Vec3 around_obstacles(Vec3 goal) const;
     // space_dock.cpp
     Vec3 dock_goal(const Thing& to);
@@ -130,6 +131,7 @@ private:
     void land();
     Contact collisions();
     void go_around(const Contact& contact);
+    bool goes_around(const Contact& contact);
     bool plan_way();
     void forget_obstacle();
     void arrive();

@@ -342,9 +342,7 @@ void Space::go_around(const Contact& contact) {
     final_ = false;
 }
 
-Controls Space::steer() {
-    const Thing& to = sector_.things[static_cast<size_t>(target_)];
-    Vec3 goal = to.object.position;
+Vec3 Space::next_goal(const Thing& to) {
     if (detouring_ && length(detour_ - ship_.position) < (way_.empty() ? 80 : kTurnsAt)) {
         detouring_ = !way_.empty();
         if (detouring_) {
@@ -352,14 +350,19 @@ Controls Space::steer() {
             way_.pop_back();
         }
     }
-    if (detouring_) {
-        goal = detour_;
-    } else if (wide_) {
-        goal = to.mount + to.outward * std::max(kWide, to.radius * 1.15f + 300);
+    if (detouring_) return detour_;
+    if (wide_) {
+        const Vec3 goal = to.mount + to.outward * std::max(kWide, to.radius * 1.15f + 300);
         wide_ = length(goal - ship_.position) > 150;
-    } else if (order_ == Order::Dock) {
-        goal = dock_goal(to);
+        return goal;
     }
+    if (order_ == Order::Dock) return dock_goal(to);
+    return to.object.position;
+}
+
+Controls Space::steer() {
+    const Thing& to = sector_.things[static_cast<size_t>(target_)];
+    const Vec3 goal = next_goal(to);
     const bool straight = final_ || detouring_;
     const Vec3 way = to.level && rising() ? *to.level
                      : straight           ? goal - ship_.position
@@ -521,6 +524,12 @@ void Space::step(const Controls& player) {
         fly(ship_, controls, stats_);
     const Contact contact = collisions();
     if (order_ == Order::None) return;
+    if (goes_around(contact) && order_ == Order::None) return;
+    arrive();
+}
+
+// An order that stands against something too long goes round it; true if it did.
+bool Space::goes_around(const Contact& contact) {
     // Turning on the spot does not touch: only moving on starts the patience anew, sliding along a thing included.
     const auto stands = [&](Vec3& at, int& ticks, float budged, int patience) {
         if (length(ship_.position - at) >= budged) {
@@ -532,12 +541,10 @@ void Space::step(const Controls& player) {
         return ticks >= patience;
     };
     const bool stood = stands(stood_at_, stood_, kBudged, kPatience);
-    if (stands(rubbed_at_, rubbed_, kRubbed, kRubs) || stood) {
-        stood_ = rubbed_ = 0;
-        go_around(contact);
-        if (order_ == Order::None) return;
-    }
-    arrive();
+    if (!stands(rubbed_at_, rubbed_, kRubbed, kRubs) && !stood) return false;
+    stood_ = rubbed_ = 0;
+    go_around(contact);
+    return true;
 }
 
 }  // namespace fl

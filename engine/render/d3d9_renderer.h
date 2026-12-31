@@ -13,6 +13,11 @@
 
 namespace fl {
 
+struct D3d9Timings {
+    double submit_ms = 0;
+    double present_ms = 0;
+};
+
 class D3d9Renderer final : public CardRenderer {
 public:
     // nullptr if there is no Direct3D 9 device; `why` then says what is missing.
@@ -26,10 +31,12 @@ public:
 
     using CardRenderer::draw;
     bool draw(const Scene& scene, int width, int height, Image* picture) override;
+    bool draw_timed(const Scene& scene, int width, int height, D3d9Timings& timing);
     void forget_textures() override;
 
 private:
     D3d9Renderer() = default;
+    bool render(const Scene& scene, int width, int height, Image* picture, D3d9Timings* timing);
     bool prepare(int width, int height);
     IDirect3DTexture9* texture(const Image* image);
     void set_state(const Scene& scene, int width, int height);

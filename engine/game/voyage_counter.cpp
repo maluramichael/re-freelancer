@@ -9,6 +9,13 @@
 
 namespace fl {
 
+std::array<int, 3> Voyage::choice() const {
+    return {visit_ ? visit_->chosen() : 0, talk_ ? talk_->chosen() : -1,
+            trade_    ? trade_->chosen()
+            : dealer_ ? dealer_->chosen()
+                      : 0};
+}
+
 void Voyage::close_counter() {
     trade_.reset();
     talk_.reset();

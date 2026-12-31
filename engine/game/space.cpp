@@ -351,7 +351,9 @@ Controls Space::steer() {
         goal = dock_goal(to);
     }
     const bool straight = final_ || detouring_;
-    const Vec3 way = rising() ? *to.level : straight ? goal - ship_.position : around_obstacles(goal) - ship_.position;
+    const Vec3 way = to.level && rising() ? *to.level
+                     : straight           ? goal - ship_.position
+                                          : around_obstacles(goal) - ship_.position;
     const float distance = straight ? length(way) : length(goal - ship_.position);
     const Vec3 nose = forward_of(ship_);
     const Vec3 right = transform_direction(ship_.rotation, {1, 0, 0}),

@@ -2,6 +2,8 @@
 
 #include <stdexcept>
 
+#include "core/wide.h"
+
 namespace fl {
 namespace {
 
@@ -127,9 +129,7 @@ void Window::set_mode(bool borderless, int width, int height) {
 }
 
 void Window::set_title(const std::string& utf8) {  // NOLINT(readability-make-member-function-const)
-    std::wstring wide(utf8.size() + 1, L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, &wide[0], static_cast<int>(wide.size()));
-    SetWindowTextW(handle_, wide.c_str());
+    SetWindowTextW(handle_, widen(utf8).c_str());
 }
 
 // Not const: the messages it dispatches change the window.

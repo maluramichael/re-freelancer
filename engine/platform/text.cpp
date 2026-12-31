@@ -2,14 +2,15 @@
 
 #include <windows.h>
 
+#include "core/wide.h"
+
 namespace fl {
 
 Image render_text(const std::string& utf8, int height, const char* face) {
     Image image;
-    const int length = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), static_cast<int>(utf8.size()), nullptr, 0);
+    const std::wstring wide = widen(utf8);
+    const int length = static_cast<int>(wide.size());
     if (length <= 0 || height <= 0) return image;
-    std::wstring wide(static_cast<size_t>(length), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), static_cast<int>(utf8.size()), &wide[0], length);
 
     const HDC context = CreateCompatibleDC(nullptr);
     const HFONT font = CreateFontA(height, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_PRECIS,

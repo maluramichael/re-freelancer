@@ -20,6 +20,20 @@ bool on_button(Point share, float left) {
            share.y < kButtonTop + kButtonHigh;
 }
 
+// The script of `part` in a scene file of a room ("" if it has none), and the spots it names into `taken`.
+std::string script_of(const std::string& file, const std::string& part, std::set<std::string>& taken) {
+    std::string script;
+    for (const IniSection& section : parse_ini(read_file(file))) {
+        for (const IniEntry& entry : section.entries) {
+            if (entry.values.empty()) continue;
+            const bool named = same_name(entry.name, part) || (part == "reject" && same_name(entry.name, "decline"));
+            if (named && script.empty()) script = entry.values[0].text;
+            if (same_name(entry.name, "spot")) taken.insert(lower(entry.values[0].text));
+        }
+    }
+    return script;
+}
+
 }  // namespace
 
 std::string plain_path(const std::string& path) {
@@ -116,16 +130,7 @@ bool Story::start_film(size_t at, const std::string& part) {
     std::string script;
     std::set<std::string> taken;  // [Reserve] spot and [Char] spot: the scene needs them for itself
     try {
-        for (const IniSection& section :
-             parse_ini(read_file(resolve(install_.data_dir, plain_path(scenes_[at].file))))) {
-            for (const IniEntry& entry : section.entries) {
-                if (entry.values.empty()) continue;
-                const bool named =
-                    same_name(entry.name, part) || (part == "reject" && same_name(entry.name, "decline"));
-                if (named && script.empty()) script = entry.values[0].text;
-                if (same_name(entry.name, "spot")) taken.insert(lower(entry.values[0].text));
-            }
-        }
+        script = script_of(resolve(install_.data_dir, plain_path(scenes_[at].file)), part, taken);
         const std::string path = resolve(install_.data_dir, plain_path(script));
         if (script.empty() || path.empty()) return false;
         film_ = std::make_unique<SceneView>(

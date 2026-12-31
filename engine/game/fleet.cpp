@@ -210,6 +210,16 @@ bool Fleet::position(const std::string& name, Vec3& out) const {
     return true;
 }
 
+// Whether the member is gone after this tick; one blown up or at the end of its lifetime is reported destroyed.
+bool Fleet::leaves(const Member& own, const Fighter* fighter, std::vector<MissionEvent>& events) const {
+    const bool blown = own.blown_at >= 0 && time_ >= own.blown_at;
+    if (blown && fighter && fighter->alive) events.push_back({MissionEvent::Type::Destroyed, own.name, "", ""});
+    const bool expired = own.gone_at >= 0 && time_ >= own.gone_at;
+    if (expired && !blown && fighter && fighter->alive)
+        events.push_back({MissionEvent::Type::Destroyed, own.name, "", kSilentLoss});
+    return !fighter || !fighter->alive || blown || expired;
+}
+
 void Fleet::step(std::vector<MissionEvent>& events) {
     time_ += kTick;
     skirmish_.battle().clamp_attackers(skirmish_.player(), most_attackers_);
@@ -217,12 +227,7 @@ void Fleet::step(std::vector<MissionEvent>& events) {
     for (auto& entry : members_) {
         Member& own = entry.second;
         const Fighter* fighter = skirmish_.battle().find(own.id);
-        const bool blown = own.blown_at >= 0 && time_ >= own.blown_at;
-        if (blown && fighter && fighter->alive) events.push_back({MissionEvent::Type::Destroyed, own.name, "", ""});
-        const bool expired = own.gone_at >= 0 && time_ >= own.gone_at;
-        if (expired && !blown && fighter && fighter->alive)
-            events.push_back({MissionEvent::Type::Destroyed, own.name, "", kSilentLoss});
-        if (!fighter || !fighter->alive || blown || expired)
+        if (leaves(own, fighter, events))
             gone.push_back(own.name);
         else if (!own.solar)
             fly_member(own, events);

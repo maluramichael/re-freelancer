@@ -136,24 +136,28 @@ bool Fleet::waits(const Member& own) const {
     return !leader || waits(*leader);
 }
 
+// Whether the ship goes for that enemy: near enough, within its leash, and not at a place the player it follows has
+// left.
+bool Fleet::within_reach(const Member& own, const Fighter& fighter, const Fighter& enemy) const {
+    const Vec3 at = enemy.ship.position;
+    const bool in_range = length(at - fighter.ship.position) <= (own.engaged ? kLetGo : kEngage);
+    if (!in_range) return false;
+    Vec3 anchor = own.anchor;
+    if (!own.anchor_name.empty()) position(own.anchor_name, anchor);
+    if (own.leash > 0 && length(at - anchor) > own.leash + kBeyond) return false;
+    // Assumed: who follows the player does not stay behind at a platform or station the player has left. Else Juni
+    // hammers for ever at an armoured platform of M11 and never comes to the rendezvous.
+    Vec3 led;
+    const bool left_behind = enemy.spec.type == "solar" && same_name(own.leader, "Player") &&
+                             position(own.leader, led) && length(led - fighter.ship.position) > kLetGo;
+    return !left_behind;
+}
+
 bool Fleet::engage(Member& own, const Fighter& fighter) {
     Battle& battle = skirmish_.battle();
     const int enemy =
         own.warrior && !own.always && !waits(own) && !fighter.spec.guns.empty() ? battle.nearest_enemy(own.id) : 0;
-    bool fight = enemy != 0;
-    if (fight) {
-        const Vec3 at = battle.find(enemy)->ship.position;
-        fight = length(at - fighter.ship.position) <= (own.engaged ? kLetGo : kEngage);
-        Vec3 anchor = own.anchor;
-        if (!own.anchor_name.empty()) position(own.anchor_name, anchor);
-        if (own.leash > 0 && length(at - anchor) > own.leash + kBeyond) fight = false;
-        // Assumed: who follows the player does not stay behind at a platform or station the player has left. Else Juni
-        // hammers for ever at an armoured platform of M11 and never comes to the rendezvous.
-        Vec3 led;
-        if (battle.find(enemy)->spec.type == "solar" && same_name(own.leader, "Player") && position(own.leader, led) &&
-            length(led - fighter.ship.position) > kLetGo)
-            fight = false;
-    }
+    const bool fight = enemy != 0 && within_reach(own, fighter, *battle.find(enemy));
     if (fight && (!own.engaged || fighter.orders.task != Task::Attack))
         battle.attack(own.id, battle.pick_enemy(own.id));
     if (!fight && own.engaged) battle.idle(own.id);

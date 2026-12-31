@@ -94,11 +94,13 @@ private:
     void settle(Member& own, const MissionSpawn& spawn);
     void apply_attitude(const std::string& of, const std::string& toward, float attitude);
     bool position(const std::string& name, Vec3& out) const;
+    bool leaves(const Member& own, const Fighter* fighter, std::vector<MissionEvent>& events) const;
     void fly_member(Member& own, std::vector<MissionEvent>& events);
     void ride(Member& own, std::vector<MissionEvent>& events);
     void follow_lane(Member& own, std::vector<MissionEvent>& events);
     void board(Member& own, const LaneRide& ride, std::vector<MissionEvent>& events);
     bool engage(Member& own, const Fighter& fighter);
+    bool within_reach(const Member& own, const Fighter& fighter, const Fighter& enemy) const;
     bool waits(const Member& own) const;
     void run_orders(Member& own, std::vector<MissionEvent>& events);
     bool carry_out(Member& own, const MissionOrder& order, std::vector<MissionEvent>& events);

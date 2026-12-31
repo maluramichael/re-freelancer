@@ -56,12 +56,8 @@ int easiest(const std::vector<fl::JobOffer>& offers) {
     return best;
 }
 
-}  // namespace
-
-bool earn_the_next(Autopilot& pilot, const fl::Install& install) {
-    fl::Voyage& voyage = pilot.voyage;
-    Autopilot before(voyage), plans(voyage);
-    before.take_plans(pilot);  // given back at the end: the mission goes on with them
+// Takes the jobs of the board in the bar, flies them and brings the loot home.
+void plan_jobs(Autopilot& plans, const fl::Install& install) {
     plans.talks = [](const Autopilot&) { return false; };
     plans.thrifty = true;
     plans.mend_below = 0.35f;
@@ -79,33 +75,51 @@ bool earn_the_next(Autopilot& pilot, const fl::Install& install) {
         self.order_to(fl::kWaypoint, re::kVkF2);
         if (job->phase() == fl::Job::Phase::Loot) self.voyage.press(kTractor);
     };
+}
+
+// After the last job: back to the base and stay in its room.
+void plan_way_home(Autopilot& plans, const fl::Install& install) {
+    plans.room = [](const Autopilot&) { return std::string("~"); };
+    plans.flees = nullptr;
+    plans.flight = [&install](Autopilot& self) {
+        if (!backs_off(self)) go_home(self, install);
+    };
+}
+
+// The easiest job of the board, when none is under way; true if it was taken. `number` counts the jobs taken.
+bool take_a_job(Autopilot& pilot, int number) {
+    fl::Voyage& voyage = pilot.voyage;
+    fl::JobBoard* board = voyage.board();
+    if (voyage.job() || !board || board->offers().empty()) return false;
+    board->choose(easiest(board->offers()));
+    voyage.press(re::kVkSpace);
+    voyage.release(re::kVkSpace);
+    if (!voyage.job()) return false;
+    const fl::JobOffer& offer = voyage.job()->offer();
+    std::printf("%7.1f job %d on %s: %d credits, difficulty %.3f, worth %d\n", pilot.time, number,
+                voyage.docked().c_str(), offer.pay, offer.difficulty, voyage.worth());
+    std::fflush(stdout);
+    return true;
+}
+
+}  // namespace
+
+bool earn_the_next(Autopilot& pilot, const fl::Install& install) {
+    fl::Voyage& voyage = pilot.voyage;
+    Autopilot before(voyage), plans(voyage);
+    before.take_plans(pilot);  // given back at the end: the mission goes on with them
+    plan_jobs(plans, install);
     pilot.take_plans(plans);
     const double start = pilot.time;
     const std::string home = voyage.docked();  // where the mission before ended, "" in space
     int taken = 0;
     std::printf("== jobs: worth %d, %d asked for\n", voyage.worth(), voyage.player().worth_due);
     while (!voyage.story() && pilot.time - start < kLongestWork && taken <= kMostJobs) {
-        fl::JobBoard* board = voyage.board();
-        if (!voyage.job() && board && !board->offers().empty()) {
-            board->choose(easiest(board->offers()));
-            voyage.press(re::kVkSpace);
-            voyage.release(re::kVkSpace);
-            if (voyage.job()) {
-                ++taken;
-                const fl::JobOffer& offer = voyage.job()->offer();
-                std::printf("%7.1f job %d on %s: %d credits, difficulty %.3f, worth %d\n", pilot.time, taken,
-                            voyage.docked().c_str(), offer.pay, offer.difficulty, voyage.worth());
-                std::fflush(stdout);
-            }
-        }
+        if (take_a_job(pilot, taken + 1)) ++taken;
         pilot.step();
     }
     // The last job may end out in space: the pilot goes back first, the plans of the next mission begin there.
-    plans.room = [](const Autopilot&) { return std::string("~"); };
-    plans.flees = nullptr;
-    plans.flight = [&install](Autopilot& self) {
-        if (!backs_off(self)) go_home(self, install);
-    };
+    plan_way_home(plans, install);
     pilot.take_plans(plans);
     while (voyage.story() && !home.empty() && voyage.docked().empty() && pilot.time - start < kLongestWork)
         pilot.step();

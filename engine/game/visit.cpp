@@ -44,6 +44,7 @@ VisitPlan prepare_visit(const Install& install, const std::string& base) {
     plan.rooms = load_base_rooms(install, base);
     const Room* start = plan.rooms.room(plan.rooms.start);
     if (!start) throw std::runtime_error("no start room on " + base);
+    const LoadTimer loading("room_prepare", start->nickname);
     plan.stage = load_stage(install, *start);
     plan.assets = std::make_shared<RoomAssets>();
     for (const StageModel& model : plan.stage->models) plan.assets->find(install, model.petal);

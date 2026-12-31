@@ -9,6 +9,7 @@
 
 #include "assets/material.h"
 #include "assets/model.h"
+#include "benchmark.h"
 #include "check.h"
 #include "core/background.h"
 #include "core/bmp.h"
@@ -110,13 +111,14 @@ int main(int argc, char** argv) {
     }
     fl::LogSink log;
     try {
+        if (!options.benchmark.empty()) return fl::benchmark(options.game, options.benchmark);
         if (options.check) return fl::check_installation(options.game);
         log = open_log(options.program);
         return show(options, log);
     } catch (const std::exception& error) {
         fl::tell(log, std::string("error: ") + error.what());
         std::printf("%s\n", error.what());
-        fl::show_error(error.what());
+        if (options.benchmark.empty()) fl::show_error(error.what());
         return 2;
     }
 }

@@ -11,6 +11,7 @@
 | [durchspielen.md](durchspielen.md) | the whole story flown in one run by the test pilot: route, ships, money, variants, what is simpler than in the original |
 | [architecture.md](architecture.md) | layers and data flow |
 | [macos.md](macos.md) | native macOS build: build, run, test, known gaps |
+| [benchmark.md](benchmark.md) | Windows XP frame and load benchmark |
 | [linux.md](linux.md) | native Linux build: build, start, what is tested |
 | [web.md](web.md) | exploration of a web build: what ran in a browser, what is missing, recommended steps |
 | [installer.md](installer.md) | setup: procedure, game folder, test switches, release |

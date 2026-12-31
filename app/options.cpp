@@ -30,6 +30,8 @@ constexpr Switch kSwitches[] = {
            [](Options& options, const std::string& next) { options.renderer = next; }},
     Switch{"-shot", true, "<file.bmp>: write one picture without a window",
            [](Options& options, const std::string& next) { options.shot = next; }},
+    Switch{"-benchmark", true, "<scene@resolution>: record Windows frame and load times to benchmark.csv",
+           [](Options& options, const std::string& next) { options.benchmark = next; }},
     Switch{"-check", false, "read the whole installation",
            [](Options& options, const std::string&) { options.check = true; }},
     Switch{"-system", true, "<nickname>: show one system",

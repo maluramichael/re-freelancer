@@ -1,4 +1,4 @@
-add_executable(freelancer main.cpp check.cpp check.h display.cpp display.h game_folder.cpp game_folder.h options.cpp options.h pacing.h play.cpp play.h showcase.cpp showcase.h start.cpp start.h stop_signal.h viewer.cpp viewer.h)
+add_executable(freelancer benchmark.cpp benchmark.h benchmark_scene.cpp benchmark_scene.h main.cpp check.cpp check.h display.cpp display.h game_folder.cpp game_folder.h options.cpp options.h pacing.h play.cpp play.h showcase.cpp showcase.h start.cpp start.h stop_signal.h viewer.cpp viewer.h)
 target_include_directories(freelancer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(freelancer PRIVATE FREELANCER_VERSION="${FREELANCER_VERSION}")
 target_link_libraries(freelancer PRIVATE freelancer_pilot)

@@ -185,6 +185,31 @@ int yard_fighters(const Autopilot& pilot) {
     return left;
 }
 
+// Objectives that a dock or goto order to their target fulfils.
+bool by_order(const std::string& objective) {
+    for (const char* ordered :
+         {"land", "path", "launch", "mark_ring", "Follow", "goto_ku06", "return", "return2", "land_end"})
+        if (objective == ordered) return true;
+    return false;
+}
+
+// Two fighters as fast as the player can follow for ever: far from the transport the way goes back to it, where the
+// allies take them off the player.
+void guard_transport(Autopilot& pilot) {
+    const fl::Fighter* transport = pilot.story().fleet().fighter("Transport1");
+    const float off = transport ? fl::length(transport->ship.position - pilot.voyage.space().ship().position) : 0;
+    if (off > 40000) pilot.rejoins = true;  // a normal flight strays 25 km at most
+    if (off < 3000) pilot.rejoins = false;
+    if (pilot.rejoins && transport)
+        pilot.fly_to_point(transport->ship.position, 1000.0f);
+    else if (pilot.nearest_enemy() < 6000)
+        run_away(pilot);
+    else {
+        pilot.hands_off();
+        pilot.fly_with("Transport1");  // the allies escort it: stay in their midst
+    }
+}
+
 void fly_m08(Autopilot& pilot) {
     const fl::Story& story = pilot.story();
     const std::string& objective = story.objective();
@@ -194,9 +219,7 @@ void fly_m08(Autopilot& pilot) {
     const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
     const bool strong = own && own->spec.hull > 2500;
     for (const int held_key : {kRightButton, static_cast<int>(re::kVkTab)}) pilot.voyage.release(held_key);
-    if (objective == "land" || objective == "path" || objective == "launch" || objective == "mark_ring" ||
-        objective == "Follow" || objective == "goto_ku06" || objective == "return" || objective == "return2" ||
-        objective == "land_end")
+    if (by_order(objective))
         pilot.order_to(story.objective_data()->target, re::kVkF3);
     else if (objective == "search" && pilot.objective_place(place))
         pilot.fly_to_point(place, 3000.0f);  // the allies take the escort on, the player stays back
@@ -204,22 +227,9 @@ void fly_m08(Autopilot& pilot) {
         pilot.attack_run(*platform);
     else if (objective == "destroy_platforms")
         stand_off(pilot, "Transport1", waits_for(pilot, "near_transport") ? 3000.0f : 5000.0f);
-    else if (objective == "capture" || objective == "defend" || objective == "defend_transport") {
-        // Two fighters as fast as the player can follow for ever: far from the transport the way goes back to it,
-        // where the allies take them off the player.
-        const fl::Fighter* transport = pilot.story().fleet().fighter("Transport1");
-        const float off = transport ? fl::length(transport->ship.position - pilot.voyage.space().ship().position) : 0;
-        if (off > 40000) pilot.rejoins = true;  // a normal flight strays 25 km at most
-        if (off < 3000) pilot.rejoins = false;
-        if (pilot.rejoins && transport)
-            pilot.fly_to_point(transport->ship.position, 1000.0f);
-        else if (pilot.nearest_enemy() < 6000)
-            run_away(pilot);
-        else {
-            pilot.hands_off();
-            pilot.fly_with("Transport1");  // the allies escort it: stay in their midst
-        }
-    } else if (pilot.objective_place(place))
+    else if (objective == "capture" || objective == "defend" || objective == "defend_transport")
+        guard_transport(pilot);
+    else if (pilot.objective_place(place))
         pilot.fly_to_point(place, 300.0f);
 }
 

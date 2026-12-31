@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <stdexcept>
 
+#include "core/load_trace.h"
 #include "core/math.h"
 #include "core/text.h"
 #include "data/reputation.h"
@@ -495,6 +496,7 @@ void Story::play_camera(const MissionAct& act) {
     try {
         const std::string path = resolve(install_.data_dir, file);
         if (path.empty()) return;
+        const LoadTimer loading("camera", file);
         SceneScript script = read_scene_script(parse_script(read_file(path)));
         // Before the first events: some act at once and never again.
         for (SceneEntity& entity : script.entities)

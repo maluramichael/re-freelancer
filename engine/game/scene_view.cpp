@@ -4,6 +4,7 @@
 #include <cstdio>
 
 #include "core/files.h"
+#include "core/load_trace.h"
 #include "core/text.h"
 #include "game/flight.h"
 #include "render/model_scene.h"
@@ -28,6 +29,7 @@ SceneView::SceneView(const Install& install, const Stage& stage, SceneSource sou
     : taken_(std::move(role.taken)),
       ship_(std::move(role.ship)),
       effects_(role.effects ? std::move(role.effects) : std::make_shared<EffectLibrary>(install)) {
+    const LoadTimer loading("scene", source.path);
     if (!role.assets) role.assets = std::make_shared<RoomAssets>();
     auto& prepared = source.prepared;
     if (!prepared) prepared = std::make_unique<SceneContent>(install, source.path, role.room_effects, *role.assets);

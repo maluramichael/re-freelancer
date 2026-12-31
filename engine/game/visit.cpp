@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "core/load_trace.h"
 #include "core/text.h"
 #include "re/vk.h"
 
@@ -82,6 +83,7 @@ void Visit::list_doors(const Room& room) {
 
 void Visit::enter(const Room& room, const std::string& counter, std::optional<Stage> stage) {
     if (!view_ || !same_name(room.nickname, room_)) {
+        const LoadTimer loading("room", room.nickname);
         RoomSetup setup{effects_, assets_, stage ? std::move(*stage) : load_stage(install_, room)};
         view_ =
             std::make_unique<RoomView>(install_, room, load_fixtures(install_, base_, room.nickname), std::move(setup));

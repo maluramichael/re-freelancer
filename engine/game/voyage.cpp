@@ -24,6 +24,12 @@ float deflection(float from_middle, float reach) {
     return std::max(-1.0f, std::min(1.0f, from_middle / reach));
 }
 
+// The story hears a key first: what belongs to its own keys, and Return or Escape skip a camera of the mission.
+bool story_takes(Story& story, bool films, int code, int relayed) {
+    if (relayed && story.press(relayed & kKeyCode)) return true;
+    return (code == re::kVkReturn || code == re::kVkEscape) && films && story.skip_camera();
+}
+
 }  // namespace
 
 Voyage::Voyage(const Install& install, const Texts& texts, bool german)
@@ -378,8 +384,7 @@ void Voyage::press(int code) {
     if (skip_film()) return;
     // Story and Skirmish know their keys by the defaults; they are told the one that belongs to what was pressed.
     const int relayed = keys_.relay(code, KeyBindings::modifiers(held_));
-    if (story_ && relayed && story_->press(relayed & kKeyCode)) return;
-    if ((code == re::kVkReturn || code == re::kVkEscape) && films_ && story_ && story_->skip_camera()) return;
+    if (story_ && story_takes(*story_, films_, code, relayed)) return;
     if (standings_key(code)) return;
     if (visit_ && code != re::kVkF5 && code != re::kVkF9) {
         base_key(code);
@@ -387,16 +392,7 @@ void Voyage::press(int code) {
     }
     if (view_key(code)) return;
     held_.insert(code);
-    const int modifiers = KeyBindings::modifiers(held_);
-    const auto is = [&](KeyAction action) { return keys_.matches(action, code, modifiers); };
-    if (is(KeyAction::Cruise)) once_.toggle_cruise = true;
-    if (is(KeyAction::EngineKill)) once_.toggle_engine = true;
-    if (is(KeyAction::NextTarget)) space_.select_next(1);
-    if (is(KeyAction::PrevTarget)) space_.select_next(-1);
-    if (relayed) fight_key(relayed & kKeyCode, (relayed & kKeyShift) != 0);
-    if (is(KeyAction::Goto)) space_.order(Order::Goto);
-    if (is(KeyAction::Dock)) space_.order(Order::Dock);
-    if (is(KeyAction::MouseFlight)) mouse_flight_ = !mouse_flight_;
+    flight_key(code, relayed);
     if (code == re::kVkReturn && !docked_.empty()) undock();
     if (code == re::kVkF5) snapshot_ = {true, space_.sector().system, space_.ship(), space_.target()};
     if (code == re::kVkF9 && snapshot_.taken) {
@@ -408,6 +404,19 @@ void Voyage::press(int code) {
         close_counter();
         ++pictures_;
     }
+}
+
+void Voyage::flight_key(int code, int relayed) {
+    const int modifiers = KeyBindings::modifiers(held_);
+    const auto is = [&](KeyAction action) { return keys_.matches(action, code, modifiers); };
+    if (is(KeyAction::Cruise)) once_.toggle_cruise = true;
+    if (is(KeyAction::EngineKill)) once_.toggle_engine = true;
+    if (is(KeyAction::NextTarget)) space_.select_next(1);
+    if (is(KeyAction::PrevTarget)) space_.select_next(-1);
+    if (relayed) fight_key(relayed & kKeyCode, (relayed & kKeyShift) != 0);
+    if (is(KeyAction::Goto)) space_.order(Order::Goto);
+    if (is(KeyAction::Dock)) space_.order(Order::Dock);
+    if (is(KeyAction::MouseFlight)) mouse_flight_ = !mouse_flight_;
 }
 
 void Voyage::base_key(int code) {

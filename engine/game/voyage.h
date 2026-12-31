@@ -44,7 +44,6 @@ public:
 
     // Starts a story mission where it begins. Without a mixer (nullptr) its radio is silent.
     // Throws std::runtime_error if the mission or its system cannot be read.
-    int losses() const { return losses_; }  // how often the player's ship was destroyed
     void begin_mission(const std::string& name, Mixer* mixer);
     // Goes on with a saved game: `state` is the whole mission as it was at the save point `trigger` (a Save act named
     // it). Without a state that fits, the mission begins again and waits at that trigger; without a trigger, or one the
@@ -53,7 +52,8 @@ public:
     // When a mission has succeeded the next one begins where the player is. Before some the player flies free, with
     // the job board open, until they are worth player().worth_due (worth_before, game/story.h).
     void follow_on();
-    int worth();  // money, ship and goods as the story counts them
+    int worth();                            // money, ship and goods as the story counts them
+    int losses() const { return losses_; }  // how often the player's ship was destroyed
     // Of the radio, the scenes and their music, for the mission under way and those that follow.
     void set_volume(float sound, float music);
     // What the rooms of the bases, space, and the missions to come are heard with; nullptr changes nothing that sounds.
@@ -148,9 +148,8 @@ public:
     // With it (the app), the game waits in the tunnel after a jump, as the gate's effect says; else it jumps at once.
     void play_passages(bool on) { passages_ = on; }
     double passage_left() const { return passage_left_; }
-    void populate(bool on);  // other ships fly around outside the missions; off without a call
-    // voyage_hud.cpp
-    void draw_hud(Painter& painter) const;
+    void populate(bool on);                 // other ships fly around outside the missions; off without a call
+    void draw_hud(Painter& painter) const;  // voyage_hud.cpp
 
     void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
     // After every tick of advance(), with its game seconds: a recording draws there and must change nothing.
@@ -173,6 +172,7 @@ private:
     void autosave_point();  // what a loss goes back to
     // The keys of the fight; the repair kits and shield batteries they use leave the hold.
     void fight_key(int code, bool shift);
+    void flight_key(int code, int relayed);  // relayed: the default key of what was pressed, as keys_.relay gives it
     void use_up(ItemKind kind, int count);
     void enter_save_system(const std::string& trigger);
     void tick();

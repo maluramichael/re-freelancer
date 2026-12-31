@@ -220,9 +220,9 @@ RE_TEST_DATA(data_a_head_turn_leaves_the_neck_seam_on_the_body) {
         if (scene.draws.empty()) throw std::runtime_error("the puppet is drawn");
         const auto& draw = scene.draws.back();
         if (draw.vertex_count != head->figure.vertices.size()) throw std::runtime_error("the head is drawn");
-        std::vector<fl::Vec3> points;
+        std::vector<fl::Vec3> points(draw.vertex_count);
         for (size_t i = 0; i < draw.vertex_count; ++i)
-            points.push_back(fl::transform_point(draw.world, draw.vertices[i].position));
+            points[i] = fl::transform_point(draw.world, draw.vertices[i].position);
         return points;
     };
     const auto rest = draw_head();

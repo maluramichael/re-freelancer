@@ -1,7 +1,7 @@
 # The version of a build: the given value, else the tag of HEAD without "v", else dev-<commit>, else 0.0.0.
 # -DFREELANCER_VERSION=x.y.z wins (release, CI). "+" marks uncommitted changes. From git alone: cmake -P cmake/Version.cmake
 # Taken at configure time, so the build scripts have to configure on every run.
-# Template: re-playbook/templates/cmake/Version.cmake, without its generated header.
+# Template: re-playbook/templates/cmake/Version.cmake.
 
 # Sets <out> from git, for the repo above the folder of this file.
 function(re_git_version out)
@@ -31,7 +31,7 @@ function(re_git_version out)
   set(${out} "${version}" PARENT_SCOPE)
 endfunction()
 
-# re_version(<game>): <GAME>_VERSION for the caller.
+# re_version(<game>): <GAME>_VERSION for the caller and ${CMAKE_BINARY_DIR}/generated/<game>_version.h with the define.
 function(re_version name)
   string(TOUPPER "${name}" upper)
   set(${upper}_VERSION "" CACHE STRING "Version of the game, empty: from git")
@@ -40,6 +40,11 @@ function(re_version name)
   if(version STREQUAL "" OR version STREQUAL "0.1.0-dev")
     re_git_version(version)
   endif()
+  # A header and no compile definition: a new commit or the first uncommitted change then rebuilds only the files that
+  # show the version, not all of their targets (106 files for a one-line change before).
+  file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/${name}_version.h"
+    CONTENT "#pragma once\n#define ${upper}_VERSION \"@version@\"\n" @ONLY)
+  include_directories("${CMAKE_BINARY_DIR}/generated")
   set(${upper}_VERSION "${version}" PARENT_SCOPE)
 endfunction()
 

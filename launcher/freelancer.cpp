@@ -4,6 +4,7 @@
 
 #include "config/keys.h"
 #include "config/settings.h"
+#include "freelancer_version.h"
 #include "game_check.h"
 #include "re/launcher/performance.h"
 

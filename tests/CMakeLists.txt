@@ -3,7 +3,6 @@ add_executable(freelancer_test ${FREELANCER_TEST_SOURCES})
 # The parts of the setup and the program that need no window (test_setup.cpp).
 target_sources(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR}/app/game_folder.cpp ${CMAKE_SOURCE_DIR}/app/options.cpp
   ${CMAKE_SOURCE_DIR}/app/start.cpp)
-target_compile_definitions(freelancer_test PRIVATE FREELANCER_VERSION="${FREELANCER_VERSION}")
 target_include_directories(freelancer_test PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(freelancer_test PRIVATE freelancer_pilot)
 # The model of the launcher brings setup/game_check.cpp along.

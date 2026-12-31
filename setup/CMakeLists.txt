@@ -26,5 +26,4 @@ add_dependencies(freelancer_setup freelancer freelancer_launcher)
 set_source_files_properties(setup.manifest PROPERTIES HEADER_FILE_ONLY ON)
 set_target_properties(freelancer_setup PROPERTIES OUTPUT_NAME re-freelancer-setup
                       LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO")
-target_compile_definitions(freelancer_setup PRIVATE FREELANCER_VERSION="${FREELANCER_VERSION}")
 target_link_libraries(freelancer_setup PRIVATE freelancer_engine user32 gdi32 shell32 ole32 uuid advapi32 comctl32)

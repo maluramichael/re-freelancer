@@ -19,6 +19,7 @@
 #include <memory>
 #include <string>
 
+#include "freelancer_version.h"
 #include "game_check.h"
 #include "game_hooks.h"
 #include "installer.h"

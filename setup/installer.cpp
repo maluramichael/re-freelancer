@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "config/settings.h"
+#include "freelancer_version.h"
 #include "game_hooks.h"
 #include "resource.h"
 

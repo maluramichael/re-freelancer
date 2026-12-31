@@ -10,6 +10,7 @@
 
 #include "assets/dll.h"
 #include "core/files.h"
+#include "freelancer_version.h"
 
 namespace fl {
 namespace {

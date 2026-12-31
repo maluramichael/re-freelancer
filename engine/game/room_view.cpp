@@ -13,6 +13,12 @@ namespace {
 constexpr float kDegrees = 3.14159265f / 180.0f;
 constexpr int kShipLights = 3;  // the light group of the ship on its place (freelancer.exe 0x00447120)
 
+RoomSetup prepare_room(const Install& install, const Room& room, std::shared_ptr<EffectLibrary> effects) {
+    Stage stage = load_stage(install, room);
+    auto assets = std::make_shared<RoomAssets>();
+    return {std::move(effects), std::move(assets), std::move(stage)};
+}
+
 // The part of the picture a box of the scene covers, in shares of it; no width if none or if it is behind the eye.
 Box on_screen(const Mat4& clip, Vec3 low, Vec3 high) {
     float left = 1, right = 0, top = 1, bottom = 0;
@@ -41,8 +47,7 @@ Box on_screen(const Mat4& clip, Vec3 low, Vec3 high) {
 
 RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people,
                    std::shared_ptr<EffectLibrary> effects)
-    : RoomView(install, room, people,
-               RoomSetup{std::move(effects), std::make_shared<RoomAssets>(), load_stage(install, room)}) {}
+    : RoomView(install, room, people, prepare_room(install, room, std::move(effects))) {}
 
 RoomView::RoomView(const Install& install, const Room& room, const std::vector<Person>& people, RoomSetup setup)
     : stage_(std::move(setup.stage)), assets_(std::move(setup.assets)) {

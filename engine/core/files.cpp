@@ -9,6 +9,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "re/file.h"
+
 #ifdef _WIN32
 #include "core/wide.h"
 #else
@@ -168,6 +170,10 @@ Bytes read_file(const std::string& path, std::size_t limit) {
     }
     if (std::ferror(file.get())) throw std::runtime_error("cannot read " + path);
     return bytes;
+}
+
+bool write_file_atomically(const std::string& path, const std::string& data) {
+    return re::write_file(path, data);
 }
 
 bool write_file(const std::string& path, const void* data, std::size_t size) {

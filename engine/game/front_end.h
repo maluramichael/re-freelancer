@@ -23,7 +23,7 @@
 
 namespace fl {
 
-enum class Screen { Film, Menu, Options, Space, Quit, Credits, Saves };
+enum class Screen { Film, Menu, Options, Space, Quit, Credits, Saves, Pause, Confirm };
 
 // Where and how a flight begins when the command line asks for one (launcher tab Developer).
 struct FlightStart {
@@ -84,6 +84,7 @@ public:
     void blur();  // the window lost the keyboard: nothing is held any more
     void move(int x, int y);
     void click(int x, int y);
+    bool request_quit();  // false while the player decides whether to lose progress
 
     // Advances by `seconds` and gives the picture for this size.
     Scene frame(double seconds, int width, int height);
@@ -93,7 +94,7 @@ public:
     bool settings_changed() const { return changed_; }  // the ini should be written
     // Counts up when pictures of earlier scenes are gone: a renderer then forgets its textures.
     int generation() const { return generation_ + (voyage_ ? voyage_->generation() : 0); }
-    const std::vector<MenuItem>& items() const { return items_; }
+    const std::vector<MenuItem>& items() const;
     const re::menu::Menu& options() const { return *options_; }
     int selected() const { return selected_; }
     const SaveList& save_list() const { return saves_; }
@@ -103,8 +104,17 @@ public:
 
 private:
     static constexpr int kLoadItem = 1;  // "load game" in the main menu
+    enum class Leave { Title, NewGame, Load, Quit };
 
     void build_menu();
+    void pause();
+    void refresh_pause();
+    void activate_pause();
+    void request_leave(Leave action);
+    void perform_leave(Leave action);
+    std::string progress(const PlayerState& player) const;
+    void remember_save(const std::string& file, const PlayerState& player);
+    void draw_pause(Painter& painter) const;
     void build_options();
     void show_options();  // loads the values and opens the menu
     // The teleporter of the options (front_teleport.cpp).
@@ -126,6 +136,7 @@ private:
     void enable_save_rows();
     bool can_save_by_hand() const;
     void save_by_hand();
+    bool archive_autosave();
     std::string save_row_label() const;
     std::vector<SaveSlot> offered_saves() const;
     void autosave(const PlayerState& player);
@@ -149,6 +160,9 @@ private:
     void open_options();
     void select(int item);
     void menu_key(int code);
+    void screen_key(int code, bool menu);
+    void space_key(int code, bool menu);
+    void pause_key(int code, bool menu);
     void options_key(int code);
     void options_changed();
     void click_options(int x, int y);           // a click on the settings screen
@@ -180,6 +194,9 @@ private:
 
     Screen screen_ = Screen::Menu;
     Screen behind_options_ = Screen::Menu;
+    Screen behind_saves_ = Screen::Menu;
+    Screen behind_confirmation_ = Screen::Menu;
+    Leave pending_leave_ = Leave::Quit;
     std::vector<std::string> films_;  // full paths
     std::unique_ptr<Movie> movie_;
     double film_time_ = 0;
@@ -192,6 +209,7 @@ private:
     double time_ = 0;  // of the camera circling the planet
     Image logo_;
     std::vector<MenuItem> items_;
+    std::vector<MenuItem> pause_items_, confirmation_items_;
     int selected_ = 0;
 
     bool menu_allowed_ = true, traffic_allowed_ = false;
@@ -205,6 +223,8 @@ private:
     enum class HandSave { None, Done, Failed };
     HandSave hand_save_ = HandSave::None;  // since the menu was opened
     bool keeps_ = false;                   // the flight writes saved games
+    bool preserve_autosave_ = true;
+    std::string saved_file_, saved_progress_;
 
     std::array<std::string, 3> tabs_;  // re::menu keeps pointers to them
     std::unique_ptr<re::menu::Menu> options_;

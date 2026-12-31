@@ -329,10 +329,10 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
     keep(*front, "room");
     launch_by(*front, re::kVkReturn);  // the chosen button launches
     front->key(re::kVkEscape);
-    check(front->screen() == fl::Screen::Menu, "back to the menu");
+    check(front->screen() == fl::Screen::Pause, "back to the pause menu");
     front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Space, "and on with the flight");
-    front->key(re::kVkEscape);
+    leave_flight(*front);
     front->key(re::kVkUp);
     front->key(re::kVkReturn);
     check(front->screen() == fl::Screen::Quit, "exit");
@@ -369,7 +369,7 @@ RE_TEST_DATA(data_front_end_flies) {
     front->key(re::kVkEscape);
     check(front->screen() == fl::Screen::Space && space.current_order() == fl::Order::None, "Escape stops the order");
     front->key(re::kVkEscape);
-    check(front->screen() == fl::Screen::Menu, "and then leads to the menu");
+    check(front->screen() == fl::Screen::Pause, "and then pauses the flight");
 }
 
 // The default: no film, straight into the menu, with its music and a picture that shows the entries.

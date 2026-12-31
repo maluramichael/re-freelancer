@@ -288,30 +288,38 @@ void FrontEnd::enter(Screen screen) {
     if (screen_ == Screen::Space && screen != Screen::Space) mixer_.hold();
     if (screen == Screen::Space) mixer_.resume();
     screen_ = screen;
+    if (screen == Screen::Menu || screen == Screen::Pause || screen == Screen::Confirm) selected_ = 0;
+    if (screen == Screen::Pause) refresh_pause();
     const bool menu = screen == Screen::Menu || screen == Screen::Options || screen == Screen::Saves;
     if (menu && !mixer_.playing(music_voice_))
         music_voice_ = mixer_.play(music_, static_cast<float>(settings_.music_volume) / 100.0f, true);
-    if (screen == Screen::Space) mixer_.stop(music_voice_);
+    if (screen == Screen::Space || screen == Screen::Pause || screen == Screen::Confirm) mixer_.stop(music_voice_);
 }
 
 void FrontEnd::select(int item) {
-    if (item < 0 || item >= static_cast<int>(items_.size()) || item == selected_ || !items_[item].enabled) return;
+    if (item < 0 || item >= static_cast<int>(items().size()) || item == selected_ || !items()[item].enabled) return;
     selected_ = item;
     sound(rollover_);
 }
 
 void FrontEnd::activate() {
-    const MenuItem& item = items_[static_cast<size_t>(selected_)];
+    const MenuItem& item = items()[static_cast<size_t>(selected_)];
     if (!item.enabled) return;
     sound(confirm_);
-    if (item.leads_to == Screen::Options)
+    if (screen_ == Screen::Confirm) {
+        const bool discard = selected_ != 0;
+        if (!discard || pending_leave_ == Leave::Load) enter(behind_confirmation_);
+        if (discard) perform_leave(pending_leave_);
+    } else if (screen_ == Screen::Pause)
+        activate_pause();
+    else if (item.leads_to == Screen::Options)
         open_options();
     else if (selected_ == kLoadItem)
         load_game();
     else if (item.leads_to == Screen::Space)
-        new_game();
-    else
-        enter(item.leads_to);
+        request_leave(Leave::NewGame);
+    else if (item.leads_to == Screen::Quit)
+        request_leave(Leave::Quit);
 }
 
 void FrontEnd::use_volumes(Voyage& voyage) const {
@@ -353,6 +361,9 @@ void FrontEnd::fly(const FlightStart& start) {
 
 void FrontEnd::start(std::unique_ptr<Voyage> voyage, bool keeps) {
     keeps_ = keeps;
+    saved_file_.clear();
+    saved_progress_.clear();
+    preserve_autosave_ = true;
     if (keeps) voyage->on_save([this](const PlayerState& player) { autosave(player); });
     // The pictures of an earlier flight are gone. generation() adds the count of its voyage: that one goes in too, or
     // a new voyage could end on the same number and the renderer would keep the textures of the old one.
@@ -455,12 +466,16 @@ bool FrontEnd::capture_key(int code) {
 }
 
 void FrontEnd::menu_key(int code) {
+    if (screen_ == Screen::Menu && code == re::kVkEscape && voyage_) {
+        enter(Screen::Space);
+        return;
+    }
     const int step = code == re::kVkUp ? -1 : code == re::kVkDown ? 1 : 0;
     if (step) {
-        const int count = static_cast<int>(items_.size());
+        const int count = static_cast<int>(items().size());
         for (int i = 1; i < count; ++i) {
             const int next = (selected_ + step * i + count * count) % count;
-            if (!items_[next].enabled) continue;
+            if (!items()[next].enabled) continue;
             select(next);
             break;
         }
@@ -502,38 +517,32 @@ void FrontEnd::key(int code) {
         next_performance_level();  // the game does not see this press
         return;
     }
-    const bool menu = keys_.matches(KeyAction::Menu, code, modifiers_);
+    screen_key(code, keys_.matches(KeyAction::Menu, code, modifiers_));
+}
+
+void FrontEnd::screen_key(int code, bool menu) {
     switch (screen_) {
         case Screen::Film:
             if (code == re::kVkEscape || code == re::kVkReturn || code == re::kVkSpace) end_film();
             break;
         case Screen::Menu:
-            if (code == re::kVkEscape && voyage_)
-                enter(Screen::Space);
-            else if (menu)
+        case Screen::Saves:
+            if (menu)
                 open_options();
+            else if (screen_ == Screen::Saves)
+                saves_key(code);
             else
                 menu_key(code);
             break;
         case Screen::Options:
             options_key(code);
             break;
-        case Screen::Saves:
-            if (menu)
-                open_options();
-            else
-                saves_key(code);
+        case Screen::Pause:
+        case Screen::Confirm:
+            pause_key(code, menu);
             break;
         case Screen::Space:
-            if (code == re::kVkEscape && !voyage_->cancel()) {
-                voyage_->release_all();
-                enter(Screen::Menu);
-            } else if (menu) {
-                voyage_->release_all();
-                open_options();
-            } else {
-                voyage_->press(code);
-            }
+            space_key(code, menu);
             break;
         case Screen::Credits:
             end_credits();
@@ -546,8 +555,9 @@ void FrontEnd::key(int code) {
 int FrontEnd::item_at(int x, int y) const {
     const float fx = static_cast<float>(x) / static_cast<float>(width_);
     const float fy = static_cast<float>(y) / static_cast<float>(height_);
-    for (size_t i = 0; i < items_.size(); ++i)
-        if (fx >= items_[i].left && fx < items_[i].right && fy >= items_[i].top && fy < items_[i].bottom)
+    const auto& rows = items();
+    for (size_t i = 0; i < rows.size(); ++i)
+        if (fx >= rows[i].left && fx < rows[i].right && fy >= rows[i].top && fy < rows[i].bottom)
             return static_cast<int>(i);
     return -1;
 }
@@ -559,7 +569,7 @@ void FrontEnd::move(int x, int y) {
                        static_cast<float>(y) / half - 1);
         voyage_->hover({static_cast<float>(x) / static_cast<float>(width_), static_cast<float>(y) / half / 2});
     }
-    if (screen_ == Screen::Menu) select(item_at(x, y));
+    if (screen_ == Screen::Menu || screen_ == Screen::Pause || screen_ == Screen::Confirm) select(item_at(x, y));
     if (screen_ == Screen::Saves) saves_move(x, y);
     if (screen_ != Screen::Options || !canvas_.text_width) return;
     const float scale = static_cast<float>(height_) / kOptionsHeight;
@@ -583,9 +593,12 @@ void FrontEnd::click(int x, int y) {
             voyage_->pick(share);
         else if (!voyage_->click_hud(share))
             voyage_->button(true);
-    } else if (screen_ == Screen::Menu && item_at(x, y) >= 0 && items_[item_at(x, y)].enabled) {
-        select(item_at(x, y));
-        activate();
+    } else if (screen_ == Screen::Menu || screen_ == Screen::Pause || screen_ == Screen::Confirm) {
+        const int item = item_at(x, y);
+        if (item >= 0 && items()[item].enabled) {
+            select(item);
+            activate();
+        }
     } else if (screen_ == Screen::Options && canvas_.text_width) {
         click_options(x, y);
     } else if (screen_ == Screen::Saves) {
@@ -708,6 +721,13 @@ Scene FrontEnd::frame(double seconds, int width, int height) {
 
     if (screen_ == Screen::Film && movie_) advance_film(seconds);
     if (screen_ == Screen::Space) return flight(seconds, aspect);
+    if (screen_ == Screen::Pause || screen_ == Screen::Confirm) {
+        Scene scene = voyage_->show(aspect);
+        Painter painter(scene, texts_, width_, height_);
+        voyage_->draw_hud(painter);
+        draw_pause(painter);
+        return scene;
+    }
     Scene scene;
     Painter painter(scene, texts_, width_, height_);
     if (screen_ == Screen::Film) {

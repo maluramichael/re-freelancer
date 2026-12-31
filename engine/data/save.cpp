@@ -165,8 +165,7 @@ PlayerState load_new_player(const Install& install) {
 }
 
 bool write_player(const std::string& path, const PlayerState& player) {
-    const std::string text = player_text(player);
-    return write_file(path, text.data(), text.size());
+    return write_file_atomically(path, player_text(player));
 }
 
 }  // namespace fl

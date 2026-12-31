@@ -111,19 +111,42 @@ std::vector<SaveSlot> FrontEnd::offered_saves() const {
 }
 
 void FrontEnd::set_save_folder(const std::string& folder) {
+    if (folder != save_folder_) preserve_autosave_ = true;
     save_folder_ = folder;
     items_[kLoadItem].enabled = !offered_saves().empty();
 }
 
+bool FrontEnd::archive_autosave() {
+    if (!preserve_autosave_) return true;
+    const auto slots = offered_saves();
+    if (!slots.empty() && slots.front().autosave) {
+        const SaveSlot& previous = slots.front();
+        const std::string label = german_ ? "Vorheriger Autosave" : "Previous autosave";
+        if (write_save(save_folder_, previous.player, label).empty()) {
+            std::printf("cannot archive %s\n", previous.file.c_str());
+            return false;
+        }
+    }
+    preserve_autosave_ = false;
+    return true;
+}
+
+void FrontEnd::remember_save(const std::string& file, const PlayerState& player) {
+    saved_file_ = file;
+    saved_progress_ = progress(player);
+}
+
 void FrontEnd::autosave(const PlayerState& player) {
     if (save_folder_.empty()) return;
+    if (!archive_autosave()) return;
     PlayerState saved = player;
     saved.description.clear();  // that of a loaded save is not this one's
     saved.time = static_cast<long long>(std::time(nullptr));
     const std::string file = save_folder_ + "/autosave.fl";
-    if (make_folder(save_folder_) && write_player(file, saved))
+    if (make_folder(save_folder_) && write_player(file, saved)) {
         items_[kLoadItem].enabled = true;
-    else
+        if (saved.loadable()) remember_save(file, player);
+    } else
         std::printf("cannot write %s\n", file.c_str());
 }
 
@@ -147,7 +170,7 @@ std::string FrontEnd::save_row_label() const {
 
 // A file of its own, named by where the player stands. Once until the menu closes.
 void FrontEnd::save_by_hand() {
-    if (hand_save_ == HandSave::Done) return;
+    if (!can_save_by_hand() || hand_save_ == HandSave::Done) return;
     const std::map<std::string, Base> bases = load_bases(install_);
     std::string description = base_title(bases, names_, voyage_->docked());
     for (const StarSystem& system : list_systems(install_))
@@ -155,13 +178,20 @@ void FrontEnd::save_by_hand() {
             const std::string name = names_.name(system.name);
             description += ", " + (name.empty() ? system.nickname : name);
         }
-    const std::string file = write_save(save_folder_, voyage_->saved(), description);
+    const PlayerState player = voyage_->saved();
+    const std::string file = write_save(save_folder_, player, description);
     hand_save_ = file.empty() ? HandSave::Failed : HandSave::Done;
     if (file.empty())
         std::printf("cannot write a saved game into %s\n", save_folder_.c_str());
-    else
+    else {
         items_[kLoadItem].enabled = true;
+        remember_save(file, player);
+    }
     enable_save_rows();
+    if (screen_ == Screen::Pause) {
+        refresh_pause();
+        if (hand_save_ == HandSave::Done) select(0);
+    }
 }
 
 void FrontEnd::fill_save_list() {
@@ -180,7 +210,10 @@ void FrontEnd::fill_save_list() {
 void FrontEnd::load_game() {
     saves_.row = 0;
     fill_save_list();
-    if (!saves_.slots.empty()) enter(Screen::Saves);
+    if (!saves_.slots.empty()) {
+        behind_saves_ = screen_ == Screen::Options ? behind_options_ : screen_;
+        enter(Screen::Saves);
+    }
 }
 
 // Goes on where the game was saved: at the save point of the mission, else on the base.
@@ -191,6 +224,8 @@ void FrontEnd::load_save() {
         voyage->load(slot.player, &mixer_);
         sound(confirm_);
         start(std::move(voyage));
+        preserve_autosave_ = !slot.autosave;
+        remember_save(slot.file, voyage_->saved());
     } catch (const std::exception& error) {
         std::printf("cannot load %s: %s\n", slot.file.c_str(), error.what());
     }
@@ -198,10 +233,17 @@ void FrontEnd::load_save() {
 
 void FrontEnd::delete_chosen() {
     const SaveSlot& slot = saves_.slots.at(static_cast<size_t>(saves_.row));
-    if (!slot.autosave && !delete_save(slot.file)) std::printf("cannot delete %s\n", slot.file.c_str());
+    if (!slot.autosave) {
+        if (!delete_save(slot.file))
+            std::printf("cannot delete %s\n", slot.file.c_str());
+        else if (slot.file == saved_file_) {
+            saved_file_.clear();
+            saved_progress_.clear();
+        }
+    }
     sound(confirm_);
     fill_save_list();
-    if (saves_.slots.empty()) enter(Screen::Menu);
+    if (saves_.slots.empty()) enter(behind_saves_);
 }
 
 void FrontEnd::choose_save(int row) {
@@ -218,12 +260,12 @@ void FrontEnd::saves_key(int code) {
         if (remove || code == re::kVkReturn) delete_chosen();
         return;
     }
-    if (code == re::kVkEscape) enter(Screen::Menu);
+    if (code == re::kVkEscape) enter(behind_saves_);
     if (code == re::kVkUp) choose_save(saves_.row - 1);
     if (code == re::kVkDown) choose_save(saves_.row + 1);
     if (code == re::kVkPrior) choose_save(saves_.row - kRows);
     if (code == re::kVkNext) choose_save(saves_.row + kRows);
-    if (code == re::kVkReturn) load_save();
+    if (code == re::kVkReturn) request_leave(Leave::Load);
     if (remove && !saves_.slots.at(static_cast<size_t>(saves_.row)).autosave) saves_.asks = true;
 }
 
@@ -271,10 +313,10 @@ void FrontEnd::saves_click(int x, int y) {
     switch (at->kind) {
         case SaveButton::Kind::Row:
             choose_save(at->row);
-            load_save();
+            request_leave(Leave::Load);
             break;
         case SaveButton::Kind::Back:
-            enter(Screen::Menu);
+            enter(behind_saves_);
             break;
         case SaveButton::Kind::Previous:
             choose_save(saves_.row - kRows);

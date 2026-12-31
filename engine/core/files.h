@@ -17,6 +17,9 @@ Bytes read_file(const std::string& path, std::size_t limit = static_cast<std::si
 // Replaces what the file held. False if it cannot be written completely.
 bool write_file(const std::string& path, const void* data, std::size_t size);
 
+// Stages the whole write beside the target before replacing it.
+bool write_file_atomically(const std::string& path, const std::string& data);
+
 // False if there is no such file or it cannot be removed.
 bool remove_file(const std::string& path);
 

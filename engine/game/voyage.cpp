@@ -471,6 +471,10 @@ bool Voyage::cancel() {
     if (skip_film()) return true;
     if (story_ && story_->cancel()) return true;
     if (films_ && story_ && story_->skip_camera()) return true;
+    if (board_ && board_->open()) {
+        board_->close();
+        return true;
+    }
     if (window_open()) {
         map_.close();
         hold_list_.show(false);

@@ -55,7 +55,8 @@ void hand_over(FrontEnd& front, const Event& event) {
 }
 
 const char* screen_name(Screen screen) {
-    static constexpr const char* kNames[] = {"film", "menu", "options", "space", "quit", "credits", "saves"};
+    static constexpr const char* kNames[] = {"film",    "menu",  "options", "space",  "quit",
+                                             "credits", "saves", "pause",   "confirm"};
     return kNames[static_cast<int>(screen)];
 }
 
@@ -206,6 +207,7 @@ int run(const PlayOptions& options, const Install& install) {
     if (!background && options.story.empty()) front.set_save_folder(options.program + "/saves");
     choose_films(front, options);
     if (!options.story.empty()) return play_by_itself(options, install, display, front);
+    if (!background) display.window().set_close_query([&front] { return front.request_quit(); });
     front.allow_traffic(!background);
     if (flies(options)) front.fly(options.flight);
 
@@ -215,7 +217,7 @@ int run(const PlayOptions& options, const Install& install) {
     tell(options.log, std::string("first screen: ") + screen_name(reported));
     report(reported);
     std::string docked;
-    while (display.window().pump() && front.screen() != Screen::Quit && !time_is_up(options, start) &&
+    while (display.window().pump_with_close_query() && front.screen() != Screen::Quit && !time_is_up(options, start) &&
            stop_signal() == 0) {
         for (const Event& event : display.window().take_events()) hand_over(front, event);
         const std::uint32_t now = re::tick_ms();

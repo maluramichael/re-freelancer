@@ -3,6 +3,7 @@
 #include <SDL.h>
 
 #include <stdexcept>
+#include <utility>
 
 #include "platform/window.h"
 #include "re/sdl/keymap.h"
@@ -117,6 +118,10 @@ void Window::set_mode(bool borderless, int width, int height) {
 
 bool Window::pump() {
     return window_->pump_messages();
+}
+
+void Window::set_close_query(std::function<bool()> query) {
+    window_->set_close_query(std::move(query));
 }
 
 std::vector<Event> Window::take_events() {

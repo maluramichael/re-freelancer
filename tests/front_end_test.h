@@ -48,7 +48,11 @@ inline void open_saves(fl::FrontEnd& front) {
 // Back into the main menu from a flight.
 inline void leave_flight(fl::FrontEnd& front) {
     front.key(re::kVkEscape);
-    re::test::check(front.screen() == fl::Screen::Menu, "the menu over the flight");
+    re::test::check(front.screen() == fl::Screen::Pause, "the menu over the flight");
+    front.frame(0, 640, 360);
+    click_item(front, 4, 640, 360);
+    if (front.screen() == fl::Screen::Confirm) click_item(front, 1, 640, 360);
+    re::test::check(front.screen() == fl::Screen::Menu && !front.voyage(), "left the flight");
 }
 
 // The windows and scenes of the story that open in the room come before a launch: closes them all.

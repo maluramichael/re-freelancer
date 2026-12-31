@@ -8,7 +8,9 @@
 #include <memory>
 #endif
 
+#include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "assets/texture.h"
@@ -52,6 +54,22 @@ public:
     void set_mode(bool borderless, int width, int height);
     // Handles the waiting messages. false once the window was closed.
     bool pump();
+    bool pump_with_close_query() {
+        const bool open = pump();
+#ifdef _WIN32
+        // WM_CLOSE marks the window closed. It remains alive until the game ends.
+        if (!open && close_query_ && !close_query_()) {
+            closed_ = false;
+            return true;
+        }
+#endif
+        return open;
+    }
+#ifdef _WIN32
+    void set_close_query(std::function<bool()> query) { close_query_ = std::move(query); }
+#else
+    void set_close_query(std::function<bool()> query);
+#endif
     // The keys (not Alt+Enter) and mouse actions since the last call.
     std::vector<Event> take_events();
     // Draws the picture unscaled into the drawing area (the fallback without Direct3D).
@@ -87,6 +105,7 @@ private:
     bool background_ = false;
     bool fullscreen_ = false;
     bool closed_ = false;
+    std::function<bool()> close_query_;
 #else
     void open_for_pictures(const std::string& title, int width, int height);
 

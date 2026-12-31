@@ -187,6 +187,18 @@ A solar with a loadout runs the same pilot code as a ship, once per frame (`comm
 
 The formats behind these are described in [formate.md](formate.md).
 
+### Pause menu
+
+The retail manual assigns F1 to pausing and Escape to free flight. It limits manual saves to bases in single player.
+[Controls](https://download.wcnews.com/files/manuals/Freelancer%20-%20Manual.pdf#page=1) ·
+[Saved games](https://download.wcnews.com/files/manuals/Freelancer%20-%20Manual.pdf#page=4)
+
+`freelancer.exe` 0x004a6b20 installs the `NN_Pause` virtual tables (type descriptor 0x00611da0).
+The factory at 0x004a76b0 installs the matching factory table (type descriptor 0x00611db8).
+Setup at 0x004a6ba0 builds the single-player rows in this order: resume, save if docked, load, options, return to title.
+The row labels are resources 0x071d through 0x0721 in `Resources.dll`. The return-to-title action at 0x004a746a opens
+`NN_Confirm` via 0x004889e0 with resource 0x075b.
+
 ### End credits
 
 After the last mission the closing scenes are followed by the credits, then by free play.

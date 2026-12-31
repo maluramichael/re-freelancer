@@ -152,6 +152,24 @@ bool warship_near(const Autopilot& pilot, float range) {
     return false;
 }
 
+// Of the 26 points 1500 m away in every direction, the one with the most room from the hunters that stays near home
+// and the ring; home if none is better.
+fl::Vec3 escape_spot(fl::Vec3 at, fl::Vec3 home, fl::Vec3 ring, const std::vector<fl::Vec3>& hunters) {
+    fl::Vec3 best = home;
+    float score = -1e9f;
+    for (int i = 0; i < 27; ++i) {
+        const int x = i % 3 - 1, y = i / 3 % 3 - 1, z = i / 9 - 1;
+        const fl::Vec3 way{static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)};
+        const fl::Vec3 spot = at + fl::normalize(way) * 1500;
+        float room = 3000;
+        for (const fl::Vec3& hunter : hunters) room = std::min(room, fl::length(spot - hunter));
+        const float worth = room - 0.5f * std::max(0.0f, fl::length(spot - home) - 2000) -
+                            3 * std::max(0.0f, fl::length(spot - ring) - 4500);
+        if (i != 13 && worth > score) best = spot, score = worth;
+    }
+    return best;
+}
+
 // The warships that hunt the ship are out to kill it with their turrets: of the spots around the ship the one that is
 // farthest from them and not far from the friend it stays with. Until the wing that is on its way is friendly (the
 // mission data) that friend is Juni, then the cruiser that deals with the battleship. Flying away without end fails
@@ -179,19 +197,7 @@ void survive(Autopilot& pilot) {
         nearest = std::min(nearest, fl::length(at - ship->ship.position));
     }
     if (waiting && nearest > 2000) return pilot.fly_with("juni");
-    fl::Vec3 best = home;
-    float score = -1e9f;
-    for (int i = 0; i < 27; ++i) {
-        const int x = i % 3 - 1, y = i / 3 % 3 - 1, z = i / 9 - 1;
-        const fl::Vec3 way{static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)};
-        const fl::Vec3 spot = at + fl::normalize(way) * 1500;
-        float room = 3000;
-        for (const fl::Vec3& hunter : hunters) room = std::min(room, fl::length(spot - hunter));
-        const float worth = room - 0.5f * std::max(0.0f, fl::length(spot - home) - 2000) -
-                            3 * std::max(0.0f, fl::length(spot - ring) - 4500);
-        if (i != 13 && worth > score) best = spot, score = worth;
-    }
-    pilot.fly_to_point(best, 100);
+    pilot.fly_to_point(escape_spot(at, home, ring, hunters), 100);
 }
 
 // The station falls whatever the player does, and sixteen fighters are too many for the ships one has by then. What

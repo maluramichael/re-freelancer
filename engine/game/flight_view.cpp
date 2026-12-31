@@ -162,6 +162,7 @@ void FlightView::add_sky(Scene& scene, Vec3 eye) const {
     }
 }
 
+// The bodies of the system, as their parts move now, and the rocks near the eye, each with the light that reaches it.
 void FlightView::add_scenery(Scene& scene, const Space& space, Vec3 eye) {
     const Sector& sector = space.sector();
     moving_.update(space);
@@ -186,6 +187,25 @@ void FlightView::add_scenery(Scene& scene, const Space& space, Vec3 eye) {
     }
 }
 
+// The player's ship with its bay door as open as it is, or the cockpit from inside; a film always shows the ship.
+void FlightView::add_own_ship(Scene& scene, const Space& space, double bay_door, bool filmed) {
+    const Sector& sector = space.sector();
+    const ShipState& ship = space.ship();
+    const Mat4 hull = translation(ship.position) * ship.rotation;
+    ModelPose pose;
+    const auto door = ship_->model.motions.find(bay_.motion);
+    if (bay_door > 0 && door != ship_->model.motions.end()) pose.motions.push_back({&door->second, bay_door});
+    // The player's guns are drawn after show() returns.
+    scene.lightings.push_back(lighting_at(sector.scenery.lights, sector.fields.nebulae, {ship.position, kShipRadius}));
+    if (inside_ && !filmed) {
+        cockpit_->add(scene, hull);
+        return;
+    }
+    add_model(scene, ship_->model, ship_->materials, {hull, pose});
+    for (const Attachment& piece : attached_)
+        if (!piece.aims) add_attachment(scene, piece, hull);
+}
+
 Scene FlightView::show(const Space& space, const FlightCamera& camera, double bay_door) {
     const Sector& sector = space.sector();
     if (!same_name(sky_of_, sector.system)) enter(sector);
@@ -196,7 +216,6 @@ Scene FlightView::show(const Space& space, const FlightCamera& camera, double ba
     scene.culling = camera.culling;
     const Vec3 up = transform_direction(ship.rotation, {0, 1, 0});
     const Vec3 nose = forward_of(ship);
-    const Mat4 hull = translation(ship.position) * ship.rotation;
     const StageCamera* stage = camera.stage;
     const Vec3 eye = stage ? transform_point(stage->world, {}) : eye_of(space);
     scene.view = stage ? inverse_rigid(stage->world) : look_at(eye, eye + nose, up);
@@ -211,18 +230,7 @@ Scene FlightView::show(const Space& space, const FlightCamera& camera, double ba
 
     add_sky(scene, eye);
     add_scenery(scene, space, eye);
-    ModelPose pose;
-    const auto door = ship_->model.motions.find(bay_.motion);
-    if (bay_door > 0 && door != ship_->model.motions.end()) pose.motions.push_back({&door->second, bay_door});
-    // The player's guns are drawn after this function returns.
-    scene.lightings.push_back(lighting_at(sector.scenery.lights, sector.fields.nebulae, {ship.position, kShipRadius}));
-    if (inside_ && !stage) {
-        cockpit_->add(scene, hull);
-    } else {
-        add_model(scene, ship_->model, ship_->materials, {hull, pose});
-        for (const Attachment& piece : attached_)
-            if (!piece.aims) add_attachment(scene, piece, hull);
-    }
+    add_own_ship(scene, space, bay_door, stage != nullptr);
     scene.fog = fog_at(sector.fields, eye);
     if (scene.fog.sky < 0.5f) add_sun(scene, space, stage ? eye : ship.position);
     if (scene.fog.sky > 0) scene.background = scene.fog.color;

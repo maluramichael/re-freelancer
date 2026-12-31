@@ -61,6 +61,7 @@ private:
     void add_sky(Scene& scene, Vec3 eye) const;
     void add_scenery(Scene& scene, const Space& space, Vec3 eye);
     void add_sun(Scene& scene, const Space& space, Vec3 eye) const;
+    void add_own_ship(Scene& scene, const Space& space, double bay_door, bool filmed);
 
     Install install_;
     std::shared_ptr<const Asset> ship_;

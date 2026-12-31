@@ -249,15 +249,8 @@ void BattleView::add_ship(Scene& scene, int id, const Fighter& ship, const Secto
     for (size_t i = first; i < scene.draws.size(); ++i) scene.draws[i].opacity = 1 - ship.cloak;
 }
 
-void BattleView::draw(Scene& scene, const Battle& battle, int own, const Sector* sector) {
-    const size_t before = scene.draws.size();
-    // The half cloaked last: what lies behind them shines through.
-    for (const bool faded : {false, true})
-        for (const auto& entry : battle.fighters()) {
-            const Fighter& ship = entry.second;
-            if (entry.first != own && ship.alive && !ship.cloaked() && (ship.cloak > 0) == faded)
-                add_ship(scene, entry.first, ship, sector);
-        }
+// A beam where the effect has one, else a bolt where it plays no particles.
+void BattleView::add_shots(Scene& scene, const Battle& battle) {
     bolts_.clear();
     bolts_.reserve(battle.shots().size());
     for (const Shot& shot : battle.shots()) {
@@ -268,8 +261,9 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own, const Sector*
         else if (playing == shots_.end() || !playing->second.system)
             add_bolt(scene, shot);
     }
-    add_loot(scene, battle, own, sector);
-    // Particles last: they test the depth of what is solid and leave none.
+}
+
+void BattleView::add_particles(Scene& scene) {
     const Vec3 eye = transform_point(inverse_rigid(scene.view), {});
     for (auto& entry : shots_)
         if (entry.second.system && near_enough(entry.second, eye))
@@ -277,6 +271,21 @@ void BattleView::draw(Scene& scene, const Battle& battle, int own, const Sector*
     for (const std::vector<Playing>* list : {&bursts_, &blazes_})
         for (const Playing& playing : *list)
             if (near_enough(playing, eye)) playing.system->draw(scene, playing.asset->sprites);
+}
+
+void BattleView::draw(Scene& scene, const Battle& battle, int own, const Sector* sector) {
+    const size_t before = scene.draws.size();
+    // The half cloaked last: what lies behind them shines through.
+    for (const bool faded : {false, true})
+        for (const auto& entry : battle.fighters()) {
+            const Fighter& ship = entry.second;
+            if (entry.first != own && ship.alive && !ship.cloaked() && (ship.cloak > 0) == faded)
+                add_ship(scene, entry.first, ship, sector);
+        }
+    add_shots(scene, battle);
+    add_loot(scene, battle, own, sector);
+    // Particles last: they test the depth of what is solid and leave none.
+    add_particles(scene);
     behind_cockpit(scene, before);
 }
 

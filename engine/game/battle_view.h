@@ -92,6 +92,8 @@ private:
     void add_ship(Scene& scene, int id, const Fighter& ship, const Sector* sector);
     void add_beam(Scene& scene, const Shot& shot, const BeamStyle& style);
     void add_bolt(Scene& scene, const Shot& shot);
+    void add_shots(Scene& scene, const Battle& battle);
+    void add_particles(Scene& scene);  // of the shots, bursts and fires near enough to the eye
     const Asset* crate_model(const LootCrate& crate);
     void add_loot(Scene& scene, const Battle& battle, int own, const Sector* sector);
 

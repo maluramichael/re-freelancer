@@ -12,6 +12,7 @@
 | [architecture.md](architecture.md) | layers and data flow |
 | [macos.md](macos.md) | native macOS build: build, run, test, known gaps |
 | [linux.md](linux.md) | native Linux build: build, start, what is tested |
+| [web.md](web.md) | exploration of a web build: what ran in a browser, what is missing, recommended steps |
 | [installer.md](installer.md) | setup: procedure, game folder, test switches, release |
 | [manual.md](manual.md) | setup, launcher, keys, command line |
 | [testing.md](testing.md) | how to help without writing code |

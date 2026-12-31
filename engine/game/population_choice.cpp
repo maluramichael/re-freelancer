@@ -81,10 +81,10 @@ bool belongs(const NpcShip& ship, const std::set<std::string>& ship_class) {
                        [&](const std::string& kind) { return ship_class.count(kind) != 0; });
 }
 
-// Traders beside a path ride the trade lanes and dock at bases: they are not here yet.
+// Traders go from dock to dock, in any zone; beside a path the others wander.
 bool has_a_way(const EncounterFormation& formation, const PopulationZone& zone) {
-    if (!zone.path.empty()) return formation.behavior == "patrol_path" || formation.behavior == "trade";
-    return formation.behavior == "wander";
+    if (formation.behavior == "trade") return true;
+    return formation.behavior == (zone.path.empty() ? "wander" : "patrol_path");
 }
 
 // Fills a plan with ships of the factions.
@@ -106,6 +106,7 @@ public:
             plan.ships = crew_of(formation, faction->second, call.difficulty);
             if (plan.ships.empty() || plan.ships.size() > room_) continue;
             plan.faction = faction->first;
+            plan.trader = formation.behavior == "trade";
             const auto shape = faction->second.formations.find(formation.formation);
             plan.shape = shape == faction->second.formations.end() ? formation.formation : shape->second;
             return true;

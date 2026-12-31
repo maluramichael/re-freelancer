@@ -17,6 +17,8 @@
 #include "front_end_test.h"
 #include "game/population.h"
 #include "game/population_choice.h"
+#include "game/sector.h"
+#include "game/trader_route.h"
 #include "game/voyage.h"
 #include "re/test.h"
 #include "re/vk.h"
@@ -249,6 +251,62 @@ RE_TEST(population_a_path_joins_its_stretches) {
     check(!fl::place_on_path(path, {10000, 0, 0}, 5000, dice), "none within 3 km");
 }
 
+// Bases A and B with a lane from one to the other, a near one and one behind a planet.
+struct Traders {
+    fl::Sector sector;
+
+    Traders() {
+        base("a", {0, 0, 0});
+        base("near", {0, 0, -3000});
+        base("b", {50000, 0, 0});
+        base("hidden", {0, 0, 20000});
+        add("ring_1", "TRADELANE_RING", {2000, 0, 0}, 100).object.next_ring = "ring_2";
+        add("ring_2", "TRADELANE_RING", {48000, 0, 0}, 100).object.prev_ring = "ring_1";
+        add("planet", "PLANET", {0, 0, 10000}, 4000);
+    }
+
+    fl::Thing& add(const char* name, const char* type, fl::Vec3 at, float radius) {
+        fl::Thing thing;
+        thing.object.nickname = name;
+        thing.object.position = at;
+        thing.type = type;
+        thing.radius = radius;
+        thing.outward = {0, 1, 0};
+        sector.things.push_back(thing);
+        return sector.things.back();
+    }
+
+    void base(const char* name, fl::Vec3 at) {
+        fl::Thing& thing = add(name, "STATION", at, 100);
+        thing.dockable = true;
+        thing.object.dock_with = name;
+    }
+
+    // "ring_1>ring_2,b" for the orders from the dock at A to a thing.
+    std::string orders_to(const char* goal) const {
+        std::string all;
+        for (const fl::MissionOrder& order : fl::trade_orders(sector, {0, 500, 0}, sector.find(goal)))
+            all += (all.empty() ? "" : ",") + order.target + (order.names.empty() ? "" : ">" + order.names[0]);
+        return all;
+    }
+};
+
+RE_TEST(population_traders_go_from_dock_to_dock) {
+    const Traders traders;
+    check(traders.orders_to("b") == "ring_1>ring_2,b", "far: through the lane, " + traders.orders_to("b"));
+    check(traders.orders_to("near") == "near", "a short hop goes straight");
+    fl::Dice dice(1);
+    std::set<std::string> goals;
+    for (int i = 0; i < 100; ++i) {
+        // only A lies in reach of the player
+        const std::optional<fl::TradeRun> run = fl::choose_trade(traders.sector, {{0, 2000, 0}, 100, 1600, 200}, dice);
+        check(run && fl::length(run->start - fl::Vec3{0, 500, 0}) < 1, "it comes out of the dock at A");
+        if (run) goals.insert(traders.sector.things[static_cast<size_t>(run->goal)].object.nickname);
+    }
+    check(goals == std::set<std::string>{"near", "b"}, "never through the planet");
+    check(!fl::choose_trade(traders.sector, {{0, 90000, 0}, 100, 4000, 200}, dice), "no dock here, no trader");
+}
+
 // The ships the battle has beside the player's, by their id.
 std::map<int, fl::Vec3> others(fl::Voyage& voyage) {
     std::map<int, fl::Vec3> ships;
@@ -311,6 +369,93 @@ RE_TEST_DATA(data_population_patrols_new_york) {
     bool same = others(again.voyage).size() == now.size();
     for (const auto& ship : others(again.voyage)) same = same && now.count(ship.first);
     check(same, "the same flight meets the same ships");
+}
+
+// Whether a dock of the sector is this close.
+bool at_a_base(const fl::Sector& sector, fl::Vec3 at) {
+    return std::any_of(sector.things.begin(), sector.things.end(), [&](const fl::Thing& thing) {
+        return thing.dockable && !thing.object.dock_with.empty() &&
+               fl::length(thing.object.position - at) < thing.radius + 1000;
+    });
+}
+
+bool somebody_died(fl::Voyage& voyage) {
+    const std::vector<fl::BattleEvent> events = voyage.skirmish().take_events();
+    return std::any_of(events.begin(), events.end(),
+                       [](const fl::BattleEvent& event) { return event.type == fl::BattleEvent::Type::Destroyed; });
+}
+
+// Looks back at the first of them from up the lane (FREELANCER_PICTURES).
+void look_at_rider(fl::Voyage& voyage) {
+    const std::map<int, fl::LaneRide> riders = voyage.traffic()->riders();
+    if (riders.empty()) return;
+    const auto rider = riders.begin();
+    const fl::Vec3 at = others(voyage).at(rider->first);
+    const fl::Sector& sector = voyage.space().sector();
+    const fl::Vec3 way = fl::normalize(sector.things[static_cast<size_t>(rider->second.ring)].object.position - at);
+    fl::ShipState ship = voyage.space().ship();
+    ship.position = at + way * 700 + fl::Vec3{0, 40, 0};
+    ship.velocity = {};
+    ship.rotation = fl::heading(at - ship.position);
+    voyage.space().put(ship);
+    fly(voyage, 0.1);
+    fltest::picture_of(voyage, "trader-in-lane");
+}
+
+// The player's ship, at rest, beside this place.
+void stand_beside(fl::Voyage& voyage, fl::Vec3 at) {
+    fl::ShipState ship = voyage.space().ship();
+    ship.position = at + fl::Vec3{0, 1000, 0};
+    ship.velocity = {};
+    ship.throttle = 0;
+    voyage.space().put(ship);
+}
+
+RE_TEST_DATA(data_population_traders_ride_a_lane_and_dock) {
+    Flight flight(game_dir);
+    fl::Voyage& voyage = flight.voyage;
+    // Where the lane from Manhattan starts: traders of the docks around it take it, and nobody near is taken away.
+    const int ring = voyage.space().sector().find("Li01_Trade_Lane_Ring_147");
+    check(ring >= 0, "the lane of New York");
+    if (ring < 0) return;
+    fly(voyage, 10);
+    voyage.space().hold();
+    stand_beside(voyage, voyage.space().sector().things[static_cast<size_t>(ring)].object.position);
+    std::set<int> traders;
+    bool died = false;
+    int second = 0;
+    for (; second < 600 && traders.empty(); ++second) {
+        fly(voyage, 1);
+        died = died || somebody_died(voyage);
+        for (const auto& rider : voyage.traffic()->riders()) traders.insert(rider.first);
+    }
+    check(!traders.empty(), "a trader rides a lane");
+    if (traders.empty()) return;
+    const size_t wing = traders.size();
+    std::printf("     %zu ships in a lane after %d s\n", wing, second);
+    look_at_rider(voyage);
+    // The player stays beside them, or they are taken away as nobody is near.
+    std::map<int, fl::Vec3> last = others(voyage);
+    for (int step = 0; step < 6000 && !traders.empty(); ++step) {
+        fly(voyage, 0.1);
+        died = died || somebody_died(voyage);
+        for (const auto& rider : voyage.traffic()->riders()) traders.insert(rider.first);
+        const std::map<int, fl::Vec3> now = others(voyage);
+        for (auto it = traders.begin(); it != traders.end();) {
+            const auto there = now.find(*it);
+            if (there != now.end()) {
+                last[*it] = there->second;
+                ++it;
+                continue;
+            }
+            check(at_a_base(voyage.space().sector(), last[*it]), "it went into a base");
+            it = traders.erase(it);
+        }
+        if (traders.empty()) break;
+        stand_beside(voyage, now.at(*traders.begin()));
+    }
+    check(traders.empty(), "all of them docked");
+    check(!died, "and nobody was destroyed");
 }
 
 RE_TEST_DATA(data_population_leaves_when_the_player_does) {

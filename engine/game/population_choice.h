@@ -48,6 +48,7 @@ struct WingPlan {
     std::string faction;
     std::string shape;               // of formations.ini
     std::vector<std::string> ships;  // of ShipRoster::ships, the first one leads
+    bool trader = false;             // it goes from dock to dock (game/trader_route.h)
 };
 struct WingRequest {
     const PopulationZone& zone;

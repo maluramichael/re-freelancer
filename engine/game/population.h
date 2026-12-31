@@ -35,8 +35,9 @@ private:
     struct Wing {
         std::vector<std::string> ships;  // names in the fleet, the first one leads
         std::string shape;
-        Zone area;        // a wing without a path stays in it
-        PatrolPath path;  // no points without one
+        Zone area;         // a wing without a path stays in it
+        PatrolPath path;   // no points without one
+        std::string goal;  // the dock a trader makes for, "" for the others
         Way direction = Way::Onwards;
         double life = 0;  // seconds left while nobody is near
     };
@@ -54,6 +55,7 @@ private:
     void beat();
     bool bring_wing(const PopulationZone& zone, const Occasion& occasion);
     bool find_place(const PopulationZone& zone, const Occasion& occasion, Wing& wing, Vec3& at);
+    bool find_trade(const Occasion& occasion, Wing& wing, Vec3& at);
     bool add_ships(const WingPlan& plan, Wing& wing, Vec3 at);
     void lead(const Wing& wing, const std::vector<Vec3>& way);
     std::vector<Vec3> next_way(const Wing& wing, Vec3 from);

@@ -130,12 +130,12 @@ The ships that fly through a system without a mission having placed them, and ho
 | What | In the engine |
 |---|---|
 | Ships | only fighters, freighters and transports, at most 16 at once, all neutral: nobody shoots. A formation with a gunboat or a cruiser does not come |
-| Arrival | only `cruise`, whatever `arrival` says |
+| Arrival | `cruise`, and outside a base for traders, whatever `arrival` says |
 | `patrol_path` | flies from point to point and turns round at the end of the path. It does not dock |
-| `trade` | only on a path, flown like a patrol. Without a path no traders come |
+| `trade` | from one base of the system to another: a wing appears outside a base within 4 km of the player (at least 2,500 m away on a beat), takes a trade lane where that is faster and vanishes into the other base. The goal lies within 20 km in half of the cases, else it is any base, and every base takes every trader. No leg leads through a planet or a sun. It does not wait there and fly back. Without two such bases a wing on a path flies it like a patrol and one without a path does not come |
 | Missions and jobs | nobody comes at all, `Act_RandomPop` and its relatives are not read |
 | `max_battle_size`, `relief_time`, `density_restriction`, `times_to_create`, `allow_simultaneous_creation`, `zone_creation_distance` | not used, a place always lies inside the zone |
-| Player in a trade lane | nobody new comes; the ships along the lane do not count as near |
+| Player in a trade lane | nobody new comes; nobody else counts as near for the line between the rings; a ship in a lane itself never ages |
 
 Assumed, because it is not worked out: "ahead of the player" on a tick is where he is in 5 s, a wing on a path uses the cruise engine and a wandering one does not, and a new ship comes at 80 m/s.
 

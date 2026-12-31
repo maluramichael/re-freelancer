@@ -154,12 +154,12 @@ public:
     void draw_hud(Painter& painter) const;
 
     void set_time_factor(int factor) { factor_ = factor > 0 ? factor : 1; }
-    // Called from advance() with the game seconds that have just passed, after every tick: a recording draws there.
-    // The call must change nothing in the flight.
+    // After every tick of advance(), with its game seconds: a recording draws there and must change nothing.
     void on_time(std::function<void(double)> passed) { passed_ = std::move(passed); }
     Space& space() { return space_; }
-    Skirmish& skirmish() { return skirmish_; }             // ships, shots and damage
-    const std::string& docked() const { return docked_; }  // the base, "" in flight
+    Skirmish& skirmish() { return skirmish_; }                       // ships, shots and damage
+    const Population* traffic() const { return population_.get(); }  // nullptr while off
+    const std::string& docked() const { return docked_; }            // the base, "" in flight
     // For the sounds: the thruster key, and what is chosen on a base (button, person, ware).
     bool thrusting() const { return !space_.launching_or_docking() && keys_.held(KeyAction::Thruster, held_); }
     std::array<int, 3> choice() const {

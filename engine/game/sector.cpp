@@ -153,6 +153,11 @@ int Sector::find(const std::string& nickname) const {
     return -1;
 }
 
+bool clear_of_things(const Sector& sector, Vec3 at, float margin) {
+    return std::none_of(sector.things.begin(), sector.things.end(),
+                        [&](const Thing& thing) { return length(thing.object.position - at) < thing.radius + margin; });
+}
+
 int Sector::find_base(const std::string& base) const {
     for (size_t i = 0; i < things.size(); ++i)
         if (things[i].dockable && same_name(things[i].object.dock_with, base)) return static_cast<int>(i);

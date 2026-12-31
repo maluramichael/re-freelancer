@@ -64,6 +64,9 @@ Sector load_sector(const Install& install, const std::string& system);
 // model to draw or to collide with. Does nothing if the archetype is not known.
 void add_dock(Sector& sector, const Install& install, const SystemObject& object);
 
+// Whether no thing comes closer than `margin` to the place.
+bool clear_of_things(const Sector& sector, Vec3 at, float margin);
+
 // Pushes a ball out of the thing. true if it touched; `position` and `velocity` are then corrected.
 bool collide(const Thing& thing, float ball, Vec3& position, Vec3& velocity);
 

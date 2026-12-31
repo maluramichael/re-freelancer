@@ -21,6 +21,35 @@ const Gear* dearest(const Catalog& catalog, Wanted wanted) {
     return best;
 }
 
+// The dearest package whose hull the catalog knows, nullptr if there is none.
+const Package* dearest_package(const Catalog& catalog) {
+    const Package* package = nullptr;
+    for (const auto& entry : catalog.packages)
+        if (catalog.hull(entry.second.ship) &&
+            (!package || catalog.package_price(entry.second) > catalog.package_price(*package)))
+            package = &entry.second;
+    return package;
+}
+
+// A gun for every gun slot and one launcher with its missiles: the last slot that takes one. Where only pieces with
+// ammunition fit (torpedoes, mines, countermeasures), one of those.
+void arm(PlayerState& player, const Hull& hull, const Catalog& catalog) {
+    bool launcher = false;
+    for (auto slot = hull.slots.rbegin(); slot != hull.slots.rend(); ++slot) {
+        const auto fits = [&](const Gear& gear) {
+            return std::find(slot->accepts.begin(), slot->accepts.end(), gear.fits) != slot->accepts.end();
+        };
+        const Gear* plain = dearest(catalog, [&](const Gear& gear) { return fits(gear) && gear.free_ammo.empty(); });
+        const Gear* loaded = dearest(catalog, [&](const Gear& gear) { return fits(gear) && !gear.free_ammo.empty(); });
+        const bool missiles = loaded && plain && plain->kind == "gun" && loaded->kind == "gun" && !launcher;
+        const Gear* piece = !plain || missiles ? loaded : plain;
+        launcher = launcher || missiles;
+        if (!piece) continue;
+        player.equipment.push_back({piece->nickname, slot->hardpoint});
+        if (!piece->free_ammo.empty()) player.cargo[piece->free_ammo] = kRounds;
+    }
+}
+
 }  // namespace
 
 std::vector<std::string> teleport_missions(const Install& install) {
@@ -50,11 +79,7 @@ std::vector<std::string> teleport_bases(const Install& install, const std::strin
 }
 
 PlayerState full_kit(PlayerState player, const Catalog& catalog) {
-    const Package* package = nullptr;
-    for (const auto& entry : catalog.packages)
-        if (catalog.hull(entry.second.ship) &&
-            (!package || catalog.package_price(entry.second) > catalog.package_price(*package)))
-            package = &entry.second;
+    const Package* package = dearest_package(catalog);
     if (!package) return player;
     const Hull& hull = *catalog.hull(package->ship);
     player.ship = hull.ship;
@@ -68,22 +93,7 @@ PlayerState full_kit(PlayerState player, const Catalog& catalog) {
         if (std::none_of(hull.slots.begin(), hull.slots.end(),
                          [&](const Slot& slot) { return slot.hardpoint == mounted.hardpoint; }))
             player.equipment.push_back(mounted);
-    // A gun for every gun slot and one launcher with its missiles: the last slot that takes one. Where only pieces
-    // with ammunition fit (torpedoes, mines, countermeasures), one of those.
-    bool launcher = false;
-    for (auto slot = hull.slots.rbegin(); slot != hull.slots.rend(); ++slot) {
-        const auto fits = [&](const Gear& gear) {
-            return std::find(slot->accepts.begin(), slot->accepts.end(), gear.fits) != slot->accepts.end();
-        };
-        const Gear* plain = dearest(catalog, [&](const Gear& gear) { return fits(gear) && gear.free_ammo.empty(); });
-        const Gear* loaded = dearest(catalog, [&](const Gear& gear) { return fits(gear) && !gear.free_ammo.empty(); });
-        const bool missiles = loaded && plain && plain->kind == "gun" && loaded->kind == "gun" && !launcher;
-        const Gear* piece = !plain || missiles ? loaded : plain;
-        launcher = launcher || missiles;
-        if (!piece) continue;
-        player.equipment.push_back({piece->nickname, slot->hardpoint});
-        if (!piece->free_ammo.empty()) player.cargo[piece->free_ammo] = kRounds;
-    }
+    arm(player, hull, catalog);
     const auto stock = [&](const char* kind, int limit) {
         const Gear* piece = dearest(catalog, [&](const Gear& gear) { return gear.kind == kind; });
         if (piece && limit > 0) player.cargo[piece->nickname] = limit;

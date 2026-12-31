@@ -30,28 +30,6 @@ std::string next_gate(const Install& install, const std::string& from, const std
     return "";
 }
 
-struct Route {
-    int first = -1;  // what to dock at
-    double seconds = 0;
-};
-
-// Straight to the goal, or first through a lane if that is faster.
-Route plan(const Space& space, int goal) {
-    const Sector& sector = space.sector();
-    const Vec3 here = space.ship().position, there = sector.things[static_cast<size_t>(goal)].object.position;
-    Route best{goal, length(there - here) / kCruiseSpeed};
-    for (size_t i = 0; i < sector.things.size(); ++i) {
-        float distance = 0;
-        const int end = lane_end(sector, static_cast<int>(i), distance);
-        if (end < 0) continue;
-        const float to_entry = length(sector.things[i].object.position - here);
-        const float from_exit = length(there - sector.things[static_cast<size_t>(end)].object.position);
-        const double seconds = (to_entry + from_exit) / kCruiseSpeed + distance / kLaneSpeed + 20;
-        if (seconds < best.seconds) best = {static_cast<int>(i), seconds};
-    }
-    return best;
-}
-
 }  // namespace
 
 Pilot::Pilot(Install install, const std::string& base) : install_(std::move(install)), base_(base) {
@@ -72,7 +50,8 @@ void Pilot::think(Space& space) {
         if (!gate.empty()) goal = sector.find(gate);
     }
     if (goal < 0) return;
-    space.select(plan(space, goal).first);
+    const LaneRoute route = quickest_route(sector, space.ship().position, goal);
+    space.select(route.entry >= 0 ? route.entry : goal);
     space.order(Order::Dock);
 }
 

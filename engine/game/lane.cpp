@@ -35,6 +35,21 @@ int lane_end(const Sector& sector, int ring, float& distance) {
     return at;
 }
 
+LaneRoute quickest_route(const Sector& sector, Vec3 from, int goal) {
+    const Vec3 there = sector.things[static_cast<size_t>(goal)].object.position;
+    LaneRoute best{-1, -1, length(there - from) / kCruiseSpeed};
+    for (size_t i = 0; i < sector.things.size(); ++i) {
+        float distance = 0;
+        const int end = lane_end(sector, static_cast<int>(i), distance);
+        if (end < 0) continue;
+        const float to_entry = length(sector.things[i].object.position - from);
+        const float from_exit = length(there - sector.things[static_cast<size_t>(end)].object.position);
+        const double seconds = (to_entry + from_exit) / kCruiseSpeed + distance / kLaneSpeed + 20;
+        if (seconds < best.seconds) best = {static_cast<int>(i), end, seconds};
+    }
+    return best;
+}
+
 bool board_lane(const Sector& sector, int ring, const ShipState& ship, LaneRide& ride) {
     const int next = ring_after(sector, ring, Way::Onwards), previous = ring_after(sector, ring, Way::Back);
     Way way = next >= 0 ? Way::Onwards : Way::Back;

@@ -8,7 +8,9 @@ chosen test comes with its reason. No test is left out without one.
     uv run --no-project python -I tools/affected.py --released      exit 1 unless a full run passed for this commit
     uv run --no-project python -I tools/affected.py --explain TEST  why a test was chosen or not
     ... --base REF compares with another commit, --json prints the selection for machines,
-    ... --pre-push reads the ref lines of git's pre-push hook from stdin and runs what the pushed commits select.
+    ... --budget S runs of the chosen cases the cheapest first, as many as fit into S seconds, and names the others,
+    ... --pre-push reads the ref lines of git's pre-push hook from stdin and runs what the pushed commits select,
+                   within PUSH_SECONDS of the project. A green --run of the same content counts, before the commit too.
 
 The change is everything since the merge base with origin/master: commits, staged, unstaged and untracked files, both
 names of a rename, the old state of a deleted file. The selection is the union of four layers:
@@ -25,6 +27,8 @@ names of a rename, the old state of a deleted file. The selection is the union o
 --run builds, runs all cases without game data in one process, then the chosen cases with game data, each in a process
 of its own, JOBS at once, with a time limit; the test program limits its memory itself. A failed case runs once more
 alone: it stays red, the second run only says flaky or real. A green state is remembered and never run twice.
+Why the budget: a few cases take most of the time and run nearly all code, so nearly every change selects them. In
+re-freelancer the cheapest 90 s of the selection noticed all 32 faults of its proof, the whole selection took 410 s.
 
 Template: re-playbook/templates/tools/affected.py, copied unchanged; the project's table and settings are in
 tools/affected_rules.py. Standard library only, for Windows, macOS and Linux (the record only on Windows).
@@ -36,8 +40,10 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -49,6 +55,8 @@ import affected_rules as project  # noqa: E402
 EVERYTHING = "*"  # in a rule: every test
 JOBS = 4  # cases at once
 KEEP = 8  # records in the git folder
+PUSH_SECONDS = 90  # the budget of --pre-push, if the project sets none
+UNKNOWN_SECONDS = 5.0  # what the budget counts for a case without a time in the record
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
 COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"', re.S)
 # A definition at the start of a line: the last name before "(" (a function) or before "=", "{" or "[" (a variable).
@@ -332,6 +340,7 @@ class Record:
         self.cases = {case: set(files) for case, files in data["cases"].items() if case not in data["failed"]}
         self.linked = set(data["linked"])
         self.data = set(data["data"])
+        self.seconds: dict[str, float] = data.get("seconds", {})  # what each case took
         self.files = set(git("ls-tree", "-r", "--name-only", self.commit).splitlines())
 
     def built(self, path: str, graph: Graph) -> bool:
@@ -377,8 +386,8 @@ def sources_of(objects: set[str], build: Path, graph: Graph) -> dict[str, set[st
 
 def make_record(game: str, log: Path) -> bool:
     """Runs every case under the debugger and stores what each ran. Also a full run: False if a case failed."""
-    build_dir, program = ROOT / setting("BUILD_DIR"), ROOT / setting("PROGRAM")
-    for command in setting("BUILD"):
+    build_dir, program = ROOT / project.RECORD_DIR, ROOT / project.RECORD_PROGRAM
+    for command in project.RECORD_BUILD:
         if subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL).returncode:
             print("affected: build for the record failed", file=sys.stderr)
             return False
@@ -404,8 +413,9 @@ def make_record(game: str, log: Path) -> bool:
                 files |= sources.get(obj, set())
         return case, code, files, time.monotonic() - begin
 
+    last = nearest_record()
     with ThreadPoolExecutor(JOBS) as pool:
-        for case, code, files, seconds_taken in pool.map(one, longest_first(names)):
+        for case, code, files, seconds_taken in pool.map(one, longest_first(names, last.seconds if last else {})):
             cases[case] = sorted(files)
             times[case] = round(seconds_taken, 1)
             if code != 0:
@@ -416,10 +426,9 @@ def make_record(game: str, log: Path) -> bool:
             part = log.parent / f"case-{case}.log"
             out.write(f"\n==== {case}\n" + part.read_text(encoding="utf-8", errors="replace"))
             part.unlink()
-    (ROOT / ".local/affected/seconds.json").write_text(json.dumps(times, indent=0) + "\n", encoding="utf-8")
     if clean:
         records().mkdir(exist_ok=True)
-        data = {"commit": commit, "cases": cases, "failed": failed,
+        data = {"commit": commit, "cases": cases, "failed": failed, "seconds": times,
                 "linked": sorted(set().union(*sources.values())),
                 "data": sorted({s for functions, _, objs in maps.values() for o in objs for s in sources.get(o, ())})}
         (records() / f"record-{commit}.json").write_text(json.dumps(data, indent=0) + "\n", encoding="utf-8")
@@ -552,14 +561,24 @@ def game_folder() -> str:
     return ""
 
 
+def content() -> str:
+    """The tree git would commit if every changed and untracked file were added: the same before and after the commit.
+    Works on a copy of the index, the real one stays as it is."""
+    index = Path(git("rev-parse", "--path-format=absolute", "--git-path", "index").strip())
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "index"
+        if index.is_file():
+            shutil.copyfile(index, copy)
+        env = {**os.environ, "GIT_INDEX_FILE": str(copy)}
+        subprocess.run(["git", "add", "-A"], cwd=ROOT, env=env, capture_output=True, check=True)
+        return subprocess.run(["git", "write-tree"], cwd=ROOT, env=env, capture_output=True, check=True,
+                              encoding="utf-8").stdout.strip()
+
+
 def state_key(selection: list[str]) -> str:
-    """The content a run tests: the committed tree, every changed and untracked file, the chosen cases, the settings
-    and the compiler. An equal key gives an equal result, so a green key never runs again."""
-    parts = [git("rev-parse", "HEAD^{tree}").strip()]
-    dirty = git("diff", "--name-only", "HEAD").splitlines() + git("ls-files", "--others", "--exclude-standard").splitlines()
-    for name in sorted(set(dirty)):
-        file = ROOT / name
-        parts.append(f"{name} {hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else '-'}")
+    """The content a run tests, the chosen cases, the settings and the compiler. An equal key gives an equal result, so
+    a green key never runs again."""
+    parts = [content()]
     cache = ROOT / setting("CACHE", "")
     if cache.is_file():
         parts += re.findall(r"^CMAKE_\w*(?:COMPILER|FLAGS)\w*:\w+=.*$", cache.read_text(encoding="utf-8", errors="replace"),
@@ -595,21 +614,32 @@ def run_program(args: list[str], seconds: float) -> tuple[int | None, str]:
         return None, process.communicate()[0].decode("utf-8", "replace")
 
 
-def longest_first(cases: list[str]) -> list[str]:
-    """The slowest case of the last run starts first, else it would start late and alone decide the end."""
-    times = ROOT / ".local/affected/seconds.json"
-    last = json.loads(times.read_text(encoding="utf-8")) if times.is_file() else {}
-    return sorted(cases, key=lambda c: -last.get(c, 1e9))
+def longest_first(cases: list[str], seconds: dict[str, float]) -> list[str]:
+    """The slowest case starts first, else it would start late and alone decide the end. Unknown ones before it."""
+    return sorted(cases, key=lambda c: -seconds.get(c, 1e9))
 
 
-def run(cases: list[str] | None, log: Path) -> bool:
+def within(cases: list[str], seconds: dict[str, float], budget: float) -> tuple[list[str], list[str]]:
+    """(the cheapest cases that JOBS processes finish in `budget` seconds by the times of the record, the others)."""
+    left, chosen = budget * JOBS, []
+    order = sorted(cases, key=lambda c: (seconds.get(c, UNKNOWN_SECONDS), c))
+    for case in order:
+        left -= seconds.get(case, UNKNOWN_SECONDS)
+        if left < 0:
+            break
+        chosen.append(case)
+    return chosen, order[len(chosen):]
+
+
+def run(cases: list[str] | None, log: Path, budget: float = 0) -> tuple[bool, list[str]]:
     """Builds, runs every case without game data in one process (seconds), then the chosen cases with game data (None:
-    all), each in a process of its own, JOBS at once. A failed case runs once more alone, to say flaky or real."""
+    all), each in a process of its own, JOBS at once. A failed case runs once more alone, to say flaky or real.
+    Gives whether all were green and the chosen cases that did not run, over the budget or without game data."""
     begin = time.monotonic()
     for command in setting("BUILD"):
         if subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL).returncode:
             print("affected: build failed", file=sys.stderr)
-            return False
+            return False, []
     built = time.monotonic()
     seconds = setting("CASE_TIMEOUT_S", 3600)
     code, output = run_program([str(empty_game())], seconds)
@@ -620,15 +650,26 @@ def run(cases: list[str] | None, log: Path) -> bool:
         red = {"(the run without game data, exit %s)" % code}
     game = game_folder()
     chosen = [c for c in need_data if cases is None or c in cases]
+    left: list[str] = []
+    record = nearest_record()
+    seconds_of = record.seconds if record else {}
     if chosen and not game:
         print(f"affected: no game data in {project.GAME}: {len(chosen)} chosen cases with game data did not run")
-        chosen = []
+        chosen, left = [], chosen
+    elif budget:
+        chosen, left = within(chosen, seconds_of, budget)
+    if chosen and left:
+        print(f"affected: {len(left)} chosen cases do not fit into {budget:.0f} s and did not run, names in the log "
+              "(--run runs them)")
+    if left:
+        with log.open("a", encoding="utf-8") as out:
+            out.write("\n==== chosen, but not run\n" + "\n".join(left) + "\n")
 
     def one(case: str) -> tuple[str, int | None, str]:
         return (case, *run_program([game if case in need_data else str(empty_game()), f"={case}"], seconds))
 
     with ThreadPoolExecutor(JOBS) as pool:
-        for case, code, text in pool.map(one, longest_first(chosen)):
+        for case, code, text in pool.map(one, longest_first(chosen, seconds_of)):
             with log.open("a", encoding="utf-8") as out:
                 out.write(f"\n==== {case}: exit {code}\n{text}")
             if code != 0:
@@ -639,7 +680,7 @@ def run(cases: list[str] | None, log: Path) -> bool:
         print(f"affected: FAIL {case}" + ("" if again else ", passed when repeated: flaky, still red"))
     print(f"affected: {len(chosen)} of {len(need_data)} cases with game data and all without, "
           f"build {built - begin:.0f} s, tests {time.monotonic() - built:.0f} s")
-    return not red
+    return not red, left
 
 
 # --- Command -----------------------------------------------------------------------------------------------------
@@ -685,6 +726,7 @@ def main(argv: list[str] | None = None) -> int:
         mode.add_argument(name, action="store_true")
     mode.add_argument("--explain", metavar="TEST")
     p.add_argument("--base", default="", metavar="REF", help="compare with this commit instead of origin/master")
+    p.add_argument("--budget", type=float, default=0, metavar="S", help="seconds for the chosen cases with game data")
     p.add_argument("--json", action="store_true")
     o = p.parse_args(argv)
     clean = not git("status", "--porcelain").strip()
@@ -699,12 +741,13 @@ def main(argv: list[str] | None = None) -> int:
     if o.full or o.record:
         if o.record and sys.platform != "win32":
             sys.exit("affected: the record needs Windows (linker map and debugger)")
-        ok = make_record(game_folder(), log) if o.record else run(None, log)
-        if ok and clean:
+        ok, left = (make_record(game_folder(), log), []) if o.record else run(None, log)
+        if ok and clean and not left:
             remembered(full_key, write=True, file="full.txt")
         print(f"affected: full run {'green' if ok else 'red'}, log {log}")
         return 0 if ok else 1
     head = None
+    budget = o.budget or (setting("PUSH_SECONDS", PUSH_SECONDS) if o.pre_push else 0)
     if o.pre_push:
         found = pushed(sys.stdin.read().splitlines())
         if found is None:
@@ -714,7 +757,7 @@ def main(argv: list[str] | None = None) -> int:
         base = merge_base(o.base)
     if not base:
         print("affected: no commit to compare with, everything")
-        return (0 if run(None, log) else 1) if o.run or o.pre_push else 0
+        return (0 if run(None, log, budget)[0] else 1) if o.run or o.pre_push else 0
     s, graph, paths = selection_for(base, head)
     total = sum(map(len, graph.cases.values())) if graph else 0
     if o.explain:
@@ -729,13 +772,14 @@ def main(argv: list[str] | None = None) -> int:
     if not (o.run or o.pre_push) or not (s.everything or s.cases):
         return 0
     cases = None if s.everything else sorted(s.cases)
-    key = state_key(cases or [EVERYTHING])
-    if remembered(key):
+    whole = state_key(cases or [EVERYTHING])
+    part = state_key([*(cases or [EVERYTHING]), f"budget {budget}"])
+    if remembered(whole) or budget and remembered(part):
         print("affected: this state already passed with this selection")
         return 0
-    ok = run(cases, log)
-    if ok:
-        remembered(key, write=True)
+    ok, left = run(cases, log, budget)
+    if ok and (not left or budget and game_folder()):
+        remembered(part if left else whole, write=True)
     print(f"affected: {'green' if ok else 'red'}, log {log}")
     return 0 if ok else 1
 

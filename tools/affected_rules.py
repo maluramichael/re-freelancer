@@ -15,18 +15,20 @@ STARTS = {
 }
 SMOKE = ()  # every case without game data runs anyway, in one process (2 s)
 
-# Windows: a Release build of its own with a linker map, for --run and --record (the record needs the map).
-_WIN = ".local/build-record"
-BUILD_DIR = {"win32": _WIN, "darwin": ".local/build-mac", "linux": ".local/build-linux"}
-PROGRAM = {"win32": f"{_WIN}/bin/Release/freelancer_test.exe", "darwin": ".local/bin-mac/freelancer_test",
+# The normal build of the project, so --run finds what the work before it has built.
+PROGRAM = {"win32": ".local/bin/freelancer_test.exe", "darwin": ".local/bin-mac/freelancer_test",
            "linux": ".local/bin-linux/freelancer_test"}
-BUILD = {"win32": [["cmake", "-S", ".", "-B", _WIN, "-G", "Visual Studio 17 2022", "-A", "Win32", "-T", "v141_xp",
-                    "-DCMAKE_EXE_LINKER_FLAGS_RELEASE=/INCREMENTAL:NO /MAP /OPT:REF /OPT:NOICF",
-                    f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={Path(__file__).resolve().parent.parent.as_posix()}/{_WIN}/bin"],
-                   ["cmake", "--build", _WIN, "--config", "Release", "--target", "freelancer_test", "--", "/nologo",
-                    "/v:minimal", "/m:4", "/p:XPDeprecationWarning=false"]],
+BUILD = {"win32": [["uv", "run", "--no-project", "python", "-I", "tools/build.py", "--no-test"]],
          "darwin": [["sh", "tools/build-mac.sh"]], "linux": [["sh", "tools/build-linux.sh"]]}
-CACHE = {"win32": f"{_WIN}/CMakeCache.txt", "darwin": ".local/build-mac/CMakeCache.txt",
+# --record, Windows only: a Release build of its own with a linker map, which tells what each case ran.
+RECORD_DIR = ".local/build-record"
+RECORD_PROGRAM = f"{RECORD_DIR}/bin/Release/freelancer_test.exe"
+RECORD_BUILD = [["cmake", "-S", ".", "-B", RECORD_DIR, "-G", "Visual Studio 17 2022", "-A", "Win32", "-T", "v141_xp",
+                 "-DCMAKE_EXE_LINKER_FLAGS_RELEASE=/INCREMENTAL:NO /MAP /OPT:REF /OPT:NOICF",
+                 f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={Path(__file__).resolve().parent.parent.as_posix()}/{RECORD_DIR}/bin"],
+                ["cmake", "--build", RECORD_DIR, "--config", "Release", "--target", "freelancer_test", "--", "/nologo",
+                 "/v:minimal", "/m:4", "/p:XPDeprecationWarning=false"]]
+CACHE = {"win32": ".local/build/CMakeCache.txt", "darwin": ".local/build-mac/CMakeCache.txt",
          "linux": ".local/build-linux/CMakeCache.txt"}
 GAME = ".local/game"  # in the main work tree
 GAME_FILE = "EXE/Freelancer.ini"

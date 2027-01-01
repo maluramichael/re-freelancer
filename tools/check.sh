@@ -194,6 +194,6 @@ tail -n 2 "$log"
 game=$(setting DATA_DIR DataDir)
 if [ -f tools/affected.py ] && [ -n "$game" ] && [ -n "$(ls -A "$game" 2>/dev/null)" ]; then
   echo "== check: affected"
-  uv run --no-project python -I tools/affected.py --run < /dev/null || fail "tests of the change failed (tools/affected.py)"
+  uv run --no-project python -I tools/affected.py --run --budget 90 < /dev/null || fail "tests of the change failed (tools/affected.py)"
 fi
 echo "check: all good (format, tidy, asan, affected)"

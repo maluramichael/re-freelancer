@@ -50,18 +50,26 @@ def git(repo, *args):
 
 
 class Repo(unittest.TestCase):
-    def setUp(self):
-        self.repo = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.repo, True)
-        (self.repo / "tools").mkdir()
-        shutil.copy(ENGINE, self.repo / "tools/affected.py")
-        (self.repo / "tools/affected_rules.py").write_text(RULES, encoding="utf-8")
+    @classmethod
+    def setUpClass(cls):
+        """One repo for all tests of a class, each works on a copy: git init and commit cost most of the time."""
+        cls.repo = cls.start = Path(tempfile.mkdtemp())
+        cls.addClassCleanup(shutil.rmtree, cls.start, True)
+        (cls.repo / "tools").mkdir()
+        shutil.copy(ENGINE, cls.repo / "tools/affected.py")
+        (cls.repo / "tools/affected_rules.py").write_text(RULES, encoding="utf-8")
         for name, text in FILES.items():
-            self.write(name, text)
-        git(self.repo, "init", "-q", "-b", "master")
-        git(self.repo, "add", ".")
-        git(self.repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "start")
-        self.base = git(self.repo, "rev-parse", "HEAD").strip()
+            cls.write(cls, name, text)
+        git(cls.repo, "init", "-q", "-b", "master")
+        git(cls.repo, "add", ".")
+        git(cls.repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "start")
+        cls.base = git(cls.repo, "rev-parse", "HEAD").strip()
+
+    def setUp(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        self.repo = Path(folder) / "repo"
+        shutil.copytree(self.start, self.repo)
 
     def write(self, name, text):
         (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
@@ -204,6 +212,39 @@ class Record(Repo):
                     ["src/ship.cpp", "tests/test_ship.cpp"])
         self.write("src/menu_more.cpp", '#include "menu.h"\nint menu() { return 4; }\n')
         self.assertEqual(set(self.select()["cases"]), {"menu_opens"})
+
+
+class Budget(Repo):
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(ENGINE.parent))
+        import affected
+        self.engine, root = affected, affected.ROOT
+        self.addCleanup(setattr, affected, "ROOT", root)
+        affected.ROOT = self.repo
+
+    def test_the_cheapest_cases_fill_the_budget_and_the_others_are_named(self):
+        jobs = self.engine.JOBS
+        seconds = {"long": 300.0, "short": 1.0 * jobs, "middle": 6.0 * jobs}
+        self.assertEqual(self.engine.within(["long", "middle", "short"], seconds, 10), (["short", "middle"], ["long"]))
+
+    def test_a_case_without_a_time_is_neither_free_nor_first(self):
+        cases = [f"new{i}" for i in range(99)]
+        chosen, left = self.engine.within([*cases, "quick"], {"quick": 0.1}, 10)
+        self.assertEqual(chosen[0], "quick")
+        self.assertEqual(len(chosen) + len(left), 100)
+        self.assertLess(len(chosen), 10)
+
+    def test_a_green_state_counts_before_and_after_its_commit(self):
+        self.write("src/new.cpp", "int fresh() { return 1; }\n")
+        os.remove(self.repo / "src/menu.cpp")
+        before, status = self.engine.content(), git(self.repo, "status", "--porcelain")
+        self.assertEqual(git(self.repo, "status", "--porcelain"), status)  # the real index is untouched
+        git(self.repo, "add", "-A")
+        git(self.repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "change")
+        self.assertEqual(self.engine.content(), before)
+        self.write("src/new.cpp", "int fresh() { return 2; }\n")
+        self.assertNotEqual(self.engine.content(), before)
 
 
 class Map(unittest.TestCase):

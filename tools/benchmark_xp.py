@@ -114,7 +114,8 @@ def run(args):
         return output
 
     def idle():
-        if not xp("ps", "freelancer").startswith("kein Prozess"):
+        # Process rows are "<pid> <memory> KB <name>" in every language of the client, the "none" text is not.
+        if re.search(r"^\s*\d+\s+\d+ KB\s", xp("ps", "freelancer"), re.MULTILINE):
             raise RuntimeError("a Freelancer process is running on XP")
 
     owner = f"frl-benchmark-{uuid.uuid4().hex[:12]}"

@@ -12,7 +12,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int) {
     spec.menu_folder = spec.name;
     spec.links = {{spec.name, spec.launcher, "", false}, {spec.name, spec.launcher, "", true}};
     spec.remove = {"freelancer.log"};
-    spec.game_value = "GameDir";
+    spec.game_value = fl::setup::kGameValue;
     spec.silent_uses_likely = true;
     spec.check = fl::setup::check_game;
     spec.likely_folders = fl::setup::likely_game_folders;

@@ -23,7 +23,6 @@ namespace {
 constexpr const char* kIni = "main";  // freelancer.ini, the only one
 constexpr int kCheckTimeoutMs = 120000;
 constexpr size_t kReportLines = 6;
-constexpr bool kWholeMachine = true;  // HKEY_LOCAL_MACHINE, not the user's part of the registry
 
 // The row of the second key of an action: "<id>_2" behind "<id>".
 const KeyRow* second_row(const std::string& id) {
@@ -184,10 +183,9 @@ void Launcher::add_keys() {
 }
 
 std::vector<std::string> Launcher::folder_candidates() {
-    return {setup_entry("re-freelancer", "GameDir"),
-            // Named in the game's programs; not checked against a registry that the original setup wrote.
-            registry_value(kWholeMachine, "SOFTWARE\\Microsoft\\Microsoft Games\\Freelancer\\1.0", "AppPath"),
-            join_path(env_value("ProgramFiles"), "Microsoft Games\\Freelancer")};
+    auto folders = setup::likely_game_folders();
+    folders.insert(folders.begin(), setup_entry("re-freelancer", setup::kGameValue));
+    return folders;
 }
 
 FolderState Launcher::check_folder(const std::string& folder) {

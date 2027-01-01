@@ -2,7 +2,6 @@
 
 #include "config/settings.h"
 #include "re/file.h"
-#include "re/launcher/system.h"
 
 namespace fl::setup {
 namespace {
@@ -10,12 +9,6 @@ namespace {
 constexpr char kIniName[] = "freelancer.ini";
 
 }  // namespace
-
-std::vector<std::string> likely_game_folders() {
-    // Anvil tries GameDir first. The original setup names AppPath, unverified on a retail installation.
-    return {re::launcher::registry_value(true, "SOFTWARE\\Microsoft\\Microsoft Games\\Freelancer\\1.0", "AppPath"),
-            re::join_path(re::launcher::env_value("ProgramFiles"), "Microsoft Games\\Freelancer")};
-}
 
 bool remember_game(const re::setup::Places& places, const re::setup::Choice& choice, const re::setup::Progress&,
                    std::string* error) {

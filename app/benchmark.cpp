@@ -93,9 +93,9 @@ int benchmark(const std::string& game, const std::string& selection) {
     const std::string resolution = selection.substr(split + 1);
     if (resolution != "800x600" && resolution != "1024x768")
         throw std::runtime_error("benchmark: use 800x600 or 1024x768");
-    const bool small = resolution == "800x600";
+    const bool is_800x600 = resolution == "800x600";
     LoadTrace trace;
-    const auto samples = record(open_install(game), scene, small ? 800 : 1024, small ? 600 : 768);
+    const auto samples = record(open_install(game), scene, is_800x600 ? 800 : 1024, is_800x600 ? 600 : 768);
 
     std::ostringstream csv;
     csv.imbue(std::locale::classic());

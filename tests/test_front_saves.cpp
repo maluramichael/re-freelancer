@@ -9,6 +9,7 @@
 #include "data/save.h"
 #include "data/save_slots.h"
 #include "front_end_test.h"
+#include "re/menu_standard.h"
 #include "story_test.h"
 #include "temp_folder.h"
 
@@ -22,9 +23,9 @@ void open_saves_tab(fl::FrontEnd& front) {
     front.key(re::kVkF10);
     check(front.screen() == fl::Screen::Options, "F10 opens the options");
     const re::menu::Menu& menu = front.options();
-    for (size_t i = 0; i < menu.tabs().size() && menu.tabs()[static_cast<size_t>(menu.tab())] != "saves"; ++i)
+    for (size_t i = 0; i < menu.tabs().size() && menu.tabs()[static_cast<size_t>(menu.tab())] != re::menu::kTabSaves; ++i)
         front.key(re::kVkNext);
-    check(menu.tabs()[static_cast<size_t>(menu.tab())] == "saves", "there is a tab Saves");
+    check(menu.tabs()[static_cast<size_t>(menu.tab())] == re::menu::kTabSaves, "there is a tab Saves");
 }
 
 bool can_press(const fl::FrontEnd& front, const std::string& id) {

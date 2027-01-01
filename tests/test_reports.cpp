@@ -22,6 +22,7 @@
 #include "game/front_end.h"
 #include "platform/text.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "temp_folder.h"
 #include "ui/painter.h"
 #include "utf_file.h"
@@ -144,6 +145,7 @@ RE_TEST(report_wide_screen_menu_and_mouse_reach_every_edge) {
         const int y = static_cast<int>((options.top + options.bottom) * 0.5f * static_cast<float>(size.height));
         front.click(x, y);
         check(front.screen() == fl::Screen::Options, at + "the main menu is clicked");
+        front.key(re::kVkNext);  // from Game, which has one row, to Picture with several
         front.frame(0.0, size.width, size.height);  // draws the options: their mouse needs the widths of the texts
 
         const int rows = static_cast<int>(front.options().rows().size());

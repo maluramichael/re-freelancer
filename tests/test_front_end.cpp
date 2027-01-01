@@ -21,6 +21,7 @@
 #include "front_end_test.h"
 #include "game/front_end.h"
 #include "platform/text.h"
+#include "re/menu_standard.h"
 #include "re/test.h"
 #include "re/vk.h"
 #include "render/soft_renderer.h"
@@ -312,6 +313,7 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
 
     front->key(re::kVkF10);
     check(front->screen() == fl::Screen::Options, "F10 opens the options");
+    front->key(re::kVkNext);  // from Game to Picture, whose first row is the window
     front->key(re::kVkRight);  // window: windowed -> borderless
     check(front->settings_changed() && front->settings().borderless, "a change reaches the settings");
     check(ini.read("display", "window") == "borderless", "and the ini");
@@ -394,6 +396,19 @@ RE_TEST_DATA(data_front_end_starts_in_the_menu) {
     check(drawn > with.pixels.size() / 20, "logo and entries lie over the scene");
 }
 
+// The tabs and shared rows every game of the family has (anvil re/menu_standard.h). Left out: the keys of flight and
+// fight, tabs of their own because the menu cannot scroll and all key rows under Controls would not fit.
+RE_TEST(menu_is_a_family_menu) {
+    std::vector<re::menu::Entry> rows = fl::option_rows();
+    rows.erase(std::remove_if(rows.begin(), rows.end(),
+                              [](const re::menu::Entry& row) {
+                                  const std::string tab = row.tab;
+                                  return tab == "keys_flight" || tab == "keys_combat";
+                              }),
+               rows.end());
+    for (const std::string& problem : re::menu::standard_problems(rows.data(), rows.size())) check(false, problem);
+}
+
 // The settings screen: keys are bound by pressing them, the ini gets them, a key that another action had swaps, Escape
 // leaves the old one, and the page with the mouse and the way back to the defaults.
 RE_TEST_DATA(data_front_end_sets_the_keys) {
@@ -404,7 +419,7 @@ RE_TEST_DATA(data_front_end_sets_the_keys) {
     front->frame(0.0, 640, 360);
     front->key(re::kVkF10);
     check(front->screen() == fl::Screen::Options, "the settings open");
-    for (int tab = 0; tab < 3; ++tab) front->key(re::kVkNext);  // video, audio, general, then the keys of the flight
+    for (int tab = 0; tab < 3; ++tab) front->key(re::kVkNext);  // game, picture, sound, then the keys of the flight
     keep(*front, "keys-flight");
     front->key(re::kVkReturn);
     front->key('Q');

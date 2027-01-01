@@ -10,6 +10,7 @@
 #include "game/front_end.h"
 #include "game/story_kit.h"
 #include "game/teleport.h"
+#include "re/menu_standard.h"
 
 namespace fl {
 namespace {
@@ -24,7 +25,7 @@ std::vector<const char*> pointers(const std::vector<std::string>& names) {
 }
 
 re::menu::Entry row(const char* id, Kind kind, int now, const std::vector<const char*>& names) {
-    re::menu::Entry entry{id, "teleporter", kind};
+    re::menu::Entry entry{id, re::menu::kTabCheats, kind};
     entry.def = now;
     entry.max = std::max(0, static_cast<int>(names.size()) - 1);
     entry.names = names.empty() ? nullptr : names.data();

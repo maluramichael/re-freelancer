@@ -16,6 +16,7 @@
 #include "game/front_end.h"
 #include "game/teleport.h"
 #include "platform/text.h"
+#include "re/menu_standard.h"
 #include "re/test.h"
 #include "render/soft_renderer.h"
 #include "temp_folder.h"
@@ -83,13 +84,13 @@ RE_TEST_DATA(data_teleport_only_with_cheats) {
     fl::IniFile plain;
     const auto without = front_end(game_dir, plain, mixer);
     without->key(re::kVkF10);
-    check(without->options().is_open() && without->options().tabs().back() != "teleporter",
+    check(without->options().is_open() && without->options().tabs().back() != re::menu::kTabCheats,
           "no teleporter without cheats");
 
     fl::IniFile cheats(kCheats);
     const auto with = front_end(game_dir, cheats, mixer);
     with->key(re::kVkF10);
-    check(with->options().tabs().back() == "teleporter", "with cheats the options have the tab");
+    check(with->options().tabs().back() == re::menu::kTabCheats, "with cheats the options have the tab");
     with->key(re::kVkPrior);
     for (int i = 0; i < kSystemRow; ++i) with->key(re::kVkDown);
     picture(*with, "teleporter-menu");
@@ -116,7 +117,7 @@ RE_TEST_DATA(settings_of_0_6_0_still_turn_cheats_on) {
     fl::Mixer mixer;
     const auto front = front_end(game_dir, ini, mixer);
     front->key(re::kVkF10);
-    check(front->options().tabs().back() == "teleporter", "the old entry still brings the tab");
+    check(front->options().tabs().back() == re::menu::kTabCheats, "the old entry still brings the tab");
 }
 
 namespace {

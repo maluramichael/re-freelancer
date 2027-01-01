@@ -51,6 +51,9 @@ struct SaveList {
     bool asks = false;  // Delete was pressed once for this row
 };
 
+// The rows of the F10 menu without the teleporter, which needs the game data.
+std::vector<re::menu::Entry> option_rows();
+
 // A part of that screen the mouse can point at, in shares of the picture.
 struct SaveButton {
     enum class Kind { Row, Back, Previous, Next };
@@ -227,7 +230,7 @@ private:
     bool preserve_autosave_ = true;
     std::string saved_file_, saved_progress_;
 
-    std::array<std::string, 3> tabs_;  // re::menu keeps pointers to them
+    std::array<std::string, 3> tabs_;  // the original's words for the tabs Game, Picture and Sound
     std::unique_ptr<re::menu::Menu> options_;
     re::menu::Canvas canvas_;  // set while the options are drawn; the mouse needs its text widths
 

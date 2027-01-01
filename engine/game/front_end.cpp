@@ -8,6 +8,7 @@
 #include "core/files.h"
 #include "core/text.h"
 #include "data/universe.h"
+#include "re/menu_standard.h"
 #include "re/vk.h"
 #include "render/system_scene.h"
 
@@ -27,7 +28,6 @@ constexpr char kConfirm[] = "audio/sounds/ui/ui_select_confirm.wav";
 constexpr float kFilmAspect = 4.0f / 3.0f;
 constexpr float kOptionsHeight = 360.0f;  // virtual pixels of the options menu
 
-constexpr const char* kWindowModes[] = {"windowed", "borderless"};
 constexpr const char* kRenderers[] = {"auto", "gdi"};
 
 std::shared_ptr<const Clip> load_sound(const Install& install, const char* name) {
@@ -64,34 +64,42 @@ std::vector<std::string> startup_films(const Install& install) {
     return films;
 }
 
-std::vector<re::menu::Entry> option_entries(const char* video, const char* audio, const char* game) {
+// Tab by tab: the menu shows the tabs in the order their first row comes.
+std::vector<re::menu::Entry> option_entries() {
     using re::menu::Kind;
-    std::vector<re::menu::Entry> entries = {
-        {"window", video, Kind::Choice, "display", "window", 0, 0, 1, 1, kWindowModes},
-        {"width", video, Kind::Number, "display", "width", 1280, 640, 7680, 160},
-        {"height", video, Kind::Number, "display", "height", 720, 360, 4320, 90},
-        {"renderer", video, Kind::Choice, "display", "renderer", 0, 0, 1, 1, kRenderers},
-        {"half_resolution", video, Kind::Toggle, "display", "half_resolution", 0},
-        {"music", audio, Kind::Number, "audio", "music_volume", 70, 0, 100, 10},
-        {"sound", audio, Kind::Number, "audio", "sfx_volume", 100, 0, 100, 10},
-        {"skip_intro", game, Kind::Toggle, "game", "skip_intro", 1},
-    };
-    for (const re::menu::Entry& entry : re::perf::menu_entries(video, "display")) entries.push_back(entry);
+    using re::menu::kTabPicture;
+    std::vector<re::menu::Entry> entries = {re::menu::skip_intro_entry("game")};
+    // Of anvil's window rows only the first: this game has no integer scale and no borders.
+    re::menu::Entry window = re::menu::window_entries("display", false).front();
+    window.def = 0;  // windowed, as read_settings has it
+    entries.push_back(window);
+    entries.insert(entries.end(),
+                   {{"width", kTabPicture, Kind::Number, "display", "width", 1280, 640, 7680, 160},
+                    {"height", kTabPicture, Kind::Number, "display", "height", 720, 360, 4320, 90},
+                    {"renderer", kTabPicture, Kind::Choice, "display", "renderer", 0, 0, 1, 1, kRenderers},
+                    {"half_resolution", kTabPicture, Kind::Toggle, "display", "half_resolution", 0}});
+    for (const re::menu::Entry& entry : re::perf::menu_entries(kTabPicture, "display")) entries.push_back(entry);
+    std::vector<re::menu::Entry> volumes = re::menu::volume_entries("audio", {"music", "sfx"});
+    volumes.front().def = 70;  // music starts quieter than the sounds
+    entries.insert(entries.end(), volumes.begin(), volumes.end());
     return entries;
 }
 
-// The rows of the three pages of keys, then the mouse and the way back to the defaults.
+// The keys of flight and fight keep tabs of their own: with all of them under Controls the menu, which cannot
+// scroll, would not fit the picture. Then Controls: the other keys, the mouse and the way back to the defaults.
 std::vector<re::menu::Entry> key_entries() {
     using re::menu::Kind;
     std::vector<re::menu::Entry> entries;
     const KeyBindings defaults;
     const std::vector<KeyRow>& rows = key_rows();
     entries.reserve(rows.size() + 2);
-    for (size_t i = 0; i < rows.size(); ++i)
-        entries.push_back({rows[i].id, rows[i].tab, Kind::Key, "controls", rows[i].id, defaults.key(i)});
+    for (size_t i = 0; i < rows.size(); ++i) {
+        const char* tab = std::string_view(rows[i].tab) == "keys_other" ? re::menu::kTabControls : rows[i].tab;
+        entries.push_back({rows[i].id, tab, Kind::Key, "controls", rows[i].id, defaults.key(i)});
+    }
     entries.push_back(
-        {"mouse_sensitivity", "keys_other", Kind::Number, "controls", "mouse_sensitivity", 50, 10, 100, 10});
-    entries.push_back({"reset_keys", "keys_other", Kind::Action});
+        {"mouse_sensitivity", re::menu::kTabControls, Kind::Number, "controls", "mouse_sensitivity", 50, 10, 100, 10});
+    entries.push_back({"reset_keys", re::menu::kTabControls, Kind::Action});
     return entries;
 }
 
@@ -105,8 +113,8 @@ std::string option_label(std::string_view id, bool german) {
                    {"height", "Window height", "Fensterhöhe"},
                    {"renderer", "Renderer", "Darstellung"},
                    {"half_resolution", "Software: half resolution", "Software: halbe Auflösung"},
-                   {"music", "Music", "Musik"},
-                   {"sound", "Sounds", "Geräusche"},
+                   {"music_volume", "Music", "Musik"},
+                   {"sfx_volume", "Sounds", "Geräusche"},
                    {"skip_intro", "Skip intro films", "Vorspann überspringen"},
                    {"performance_display", "Performance display", "Leistungsanzeige"},
                    {"performance_corner", "Corner of the display", "Ecke der Anzeige"},
@@ -120,10 +128,10 @@ std::string option_label(std::string_view id, bool german) {
                    {"reset_keys", "Back to the default keys", "Zurück zu den Standardtasten"},
                    {"keys_flight", "Flight", "Flug"},
                    {"keys_combat", "Combat", "Kampf"},
-                   {"keys_other", "Controls", "Steuerung"},
-                   {"saves", "Saves", "Spielstände"},
+                   {re::menu::kTabControls, "Controls", "Steuerung"},
+                   {re::menu::kTabSaves, "Saves", "Spielstände"},
                    {"load_game", "Load game", "Spiel laden"},
-                   {"teleporter", "Cheats", "Cheats"},
+                   {re::menu::kTabCheats, "Cheats", "Cheats"},
                    {"tp_kit", "Ship and money", "Schiff und Geld"},
                    {"kit_carried", "as carried", "wie jetzt"},
                    {"kit_fresh", "as in a new game", "wie im neuen Spiel"},
@@ -145,6 +153,14 @@ std::string option_label(std::string_view id, bool german) {
 }
 
 }  // namespace
+
+std::vector<re::menu::Entry> option_rows() {
+    std::vector<re::menu::Entry> entries = option_entries();
+    for (const re::menu::Entry& entry : key_entries()) entries.push_back(entry);
+    for (const char* id : {"save_game", "load_game"})
+        entries.push_back({id, re::menu::kTabSaves, re::menu::Kind::Action});
+    return entries;
+}
 
 FrontEnd::FrontEnd(const Install& install, IniFile& ini, Mixer& mixer, TextSource texts)
     : install_(install),
@@ -181,7 +197,7 @@ void FrontEnd::build_menu() {
         item.bottom = item.top + 0.07f;
     }
 
-    tabs_ = {name(kVideo, "VIDEO"), name(kAudio, "AUDIO"), name(kGeneral, "GENERAL")};
+    tabs_ = {name(kGeneral, "GENERAL"), name(kVideo, "VIDEO"), name(kAudio, "AUDIO")};
     build_options();
 }
 
@@ -190,6 +206,9 @@ void FrontEnd::build_options() {
     re::menu::Hooks hooks;
     hooks.label = [this, german](std::string_view id) {
         if (id == "save_game") return save_row_label();
+        if (id == re::menu::kTabGame) return tabs_[0];
+        if (id == re::menu::kTabPicture) return tabs_[1];
+        if (id == re::menu::kTabSound) return tabs_[2];
         const auto found = teleport_labels_.find(std::string(id));
         return found != teleport_labels_.end() ? found->second : option_label(id, german);
     };
@@ -210,9 +229,7 @@ void FrontEnd::build_options() {
         };
     hooks.key_name = [](int key) { return key_name(key); };
     hooks.key_code = [](std::string_view name) { return key_from_name(std::string(name)); };
-    std::vector<re::menu::Entry> entries = option_entries(tabs_[0].c_str(), tabs_[1].c_str(), tabs_[2].c_str());
-    for (const re::menu::Entry& entry : key_entries()) entries.push_back(entry);
-    for (const char* id : {"save_game", "load_game"}) entries.push_back({id, "saves", re::menu::Kind::Action});
+    std::vector<re::menu::Entry> entries = option_rows();
     if (settings_.cheats) teleporter_entries(entries);
     options_ = std::make_unique<re::menu::Menu>(std::move(entries), std::move(hooks));
     options_->set_exclusive_keys(false);  // key_changed swaps bindings and needs the previous owner intact.

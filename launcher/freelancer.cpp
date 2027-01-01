@@ -78,7 +78,9 @@ void add_installation_check(Model& model) {
 }  // namespace
 
 Info info() {
-    return {"re-freelancer", "re-freelancer", FREELANCER_VERSION, "FREELANCER", {"freelancer"}};
+    Info info{"re-freelancer", "re-freelancer", FREELANCER_VERSION, "FREELANCER", {"freelancer"}};
+    info.log_file = "freelancer.log";
+    return info;
 }
 
 ui::Theme theme() {
@@ -111,7 +113,6 @@ void Launcher::declare() {
     texts.language = "en";  // the labels of this game have no other language yet, a mix of two reads badly
     IniSpec ini{kIni, "freelancer.ini"};
     ini.ansi = true;             // the setup writes the game folder in the code page of the system
-    ini.beside_only = true;      // the engine reads no other place
     ini.read_unattended = true;  // the game folder the setup stored
     add_ini(ini);
     model.add("", Kind::Path, "game_dir", "Game folder").stored(kIni, "game", "folder").as_switch("-data");

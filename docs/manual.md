@@ -15,9 +15,9 @@ On a Mac with Apple Silicon and on Linux you build the engine yourself, see [mac
 3. Click "Install". No administrator rights are needed.
 4. Start "re-freelancer" from the Start menu and press Play.
 
-The engine goes to `%LOCALAPPDATA%\Programs\re-freelancer`. Your saved games (folder `saves`) and your settings (`freelancer.ini`) are there too. Uninstalling keeps them.
+The engine goes to `%LOCALAPPDATA%\Programs\re-freelancer`. Your saved games (folder `saves`) and your settings (`freelancer.ini`) are there too. Uninstalling keeps them. If the folder of the program cannot be written (a copy below `C:\Program Files`, a read only medium), settings, saved games and the log go to `%APPDATA%\re-freelancer` instead (macOS `~/Library/Application Support/re-freelancer`, Linux `~/.config/re-freelancer`). What is there keeps being used when the program folder can be written again. Nothing is moved.
 
-The game writes `freelancer.log` beside its program: version, system, game folder, one line per step of the start and the error that ended it. If nothing comes up after Play, send that file with your report. Uninstalling removes it.
+The game writes `freelancer.log` beside its program: version, system, game folder, one line per step of the start and the error that ended it. If nothing comes up after Play, send that file with your report. If the game ends right after Play, the launcher says so, names the log and offers to open it. Uninstalling removes it.
 
 ## Launcher
 

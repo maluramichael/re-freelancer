@@ -14,14 +14,17 @@
 #include "app/game_folder.h"
 #include "app/options.h"
 #include "app/pacing.h"
+#include "app/player_files.h"
 #include "app/start.h"
 #include "audio/mixer.h"
 #include "config/settings.h"
 #include "core/files.h"
 #include "data/install.h"
+#include "data/save_slots.h"
 #include "game/front_end.h"
 #include "platform/text.h"
 #include "re/test.h"
+#include "re/user_dir.h"
 #include "re/vk.h"
 #include "temp_folder.h"
 #include "ui/painter.h"
@@ -250,6 +253,35 @@ RE_TEST(report_movies_unreadable_film_is_skipped) {
     fl::Mixer mixer;
     const fl::FrontEnd front(fl::open_install(game), ini, mixer, blocks);
     check(front.screen() == fl::Screen::Menu, "the menu comes after it");
+}
+
+// A program folder without write rights (Program Files): settings and saves go to the user folder, a made-up one here.
+RE_TEST(report_folder_names_no_write_rights) {
+    const std::string program = empty_folder("re-freelancer-test-report-program");
+    const std::string user = empty_folder("re-freelancer-test-report-user");
+    const std::string ini = "freelancer.ini";
+    const std::string locked = re::choose_data_dir(program, user, false);
+
+    check(fl::player_path(user, re::choose_data_dir(program, user, true), ini) == re::join_path(program, ini),
+          "a folder that can be written keeps the files as before");
+    const std::string settings = fl::player_path(user, locked, ini);
+    check(settings == re::join_path(user, ini), "the user folder: " + settings);
+    check(fl::save_ini(settings, fl::IniFile("[game]\nskip_intro = 0\n")), "the settings are written");
+    check(fl::load_ini(settings).read("game", "skip_intro") == "0", "and read back");
+
+    const std::string saves = fl::player_path(user, locked, "saves");
+    fl::make_folder(saves);
+    fl::PlayerState player;
+    player.base = "Li01_01_Base";
+    check(!fl::write_save(saves, player, "made up").empty(), "a save is written");
+    check(!fl::list_saves(saves).empty(), "and read back");
+
+    const std::string later = re::choose_data_dir(program, user, true);
+    check(fl::player_path(user, later, ini) == settings && fl::player_path(user, later, "saves") == saves,
+          "what was written there keeps winning");
+    fl::remove_file(settings);
+    for (const std::string& file : fl::files_in(saves)) fl::remove_file(file);
+    re::remove_dir(saves);
 }
 
 // A start that fails: the message names the file it needs, and the log says how far the start came.

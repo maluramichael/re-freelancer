@@ -14,6 +14,7 @@
 #include "re/launcher/standard.h"
 #include "re/launcher/system.h"
 #include "re/test.h"
+#include "re/user_dir.h"
 
 using re::test::check;
 using namespace re::launcher;
@@ -312,4 +313,60 @@ RE_TEST(settings_take_a_switch_in_words) {
         check(a.skip_intro == b.skip_intro && a.half_resolution == b.half_resolution && a.cheats == b.cheats, word);
     }
     check(read("yes").cheats && !read("no").skip_intro, "on and off");
+}
+
+namespace {
+
+// The launcher whose game ends at once with `code`, without starting a program.
+struct EndingGame : fl::launcher::Launcher {
+    using fl::launcher::Launcher::Launcher;
+    int code = 0;
+
+protected:
+    FolderState check_folder(const std::string&) override { return {true, Severity::Ok, "Ready to play."}; }
+    RunResult run_engine(const Run&) override {
+        RunResult result;
+        result.started = true;
+        result.ended = [code = code] { return std::optional<int>(code); };
+        return result;
+    }
+};
+
+struct RecordingView : fl::launcher::View {
+    using View::View;
+    std::string message_text;
+
+    void offer(Severity severity, const std::string& text, const std::string& action,
+               const std::function<void()>& act) override {
+        message_text = text + " [" + action + "]";
+        View::offer(severity, text, action, act);
+    }
+};
+
+}  // namespace
+
+// The game ends right after Play: the launcher says so and names the log.
+RE_TEST(report_start_failure) {
+    set_env("FREELANCER_BACKGROUND", "");  // an unattended launcher does not watch the game; no window is opened
+    for (const int code : {1, 0}) {
+        const std::string dir = join_path(join_path(executable_dir(), "launcher-start"), std::to_string(code));
+        check(write_file(join_path(dir, "freelancer.ini"), ""), "write the ini");
+        // The launcher only looks whether the program is there.
+        for (const char* name : {"freelancer", "freelancer.exe"}) check(write_file(join_path(dir, name), ""), name);
+        RecordingView view{fl::launcher::theme()};
+        EndingGame game{fl::launcher::info(), view};
+        game.code = code;
+        view.attach(game);
+        game.start_watch_ms = kStartWatchMs;
+        game.start(dir, {"-ini", join_path(dir, "freelancer.ini"), "-data", dir});
+        game.texts.language = "en";
+        check(game.play(), "the game starts");
+        game.tick();
+        const std::string log = re::data_file(game.info.id, dir, "freelancer.log");
+        const std::string want =
+            code == 0 ? ""
+                      : "The game ended right after the start. The log says why: " + log + " [Open the log]";
+        check(view.message_text == want, "exit code " + std::to_string(code) + ": " + view.message_text);
+    }
+    set_env("FREELANCER_BACKGROUND", "1");
 }

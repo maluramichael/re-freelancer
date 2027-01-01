@@ -9,7 +9,7 @@ namespace fl {
 
 struct PlayOptions {
     std::string game;      // game folder
-    std::string program;   // folder of the program: freelancer.ini lives there
+    std::string program;   // folder of the program: freelancer.ini lives there if it can be written (player_files.h)
     std::string renderer;  // "", "auto" or "gdi" (software); "" leaves it to the ini
     std::string shot;      // write one picture of the main menu there instead of opening a window
     bool skip_films = false;

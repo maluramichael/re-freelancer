@@ -21,6 +21,7 @@
 #include "game/story_kit.h"
 #include "options.h"
 #include "play.h"
+#include "player_files.h"
 #include "re/background.h"
 #include "re/file.h"
 #include "re/log.h"
@@ -72,10 +73,10 @@ std::string program_folder([[maybe_unused]] const std::string& program) {
 #endif
 }
 
-// freelancer.log beside the program, for the report of a start that failed. An unattended run and a test write none.
+// freelancer.log (player_files.h), for the report of a start that failed. An unattended run and a test write none.
 fl::LogSink open_log(const std::string& program) {
     if (re::background_mode(fl::kBackgroundVariable)) return {};
-    re::log_open(program + "/freelancer.log");
+    re::log_open(fl::player_path(program, "freelancer.log"));
     return [](const std::string& line) { re::log_line("%s", line.c_str()); };
 }
 

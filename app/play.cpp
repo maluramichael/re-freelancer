@@ -16,8 +16,10 @@
 #include "game/voyage.h"
 #include "pacing.h"
 #include "platform/text.h"
+#include "player_files.h"
 #include "re/background.h"
 #include "re/clock.h"
+#include "re/user_dir.h"
 #include "render/soft_renderer.h"
 #include "showcase.h"
 #include "start.h"
@@ -222,7 +224,7 @@ void play_in_window(const PlayOptions& options, Display& display, FrontEnd& fron
 int run(const PlayOptions& options, const Install& install) {
     const bool background = re::background_mode(kBackgroundVariable);
     // Unattended runs neither read nor write the ini (playbook section 10).
-    const std::string ini_path = options.program + "/freelancer.ini";
+    const std::string ini_path = re::data_file(kAppId, options.program, "freelancer.ini");
     tell(options.log, "start: settings");
     IniFile ini = background ? IniFile() : load_ini(ini_path);
     Settings shown = read_settings(ini);
@@ -240,7 +242,7 @@ int run(const PlayOptions& options, const Install& install) {
     // Unattended, the options stay shut.
     front.allow_menu(!background);
     // An unattended run does not touch the player's save either, nor does a game that plays itself.
-    if (!background && options.story.empty()) front.set_save_folder(options.program + "/saves");
+    if (!background && options.story.empty()) front.set_save_folder(player_path(options.program, "saves"));
     choose_films(front, options);
     if (!options.story.empty()) return play_by_itself(options, install, display, front);
     if (!background) display.window().set_close_query([&front] { return front.request_quit(); });
@@ -249,8 +251,10 @@ int run(const PlayOptions& options, const Install& install) {
 
     play_in_window(options, display, front, shown);
     front.skip_films();  // one that still runs reports its sound
-    if (front.settings_changed() && !background && !save_ini(ini_path, ini))
-        std::printf("cannot write %s\n", ini_path.c_str());
+    if (front.settings_changed() && !background) {
+        const std::string path = player_path(options.program, "freelancer.ini");
+        if (!save_ini(path, ini)) std::printf("cannot write %s\n", path.c_str());
+    }
     return 0;
 }
 

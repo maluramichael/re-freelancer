@@ -70,7 +70,8 @@ std::vector<re::menu::Entry> option_entries() {
     using re::menu::kTabPicture;
     std::vector<re::menu::Entry> entries = {re::menu::skip_intro_entry("game")};
     // Of anvil's window rows only the first: this game has no integer scale and no borders.
-    re::menu::Entry window = re::menu::window_entries("display", false).front();
+    constexpr bool kExclusiveFullscreen = false;  // only windowed and borderless
+    re::menu::Entry window = re::menu::window_entries("display", kExclusiveFullscreen).front();
     window.def = 0;  // windowed, as read_settings has it
     entries.push_back(window);
     entries.insert(entries.end(),

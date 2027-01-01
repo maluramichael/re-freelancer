@@ -224,7 +224,7 @@ void attack(Autopilot& pilot, const fl::Fighter& ship) {
     pilot.voyage.release(left ? 'D' : 'A');
     pilot.voyage.press(left ? 'A' : 'D');
     if (fl::length(ship.ship.position - pilot.voyage.space().ship().position) < kGunRange)
-        pilot.voyage.press(fltest::kRightButton);
+        pilot.voyage.press(re::kVkRButton);
 }
 
 // Under fire (M12, the hole out of St02 among sixteen nomads and the ring of Toledo behind it) the order to dock is
@@ -320,7 +320,8 @@ void travel(Autopilot& pilot) {
 }
 
 void fly(Autopilot& pilot, bool stuck, Siege& siege) {
-    for (const int held : {fltest::kRightButton, static_cast<int>('A'), static_cast<int>('D'), static_cast<int>('S')})
+    for (const int held :
+         {static_cast<int>(re::kVkRButton), static_cast<int>('A'), static_cast<int>('D'), static_cast<int>('S')})
         pilot.voyage.release(held);
     const bool docks = pilot.voyage.space().current_order() == fl::Order::Dock;
     if (stuck && (on_the_way_to_the_capital(pilot) || (to_the_airlock(pilot) && !docks))) return back_away(pilot);

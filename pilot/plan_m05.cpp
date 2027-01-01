@@ -82,7 +82,7 @@ bool at_the_depot(const Autopilot& pilot) {
 bool sinks_the_gunboat(Autopilot& pilot) {
     if (!at_the_depot(pilot)) return false;
     const fl::Fighter* boat = pilot.story().fleet().fighter("rg_enc3_1");
-    pilot.voyage.release(fltest::kRightButton);
+    pilot.voyage.release(re::kVkRButton);
     if (boat && boat->alive) {
         pilot.attack_run(*boat);
     } else {

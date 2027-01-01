@@ -131,7 +131,7 @@ RE_TEST(launcher_keeps_the_ini_of_the_player) {
         "[controls]\r\nfire_2 = Key222\r\n; mine\r\nthruster = none\r\nmap = Banana\r\n[display]\r\nwidth = 1600\r\n"
         "height = 900\r\nrenderer = Banana\r\n[mine]\r\nx=1\r\n";
     Rig rig(before);
-    check(rig.value("fire") == "RightMouse,Quote", "both keys under their names of today: " + rig.value("fire"));
+    check(rig.value("fire") == "MouseRight,'", "both keys under their names of today: " + rig.value("fire"));
     check(rig.value("thruster").empty() && rig.value("map") == "F6", "none, and the default for what is no key");
     check(rig.value("size") == "1600x900" && rig.value("renderer") == "auto", "as the engine reads it");
     check(rig.launcher.save() && content(rig.ini) == before, "nothing changed, nothing written");
@@ -158,8 +158,15 @@ RE_TEST(launcher_binds_keys_as_the_game_spells_them) {
     check(rig.bind("cockpit", {ctrl_v}) == "Ctrl+V", "with Ctrl: " + rig.value("cockpit"));
     ui::KeyInput mouse = key("MouseRight", 0);
     mouse.mouse = true;
-    check(rig.bind("goto", {mouse}) == "RightMouse", "the mouse: " + rig.value("goto"));
-    check(rig.bind("dock", {key("'", 0xDE)}) == "Quote", "by the code, not the letter: " + rig.value("dock"));
+    check(rig.bind("goto", {mouse}) == "MouseRight", "the mouse: " + rig.value("goto"));
+    check(rig.bind("dock", {key("'", 0xDE)}) == "'", "by the code, not the letter: " + rig.value("dock"));
+    const std::string comma = rig.bind("fire", {key(",", 0xBC)});
+    check(comma == "Comma", "a comma key can be part of a two-key list");
+    rig.launcher.set("fire", comma + ",'");
+    check(rig.launcher.save(), "save the new bindings");
+    const fl::KeyBindings bindings = fl::read_bindings(fl::load_ini(rig.ini));
+    check(bindings.name(fl::KeyAction::Fire) == "Comma" && bindings.matches(fl::KeyAction::Fire, 0xDE, 0),
+          "the engine reads both keys");
     for (const fl::KeyRow& row : fl::key_rows()) check(fl::key_from_name(row.fallback) > 0, row.id);
 }
 

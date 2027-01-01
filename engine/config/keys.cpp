@@ -1,13 +1,11 @@
 #include "config/keys.h"
 
-#include <algorithm>
-
 #include "core/text.h"
+#include "re/key_names.h"
+#include "re/vk.h"
 
 namespace fl {
 namespace {
-
-constexpr int kShiftCode = 0x10, kControlCode = 0x11;
 
 // The defaults are the keys the flight had before there were bindings.
 const std::vector<KeyRow> all_rows = {
@@ -27,8 +25,8 @@ const std::vector<KeyRow> all_rows = {
     {"reverse", "Reverse", "Rückwärts", KeyAction::Reverse, "X", "keys_flight", false},
     {"cruise", "Cruise drive", "Reiseantrieb", KeyAction::Cruise, "Shift+W", "keys_flight", false},
     {"engine_kill", "Engine off", "Antrieb aus", KeyAction::EngineKill, "Z", "keys_flight", false},
-    {"fire", "Fire", "Feuer", KeyAction::Fire, "RightMouse", "keys_combat", false},
-    {"fire_2", "Fire (second key)", "Feuer (zweite)", KeyAction::Fire, "Quote", "keys_combat", false},
+    {"fire", "Fire", "Feuer", KeyAction::Fire, "MouseRight", "keys_combat", false},
+    {"fire_2", "Fire (second key)", "Feuer (zweite)", KeyAction::Fire, "'", "keys_combat", false},
     {"next_target", "Next target", "Nächstes Ziel", KeyAction::NextTarget, "T", "keys_combat", false},
     {"prev_target", "Previous target", "Voriges Ziel", KeyAction::PrevTarget, "Shift+T", "keys_combat", false},
     {"next_enemy", "Next enemy", "Nächster Gegner", KeyAction::NextEnemy, "R", "keys_combat", true},
@@ -54,46 +52,6 @@ const std::vector<KeyRow> all_rows = {
     {"menu", "Options menu", "Optionsmenü", KeyAction::Menu, "F10", "keys_other", false},
 };
 
-struct NamedKey {
-    int code;
-    const char* name;
-};
-constexpr NamedKey kNamed[] = {
-    {0x01, "LeftMouse"}, {0x02, "RightMouse"}, {0x04, "MiddleMouse"}, {0x08, "Backspace"}, {0x09, "Tab"},
-    {0x0D, "Enter"},     {0x13, "Pause"},      {0x1B, "Esc"},         {0x20, "Space"},     {0x21, "PageUp"},
-    {0x22, "PageDown"},  {0x23, "End"},        {0x24, "Home"},        {0x25, "Left"},      {0x26, "Up"},
-    {0x27, "Right"},     {0x28, "Down"},       {0x2D, "Insert"},      {0x2E, "Delete"},    {0x6A, "Num*"},
-    {0x6B, "Num+"},      {0x6D, "Num-"},       {0x6E, "Num."},        {0x6F, "Num/"},      {0xDE, "Quote"}};
-
-std::string code_name(int code) {
-    for (const NamedKey& key : kNamed)
-        if (key.code == code) return key.name;
-    if ((code >= '0' && code <= '9') || (code >= 'A' && code <= 'Z')) return std::string(1, static_cast<char>(code));
-    if (code >= 0x70 && code <= 0x87) return "F" + std::to_string(code - 0x6F);
-    if (code >= 0x60 && code <= 0x69) return "Num" + std::to_string(code - 0x60);
-    return "Key" + std::to_string(code);
-}
-
-int code_from_name(const std::string& name) {
-    for (const NamedKey& key : kNamed)
-        if (same_name(name, key.name)) return key.code;
-    if (name.size() == 1 && std::isalnum(static_cast<unsigned char>(name[0])))
-        return std::toupper(static_cast<unsigned char>(name[0]));
-    const std::string low = lower(name);
-    const auto number = [&](const char* prefix, int low_limit, int high_limit) {
-        const size_t length = std::char_traits<char>::length(prefix);
-        if (low.compare(0, length, prefix) != 0 || low.size() == length || low.size() > length + 3) return -1;
-        if (!std::all_of(low.begin() + static_cast<std::ptrdiff_t>(length), low.end(),
-                         [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }))
-            return -1;
-        const int value = std::stoi(low.substr(length));
-        return value >= low_limit && value <= high_limit ? value : -1;
-    };
-    if (const int f = number("f", 1, 24); f > 0) return 0x6F + f;
-    if (const int n = number("num", 0, 9); n >= 0) return 0x60 + n;
-    return number("key", 1, 254);
-}
-
 }  // namespace
 
 const std::vector<KeyRow>& key_rows() {
@@ -101,9 +59,12 @@ const std::vector<KeyRow>& key_rows() {
 }
 
 std::string key_name(int key) {
-    if (!(key & kKeyCode)) return "none";
+    const int code = key & kKeyCode;
+    if (!code) return "none";
+    const char* name = re::key_name(code);
+    // The launcher joins two bindings with a comma. Use anvil's list spelling for that key.
     return std::string(key & kKeyControl ? "Ctrl+" : "") + (key & kKeyShift ? "Shift+" : "") +
-           code_name(key & kKeyCode);
+           (*name && code != re::kVkOemComma ? name : re::key_list_text({code}));
 }
 
 int key_from_name(const std::string& name) {
@@ -116,8 +77,13 @@ int key_from_name(const std::string& name) {
         if (low.compare(0, 5, "ctrl+") == 0 && low.size() > 5) modifiers |= kKeyControl, rest.erase(0, 5), again = true;
     }
     if (same_name(rest, "none")) return modifiers ? -1 : 0;
-    const int code = code_from_name(rest);
-    return code < 0 ? -1 : (code | modifiers);
+    int code = re::key_from_name(rest);
+    // Older freelancer.ini files can contain Key<number>. Anvil reads the other old names itself.
+    if (!code && rest.size() > 3 && rest.size() <= 6 && same_name(rest.substr(0, 3), "Key")) {
+        const std::string digits = rest.substr(3);
+        if (digits.find_first_not_of("0123456789") == std::string::npos) code = std::stoi(digits);
+    }
+    return code > 0 && code <= kKeyCode ? code | modifiers : -1;
 }
 
 KeyBindings::KeyBindings() {
@@ -131,7 +97,7 @@ std::string KeyBindings::name(KeyAction action) const {
 }
 
 int KeyBindings::modifiers(const std::set<int>& down) {
-    return (down.count(kShiftCode) ? kKeyShift : 0) | (down.count(kControlCode) ? kKeyControl : 0);
+    return (down.count(re::kVkShift) ? kKeyShift : 0) | (down.count(re::kVkControl) ? kKeyControl : 0);
 }
 
 // The binding must need no modifier that is not held, and no other key on the same code may need more of those that

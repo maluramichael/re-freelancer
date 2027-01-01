@@ -29,8 +29,6 @@ using re::test::check;
 namespace {
 constexpr bool kEnglish = false, kGerman = true;
 
-constexpr int kRightButton = 0x02;
-
 // A made-up shop: two guns, two drives, repair kits, a launcher with missiles, a small ship and a big one.
 fl::Catalog shop() {
     fl::Catalog catalog;
@@ -483,7 +481,7 @@ RE_TEST_DATA(data_a_bought_gun_shoots_in_flight) {
     voyage.set_player(player);
     voyage.launch("Li01_01_Base");
     for (int i = 0; i < 80; ++i) voyage.advance(0.1);
-    voyage.press(kRightButton);
+    voyage.press(re::kVkRButton);
     for (int i = 0; i < 8; ++i) voyage.advance(0.1);
     const fl::Fighter* own = voyage.skirmish().battle().find(voyage.skirmish().player());
     check(own && own->spec.guns.size() == 2, "two guns in the fight");
@@ -523,7 +521,7 @@ RE_TEST_DATA(data_a_bought_ship_flies) {
     check(voyage.space().stats().hold == catalog.hull(package.ship)->hold, "and its hold");
     for (int i = 0; i < 50; ++i) voyage.advance(0.1);
     check(!voyage.show(16.0f / 9).draws.empty(), "its model is drawn");
-    voyage.press(kRightButton);
+    voyage.press(re::kVkRButton);
     for (int i = 0; i < 5; ++i) voyage.advance(0.1);
     check(voyage.skirmish().battle().find(voyage.skirmish().player()) != nullptr, "and it is in the fight");
 }

@@ -32,12 +32,11 @@ void add_key(std::vector<Event>& events, const SDL_KeyboardEvent& key) {
 }
 
 void add_button(std::vector<Event>& events, const SDL_MouseButtonEvent& button) {
-    constexpr int kRightButton = 0x02;  // VK_RBUTTON: the right button is a held key to the game, it fires
     const bool down = button.type == SDL_MOUSEBUTTONDOWN;
     if (button.button == SDL_BUTTON_LEFT)
         events.push_back({down ? Event::Type::Click : Event::Type::Up, 0, button.x, button.y});
     if (button.button == SDL_BUTTON_RIGHT)
-        events.push_back({down ? Event::Type::Key : Event::Type::Release, kRightButton, 0, 0});
+        events.push_back({down ? Event::Type::Key : Event::Type::Release, re::kVkRButton, 0, 0});
 }
 
 // SDL calls it for every event in the order they come in; anvil's window keeps only the state after all of them.

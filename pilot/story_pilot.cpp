@@ -240,7 +240,7 @@ void Autopilot::attack_run(const fl::Fighter& target) {
     fly_to_point(past ? beyond : target.ship.position, 0.0f);
     voyage.press('W');
     if (distant < 1500) voyage.press(re::kVkTab);
-    if (!past && distant < 800) voyage.press(kRightButton);
+    if (!past && distant < 800) voyage.press(re::kVkRButton);
 }
 
 void Autopilot::strike(const fl::Fighter& target, fl::Vec3 guard, float reach) {
@@ -254,7 +254,7 @@ void Autopilot::strike(const fl::Fighter& target, fl::Vec3 guard, float reach) {
     fly_to_point(past ? round_the_walls(next) : target.ship.position, 0.0f);
     voyage.press('W');
     if (fl::length(at - guard) < reach + 1000) voyage.press(re::kVkTab);
-    if (!past && distant < 1000) voyage.press(kRightButton);
+    if (!past && distant < 1000) voyage.press(re::kVkRButton);
 }
 
 fl::Vec3 Autopilot::round_the_guard(fl::Vec3 there, fl::Vec3 guard, float reach) const {
@@ -288,7 +288,7 @@ void Autopilot::fire_from(fl::Vec3 spot, const fl::Fighter& target) {
     voyage.release('W');
     voyage.release(re::kVkTab);
     voyage.press('S');
-    voyage.press(kRightButton);
+    voyage.press(re::kVkRButton);
 }
 
 void Autopilot::in_space() {

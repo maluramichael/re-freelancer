@@ -27,7 +27,6 @@ fltest::Books& fltest::books() {
 namespace {
 
 using fltest::Autopilot;
-using fltest::kRightButton;
 
 void keep_books(const Autopilot& pilot) {
     fltest::books().not_done = pilot.story().runner().not_done();
@@ -218,7 +217,8 @@ void fly_m08(Autopilot& pilot) {
     // itself: the allies may never fire at them, and the mission gives 130 s for each.
     const fl::Fighter* own = pilot.voyage.skirmish().battle().find(pilot.voyage.skirmish().player());
     const bool strong = own && own->spec.hull > 2500;
-    for (const int held_key : {kRightButton, static_cast<int>(re::kVkTab)}) pilot.voyage.release(held_key);
+    for (const int held_key : {static_cast<int>(re::kVkRButton), static_cast<int>(re::kVkTab)})
+        pilot.voyage.release(held_key);
     if (by_order(objective))
         pilot.order_to(story.objective_data()->target, re::kVkF3);
     else if (objective == "search" && pilot.objective_place(place))
@@ -271,7 +271,8 @@ void fight_m09(Autopilot& pilot) {
 
 void fly_m09(Autopilot& pilot) {
     // what a fight held is let go: a held key would take the ship out of an order
-    for (const int held : {kRightButton, static_cast<int>('A'), static_cast<int>('D'), static_cast<int>('S')})
+    for (const int held :
+         {static_cast<int>(re::kVkRButton), static_cast<int>('A'), static_cast<int>('D'), static_cast<int>('S')})
         pilot.voyage.release(held);
     const fl::Story& story = pilot.story();
     const fl::MissionObjective* data = story.objective_data();
@@ -299,7 +300,7 @@ void fly_m09(Autopilot& pilot) {
 
 // M10: to the place of the objective; a thing to go through or dock with is flown up to, then ordered with F3.
 void fly_m10(Autopilot& pilot) {
-    pilot.voyage.release(kRightButton);
+    pilot.voyage.release(re::kVkRButton);
     pilot.voyage.release('S');
     if (!pilot.story().formation().empty()) return;  // the mission has the ship follow somebody
     if (in_the_sigma_battle(pilot)) {
@@ -320,7 +321,7 @@ void fly_m10(Autopilot& pilot) {
         pilot.fly_to_point(ship->ship.position, nearby ? 0.0f : 600.0f);
         if (nearby) {
             pilot.voyage.press('S');
-            pilot.voyage.press(kRightButton);
+            pilot.voyage.press(re::kVkRButton);
         }
         return;
     }

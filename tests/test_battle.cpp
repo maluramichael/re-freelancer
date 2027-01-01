@@ -18,13 +18,13 @@
 #include "game/flight_sound.h"
 #include "game/voyage.h"
 #include "re/test.h"
+#include "re/vk.h"
 #include "render/soft_renderer.h"
 
 using re::test::check;
 
 namespace {
 
-constexpr int kRightButton = 0x02;
 constexpr bool kGerman = false;
 
 // A voyage takes at most a tenth of a second at once.
@@ -430,7 +430,7 @@ RE_TEST_DATA(data_voyage_fights) {
     voyage.launch("Li01_01_Base");
     pass(voyage, 8);
     const size_t quiet = voyage.show(16.0f / 9).draws.size();
-    voyage.press(kRightButton);
+    voyage.press(re::kVkRButton);
     pass(voyage, 0.4);
     fl::Skirmish& fight = voyage.skirmish();
     check(!fight.battle().shots().empty() && fight.effects_alive() > 0, "shots fly and have effects");
@@ -439,7 +439,7 @@ RE_TEST_DATA(data_voyage_fights) {
     picture(voyage, "firing");
     const fl::FlightState heard = fl::observe(voyage);
     check(heard.guns.fired.size() == 1 && heard.guns.fired[0] == "li_gun01_mark01", "the gun is heard");
-    voyage.release(kRightButton);
+    voyage.release(re::kVkRButton);
     pass(voyage, 2);
     check(fight.battle().shots().empty(), "letting go ends it");
 

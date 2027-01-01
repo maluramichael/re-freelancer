@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "config/keys.h"
@@ -34,8 +35,33 @@ RE_TEST(key_names_come_back_as_codes) {
     check(fl::key_from_name("Shift+") < 0 && fl::key_from_name("Banana") < 0 && fl::key_from_name("") < 0, "no key");
 }
 
+RE_TEST(key_names_of_0_6_0_are_still_read) {
+    const auto reads = [](const std::string& name, int code) {
+        check(fl::key_from_name(name) == code, name);
+        check(fl::key_from_name("Ctrl+Shift+" + name) == (code | fl::kKeyModifiers), "Ctrl+Shift+" + name);
+    };
+    constexpr std::pair<int, const char*> old_names[] = {
+        {0x01, "LeftMouse"}, {0x02, "RightMouse"}, {0x04, "MiddleMouse"}, {0x08, "Backspace"}, {0x09, "Tab"},
+        {0x0D, "Enter"},     {0x13, "Pause"},      {0x1B, "Esc"},         {0x20, "Space"},     {0x21, "PageUp"},
+        {0x22, "PageDown"},  {0x23, "End"},        {0x24, "Home"},        {0x25, "Left"},      {0x26, "Up"},
+        {0x27, "Right"},     {0x28, "Down"},       {0x2D, "Insert"},      {0x2E, "Delete"},    {0x6A, "Num*"},
+        {0x6B, "Num+"},      {0x6D, "Num-"},       {0x6E, "Num."},        {0x6F, "Num/"},      {0xDE, "Quote"},
+    };
+    for (const auto& [code, name] : old_names) reads(name, code);
+    for (int code = 'A'; code <= 'Z'; ++code) reads(std::string(1, static_cast<char>(code)), code);
+    for (int digit = 0; digit <= 9; ++digit) {
+        reads(std::to_string(digit), '0' + digit);
+        reads("Num" + std::to_string(digit), 0x60 + digit);
+    }
+    for (int f = 1; f <= 24; ++f) reads("F" + std::to_string(f), 0x6F + f);
+    for (int code = 1; code <= 255; ++code) reads("Key" + std::to_string(code), code);
+    for (const char* invalid : {"Key", "Key0", "Key256", "Key-1", "Key1x"})
+        check(fl::key_from_name(invalid) == -1, invalid);
+}
+
 RE_TEST(the_second_fire_key_has_a_name) {
-    check(fl::key_name(0xDE) == "Quote", "a name instead of the code");
+    check(fl::key_name(re::kVkOem7) == "'", "the shared spelling of the key");
+    check(fl::key_name(0xFF) == "0xFF" && fl::key_from_name("0xFF") == 0xFF, "the shared numeric spelling");
     check(fl::key_from_name("Quote") == 0xDE && fl::key_from_name("Key222") == 0xDE, "both texts are the key");
 }
 

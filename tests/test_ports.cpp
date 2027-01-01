@@ -20,7 +20,6 @@ using re::test::check;
 
 constexpr float kWide = 16.0f / 9;
 constexpr bool kGerman = false;
-constexpr int kRightButton = 2;
 
 // With FREELANCER_PICTURES=<folder> the pictures can be looked at.
 void picture(fl::Voyage& voyage, const std::string& name) {
@@ -43,7 +42,7 @@ void hold_everything(fl::Voyage& voyage) {
     voyage.press(re::kVkSpace);
     voyage.point(1, 1);
     for (const int code : {static_cast<int>('W'), static_cast<int>('A'), static_cast<int>('Z'),
-                           static_cast<int>(re::kVkTab), kRightButton})
+                           static_cast<int>(re::kVkTab), static_cast<int>(re::kVkRButton)})
         voyage.press(code);
 }
 

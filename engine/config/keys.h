@@ -60,7 +60,7 @@ struct KeyRow {
 
 const std::vector<KeyRow>& key_rows();
 
-// "Shift+W", "F2", "RightMouse", "none"; a key without a name is "Key<n>".
+// "Shift+W", "F2", "MouseRight", "none"; a key without a name is written in hexadecimal.
 std::string key_name(int key);
 // -1 if the text is no key. Case does not matter.
 int key_from_name(const std::string& name);

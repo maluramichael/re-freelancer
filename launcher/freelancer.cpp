@@ -6,6 +6,7 @@
 #include "config/settings.h"
 #include "freelancer_version.h"
 #include "game_check.h"
+#include "re/key_names.h"
 #include "re/launcher/performance.h"
 
 extern const unsigned char freelancer_title[], freelancer_lettering[], freelancer_spine[], freelancer_icon[];
@@ -100,8 +101,7 @@ ui::Theme theme() {
 }
 
 std::string View::key_name(const ui::KeyInput& input) const {
-    if (input.mouse)
-        return input.name == "MouseRight" ? "RightMouse" : input.name == "MouseLeft" ? "LeftMouse" : "MiddleMouse";
+    if (input.mouse) return re::key_name(re::key_from_name(input.name));
     // The engine stores the key codes of Windows, so the layout of the keyboard does not matter.
     const int modifiers = (input.shift ? kKeyShift : 0) | (input.ctrl ? kKeyControl : 0);
     return input.code > 0 && input.code <= kKeyCode ? fl::key_name(input.code | modifiers) : std::string();

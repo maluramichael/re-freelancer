@@ -2,6 +2,7 @@
 // checked against the game files (tests/test_models.cpp).
 #include "assets/mesh.h"
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <stdexcept>
@@ -61,6 +62,17 @@ Vertex read_vertex(ByteView data, std::uint16_t format) {
 
 }  // namespace
 
+VertexRange rebase_indices(std::uint16_t* indices, size_t count) {
+    if (count == 0) return {};
+    const auto ends = std::minmax_element(indices, indices + count);
+    const auto first = *ends.first;
+    const auto width = std::uint32_t{*ends.second} - first + 1;
+    if (first != 0)
+        std::transform(indices, indices + count, indices,
+                       [first](std::uint16_t index) { return static_cast<std::uint16_t>(index - first); });
+    return {first, width};
+}
+
 std::uint32_t name_crc(const std::string& name) {
     static constexpr auto kTable = crc_table();
     std::uint32_t crc = 0xFFFFFFFFu;
@@ -81,8 +93,8 @@ VMesh parse_vmesh(ByteView data) {
     std::uint32_t first_index = 0;
     for (size_t i = 0; i < group_count; ++i) {
         const ByteView entry = data.sub(kHeaderSize + i * kGroupSize, kGroupSize);
-        const MeshGroup group{entry.read<std::uint32_t>(0), entry.read<std::uint16_t>(4), entry.read<std::uint16_t>(8),
-                              first_index};
+        const MeshGroup group{
+            entry.read<std::uint32_t>(0), entry.read<std::uint16_t>(8), first_index, {entry.read<std::uint16_t>(4), 0}};
         first_index += group.index_count;
         mesh.groups.push_back(group);
     }
@@ -91,6 +103,12 @@ VMesh parse_vmesh(ByteView data) {
     const size_t index_offset = kHeaderSize + group_count * kGroupSize;
     mesh.indices.resize(index_count);
     for (size_t i = 0; i < index_count; ++i) mesh.indices[i] = data.read<std::uint16_t>(index_offset + i * 2);
+    for (MeshGroup& group : mesh.groups) {
+        if (group.index_count == 0) continue;
+        const VertexRange range = rebase_indices(mesh.indices.data() + group.first_index, group.index_count);
+        group.vertices.first += range.first;
+        group.vertices.count = range.count;
+    }
 
     const size_t size = vertex_size(format);
     const size_t vertex_offset = index_offset + index_count * size_t{2};

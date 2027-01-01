@@ -1,8 +1,10 @@
 // The performance display (re/perf.h of anvil): off by default, a picture over the scene for the window, Ctrl+F11.
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -10,7 +12,10 @@
 #include "config/settings.h"
 #include "core/bmp.h"
 #include "data/install.h"
+#include "data/people.h"
+#include "data/room.h"
 #include "game/front_end.h"
+#include "game/room_view.h"
 #include "game/voyage.h"
 #include "platform/text.h"
 #include "re/test.h"
@@ -126,6 +131,32 @@ RE_TEST(software_renderer_is_the_same_on_any_number_of_threads) {
     check(half.pixels.size() == 91u * 71u, "an odd size stays whole");
     check(half.pixels[20 * 91 + 40] == half.pixels[21 * 91 + 41], "two by two pixels of the scene are one");
     check(half.pixels[35 * 91 + 8] != half.pixels[35 * 91 + 9], "the overlay starts at its own pixel");
+}
+
+RE_TEST_DATA(data_bar_draws_submit_only_the_indexed_vertex_range) {
+    const fl::Install install = fl::open_install(game_dir);
+    const std::string base = "Li01_01_Base";
+    const fl::BaseRooms rooms = fl::load_base_rooms(install, base);
+    const fl::Room* bar = rooms.room("Bar");
+    check(bar != nullptr, "the bar exists");
+    if (!bar) return;
+    fl::RoomView view(install, *bar, fl::load_fixtures(install, base, "bar"));
+    std::mt19937 random(6164);
+    const auto guests = fl::seat_guests(fl::load_crowd(install, base, "bar"), view.stage().markers, random);
+    view.seat(install, guests);
+    const fl::Scene scene = view.scene(16.0f / 9.0f, 7, nullptr, fl::Culling::None);
+    size_t vertices = 0, triangles = 0, too_wide = 0;
+    for (const fl::Draw& draw : scene.draws) {
+        if (draw.index_count == 0) continue;
+        const auto ends = std::minmax_element(draw.indices, draw.indices + draw.index_count);
+        too_wide += *ends.first != 0 || size_t{*ends.second} + 1 != draw.vertex_count;
+        vertices += draw.vertex_count;
+        triangles += draw.index_count / 3;
+    }
+    check(view.people() > 0 && !guests.empty() && triangles > 10000, "a furnished bar with animated people");
+    check(too_wide == 0, std::to_string(too_wide) + " draws extend beyond their indices");
+    std::printf("     %zu draws, %zu triangles, %zu vertex bytes\n", scene.draws.size(), triangles,
+                vertices * sizeof(fl::Vertex));
 }
 
 // The number of the software renderer: the flight of `-autopilot Li01_02_Base` at 1280x720. With

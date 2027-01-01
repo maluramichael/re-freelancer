@@ -25,7 +25,9 @@ bool same_place(const Mat4& a, const Mat4& b) {
 }  // namespace
 
 bool LitDraw::holds(const Draw& draw, const Lighting& lighting) const {
-    if (source_ != draw.vertices || color_ != draw.color || !same_place(world_, draw.world)) return false;
+    if (source_ != draw.vertices || vertices_.size() != draw.vertex_count || color_ != draw.color ||
+        glow_ != draw.glow || !same_place(world_, draw.world))
+        return false;
     const Vec3 a = lighting.ambient, b = mine_.ambient;
     return a.x == b.x && a.y == b.y && a.z == b.z && lighting.lights == mine_.lights;
 }
@@ -38,6 +40,7 @@ void LitDraw::light(Draw& draw, const Lighting& lighting, LitBy by) {
     if (!holds(draw, reaching)) {
         source_ = draw.vertices;
         color_ = draw.color;
+        glow_ = draw.glow;
         world_ = draw.world;
         mine_ = std::move(reaching);
         vertices_.assign(draw.vertices, draw.vertices + draw.vertex_count);

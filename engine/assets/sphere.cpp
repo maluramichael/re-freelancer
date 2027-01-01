@@ -65,9 +65,10 @@ void add_side(VMesh& mesh, const Side& side, float radius, std::uint32_t materia
             add_triangle(mesh, base, {right, static_cast<std::uint16_t>(below + 1), below});
         }
     }
-    static_assert(kSideVertices * 6 < 65536, "the start vertex of a group has 16 bits");
-    mesh.groups.push_back({material, static_cast<std::uint16_t>(base),
-                           static_cast<std::uint16_t>(mesh.indices.size() - first), static_cast<std::uint32_t>(first)});
+    mesh.groups.push_back({material,
+                           static_cast<std::uint16_t>(mesh.indices.size() - first),
+                           static_cast<std::uint32_t>(first),
+                           {static_cast<std::uint32_t>(base), kSideVertices}});
 }
 
 std::string text(const UtfNode& leaf) {

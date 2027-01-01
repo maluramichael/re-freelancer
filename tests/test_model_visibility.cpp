@@ -9,7 +9,7 @@ RE_TEST(model_visibility_keeps_parts_touching_the_view) {
     fl::VMesh mesh;
     mesh.vertices = {{{-0.5f, -0.5f, 0}}, {{0.5f, -0.5f, 0}}, {{0, 0.5f, 0}}};
     mesh.indices = {0, 1, 2};
-    mesh.groups = {{0, 0, 3, 0}};
+    mesh.groups = {{0, 3, 0, {0, 3}}};
     model.meshes.emplace(1, std::move(mesh));
     const fl::MeshRef level{1, 0, 0, 1, {}, 1, 1};
     model.parts = {{"root", {}, {level}}, {"wing", fl::translation({3, 0, 0}), {level}}};

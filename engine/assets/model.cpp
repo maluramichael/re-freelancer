@@ -150,7 +150,7 @@ void validate(const Model& model, MeshRef& ref) {
     float radius_squared = 0;
     for (size_t g = ref.first_group; g < size_t{ref.first_group} + ref.group_count; ++g) {
         const MeshGroup& group = mesh.groups[g];
-        const size_t base = size_t{ref.start_vertex} + group.start_vertex;
+        const size_t base = size_t{ref.start_vertex} + group.vertices.first;
         for (size_t i = group.first_index; i < size_t{group.first_index} + group.index_count; ++i) {
             const size_t vertex = base + mesh.indices[i];
             if (vertex >= mesh.vertices.size()) throw std::runtime_error("model part refers to missing vertices");

@@ -143,8 +143,8 @@ void Puppet::draw(Scene& scene, const Mat4& place, const Lighting& lighting, Lit
         for (const FigureGroup& faces : part->asset->figure.groups) {
             if (faces.indices.empty()) continue;
             Draw draw;
-            draw.vertices = part->posed.data();
-            draw.vertex_count = part->posed.size();
+            draw.vertices = part->posed.data() + faces.vertices.first;
+            draw.vertex_count = faces.vertices.count;
             draw.indices = faces.indices.data();
             draw.index_count = faces.indices.size();
             draw.world = world;

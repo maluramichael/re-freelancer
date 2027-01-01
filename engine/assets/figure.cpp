@@ -182,6 +182,7 @@ FigureGroup read_group(const UtfNode& node) {
         if (a == b || b == c || a == c) continue;
         group.indices.insert(group.indices.end(), {a, i % 2 ? c : b, i % 2 ? b : c});
     }
+    group.vertices = rebase_indices(group.indices.data(), group.indices.size());
     return group;
 }
 
@@ -219,8 +220,9 @@ void read_mesh(const UtfNode& mesh, Figure& figure) {
     for (const UtfNode& node : groups.children) {
         if (!node.is_folder) continue;
         figure.groups.push_back(read_group(node));
-        for (const std::uint16_t index : figure.groups.back().indices)
-            if (index >= figure.vertices.size()) throw std::runtime_error("triangle outside the mesh");
+        const VertexRange range = figure.groups.back().vertices;
+        if (size_t{range.first} + range.count > figure.vertices.size())
+            throw std::runtime_error("triangle outside the mesh");
     }
 }
 

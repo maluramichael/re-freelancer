@@ -28,6 +28,7 @@ struct Weight {
 
 struct FigureGroup {
     std::uint32_t material = 0;  // name_crc
+    VertexRange vertices;
     std::vector<std::uint16_t> indices;
 };
 

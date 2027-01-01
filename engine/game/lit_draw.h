@@ -20,6 +20,7 @@ private:
     const Vertex* source_ = nullptr;
     Mat4 world_;
     std::uint32_t color_ = 0;
+    std::uint32_t glow_ = 0;
     Lighting mine_;  // what the vertices hold: of the lighting only what reaches it
 };
 

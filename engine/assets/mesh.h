@@ -1,6 +1,7 @@
 // Meshes of the game: the VMeshData blocks of a VMeshLibrary and the VMeshRef records that pick parts of them
 // (docs/formate.md).
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -17,12 +18,20 @@ struct Vertex {
     float u = 0, v = 0;
 };
 
+struct VertexRange {
+    std::uint32_t first = 0;
+    std::uint32_t count = 0;
+};
+
+// Make the indices relative to the first vertex they use.
+VertexRange rebase_indices(std::uint16_t* indices, size_t count);
+
 // One run of triangles with one material.
 struct MeshGroup {
     std::uint32_t material = 0;  // name_crc of the material name
-    std::uint16_t start_vertex = 0;
     std::uint16_t index_count = 0;
     std::uint32_t first_index = 0;
+    VertexRange vertices;  // relative to the start vertex of the reference
 };
 
 struct VMesh {

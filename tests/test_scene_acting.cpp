@@ -1,6 +1,7 @@
 // Scene acting beyond recorded motions: looking, reaching, effects and idle blends.
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -217,12 +218,15 @@ RE_TEST_DATA(data_a_head_turn_leaves_the_neck_seam_on_the_body) {
     const auto draw_head = [&] {
         fl::Scene scene;
         puppet.draw(scene, {}, {}, {});
-        if (scene.draws.empty()) throw std::runtime_error("the puppet is drawn");
-        const auto& draw = scene.draws.back();
-        if (draw.vertex_count != head->figure.vertices.size()) throw std::runtime_error("the head is drawn");
-        std::vector<fl::Vec3> points(draw.vertex_count);
-        for (size_t i = 0; i < draw.vertex_count; ++i)
-            points[i] = fl::transform_point(draw.world, draw.vertices[i].position);
+        std::vector<std::optional<fl::Vec3>> points(head->figure.vertices.size());
+        for (const auto& group : head->figure.groups) {
+            if (group.indices.empty()) continue;
+            const auto draw = std::find_if(scene.draws.begin(), scene.draws.end(),
+                                           [&](const fl::Draw& item) { return item.indices == group.indices.data(); });
+            if (draw == scene.draws.end()) throw std::runtime_error("the head is drawn");
+            for (const auto index : group.indices)
+                points[group.vertices.first + index] = fl::transform_point(draw->world, draw->vertices[index].position);
+        }
         return points;
     };
     const auto rest = draw_head();
@@ -236,9 +240,11 @@ RE_TEST_DATA(data_a_head_turn_leaves_the_neck_seam_on_the_body) {
     float seam_motion = 0, face_motion = 0;
     for (size_t i = 0; i < rest.size(); ++i) {
         const auto span = head->figure.spans[i];
-        if (span.second != 1) continue;
+        const auto& before = rest[i];
+        const auto& after = turned[i];
+        if (span.second != 1 || !before || !after) continue;
         const int bone = head->figure.weights[static_cast<size_t>(span.first)].bone;
-        const float distance = fl::length(turned[i] - rest[i]);
+        const float distance = fl::length(*after - *before);
         if (bone == 3) {
             ++seam;
             seam_motion = std::max(seam_motion, distance);

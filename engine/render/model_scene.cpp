@@ -22,11 +22,11 @@ Blend blend_of(const std::string& type) {
 }
 
 void add_group(Scene& scene, const Placement& place, const MeshGroup& group, const MaterialLibrary& materials) {
-    const size_t base = size_t{place.ref.start_vertex} + group.start_vertex;
+    const size_t base = size_t{place.ref.start_vertex} + group.vertices.first;
     if (group.index_count < 3 || base >= place.mesh.vertices.size()) return;
     Draw draw;
     draw.vertices = place.mesh.vertices.data() + base;
-    draw.vertex_count = place.mesh.vertices.size() - base;
+    draw.vertex_count = group.vertices.count;
     draw.indices = place.mesh.indices.data() + group.first_index;
     draw.index_count = group.index_count;
     draw.world = place.world;

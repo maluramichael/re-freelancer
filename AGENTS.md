@@ -1,6 +1,6 @@
 # For coding agents
 
-re-freelancer is a new engine in C++ for Freelancer (2003), for Windows XP and later and natively for macOS on Apple Silicon and for Linux, never through Wine. It reads the data files of the player's own copy and rebuilds the game. It takes no code from the original programs, has no hooks and loads no original DLL. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
+re-freelancer is a new engine in C++ for Freelancer (2003), for Windows XP and later and natively for macOS on Apple Silicon and for Linux, never through Wine. It reads the data files of the player's own copy and recreates the game mechanics. It takes no code from the original programs, has no hooks and loads no original DLL. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
 
 ## Hard limits
 
@@ -47,7 +47,7 @@ Look at the picture before you say it is right.
 
 ## Code quality
 
-Write simple, direct code that reads from top to bottom, and leave every place you work in a little cleaner than you found it. Read these two before larger work, they hold for all our game rebuilds: [50 C++ mistakes and how to avoid them](https://github.com/maluramichael/anvil/blob/master/docs/cpp-rules.md) and [clean code](https://github.com/maluramichael/anvil/blob/master/docs/clean-code.md) (structure, managers, ECS, call chains, comments). What this file says about this project goes first.
+Write simple, direct code that reads from top to bottom, and leave every place you work in a little cleaner than you found it. Read these two before larger work, they hold for all our game engines: [50 C++ mistakes and how to avoid them](https://github.com/maluramichael/anvil/blob/master/docs/cpp-rules.md) and [clean code](https://github.com/maluramichael/anvil/blob/master/docs/clean-code.md) (structure, managers, ECS, call chains, comments). What this file says about this project goes first.
 
 - Search before you write: use or extend the helper that exists. The same logic or value in two places becomes one, when both change for the same reason.
 - Do not let huge files and functions grow. Put new code into a file of its own and move out the part you work on, by topic.

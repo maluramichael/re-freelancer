@@ -313,7 +313,7 @@ RE_TEST_DATA(data_front_end_leads_through_the_menu) {
 
     front->key(re::kVkF10);
     check(front->screen() == fl::Screen::Options, "F10 opens the options");
-    front->key(re::kVkNext);  // from Game to Picture, whose first row is the window
+    front->key(re::kVkNext);   // from Game to Picture, whose first row is the window
     front->key(re::kVkRight);  // window: windowed -> borderless
     check(front->settings_changed() && front->settings().borderless, "a change reaches the settings");
     check(ini.read("display", "window") == "borderless", "and the ini");

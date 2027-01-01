@@ -23,7 +23,8 @@ void open_saves_tab(fl::FrontEnd& front) {
     front.key(re::kVkF10);
     check(front.screen() == fl::Screen::Options, "F10 opens the options");
     const re::menu::Menu& menu = front.options();
-    for (size_t i = 0; i < menu.tabs().size() && menu.tabs()[static_cast<size_t>(menu.tab())] != re::menu::kTabSaves; ++i)
+    for (size_t i = 0; i < menu.tabs().size() && menu.tabs()[static_cast<size_t>(menu.tab())] != re::menu::kTabSaves;
+         ++i)
         front.key(re::kVkNext);
     check(menu.tabs()[static_cast<size_t>(menu.tab())] == re::menu::kTabSaves, "there is a tab Saves");
 }

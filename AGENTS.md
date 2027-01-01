@@ -21,7 +21,7 @@ re-freelancer is a new engine in C++ for Freelancer (2003), for Windows XP and l
 | Linux | `sh tools/build-linux.sh -t` builds into `.local/bin-linux/` and runs the tests ([docs/linux.md](docs/linux.md)) |
 | Before a pull request | Windows `uv run --no-project python -I tools/check.py --full` (format, lint, AddressSanitizer, leaks), macOS `sh tools/check.sh`; everywhere `uv run --no-project python -I tools/check_files.py` and `tools/sauber.py` |
 
-Requirements: [docs/building.md](docs/building.md). The game goes to `.local/game/` (`DATA`, `EXE`, `DLLS`), how to unpack it is in [docs/spieldaten.md](docs/spieldaten.md). Tests that need game data skip themselves without it, so "passed" with many skipped cases says little about the game: report the number of skipped cases. The full run with data flies whole missions and takes long; run the tests of your module first (`freelancer_test <game folder> <name>`).
+Requirements: [docs/building.md](docs/building.md). The game goes to `.local/game/` (`DATA`, `EXE`, `DLLS`), how to unpack it is in [docs/spieldaten.md](docs/spieldaten.md). Tests that need game data skip themselves without it, so "passed" with many skipped cases says little about the game: report the number of skipped cases. The full run with data flies whole missions and takes long; run the tests of your module first (`freelancer_test <game folder> <name>`). `uv run --no-project python -I tools/affected.py` lists the cases your change can break, each with its reason, `--run` builds and runs them (`--explain <case>`, `--full`; how it chooses: the head of [tools/affected.py](tools/affected.py)).
 
 See a change without opening a window (needs game data):
 

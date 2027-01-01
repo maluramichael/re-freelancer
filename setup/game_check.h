@@ -2,14 +2,14 @@
 // Folders are in UTF-8.
 #pragma once
 #include <string>
-#include <vector>
+
+#include "re/setup.h"
 
 namespace fl::setup {
 
 // "" if the folder can be used, otherwise what is wrong with it, in words for the player.
 std::string game_folder_problem(const std::string& folder);
 
-// The first of the folders that can be used, "" if none can.
-std::string first_usable(const std::vector<std::string>& folders);
+re::setup::GameCheck check_game(const std::string& folder);
 
 }  // namespace fl::setup

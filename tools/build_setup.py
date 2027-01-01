@@ -28,7 +28,7 @@ from machine import REPO, run
 PROJECT = "re-freelancer"  # setup: .local/bin/re-freelancer-setup.exe
 TEST_EXE = "freelancer_test.exe"  # test program in .local/bin
 BACKGROUND_ENV = "FREELANCER_BACKGROUND"  # background mode (handbook 18)
-# The portable zip: file in the repo and its name in the zip. The same files as kPayload in setup/installer.cpp.
+# The portable zip: file in the repo and its name in the zip. The same files as in setup/CMakeLists.txt.
 PORTABLE = ((".local/bin/freelancer.exe", "freelancer.exe"),
             (".local/bin/re-freelancer-launcher.exe", "re-freelancer-launcher.exe"),
             ("LICENSE", "LICENSE.txt"), ("NOTICE", "NOTICE.txt"), ("THIRD_PARTY.md", "THIRD_PARTY.txt"))

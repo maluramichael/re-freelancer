@@ -230,8 +230,8 @@ OWN_BINARIES = {
 
 class Portable(unittest.TestCase):
     def test_the_zip_holds_what_the_setup_installs_and_is_reproducible(self):
-        installer = (TOOLS.parent / "setup/installer.cpp").read_text(encoding="utf-8")
-        payload = re.findall(r'\{IDR_\w+, "([^"]+)"', installer)
+        installer = (TOOLS.parent / "setup/CMakeLists.txt").read_text(encoding="utf-8")
+        payload = re.findall(r'(?:ENGINE_NAME |LAUNCHER_NAME |=)([\w.-]+\.(?:exe|txt))', installer)
         self.assertEqual([name for _, name in build_setup.PORTABLE], payload)
         with tempfile.TemporaryDirectory() as folder:
             repo = Path(folder)

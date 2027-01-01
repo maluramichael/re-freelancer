@@ -1,60 +1,50 @@
 #include "game_hooks.h"
 
-#include <windows.h>
-
-#include <shlobj.h>
-
 #include "config/settings.h"
 #include "re/file.h"
+#include "re/launcher/system.h"
 
 namespace fl::setup {
 namespace {
 
-struct RegistryValue {
-    HKEY root;
-    const char* key;
-    const char* name;
-};
-
-std::string read_text(const RegistryValue& value) {
-    HKEY key = nullptr;
-    if (RegOpenKeyExA(value.root, value.key, 0, KEY_READ, &key) != ERROR_SUCCESS) return "";
-    char text[MAX_PATH + 1] = {};
-    DWORD size = MAX_PATH, type = 0;
-    const LONG result = RegQueryValueExA(key, value.name, nullptr, &type, reinterpret_cast<BYTE*>(text), &size);
-    RegCloseKey(key);
-    return result == ERROR_SUCCESS && type == REG_SZ ? std::string(text) : std::string();
-}
+constexpr char kIniName[] = "freelancer.ini";
 
 }  // namespace
 
-std::vector<std::string> likely_game_folders(const Places& places) {
-    // The key is named in the game's programs, the value AppPath in its setup program; not checked against a registry
-    // that the original setup wrote. A 32-bit program reads it from WOW6432Node by itself.
-    const RegistryValue entries[] = {
-        {HKEY_CURRENT_USER, places.apps_key.c_str(), kGameValue},
-        {HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Microsoft Games\\Freelancer\\1.0", "AppPath"}};
-    std::vector<std::string> folders;
-    for (const RegistryValue& entry : entries) {
-        const std::string folder = read_text(entry);
-        if (!folder.empty()) folders.push_back(re::from_ansi(full_path(folder)));
+std::vector<std::string> likely_game_folders() {
+    // Anvil tries GameDir first. The original setup names AppPath, unverified on a retail installation.
+    return {re::launcher::registry_value(true, "SOFTWARE\\Microsoft\\Microsoft Games\\Freelancer\\1.0", "AppPath"),
+            re::join_path(re::launcher::env_value("ProgramFiles"), "Microsoft Games\\Freelancer")};
+}
+
+bool remember_game(const re::setup::Places& places, const re::setup::Choice& choice, const re::setup::Progress&,
+                   std::string* error) {
+    // The engine still reads the value (not the path of the ini) in the system code page.
+    std::string folder;
+    if (!re::to_ansi(choice.game, &folder)) {
+        *error = "Choose a game folder in the Windows system code page.";
+        return false;
     }
-    folders.push_back(re::from_ansi(special_folder(CSIDL_PROGRAM_FILES)) + "\\Microsoft Games\\Freelancer");
-    return folders;
+    const std::string path = re::join_path(places.install_dir, kIniName);
+    std::string text;
+    if (re::file_exists(path) && !re::read_file(path, &text)) {
+        *error = "Could not read " + path + ".";
+        return false;
+    }
+    IniFile ini(text);
+    ini.write("game", "folder", folder);
+    if (save_ini(path, ini)) return true;
+    *error = "Could not write " + path + ".";
+    return false;
 }
 
-bool remember_game(const Places& places, const std::string& game) {
-    const std::string path = re::from_ansi(places.install_dir + "\\" + kIniName);
-    IniFile ini = load_ini(path);
-    ini.write("game", "folder", game);
-    return save_ini(path, ini);
-}
-
-void remove_untouched_ini(const std::string& path) {
-    const IniFile ini = load_ini(re::from_ansi(path));
+void remove_untouched_ini(const re::setup::Places& places) {
+    const std::string path = re::join_path(places.install_dir, kIniName);
+    std::string text;
+    if (!re::read_file(path, &text)) return;
     IniFile ours;
-    ours.write("game", "folder", ini.read("game", "folder"));
-    if (ini.text() == ours.text()) DeleteFileA(path.c_str());
+    ours.write("game", "folder", IniFile(text).read("game", "folder"));
+    if (text == ours.text()) re::remove_file(path);
 }
 
 }  // namespace fl::setup

@@ -9,6 +9,7 @@ start the installed program without -data, uninstall and look for leftovers.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import shutil
 import subprocess
@@ -25,7 +26,9 @@ ROOT = REPO / ".local/setup-test"
 APP = ROOT / "app"
 LINK = ROOT / "startmenu/re-freelancer/re-freelancer.lnk"
 DESKTOP = ROOT / "desktop/re-freelancer.lnk"
-TEST_KEY = r"Software\re-freelancer-test"
+# Anvil isolates each /testroot by the first 16 hex digits of its normalized path hash.
+ROOT_ID = hashlib.sha256(os.fsencode(ROOT).lower()).hexdigest()[:16]
+TEST_KEY = rf"Software\anvil-setup-test\{ROOT_ID}\re-freelancer"
 INSTALLED = ("freelancer.exe", "re-freelancer-launcher.exe", "re-freelancer-setup.exe", "LICENSE.txt", "NOTICE.txt",
              "THIRD_PARTY.txt", "freelancer.ini")
 
@@ -78,10 +81,10 @@ def starts() -> bool:
 
 
 def registry(value: str | None = None):
-    """Whether the test key is there, or a value of its Uninstall entry."""
+    """Whether this test install has an Apps entry, or a value of that entry."""
     import winreg
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, TEST_KEY + (r"\Uninstall" if value else "")) as key:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, TEST_KEY) as key:
             return winreg.QueryValueEx(key, value)[0] if value else True
     except FileNotFoundError:
         return None
@@ -151,14 +154,20 @@ def main(argv: list[str] | None = None) -> None:
 
     print("== the player's own files stay")
     check(program(SETUP, *install) == 0, "installed again")
-    with ini.open("ab") as settings:
-        settings.write(b"[audio]\r\nmusic = 30\r\n")
-    (APP / "autosave.fl").write_text("test\n", encoding="ascii")
+    with ini.open("ab") as file:
+        file.write(b"[audio]\r\nmusic_volume = 30\r\n")
+    save = APP / "saves/autosave.fl"
+    save.parent.mkdir()
+    save.write_bytes(b"saved game")
+    settings = ini.read_bytes()
+    check(program(SETUP, "/S", "/testroot", ROOT) == 0, "update using the previous GameDir")
+    check(ini.read_bytes() == settings and save.read_bytes() == b"saved game", "update keeps settings and saves")
     code = program(APP / "re-freelancer-setup.exe", *uninstall)
     check(code == 0, f"exit code 0 (was {code})")
     check(gone(APP / "re-freelancer-setup.exe"), "copy of the setup gone")
-    left = ", ".join(sorted(f.name for f in APP.iterdir() if f.is_file()))
-    check(left == "autosave.fl, freelancer.ini", f"left: {left}")
+    left = sorted(f.relative_to(APP).as_posix() for f in APP.rglob("*") if f.is_file())
+    check(left == ["freelancer.ini", "saves/autosave.fl"], f"left: {left}")
+    check(ini.read_bytes() == settings and save.read_bytes() == b"saved game", "uninstall keeps settings and saves")
     check(not registry(), "no entry in the registry")
     shutil.rmtree(ROOT)
     print("setup test passed")

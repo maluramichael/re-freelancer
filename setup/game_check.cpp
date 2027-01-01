@@ -3,6 +3,7 @@
 #include <exception>
 
 #include "data/install.h"
+#include "re/file.h"
 
 namespace fl::setup {
 namespace {
@@ -30,10 +31,14 @@ std::string game_folder_problem(const std::string& folder) {
     return "";
 }
 
-std::string first_usable(const std::vector<std::string>& folders) {
-    for (const std::string& folder : folders)
-        if (game_folder_problem(folder).empty()) return folder;
-    return "";
+re::setup::GameCheck check_game(const std::string& folder) {
+    using re::setup::GameState;
+    const std::string problem = game_folder_problem(folder);
+    if (!problem.empty()) return {GameState::Missing, problem};
+    // Reject before installation if freelancer.ini cannot represent the path.
+    std::string stored;
+    if (!re::to_ansi(folder, &stored)) return {GameState::Missing, "Choose a folder in the Windows system code page."};
+    return {GameState::Known, "Game found. Ready to install."};
 }
 
 }  // namespace fl::setup

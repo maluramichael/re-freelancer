@@ -48,6 +48,6 @@ RULES = (
     (r"app/options\.cpp$|engine/config/settings\.cpp$", ("tests/test_launcher.cpp",), "read as text by the test"),
     (r"launcher/art/", ("tests/test_launcher.cpp", "tests/test_launcher_program.cpp"), "picture built into the launcher"),
     (r"(app|launcher)/.*\.(rc|ico)$", (), "resources of the Windows programs, no test reads them"),
-    (r"setup/(setup|installer|game_hooks)\.(cpp|h)$|setup/setup\.(rc|manifest)$", (),
+    (r"setup/(setup|game_hooks)\.(cpp|h)$", (),
      "the setup program, tested by tools/setup_test.py"),
 )

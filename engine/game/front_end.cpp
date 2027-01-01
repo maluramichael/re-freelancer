@@ -215,6 +215,7 @@ void FrontEnd::build_options() {
     for (const char* id : {"save_game", "load_game"}) entries.push_back({id, "saves", re::menu::Kind::Action});
     if (settings_.cheats) teleporter_entries(entries);
     options_ = std::make_unique<re::menu::Menu>(std::move(entries), std::move(hooks));
+    options_->set_exclusive_keys(false);  // key_changed swaps bindings and needs the previous owner intact.
 }
 
 // What may be missing comes first: the log then names it even when a needed file ends the start.

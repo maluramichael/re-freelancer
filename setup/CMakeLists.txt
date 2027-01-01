@@ -1,29 +1,14 @@
-# re-freelancer-setup.exe (docs/installer.md). Brings freelancer.exe, the launcher and the documents as RCDATA, never a
-# file of the game. Built for XP like the engine.
+anvil_add_setup(freelancer_setup NAME re-freelancer VERSION ${FREELANCER_VERSION}
+  ENGINE freelancer ENGINE_NAME freelancer.exe
+  LAUNCHER freelancer_launcher LAUNCHER_NAME re-freelancer-launcher.exe
+  FILES "${CMAKE_SOURCE_DIR}/LICENSE=LICENSE.txt" "${CMAKE_SOURCE_DIR}/NOTICE=NOTICE.txt"
+        "${CMAKE_SOURCE_DIR}/THIRD_PARTY.md=THIRD_PARTY.txt"
+  ICON ../app/freelancer.ico SOURCES setup.cpp game_hooks.cpp game_hooks.h game_check.cpp game_check.h)
+target_link_libraries(freelancer_setup PRIVATE freelancer_engine anvil::launcher)
 
-# Text files with CRLF for Notepad.
-foreach(document LICENSE NOTICE THIRD_PARTY)
-  set(source ${CMAKE_SOURCE_DIR}/${document})
-  if(document STREQUAL "THIRD_PARTY")
-    set(source ${source}.md)
-  endif()
-  configure_file(${source} ${CMAKE_CURRENT_BINARY_DIR}/${document}.txt @ONLY NEWLINE_STYLE CRLF)
-endforeach()
-
-# The numbers are the IDR_* of resource.h.
-set(payload "2000 RCDATA \"$<TARGET_FILE:freelancer>\"\n2001 RCDATA \"$<TARGET_FILE:freelancer_launcher>\"\n")
-string(APPEND payload "2002 RCDATA \"${CMAKE_CURRENT_BINARY_DIR}/LICENSE.txt\"\n")
-string(APPEND payload "2003 RCDATA \"${CMAKE_CURRENT_BINARY_DIR}/NOTICE.txt\"\n")
-string(APPEND payload "2004 RCDATA \"${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY.txt\"\n")
-file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc" CONTENT "${payload}")
-
-add_executable(freelancer_setup WIN32 setup.cpp installer.cpp installer.h game_hooks.cpp game_hooks.h
-               game_check.cpp game_check.h resource.h
-               setup.rc setup.manifest window_picture.cpp window_picture.h
-               "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc")
-add_dependencies(freelancer_setup freelancer freelancer_launcher)
-# setup.rc already holds the manifest; Ninja (tools/check.py) would embed it twice.
-set_source_files_properties(setup.manifest PROPERTIES HEADER_FILE_ONLY ON)
-set_target_properties(freelancer_setup PROPERTIES OUTPUT_NAME re-freelancer-setup
-                      LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO")
-target_link_libraries(freelancer_setup PRIVATE freelancer_engine user32 gdi32 shell32 ole32 uuid advapi32 comctl32)
+# The setup embeds the launcher verbatim. Favor size in both tools, leaving the game on speed optimizations.
+if(NOT RE_CHECK)
+  foreach(tool freelancer_setup re_setup re_launcher re_launcher_ui)
+    target_compile_options(${tool} PRIVATE "$<$<CONFIG:Release>:/Os;/Ob1>")
+  endforeach()
+endif()

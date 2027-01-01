@@ -20,14 +20,14 @@ using re::test::check;
 RE_TEST(setup_refuses_a_folder_without_the_game) {
     check(!fl::setup::game_folder_problem("").empty(), "no folder chosen");
     check(!fl::setup::game_folder_problem("no/such/folder").empty(), "a folder that is not there");
-    check(fl::setup::first_usable({"", "no/such/folder"}).empty(), "nothing to offer");
+    check(fl::setup::check_game("no/such/folder").state == re::setup::GameState::Missing, "nothing to offer");
     check(fl::default_game_folder("no/such/folder") == "no/such/folder", "without an ini the program's own folder");
 }
 
 RE_TEST_DATA(data_setup_accepts_the_installation) {
     const std::string problem = fl::setup::game_folder_problem(game_dir);
     check(problem.empty(), "the installation is accepted: " + problem);
-    check(fl::setup::first_usable({"no/such/folder", game_dir}) == game_dir, "the usable folder is offered");
+    check(fl::setup::check_game(game_dir).state == re::setup::GameState::Known, "the usable folder is offered");
 }
 
 // The setup and the launcher write freelancer.ini in the code page of the system, the engine takes UTF-8.

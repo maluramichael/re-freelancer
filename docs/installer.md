@@ -1,6 +1,7 @@
 # Setup (re-freelancer-setup.exe)
 
-Card 4059. Requirements: re-playbook, handbook sections 12, 13, 14 and 18. Structure follows re-nfsu `setup/` (own code of the same author).
+Anvil builds the installer with `anvil_add_setup` and handles the window, command line and file operations.
+`setup/setup.cpp` supplies the game description and connects `setup/game_check.cpp` and `setup/game_hooks.cpp`.
 
 ## What the setup does
 
@@ -17,12 +18,16 @@ Without `-data`, `freelancer.exe` takes its own folder if the game is there, els
 
 ## Calls
 
-Silent: `re-freelancer-setup.exe /S [/game <folder>] [/desktop] [/force]` and `/S /uninstall`. The log is always in `%TEMP%\re-freelancer-setup.log`; this file stays even after uninstalling.
+Run `re-freelancer-setup.exe /S [/game <folder>] [/dir <target>] [/desktop] [/force]` to install silently.
+Use absolute paths. `/dir` selects the program folder. Without it, updates use the previous location and new installs use the default above.
+Use `/S /uninstall` to remove the installation. Switches accept either `/` or `-`.
+The log stays in `%TEMP%\re-freelancer-setup.log` after uninstalling.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | ok |
 | 1 | error (message in the log) |
+| 2 | unknown edition without `/force` (reserved by Anvil) |
 | 3 | no game data in the folder |
 
 Code 2 (unknown edition) does not occur: the engine runs nothing from the programs of the game and only reads data, so there is no hash comparison. `/force` is accepted so that calls work as in the other re projects, and has no effect.
@@ -39,9 +44,9 @@ Code 2 (unknown edition) does not occur: the engine runs nothing from the progra
 
 ## Test switches
 
-- `/testroot <folder>`: program to `<folder>\app`, shortcuts to `<folder>\startmenu` and `<folder>\desktop`, the entry to `HKCU\Software\re-freelancer-test`. None of this shows up in the start menu, on the desktop or among the apps of the user.
+- `/testroot <folder>` puts the program in `<folder>\app` by default, shortcuts under `<folder>\startmenu` and `<folder>\desktop`, and the entry under `HKCU\Software\anvil-setup-test\<folder hash>\re-freelancer`. None of this shows up in the user's Start menu, desktop or Apps.
 - `-set -autopilot=<base>` (any switch of the program), `-play` presses Play; unattended, what the game prints goes to the launcher's output
-- `-background`, `-shot <picture.bmp>`, `-quit` for the window: outside all screens, without activation, no MessageBox.
+- `-background -shot <picture.png> -quit` captures the setup window offscreen and closes it without activation or message boxes.
 
 From Git Bash set `MSYS_NO_PATHCONV=1` first, else `/S`, `/game` and `/testroot` turn into file paths.
 

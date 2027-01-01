@@ -35,7 +35,7 @@ struct Settings {
     // [display] performance_display = off|small|detailed, performance_corner = top_left|...
     re::perf::Level performance_display = re::perf::kDefaultLevel;
     re::perf::Corner performance_corner = re::perf::kDefaultCorner;
-    int music_volume = 70;  // [audio] music, sound: 0..100
+    int music_volume = 70;  // [audio] music_volume, sfx_volume: 0..100
     int sound_volume = 100;
     bool skip_intro = true;      // [game] skip_intro = 0|1
     int mouse_sensitivity = 50;  // [controls] mouse_sensitivity, 10..100: the original's slider
@@ -43,6 +43,10 @@ struct Settings {
 };
 
 Settings read_settings(const IniFile& ini);
+
+// The text of an entry as engine and F10 menu take it: a volume an older release wrote is found under its old name, and
+// a switch in words (yes, off) is 1 or 0. "" if there is none.
+std::string setting_text(const IniFile& ini, const std::string& section, const std::string& key);
 
 // "" for a missing file.
 IniFile load_ini(const std::string& path);

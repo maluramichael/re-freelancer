@@ -72,8 +72,8 @@ std::vector<re::menu::Entry> option_entries(const char* video, const char* audio
         {"height", video, Kind::Number, "display", "height", 720, 360, 4320, 90},
         {"renderer", video, Kind::Choice, "display", "renderer", 0, 0, 1, 1, kRenderers},
         {"half_resolution", video, Kind::Toggle, "display", "half_resolution", 0},
-        {"music", audio, Kind::Number, "audio", "music", 70, 0, 100, 10},
-        {"sound", audio, Kind::Number, "audio", "sound", 100, 0, 100, 10},
+        {"music", audio, Kind::Number, "audio", "music_volume", 70, 0, 100, 10},
+        {"sound", audio, Kind::Number, "audio", "sfx_volume", 100, 0, 100, 10},
         {"skip_intro", game, Kind::Toggle, "game", "skip_intro", 1},
     };
     for (const re::menu::Entry& entry : re::perf::menu_entries(video, "display")) entries.push_back(entry);
@@ -410,7 +410,7 @@ void FrontEnd::open_options() {
 void FrontEnd::show_options() {
     options_->set_developer(settings_.cheats);
     options_->load({[this](const char* s, const char* k) -> std::optional<std::string> {
-                        std::string value = ini_.read(s, k);
+                        std::string value = setting_text(ini_, s, k);
                         if (value.empty()) return std::nullopt;
                         return value;
                     },

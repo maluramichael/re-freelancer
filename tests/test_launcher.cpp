@@ -11,6 +11,7 @@
 #include "config/settings.h"
 #include "core/files.h"
 #include "freelancer.h"
+#include "re/launcher/standard.h"
 #include "re/launcher/system.h"
 #include "re/test.h"
 
@@ -41,6 +42,12 @@ std::vector<std::string> quoted_after(const std::string& text, const std::string
         if (end != std::string::npos) found.push_back(text.substr(start, end - start));
     }
     return found;
+}
+
+std::string listed(const std::vector<std::string>& lines) {
+    std::string out;
+    for (const std::string& line : lines) out += " " + line;
+    return out;
 }
 
 // The launcher without a window, in a folder of its own.
@@ -113,7 +120,9 @@ RE_TEST(launcher_every_setting_has_a_control) {
     std::vector<std::pair<std::string, std::string>> keys{{"game", "folder"}};
     const std::string settings = source("engine/config/settings.cpp");
     for (const std::string section : {"display", "audio", "game", "controls"}) {
-        const std::vector<std::string> read = quoted_after(settings, "ini.read(\"" + section + "\", \"");
+        std::vector<std::string> read = quoted_after(settings, "ini.read(\"" + section + "\", \"");
+        for (const std::string& name : quoted_after(settings, "setting_text(ini, \"" + section + "\", \""))
+            read.push_back(name);
         check(!read.empty(), "keys of [" + section + "]");
         for (const std::string& name : read) keys.emplace_back(section, name);
     }
@@ -133,14 +142,14 @@ RE_TEST(launcher_keeps_the_ini_of_the_player) {
     Rig rig(before);
     check(rig.value("fire") == "MouseRight,'", "both keys under their names of today: " + rig.value("fire"));
     check(rig.value("thruster").empty() && rig.value("map") == "F6", "none, and the default for what is no key");
-    check(rig.value("size") == "1600x900" && rig.value("renderer") == "auto", "as the engine reads it");
+    check(rig.value("window_size") == "1600x900" && rig.value("renderer") == "auto", "as the engine reads it");
     check(rig.launcher.save() && content(rig.ini) == before, "nothing changed, nothing written");
 
-    rig.launcher.set("music", "30");
+    rig.launcher.set("music_volume", "30");
     rig.launcher.set("throttle_up", "Q");
     check(rig.launcher.save(), "save");
     const fl::IniFile after = fl::load_ini(rig.ini);
-    check(after.read("audio", "music") == "30", "the volume");
+    check(after.read("audio", "music_volume") == "30", "the volume");
     check(after.read("controls", "throttle_up") == "Q" && after.read("controls", "throttle_up_2") == "none",
           "one key of two");
     check(after.read("controls", "fire_2") == "Key222" && after.read("mine", "x") == "1" &&
@@ -193,7 +202,7 @@ RE_TEST(launcher_refuses_what_the_game_would_misread) {
     check(ui::theme_problems(fl::launcher::theme()).empty(), "the colours can be read");
     Rig rig;
     check(rig.launcher.problems(false).empty() && rig.launcher.model.key_conflicts().empty(), "the defaults are fine");
-    rig.launcher.set("size", "wide");
+    rig.launcher.set("window_size", "wide");
     check(!rig.launcher.problems(false).empty(), "no window size");
     rig.launcher.model.reset("*");
     rig.launcher.set("dock", "F2");
@@ -242,4 +251,52 @@ RE_TEST(launcher_stores_the_performance_display) {
     const fl::Settings s = fl::read_settings(fl::load_ini(rig.ini));
     check(s.performance_display == re::perf::Level::Detailed && s.performance_corner == re::perf::Corner::BottomLeft,
           "the engine reads what the launcher wrote");
+}
+
+RE_TEST(launcher_is_a_family_launcher) {
+    const Rig rig;
+    const std::vector<std::string> pages = standard_problems(rig.launcher.model);
+    check(pages.empty(), "pages:" + listed(pages));
+    const std::vector<std::string> names = setting_problems(rig.launcher.model);
+    check(names.empty(), "settings:" + listed(names));
+    for (const char* id : {"music_volume", "sfx_volume"})
+        check(rig.launcher.model.find(id) != nullptr, std::string("the shared control ") + id);
+}
+
+// The volumes had other names up to release 0.6.0: such a file plays and shows the same, and a save moves them.
+RE_TEST(settings_of_0_6_0_show_the_same_values) {
+    const std::string old =
+        "[game]\r\nskip_intro = 0\r\n[display]\r\nwindow = borderless\r\nwidth = 1600\r\nheight = 900\r\n"
+        "renderer = gdi\r\n[audio]\r\nmusic = 40\r\nsound = 85\r\n[controls]\r\nmouse_sensitivity = 60\r\n"
+        "[testing]\r\ncheats = 1\r\n";
+    const auto same = [](const std::string& text) {
+        const fl::Settings s = fl::read_settings(fl::IniFile(text));
+        return s.borderless && s.width == 1600 && s.height == 900 && s.gdi && !s.skip_intro && s.cheats &&
+               s.music_volume == 40 && s.sound_volume == 85 && s.mouse_sensitivity == 60;
+    };
+    check(same(old), "the engine reads the old file");
+    Rig rig(old);
+    const std::pair<const char*, const char*> shown[] = {
+        {"window", "borderless"}, {"window_size", "1600x900"}, {"renderer", "gdi"},         {"music_volume", "40"},
+        {"sfx_volume", "85"},     {"skip_intro", "0"},         {"mouse_sensitivity", "60"}, {"cheats", "1"}};
+    for (const auto& [id, value] : shown) check(rig.value(id) == value, std::string(id) + ": " + rig.value(id));
+    check(rig.launcher.save(), "save");
+    const std::string saved = content(rig.ini);
+    const fl::IniFile after(saved);
+    check(after.read("audio", "music_volume") == "40" && after.read("audio", "sfx_volume") == "85" &&
+              after.read("audio", "music").empty() && after.read("audio", "sound").empty(),
+          "under the names of today: " + saved);
+    check(same(saved), "and the same settings: " + saved);
+}
+
+RE_TEST(settings_take_a_switch_in_words) {
+    const auto read = [](const std::string& word) {
+        return fl::read_settings(fl::IniFile("[game]\nskip_intro = " + word + "\n[display]\nhalf_resolution = " + word +
+                                             "\n[testing]\ncheats = " + word + "\n"));
+    };
+    for (const auto& [word, number] : {std::pair{"Yes", "1"}, std::pair{"off", "0"}}) {
+        const fl::Settings a = read(word), b = read(number);
+        check(a.skip_intro == b.skip_intro && a.half_resolution == b.half_resolution && a.cheats == b.cheats, word);
+    }
+    check(read("yes").cheats && !read("no").skip_intro, "on and off");
 }

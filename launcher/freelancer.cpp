@@ -8,6 +8,7 @@
 #include "game_check.h"
 #include "re/key_names.h"
 #include "re/launcher/performance.h"
+#include "re/launcher/standard.h"
 
 extern const unsigned char freelancer_title[], freelancer_lettering[], freelancer_spine[], freelancer_icon[];
 extern const unsigned int freelancer_title_size, freelancer_lettering_size, freelancer_spine_size, freelancer_icon_size;
@@ -121,55 +122,40 @@ void Launcher::declare() {
 
 void Launcher::add_game_pages() {
     const Settings defaults;
-    const auto slider = [&](const char* page, const char* key, const char* label) -> Control& {
-        Control& c = model.add(page, Kind::Slider, key, label);
-        c.whole = true;
-        return c.with_range(0, 100);
-    };
     model.add_page("game", "Game");
-    model.add("game", Kind::Check, "skip_intro", "Skip intro films")
-        .with_default(defaults.skip_intro ? "1" : "0")
-        .stored(kIni, "game", "skip_intro");
-    model.add("game", Kind::Check, "cheats", "Cheats")
-        .with_default(defaults.cheats ? "1" : "0")
-        .with_help("In the game F10 has the tab Cheats: the teleporter to every mission, system and base.")
-        .stored(kIni, "testing", "cheats");
+    add_skip_intro(model, kIni, "game", defaults.skip_intro);
+    add_cheats(model, kIni, "testing", defaults.cheats)
+        .with_help("In the game F10 has the tab Cheats: the teleporter to every mission, system and base.");
     add_installation_check(model);
 
     model.add_page("picture", "Picture");
-    model.add("picture", Kind::Choice, "window", "Window")
-        .with_choices({{"windowed", "Windowed"}, {"borderless", "Borderless"}})
-        .with_default("windowed")
-        .stored(kIni, "display", "window");
-    Control& size = model.add("picture", Kind::Choice, "size", "Window size");
-    size.editable = true;
+    constexpr bool kExclusive = false;  // the game has no full screen that switches the mode of the screen
+    add_window_mode(model, kIni, "display", kExclusive, "windowed");
+    Control& size = add_window_size(model, kIni, "display", defaults.width, defaults.height);
+    size.choices.clear();  // ours: no "Automatic", the game has none
     for (const char* choice : {"1024x768", "1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"})
         size.choices.push_back({choice, choice});
-    size.with_default(std::to_string(defaults.width) + "x" + std::to_string(defaults.height))
-        .stored_size(kIni, "display", "width", "height")
-        .with_check([](const re::launcher::Model&, const std::string& value) {
-            int width = 0, height = 0;
-            return parse_size(value, &width, &height) && width > 0 ? std::string()
-                                                                   : "Window size: width x height, as in 1280x720.";
-        });
-    model.add("picture", Kind::Choice, "renderer", "Renderer")
-        .with_choices({{"auto", "Automatic"}, {"gdi", "Software (GDI)"}})
-        .with_default("auto")
-        .stored(kIni, "display", "renderer");
+    size.with_check([](const re::launcher::Model&, const std::string& value) {
+        int width = 0, height = 0;
+        return parse_size(value, &width, &height) && width > 0 ? std::string()
+                                                               : "Window size: width x height, as in 1280x720.";
+    });
+    add_renderer(model, kIni, "display", {"auto", "gdi"}).choices.back().label = "Software (GDI)";
     model.add("picture", Kind::Check, "half_resolution", "Software renderer: half resolution")
         .with_default(defaults.half_resolution ? "1" : "0")
         .stored(kIni, "display", "half_resolution");
     add_performance_display(model, "picture", kIni, "display");
 
     model.add_page("sound", "Sound");
-    slider("sound", "music", "Music volume").with_default(std::to_string(defaults.music_volume));
-    model.find("music")->stored(kIni, "audio", "music");
-    slider("sound", "sound", "Effects volume").with_default(std::to_string(defaults.sound_volume));
-    model.find("sound")->stored(kIni, "audio", "sound");
+    Control& music = add_volume(model, kIni, "audio", re::settings::Volume::Music, defaults.music_volume);
+    music.formerly("audio", "music").whole = true;
+    Control& sfx = add_volume(model, kIni, "audio", re::settings::Volume::Sfx, defaults.sound_volume);
+    sfx.formerly("audio", "sound").whole = true;
 
     model.add_page("controls", "Controls");
-    slider("controls", "mouse_sensitivity", "Mouse sensitivity")
-        .with_range(10, 100)
+    Control& mouse = model.add("controls", Kind::Slider, "mouse_sensitivity", "Mouse sensitivity");
+    mouse.whole = true;
+    mouse.with_range(10, 100)
         .with_default(std::to_string(defaults.mouse_sensitivity))
         .in_group("Mouse")
         .stored(kIni, "controls", "mouse_sensitivity");
@@ -217,6 +203,8 @@ std::optional<std::string> Launcher::read_value(const Control& control, const re
                                                 const IniRef& ref) {
     if (ref.key == "folder") return ini.get(ref.section, ref.key);
     if (control.kind == Kind::Keys) return bound_keys(control, ini);
+    // Nothing under this name: anvil then looks under the former one and moves it with the next save.
+    if (!control.former.empty() && !ini.get(ref.section, ref.key)) return std::nullopt;
     const Settings s = read_settings(fl::IniFile(ini.text()));
     const char* const level = re::perf::kLevelNames[static_cast<int>(s.performance_display)];
     const char* const corner = re::perf::kCornerNames[static_cast<int>(s.performance_corner)];
@@ -228,7 +216,9 @@ std::optional<std::string> Launcher::read_value(const Control& control, const re
                                                     {re::perf::kLevelKey, level},
                                                     {re::perf::kCornerKey, corner},
                                                     {"music", std::to_string(s.music_volume)},
+                                                    {"music_volume", std::to_string(s.music_volume)},
                                                     {"sound", std::to_string(s.sound_volume)},
+                                                    {"sfx_volume", std::to_string(s.sound_volume)},
                                                     {"skip_intro", s.skip_intro ? "1" : "0"},
                                                     {"cheats", s.cheats ? "1" : "0"},
                                                     {"mouse_sensitivity", std::to_string(s.mouse_sensitivity)}};

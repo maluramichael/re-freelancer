@@ -4,6 +4,7 @@
 
 #include "core/files.h"
 #include "core/text.h"
+#include "re/settings_keys.h"
 
 namespace fl {
 namespace {
@@ -20,7 +21,22 @@ int number_or(const std::string& text, int fallback, int low, int high) {
     return text.empty() || *end || value < low || value > high ? fallback : static_cast<int>(value);
 }
 
+// Up to release 0.6.0 and a while after it the two volumes had these names.
+constexpr const char* kOldNames[][2] = {{"music_volume", "music"}, {"sfx_volume", "sound"}};
+constexpr const char* kSwitches[] = {"skip_intro", "cheats", "half_resolution"};
+
 }  // namespace
+
+std::string setting_text(const IniFile& ini, const std::string& section, const std::string& key) {
+    std::string text = ini.read(section, key);
+    for (const auto& names : kOldNames)
+        if (text.empty() && key == names[0]) text = ini.read(section, names[1]);
+    for (const char* name : kSwitches) {
+        if (key != name) continue;
+        if (const auto on = re::settings::parse_switch(text)) return *on ? "1" : "0";
+    }
+    return text;
+}
 
 IniFile::IniFile(const std::string& text) {
     for (size_t at = 0; at < text.size();) {
@@ -87,14 +103,14 @@ Settings read_settings(const IniFile& ini) {
     s.width = number_or(ini.read("display", "width"), s.width, 320, 16384);
     s.height = number_or(ini.read("display", "height"), s.height, 200, 16384);
     s.gdi = same_name(ini.read("display", "renderer"), "gdi");
-    s.half_resolution = number_or(ini.read("display", "half_resolution"), 0, 0, 1) != 0;
+    s.half_resolution = number_or(setting_text(ini, "display", "half_resolution"), 0, 0, 1) != 0;
     s.performance_display = re::perf::level_from(ini.read("display", re::perf::kLevelKey));
     s.performance_corner = re::perf::corner_from(ini.read("display", re::perf::kCornerKey));
-    s.music_volume = number_or(ini.read("audio", "music"), s.music_volume, 0, 100);
-    s.sound_volume = number_or(ini.read("audio", "sound"), s.sound_volume, 0, 100);
-    s.skip_intro = number_or(ini.read("game", "skip_intro"), 1, 0, 1) != 0;
+    s.music_volume = number_or(setting_text(ini, "audio", "music_volume"), s.music_volume, 0, 100);
+    s.sound_volume = number_or(setting_text(ini, "audio", "sfx_volume"), s.sound_volume, 0, 100);
+    s.skip_intro = number_or(setting_text(ini, "game", "skip_intro"), 1, 0, 1) != 0;
     s.mouse_sensitivity = number_or(ini.read("controls", "mouse_sensitivity"), s.mouse_sensitivity, 10, 100);
-    s.cheats = number_or(ini.read("testing", "cheats"), 0, 0, 1) != 0;
+    s.cheats = number_or(setting_text(ini, "testing", "cheats"), 0, 0, 1) != 0;
     return s;
 }
 

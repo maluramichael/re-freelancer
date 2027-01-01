@@ -122,8 +122,8 @@ int tell_story(const PlayOptions& options, const Install& install, FrontEnd& fro
 // those of whoever records.
 int record_story(const PlayOptions& options, const Install& install) {
     IniFile ini;
-    ini.write("audio", "sound", "40");  // at full volume many sounds at once clip
-    if (options.nomusic) ini.write("audio", "music", "0");
+    ini.write("audio", "sfx_volume", "40");  // at full volume many sounds at once clip
+    if (options.nomusic) ini.write("audio", "music_volume", "0");
     Mixer mixer;
     if (options.speed > 1) mixer.run_ahead();
     constexpr bool kUnseen = true;

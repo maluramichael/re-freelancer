@@ -364,8 +364,7 @@ RE_TEST(report_start_failure) {
         game.tick();
         const std::string log = re::data_file(game.info.id, dir, "freelancer.log");
         const std::string want =
-            code == 0 ? ""
-                      : "The game ended right after the start. The log says why: " + log + " [Open the log]";
+            code == 0 ? "" : "The game ended right after the start. The log says why: " + log + " [Open the log]";
         check(view.message_text == want, "exit code " + std::to_string(code) + ": " + view.message_text);
     }
     set_env("FREELANCER_BACKGROUND", "1");

@@ -105,7 +105,7 @@ For macOS there is no download yet, you build it yourself ([macOS](docs/macos.md
 
 The download is made for Windows XP and later and works on 64 bit Windows 10 and Windows 11; an XP machine has not been tried yet. Only the German version 1.0 of the game has been tested. The source is often ahead of the latest release.
 
-Your saved games (folder `saves`, the automatic one is `autosave.fl`) and settings (`freelancer.ini`) lie beside the program, for an installed game in `%LOCALAPPDATA%\Programs\re-freelancer`.
+Your saved games (folder `saves`, the automatic one is `autosave.fl`) and settings (`freelancer.ini`) lie beside the program, for an installed game in `%LOCALAPPDATA%\Programs\re-freelancer`. If that folder cannot be written, they go to `%APPDATA%\re-freelancer`.
 
 Something wrong? Report it with the [issue forms](https://github.com/maluramichael/re-freelancer/issues/new/choose), [how to help with testing](docs/testing.md) says what we need. Everything else is in the [manual](docs/manual.md).
 

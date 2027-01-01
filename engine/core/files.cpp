@@ -135,6 +135,30 @@ void collect(const std::string& dir, std::vector<std::string>& out) {
     }
 }
 
+// The entry of `dir` whose name in lower case is `wanted`, as the folder writes it; empty if there is none.
+std::string entry_named(const std::string& dir, const std::string& part, const std::string& wanted) {
+#ifdef _WIN32
+    // Windows looks up one name without case. Listing the folder for every part of every path was half of the time a
+    // level load spends on the effect catalogue. A short 8.3 name or a trailing dot finds an entry of another name,
+    // and a folder with case-sensitive names finds only the exact case: the listing decides then.
+    if (part.find_first_of("*?") == std::string::npos) {
+        WIN32_FIND_DATAW found;
+        const HANDLE handle = FindFirstFileW(widen(dir + "/" + part).c_str(), &found);
+        if (handle != INVALID_HANDLE_VALUE) {
+            FindClose(handle);
+            std::string name = narrow(found.cFileName);
+            if (lower(name) == wanted) return name;
+        }
+    }
+#else
+    (void)part;
+#endif
+    std::string match;
+    for (const Item& item : folder_items(dir))
+        if (lower(item.name) == wanted) match = item.name;
+    return match;
+}
+
 }  // namespace
 
 FileReader::FileReader(const std::string& path) : path_(path), file_(open_file(path, "rb")) {
@@ -204,11 +228,9 @@ std::string resolve(const std::string& root, const std::string& relative) {
             path += "/..";
             continue;
         }
-        std::string match;
         const std::string wanted = lower(part);
         if (pretended().count(wanted)) return "";
-        for (const Item& item : folder_items(path))
-            if (lower(item.name) == wanted) match = item.name;
+        const std::string match = entry_named(path, part, wanted);
         if (match.empty()) return "";
         path += "/" + match;
     }

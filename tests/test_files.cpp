@@ -100,6 +100,11 @@ RE_TEST(resolve_says_when_a_file_is_missing) {
     check(fl::resolve(root, "gone/there.ini").empty(), "a missing folder too");
     check(fl::resolve(root, "there.ini/more").empty(), "nothing lies below a file");
     check(fl::resolve(root + "/gone", "there.ini").empty(), "a missing root");
+    // Windows finds There.ini by each of these names; resolve() takes only an entry of the very name.
+    check(fl::resolve(root, "there.ini.").empty(), "a trailing dot names no file");
+    check(fl::resolve(root, "there.ini ").empty(), "nor a trailing space");
+    check(fl::resolve(root, "there.i<").empty(), "'<' is no wildcard");
+    check(fl::resolve(root, "there.in>").empty(), "nor '>'");
     // Nothing is looked up, so the root comes back even if it is not there.
     check(fl::resolve(root + "/gone", "") == root + "/gone", "an empty path is the root");
     std::remove((root + "/There.ini").c_str());

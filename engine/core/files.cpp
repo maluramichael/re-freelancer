@@ -139,8 +139,9 @@ void collect(const std::string& dir, std::vector<std::string>& out) {
 std::string entry_named(const std::string& dir, const std::string& part, const std::string& wanted) {
 #ifdef _WIN32
     // Windows looks up one name without case. Listing the folder for every part of every path was half of the time a
-    // level load spends on the effect catalogue. A short 8.3 name or a trailing dot finds an entry of another name,
-    // and a folder with case-sensitive names finds only the exact case: the listing decides then.
+    // level load spends on the effect catalogue. A short 8.3 name, a trailing dot or space and the wildcards '<', '>'
+    // and '"' find an entry of another name, and a folder with case-sensitive names finds only the exact case: the
+    // listing decides then (tests/test_files.cpp resolve_says_when_a_file_is_missing).
     if (part.find_first_of("*?") == std::string::npos) {
         WIN32_FIND_DATAW found;
         const HANDLE handle = FindFirstFileW(widen(dir + "/" + part).c_str(), &found);

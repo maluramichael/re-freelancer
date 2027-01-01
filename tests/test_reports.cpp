@@ -257,12 +257,13 @@ RE_TEST(report_movies_unreadable_film_is_skipped) {
 
 // A program folder without write rights (Program Files): settings and saves go to the user folder, a made-up one here.
 RE_TEST(report_folder_names_no_write_rights) {
+    constexpr bool kWritable = true, kReadOnly = false;
     const std::string program = empty_folder("re-freelancer-test-report-program");
     const std::string user = empty_folder("re-freelancer-test-report-user");
     const std::string ini = "freelancer.ini";
-    const std::string locked = re::choose_data_dir(program, user, false);
+    const std::string locked = re::choose_data_dir(program, user, kReadOnly);
 
-    check(fl::player_path(user, re::choose_data_dir(program, user, true), ini) == re::join_path(program, ini),
+    check(fl::player_path(user, re::choose_data_dir(program, user, kWritable), ini) == re::join_path(program, ini),
           "a folder that can be written keeps the files as before");
     const std::string settings = fl::player_path(user, locked, ini);
     check(settings == re::join_path(user, ini), "the user folder: " + settings);
@@ -276,7 +277,7 @@ RE_TEST(report_folder_names_no_write_rights) {
     check(!fl::write_save(saves, player, "made up").empty(), "a save is written");
     check(!fl::list_saves(saves).empty(), "and read back");
 
-    const std::string later = re::choose_data_dir(program, user, true);
+    const std::string later = re::choose_data_dir(program, user, kWritable);
     check(fl::player_path(user, later, ini) == settings && fl::player_path(user, later, "saves") == saves,
           "what was written there keeps winning");
     fl::remove_file(settings);

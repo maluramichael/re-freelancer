@@ -40,14 +40,14 @@ RE_TEST(key_names_of_0_6_0_are_still_read) {
         check(fl::key_from_name(name) == code, name);
         check(fl::key_from_name("Ctrl+Shift+" + name) == (code | fl::kKeyModifiers), "Ctrl+Shift+" + name);
     };
-    constexpr std::pair<int, const char*> old_names[] = {
+    constexpr std::pair<int, const char*> kOldNames[] = {
         {0x01, "LeftMouse"}, {0x02, "RightMouse"}, {0x04, "MiddleMouse"}, {0x08, "Backspace"}, {0x09, "Tab"},
         {0x0D, "Enter"},     {0x13, "Pause"},      {0x1B, "Esc"},         {0x20, "Space"},     {0x21, "PageUp"},
         {0x22, "PageDown"},  {0x23, "End"},        {0x24, "Home"},        {0x25, "Left"},      {0x26, "Up"},
         {0x27, "Right"},     {0x28, "Down"},       {0x2D, "Insert"},      {0x2E, "Delete"},    {0x6A, "Num*"},
         {0x6B, "Num+"},      {0x6D, "Num-"},       {0x6E, "Num."},        {0x6F, "Num/"},      {0xDE, "Quote"},
     };
-    for (const auto& [code, name] : old_names) reads(name, code);
+    for (const auto& [code, name] : kOldNames) reads(name, code);
     for (int code = 'A'; code <= 'Z'; ++code) reads(std::string(1, static_cast<char>(code)), code);
     for (int digit = 0; digit <= 9; ++digit) {
         reads(std::to_string(digit), '0' + digit);

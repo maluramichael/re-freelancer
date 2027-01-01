@@ -1,6 +1,6 @@
 # Contributing
 
-You do not have to write code. Playing a mission and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md).
+re-freelancer is an unofficial fan project, and everyone who likes the game can help. You do not have to write code. Playing a mission and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md).
 
 **Play in your language.** The engine is developed with the German version of the game. If yours is another one, wrong or missing speech, cut off texts or broken letters are what we cannot see ourselves: tell us, or fix it in a pull request.
 

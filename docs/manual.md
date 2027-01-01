@@ -1,5 +1,7 @@
 # Manual
 
+re-freelancer is an unofficial fan-made engine for Freelancer. It brings no game files, you play with your own copy of the game.
+
 ## What you need
 
 Your own installed copy of Freelancer (the folder with `EXE` and `DATA`) and Windows XP SP3 or later. The engine only reads your copy. The programs are checked for XP but have not run on a real XP machine yet. So far only the German version 1.0 of the game has been tested.

@@ -1,5 +1,7 @@
 # Building
 
+How to build re-freelancer, an unofficial fan-made engine for Freelancer, from source.
+
 ## Requirements
 
 - Windows: Visual Studio 2022 with "MSVC v141 x86/x64 (14.16)" and "C++ Windows XP Support for VS 2017 (v141)", CMake 3.20 or later, git, [uv](https://docs.astral.sh/uv/) for the Python tools.

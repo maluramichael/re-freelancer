@@ -1,5 +1,7 @@
 # Index
 
+The documentation of re-freelancer, an unofficial fan-made engine for Freelancer.
+
 | File | What it is for |
 |---|---|
 | [spieldaten.md](spieldaten.md) | game data: tested edition, unpacking, inventory |

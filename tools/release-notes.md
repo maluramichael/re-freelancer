@@ -59,4 +59,4 @@ Program
 - Play does nothing? `freelancer.log` in the same folder says how far the start came and what was missing. Send it with your report.
 - Something wrong? Report it with the [issue forms](https://github.com/maluramichael/re-freelancer/issues/new/choose), [how to help with testing](https://github.com/maluramichael/re-freelancer/blob/master/docs/testing.md) says what we need.
 
-Freelancer is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de).
+Freelancer is one of the classics we write fan engines for. You can find all of them on [games.devnetik.de](https://games.devnetik.de).

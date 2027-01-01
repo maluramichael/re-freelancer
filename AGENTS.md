@@ -1,6 +1,6 @@
 # For coding agents
 
-re-freelancer is a new engine in C++ for Freelancer (2003), for Windows XP and later and natively for macOS on Apple Silicon and for Linux, never through Wine. It reads the data files of the player's own copy and recreates the game mechanics. It takes no code from the original programs, has no hooks and loads no original DLL. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
+re-freelancer is an unofficial fan-made engine for Freelancer (2003), written from scratch in C++, for Windows XP and later and natively for macOS on Apple Silicon and for Linux, never through Wine. It reads the data files of the player's own copy and runs the game mechanics with its own code. It takes no code from the original programs, has no hooks and loads no original DLL. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
 
 ## Hard limits
 
